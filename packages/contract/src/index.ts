@@ -46,8 +46,19 @@ export const groupSchema = z.object({
   services: z.array(serviceSchema),
 });
 
+/** How much of a large screen Varanda takes. */
+export const pageWidthSchema = z.enum(["normal", "wide", "full"]);
+
 /** Groups and Services come in the order they are shown. */
-export const pageSchema = z.object({ groups: z.array(groupSchema) });
+export const pageSchema = z
+  .object({ width: pageWidthSchema, groups: z.array(groupSchema) })
+  .refine(({ groups }) => {
+    const ids = groups.flatMap(({ id, services }) => [id, ...services.map(({ id }) => id)]);
+    return new Set(ids).size === ids.length;
+  });
+
+/** The Page as it was when editing began tells whether it changed elsewhere in the meantime. */
+export const pageRequestSchema = z.object({ before: pageSchema, after: pageSchema });
 
 /** The server decides how wide a new Group is. */
 export const newGroupRequestSchema = groupSchema.pick({ name: true });
@@ -200,6 +211,8 @@ export type Page = z.infer<typeof pageSchema>;
 export type NewGroupRequest = z.infer<typeof newGroupRequestSchema>;
 export type GroupRequest = z.infer<typeof groupRequestSchema>;
 export type ServiceRequest = z.infer<typeof serviceRequestSchema>;
+export type PageWidth = z.infer<typeof pageWidthSchema>;
+export type PageRequest = z.infer<typeof pageRequestSchema>;
 export type PageOrder = z.infer<typeof pageOrderSchema>;
 export type Statuses = z.infer<typeof statusesSchema>;
 export type Status = Statuses["statuses"][number];

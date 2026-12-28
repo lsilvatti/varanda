@@ -2,6 +2,7 @@ import {
   groupRequestSchema,
   newGroupRequestSchema,
   pageOrderSchema,
+  pageRequestSchema,
   serviceRequestSchema,
 } from "@varanda/contract";
 import { Router } from "express";
@@ -11,6 +12,7 @@ import {
   arrangePage,
   deleteGroup,
   deleteService,
+  replacePage,
   updateGroup,
   updateService,
 } from "../../page/page.ts";
@@ -23,6 +25,11 @@ export function createPageRoutes(pages: PageStore) {
 
   router.get("/page", async (_request, response) => {
     response.json(await pages.read());
+  });
+
+  router.put("/page", async (request, response) => {
+    const values = parseBody(pageRequestSchema, request.body);
+    response.json(await pages.update(replacePage(values)));
   });
 
   router.put("/page/order", async (request, response) => {

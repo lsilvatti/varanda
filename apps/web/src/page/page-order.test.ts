@@ -24,6 +24,7 @@ const group = (id: string, ...services: string[]) => ({
   services: services.map(service),
 });
 const page: Page = {
+  width: "normal",
   groups: [group("media", "plex", "jellyfin", "sonarr"), group("network", "router"), group("new")],
 };
 const outline = ({ groups }: Page) =>

@@ -4,10 +4,11 @@ import { type Offset, withItemMoved } from "../moved.ts";
 /** Next to another of the same kind, or at the end of a Group. */
 export type Place = { id: string; side: "before" | "after" | "end" };
 
-export function withGroupMoved({ groups }: Page, groupId: string, offset: Offset): Page {
+export function withGroupMoved(page: Page, groupId: string, offset: Offset): Page {
+  const { groups } = page;
   const index = groups.findIndex(({ id }) => id === groupId);
-  const isAtEdge = !groups[index + offset];
-  return { groups: isAtEdge ? groups : withItemMoved(groups, index, offset) };
+  if (!groups[index + offset]) return page;
+  return { ...page, groups: withItemMoved(groups, index, offset) };
 }
 
 /** Past the edge of its Group, a Service goes on to the Group beside it. */
@@ -29,16 +30,19 @@ export function withServiceMoved(page: Page, serviceId: string, offset: Offset):
   );
 }
 
-export function withGroupPlaced({ groups }: Page, groupId: string, place: Place): Page {
+export function withGroupPlaced(page: Page, groupId: string, place: Place): Page {
+  const { groups } = page;
   const group = groups.find(hasId(groupId));
-  if (!group || place.id === groupId) return { groups };
-  return { groups: withItemPlaced(groups.filter(isNot(groupId)), group, place) };
+  if (!group || place.id === groupId) return page;
+  return { ...page, groups: withItemPlaced(groups.filter(isNot(groupId)), group, place) };
 }
 
-export function withServicePlaced({ groups }: Page, serviceId: string, place: Place): Page {
+export function withServicePlaced(page: Page, serviceId: string, place: Place): Page {
+  const { groups } = page;
   const service = groups.flatMap(({ services }) => services).find(hasId(serviceId));
-  if (!service || place.id === serviceId) return { groups };
+  if (!service || place.id === serviceId) return page;
   return {
+    ...page,
     groups: groups.map((group) => {
       const services = group.services.filter(isNot(serviceId));
       if (place.side === "end" && place.id === group.id) services.push(service);

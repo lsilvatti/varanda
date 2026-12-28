@@ -1,4 +1,4 @@
-import type { ImageType, Language, SearchEngine, ThemeId } from "@varanda/contract";
+import type { ImageType, Language, PageWidth, SearchEngine, ThemeId } from "@varanda/contract";
 import { sql } from "drizzle-orm";
 import { blob, check, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
@@ -19,6 +19,16 @@ export const session = sqliteTable("session", {
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
 });
+
+/** What concerns the Page as a whole. */
+export const page = sqliteTable(
+  "page",
+  {
+    id: integer().primaryKey().default(1),
+    width: text().$type<PageWidth>().notNull(),
+  },
+  (table) => [check("page_is_single", sql`${table.id} = 1`)],
+);
 
 export const group = sqliteTable("group", {
   id: text().primaryKey(),

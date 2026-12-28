@@ -66,7 +66,7 @@ test("explains why a login was refused", async () => {
 test("returns to login when the session ends while the page is open", async () => {
   renderWithFetch(async (path) => {
     if (path === "/api/access") return Response.json({ state: "administrator" });
-    if (path === "/api/page") return Response.json({ groups: [] });
+    if (path === "/api/page") return Response.json({ width: "normal", groups: [] });
     if (path === "/api/statuses") return Response.json({ statuses: [] });
     if (path === "/api/settings") {
       return Response.json({

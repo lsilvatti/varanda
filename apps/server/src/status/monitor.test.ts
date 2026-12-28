@@ -33,6 +33,7 @@ const startMonitor = () =>
   createMonitor({
     pages: {
       read: async (): Promise<Page> => ({
+        width: "normal",
         groups: [{ id: "media", name: "Media", columns: 4, services }],
       }),
     },

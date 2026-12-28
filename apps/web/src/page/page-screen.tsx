@@ -47,7 +47,7 @@ const PageStatus = () => (
   </Panel>
 );
 
-const emptyPage: Page = { groups: [] };
+const emptyPage: Page = { width: "normal", groups: [] };
 
 function SearchablePage({ page }: { page: Page | undefined }) {
   const { t } = useTranslation();

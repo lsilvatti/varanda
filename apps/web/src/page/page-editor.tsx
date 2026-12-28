@@ -41,7 +41,8 @@ export function PageEditor({ page, onArrangeError }: Props) {
   );
   const resize = usePageChange(
     ({ id, name, columns }: Group) => updateGroup(id, { name, columns }),
-    ({ groups }, updated) => ({
+    ({ groups, ...page }, updated) => ({
+      ...page,
       groups: groups.map((group) => (group.id === updated.id ? updated : group)),
     }),
   );

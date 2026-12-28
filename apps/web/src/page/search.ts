@@ -12,6 +12,7 @@ const engineAddresses: Record<SearchEngine, string> = {
 export function withServicesMatching(page: Page, query: string): Page {
   const wanted = simplified(query);
   return {
+    ...page,
     groups: page.groups
       .map((group) => ({
         ...group,

@@ -12,6 +12,7 @@ const service = (name: string) => ({
   acceptsInvalidCertificate: false,
 });
 const page: Page = {
+  width: "normal",
   groups: [
     {
       id: "1",
@@ -36,7 +37,8 @@ test.each([
 });
 
 test("shows every Service, but no empty Group, while nothing is typed", () => {
-  const withEmptyGroup = {
+  const withEmptyGroup: Page = {
+    ...page,
     groups: [...page.groups, { id: "3", name: "New", columns: 4, services: [] }],
   };
   expect(withServicesMatching(withEmptyGroup, " ")).toEqual(page);

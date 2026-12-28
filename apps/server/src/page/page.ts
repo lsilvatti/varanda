@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import type {
   Group,
   GroupRequest,
   NewGroupRequest,
   PageOrder,
+  PageRequest,
   Service,
   ServiceRequest,
 } from "@varanda/contract";
@@ -15,50 +17,57 @@ const initialColumns = 4;
 
 export const addGroup =
   ({ name }: NewGroupRequest): PageChange =>
-  ({ groups }) => ({
+  ({ width, groups }) => ({
+    width,
     groups: [...groups, { id: randomUUID(), name, columns: initialColumns, services: [] }],
   });
 
 export const updateGroup =
   (id: string, values: GroupRequest): PageChange =>
-  ({ groups }) => ({ groups: replaceGroup(groups, { ...findById(groups, id), ...values }) });
+  ({ width, groups }) => ({
+    width,
+    groups: replaceGroup(groups, { ...findById(groups, id), ...values }),
+  });
 
 /** Refuses a Group that still has Services, so they are never lost along with it. */
 export const deleteGroup =
   (id: string): PageChange =>
-  ({ groups }) => {
+  ({ width, groups }) => {
     if (findById(groups, id).services.length > 0) throw new RefusedError("group-not-empty");
-    return { groups: groups.filter((group) => group.id !== id) };
+    return { width, groups: groups.filter((group) => group.id !== id) };
   };
 
 export const addService =
   ({ groupId, ...values }: ServiceRequest): PageChange =>
-  ({ groups }) => ({ groups: appendService(groups, groupId, { id: randomUUID(), ...values }) });
+  ({ width, groups }) => ({
+    width,
+    groups: appendService(groups, groupId, { id: randomUUID(), ...values }),
+  });
 
 /** Keeps the Service in place, unless it moves to the end of another Group. */
 export const updateService =
   (id: string, { groupId, ...values }: ServiceRequest): PageChange =>
-  ({ groups }) => {
+  ({ width, groups }) => {
     const updated: Service = { id, ...values };
     const current = findGroupOf(groups, id);
     if (current.id !== groupId) {
-      return { groups: appendService(withoutService(groups, id), groupId, updated) };
+      return { width, groups: appendService(withoutService(groups, id), groupId, updated) };
     }
     const services = current.services.map((service) => (service.id === id ? updated : service));
-    return { groups: replaceGroup(groups, { ...current, services }) };
+    return { width, groups: replaceGroup(groups, { ...current, services }) };
   };
 
 export const deleteService =
   (id: string): PageChange =>
-  ({ groups }) => {
+  ({ width, groups }) => {
     findGroupOf(groups, id);
-    return { groups: withoutService(groups, id) };
+    return { width, groups: withoutService(groups, id) };
   };
 
 /** Refuses an arrangement made on an outdated Page, which would lose recent changes. */
 export const arrangePage =
   (order: PageOrder): PageChange =>
-  ({ groups }) => {
+  ({ width, groups }) => {
     const services = groups.flatMap((group) => group.services);
     const orderedServices = order.groups.flatMap((group) => group.services);
     if (
@@ -71,11 +80,20 @@ export const arrangePage =
     if (!hasSameIds(services, orderedServices)) throw new RefusedError("page-changed");
 
     return {
+      width,
       groups: order.groups.map(({ id, services: serviceIds }) => ({
         ...findById(groups, id),
         services: serviceIds.map((serviceId) => findById(services, serviceId)),
       })),
     };
+  };
+
+/** Refuses a Page edited from an outdated one, which would lose what changed since. */
+export const replacePage =
+  ({ before, after }: PageRequest): PageChange =>
+  (current) => {
+    if (!isDeepStrictEqual(current, before)) throw new RefusedError("page-changed");
+    return after;
   };
 
 function findById<Item extends { id: string }>(items: Item[], id: string) {
