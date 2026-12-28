@@ -1,0 +1,35 @@
+# AGENTS.md
+
+Varanda is a self-hosted homepage for homelabs. The foundation runs end to end; login, Services and Checks are not built yet.
+
+## Where to look
+
+- `GLOSSARY.md`: the project's vocabulary. Read it before naming anything in code, UI or docs, and use its terms exactly.
+- `docs/architecture.md`: stack, runtime shape and first-version scope. Read it before adding a dependency, a process or a feature.
+- `docs/development.md`: commands, database changes and environment variables. Read it before running the project or changing the schema.
+- `docs/testing.md`: what to test at which level. Read it before writing or reviewing a test.
+- `docs/adr/`: decisions and their reasons. Read the relevant ones before changing configuration storage, access control or anything touching Docker.
+
+## Conventions
+
+- Write all code, comments, docs and commit messages in English, whatever language the conversation is in. Commits follow Conventional Commits.
+- Define each API payload once as a Zod schema, derive its types from that schema, and validate every request against it.
+- Keep all Configuration in SQLite. Environment variables cover only what the process needs in order to start.
+- Require login on every new route, and state the reason in the code when one is intentionally public.
+- Treat the service URLs Varanda checks as private: keep them out of logs and error responses sent to Visitors.
+
+## Gotchas
+
+- Node runs the server's TypeScript directly, with no build step. Use only erasable syntax and write the `.ts` extension in imports.
+- Every text shown in the UI needs an entry in both `en.json` and `pt.json`.
+- Before finishing a change, run `pnpm lint`, `pnpm typecheck`, `pnpm test` and, when a user flow changed, `pnpm test:e2e`.
+
+## Working style
+
+- Build logic test-first (TDD): one failing test, the code that passes it, then refactor.
+- Apply Clean Code and DRY pragmatically. Extract shared code when the copies represent the same rule and would change together; leave coincidental similarity alone.
+- Prefer the simplest design that serves the current requirement.
+
+## Keeping docs current
+
+Update docs in the same change as the behavior they describe. Add an ADR when a decision is hard to reverse, surprising without context, and the result of a real trade-off. When a decision is replaced, mark the old ADR as superseded.
