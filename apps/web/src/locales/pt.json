@@ -1,9 +1,24 @@
 {
-  "installation": {
-    "loading": "Carregando…",
-    "needsSetup": "Esta instalação aguarda a configuração inicial.",
-    "ready": "Esta instalação já foi configurada.",
-    "failed": "A Varanda não conseguiu acessar o servidor. Verifique se ele está em execução."
+  "app": { "loading": "Carregando…", "retry": "Tentar novamente" },
+  "setup": {
+    "title": "Configurar a Varanda",
+    "code": "Código de instalação",
+    "codeHelp": "Ele está no log do servidor. Com Docker Compose, execute: docker compose logs varanda",
+    "password": "Crie uma senha",
+    "passwordHelp": "Use pelo menos {{minimumPasswordLength}} caracteres.",
+    "submit": "Criar senha"
   },
-  "actions": { "retry": "Tentar novamente" }
+  "login": { "password": "Senha", "submit": "Entrar" },
+  "home": { "empty": "Ainda não há serviços nesta página.", "logOut": "Sair" },
+  "errors": {
+    "already-set-up": "Esta instalação já foi configurada. Recarregue a página para entrar.",
+    "internal-error": "O servidor não conseguiu responder. Consulte o log para ver os detalhes.",
+    "invalid-request": "Alguma informação não é válida. Confira os campos e tente novamente.",
+    "not-found": "Isto não existe mais. Recarregue a página.",
+    "not-logged-in": "Sua sessão terminou. Recarregue a página para entrar novamente.",
+    "too-many-attempts": "Muitas tentativas. Espere um minuto e tente novamente.",
+    "unreachable": "A Varanda não conseguiu acessar o servidor. Verifique se ele está em execução.",
+    "wrong-password": "Senha incorreta.",
+    "wrong-setup-code": "Código de instalação incorreto. Um novo é criado sempre que o servidor reinicia, então use o mais recente do log."
+  }
 }

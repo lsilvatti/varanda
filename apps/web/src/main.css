@@ -1,1 +1,9 @@
 @import "tailwindcss";
+
+/* Placeholder until the visual design is decided: makes plain controls recognizable. */
+@layer base {
+  input,
+  button {
+    border: 1px solid;
+  }
+}

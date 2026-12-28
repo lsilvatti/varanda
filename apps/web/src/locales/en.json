@@ -1,9 +1,24 @@
 {
-  "installation": {
-    "loading": "Loading…",
-    "needsSetup": "This installation is waiting to be set up.",
-    "ready": "This installation is set up.",
-    "failed": "Varanda could not reach its server. Check that it is running."
+  "app": { "loading": "Loading…", "retry": "Try again" },
+  "setup": {
+    "title": "Set up Varanda",
+    "code": "Setup Code",
+    "codeHelp": "It is in the server log. With Docker Compose, run: docker compose logs varanda",
+    "password": "Create a password",
+    "passwordHelp": "Use at least {{minimumPasswordLength}} characters.",
+    "submit": "Create password"
   },
-  "actions": { "retry": "Try again" }
+  "login": { "password": "Password", "submit": "Log in" },
+  "home": { "empty": "There are no Services on this page yet.", "logOut": "Log out" },
+  "errors": {
+    "already-set-up": "This installation is already set up. Reload the page to log in.",
+    "internal-error": "The server failed to answer. Check its log for details.",
+    "invalid-request": "Some of the information is not valid. Check the fields and try again.",
+    "not-found": "This no longer exists. Reload the page.",
+    "not-logged-in": "Your session has ended. Reload the page to log in again.",
+    "too-many-attempts": "Too many attempts. Wait a minute and try again.",
+    "unreachable": "Varanda could not reach its server. Check that it is running.",
+    "wrong-password": "Wrong password.",
+    "wrong-setup-code": "Wrong Setup Code. A new one is created whenever the server restarts, so use the latest in the log."
+  }
 }

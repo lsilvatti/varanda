@@ -9,21 +9,37 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("recovers from a server failure when the person tries again", async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValueOnce(new Response(null, { status: 500 }))
-    .mockResolvedValueOnce(Response.json({ state: "needs-setup" }));
+function renderWithResponses(...responses: Response[]) {
+  const fetch = vi.fn();
+  for (const response of responses) fetch.mockResolvedValueOnce(response);
   vi.stubGlobal("fetch", fetch);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <App />
     </QueryClientProvider>,
+  );
+}
+
+test("recovers from a server failure when the person tries again", async () => {
+  renderWithResponses(
+    Response.json({ error: "internal-error" }, { status: 500 }),
+    Response.json({ state: "logged-out" }),
   );
 
   fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
 
-  expect(await screen.findByText("This installation is waiting to be set up.")).toBeTruthy();
+  expect(await screen.findByLabelText("Password")).toBeTruthy();
+});
+
+test("explains why a login was refused", async () => {
+  renderWithResponses(
+    Response.json({ state: "logged-out" }),
+    Response.json({ error: "wrong-password" }, { status: 401 }),
+  );
+
+  fireEvent.change(await screen.findByLabelText("Password"), { target: { value: "guess" } });
+  fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+
+  expect((await screen.findByRole("alert")).textContent).toBe("Wrong password.");
 });

@@ -1,40 +1,42 @@
-import { useQuery } from "@tanstack/react-query";
+import type { Access } from "@varanda/contract";
+import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import { fetchInstallation } from "./api.ts";
+import { useAccess } from "./access.ts";
+import { ErrorMessage } from "./error-message.tsx";
+import { HomeScreen } from "./home-screen.tsx";
+import { LoginScreen } from "./login-screen.tsx";
+import { SetupScreen } from "./setup-screen.tsx";
+
+const screens: Record<Access["state"], ComponentType> = {
+  "needs-setup": SetupScreen,
+  "logged-out": LoginScreen,
+  administrator: HomeScreen,
+};
 
 export function App() {
   return (
-    <main className="grid min-h-dvh place-content-center gap-3 bg-stone-50 p-6 text-center text-stone-900 dark:bg-stone-950 dark:text-stone-100">
-      <h1 className="text-4xl font-semibold tracking-tight">Varanda</h1>
-      <InstallationState />
+    <main>
+      <h1>Varanda</h1>
+      <CurrentScreen />
     </main>
   );
 }
 
-function InstallationState() {
+function CurrentScreen() {
   const { t } = useTranslation();
-  const installation = useQuery({ queryKey: ["installation"], queryFn: fetchInstallation });
+  const access = useAccess();
 
-  if (installation.isPending) return <p>{t("installation.loading")}</p>;
-
-  if (installation.isError) {
-    return (
-      <div role="alert" className="grid justify-items-center gap-3">
-        <p>{t("installation.failed")}</p>
-        <button
-          type="button"
-          className="rounded-md border border-current px-4 py-2"
-          onClick={() => installation.refetch()}
-        >
-          {t("actions.retry")}
-        </button>
-      </div>
-    );
+  if (access.data) {
+    const Screen = screens[access.data.state];
+    return <Screen />;
   }
-
+  if (access.isPending) return <p>{t("app.loading")}</p>;
   return (
-    <p>
-      {installation.data.state === "ready" ? t("installation.ready") : t("installation.needsSetup")}
-    </p>
+    <>
+      <ErrorMessage error={access.error} />
+      <button type="button" onClick={() => access.refetch()}>
+        {t("app.retry")}
+      </button>
+    </>
   );
 }
