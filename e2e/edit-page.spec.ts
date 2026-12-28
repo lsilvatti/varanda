@@ -1,13 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { password } from "./administrator.ts";
 
-test("the Administrator builds the page and visits a Service", async ({ page }) => {
+test("the Administrator builds the page and opens Services from it", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL("/login");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page).toHaveURL("/");
 
+  await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "Edit page" }).click();
   for (const name of ["Media", "Network"]) {
     await page.getByLabel("Group name").last().fill(name);
@@ -28,7 +29,7 @@ test("the Administrator builds the page and visits a Service", async ({ page }) 
   await page.getByRole("button", { name: "Move Network up" }).click();
   await expect(page.getByRole("button", { name: "Move Network up" })).toBeDisabled();
 
-  await page.getByRole("button", { name: "Stop editing" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
   await page.reload();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Network", "Media"]);
   await expect(page.getByRole("listitem").getByRole("link")).toHaveText(["Jellyfin", "Plex"]);
@@ -36,4 +37,10 @@ test("the Administrator builds the page and visits a Service", async ({ page }) 
 
   await page.getByRole("link", { name: "Plex" }).click();
   await expect(page).toHaveURL("/api/health?Plex");
+
+  await page.goBack();
+  await page.getByRole("searchbox").fill("jelly");
+  await expect(page.getByRole("listitem").getByRole("link")).toHaveText(["Jellyfin"]);
+  await page.getByRole("searchbox").press("Enter");
+  await expect(page).toHaveURL("/api/health?Jellyfin");
 });

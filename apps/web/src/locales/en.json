@@ -18,8 +18,15 @@
   "page": {
     "empty": "There are no Services on this page yet. Choose “Edit page” to add the first Group.",
     "edit": "Edit page",
-    "stopEditing": "Stop editing",
-    "logOut": "Log out"
+    "stopEditing": "Done",
+    "logOut": "Log out",
+    "menu": "Menu"
+  },
+  "search": {
+    "label": "Search",
+    "placeholder": "Search Services or the web",
+    "noMatch": "No Service has this name. Press Enter to search the web.",
+    "web": "Search the web for “{{query}}”"
   },
   "group": {
     "add": "Add Group",
@@ -52,6 +59,8 @@
   },
   "settings": {
     "title": "Settings",
+    "searchEngine": "Web search",
+    "searchEngineHelp": "Used by the search box when no Service matches.",
     "checkInterval": "Seconds between Checks",
     "saved": "Settings saved.",
     "back": "Back to the page"

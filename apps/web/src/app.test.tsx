@@ -14,6 +14,10 @@ afterEach(() => {
 function renderWithResponses(...responses: Response[]) {
   const fetch = vi.fn();
   for (const response of responses) fetch.mockResolvedValueOnce(response);
+  renderWithFetch(fetch);
+}
+
+function renderWithFetch(fetch: (path: string) => Promise<Response>) {
   vi.stubGlobal("fetch", fetch);
   const client = createQueryClient();
   client.setDefaultOptions({ queries: { retry: false } });
@@ -50,13 +54,18 @@ test("explains why a login was refused", async () => {
 });
 
 test("returns to login when the session ends while the page is open", async () => {
-  renderWithResponses(
-    Response.json({ state: "administrator" }),
-    Response.json({ groups: [] }),
-    Response.json({ error: "not-logged-in" }, { status: 401 }),
-  );
+  renderWithFetch(async (path) => {
+    if (path === "/api/access") return Response.json({ state: "administrator" });
+    if (path === "/api/page") return Response.json({ groups: [] });
+    if (path === "/api/statuses") return Response.json({ statuses: [] });
+    if (path === "/api/settings") {
+      return Response.json({ checkIntervalInSeconds: 60, searchEngine: "google" });
+    }
+    return Response.json({ error: "not-logged-in" }, { status: 401 });
+  });
 
-  fireEvent.click(await screen.findByRole("button", { name: "Edit page" }));
+  // Hidden, because the test environment does not open popovers.
+  fireEvent.click(await screen.findByRole("button", { name: "Edit page", hidden: true }));
   fireEvent.change(screen.getByLabelText("Group name"), { target: { value: "Media" } });
   fireEvent.click(screen.getByRole("button", { name: "Add Group" }));
 

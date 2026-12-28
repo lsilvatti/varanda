@@ -18,8 +18,15 @@
   "page": {
     "empty": "Ainda não há serviços nesta página. Escolha “Editar página” para adicionar o primeiro grupo.",
     "edit": "Editar página",
-    "stopEditing": "Parar de editar",
-    "logOut": "Sair"
+    "stopEditing": "Concluir",
+    "logOut": "Sair",
+    "menu": "Menu"
+  },
+  "search": {
+    "label": "Buscar",
+    "placeholder": "Buscar serviços ou na web",
+    "noMatch": "Nenhum serviço tem esse nome. Pressione Enter para buscar na web.",
+    "web": "Buscar “{{query}}” na web"
   },
   "group": {
     "add": "Adicionar grupo",
@@ -52,6 +59,8 @@
   },
   "settings": {
     "title": "Configurações",
+    "searchEngine": "Busca na web",
+    "searchEngineHelp": "Usada pelo campo de busca quando nenhum serviço corresponde.",
     "checkInterval": "Segundos entre as verificações",
     "saved": "Configurações salvas.",
     "back": "Voltar para a página"

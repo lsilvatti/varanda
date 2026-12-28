@@ -1,4 +1,4 @@
-import type { Settings } from "@varanda/contract";
+import { type Settings, searchEngineSchema } from "@varanda/contract";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ErrorMessage } from "../error-message.tsx";
@@ -6,6 +6,15 @@ import { Field } from "../field.tsx";
 import { QueryStatus } from "../query-status.tsx";
 import { Screen } from "../screen.tsx";
 import { useSettings, useSettingsChange } from "./use-settings.ts";
+
+/** Product names, so they are the same in every language. */
+const engineNames: Record<Settings["searchEngine"], string> = {
+  google: "Google",
+  duckduckgo: "DuckDuckGo",
+  bing: "Bing",
+  brave: "Brave Search",
+  startpage: "Startpage",
+};
 
 export function SettingsScreen() {
   const { t } = useTranslation();
@@ -36,11 +45,29 @@ function SettingsForm({ settings }: { settings: Settings }) {
         event.preventDefault();
         const fields = new FormData(event.currentTarget);
         save.mutate({
-          ...settings,
           checkIntervalInSeconds: Number(fields.get("checkIntervalInSeconds")),
+          searchEngine: searchEngineSchema.parse(fields.get("searchEngine")),
         });
       }}
     >
+      <Field
+        id="searchEngine"
+        label={t("settings.searchEngine")}
+        help={t("settings.searchEngineHelp")}
+      >
+        <select
+          id="searchEngine"
+          name="searchEngine"
+          aria-describedby="searchEngine-help"
+          defaultValue={settings.searchEngine}
+        >
+          {searchEngineSchema.options.map((engine) => (
+            <option key={engine} value={engine}>
+              {engineNames[engine]}
+            </option>
+          ))}
+        </select>
+      </Field>
       <Field id="checkIntervalInSeconds" label={t("settings.checkInterval")}>
         <input
           id="checkIntervalInSeconds"
