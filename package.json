@@ -11,6 +11,7 @@
   },
   "scripts": {
     "dev": "pnpm --recursive --parallel run dev",
+    "dev:login": "pnpm --recursive --parallel run dev:login",
     "build": "pnpm --filter @varanda/web run build",
     "start": "pnpm --filter @varanda/server run start",
     "lint": "biome check .",

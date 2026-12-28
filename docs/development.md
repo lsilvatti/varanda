@@ -11,7 +11,9 @@ pnpm dev
 
 Open http://localhost:5173. Vite serves the web app and forwards `/api` to the server on port 3000. Development data is stored in `apps/server/data`.
 
-On the first visit, copy the Setup Code from the server output.
+In development the page opens without a Setup Code or password, so that screens are quick to reach. For that reason this server only answers your own machine. To work on setup, login or logging out, run `pnpm dev:login` instead and copy the Setup Code from the server output on the first visit.
+
+The bypass lives in `apps/server/src/dev.ts`, an entry point of its own. Keep it out of the environment variables and Settings, so that no installation can be opened by mistake.
 
 ## Checks
 
