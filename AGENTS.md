@@ -9,6 +9,7 @@ Varanda is a self-hosted homepage for homelabs. The foundation runs end to end; 
 - `docs/development.md`: commands, database changes and what each kind of server addition requires. Read it before running the project, changing the schema or adding a module, route or error.
 - `docs/operations.md`: installing, HTTPS, backups and recovery. Read it before changing anything that a running installation depends on.
 - `docs/testing.md`: what to test at which level, and the shared test setup. Read it before writing or reviewing a test.
+- `docs/documentation.md`: where each fact belongs, when to write an ADR and how to write. Read it before creating or editing any document.
 - `docs/adr/`: decisions and their reasons. Read the relevant ones before changing configuration storage, access control, the server's structure, the license or anything touching Docker.
 
 ## Conventions
@@ -33,6 +34,6 @@ Varanda is a self-hosted homepage for homelabs. The foundation runs end to end; 
 - Apply Clean Code and DRY pragmatically. Extract shared code when the copies represent the same rule and would change together; leave coincidental similarity alone.
 - Prefer the simplest design that serves the current requirement.
 
-## Keeping docs current
+## Documentation
 
-Update docs in the same change as the behavior they describe. Add an ADR when a decision is hard to reverse, surprising without context, and the result of a real trade-off. When a decision is replaced, mark the old ADR as superseded.
+Documentation is part of every change, because the next agent knows only what the repository says. Before calling a change finished, update the documents it affects and follow the checklist in `docs/documentation.md`. Record each decision the maintainer makes in the same change, with its reason.

@@ -21,6 +21,7 @@ Planned for the first version: an optional public page, and JSON export and impo
 - [Architecture](docs/architecture.md)
 - [Glossary](GLOSSARY.md)
 - [Decision records](docs/adr/)
+- [Writing documentation](docs/documentation.md)
 
 ## License
 
