@@ -1,5 +1,8 @@
 {
-  "app": { "loading": "Carregando…", "retry": "Tentar novamente" },
+  "app": {
+    "loading": "Carregando…",
+    "retry": "Tentar novamente"
+  },
   "setup": {
     "title": "Configurar a Varanda",
     "code": "Código de instalação",
@@ -8,14 +11,43 @@
     "passwordHelp": "Use pelo menos {{minimumPasswordLength}} caracteres.",
     "submit": "Criar senha"
   },
-  "login": { "password": "Senha", "submit": "Entrar" },
-  "home": { "empty": "Ainda não há serviços nesta página.", "logOut": "Sair" },
+  "login": {
+    "password": "Senha",
+    "submit": "Entrar"
+  },
+  "page": {
+    "empty": "Ainda não há serviços nesta página. Escolha “Editar página” para adicionar o primeiro grupo.",
+    "edit": "Editar página",
+    "stopEditing": "Parar de editar",
+    "logOut": "Sair"
+  },
+  "group": {
+    "add": "Adicionar grupo",
+    "name": "Nome do grupo",
+    "deleteHelp": "Só é possível excluir um grupo vazio."
+  },
+  "service": {
+    "add": "Adicionar serviço",
+    "addTo": "Adicionar um serviço a {{group}}",
+    "name": "Nome",
+    "link": "Link",
+    "group": "Grupo",
+    "confirmDelete": "Excluir {{name}}?"
+  },
+  "actions": {
+    "save": "Salvar",
+    "delete": "Excluir {{name}}",
+    "moveUp": "Mover {{name}} para cima",
+    "moveDown": "Mover {{name}} para baixo"
+  },
   "errors": {
     "already-set-up": "Esta instalação já foi configurada. Recarregue a página para entrar.",
+    "group-not-empty": "Este grupo ainda tem serviços. Mova ou exclua-os primeiro.",
     "internal-error": "O servidor não conseguiu responder. Consulte o log para ver os detalhes.",
     "invalid-request": "Alguma informação não é válida. Confira os campos e tente novamente.",
     "not-found": "Isto não existe mais. Recarregue a página.",
     "not-logged-in": "Sua sessão terminou. Recarregue a página para entrar novamente.",
+    "page-changed": "A página mudou nesse meio-tempo. Recarregue e tente novamente.",
     "too-many-attempts": "Muitas tentativas. Espere um minuto e tente novamente.",
     "unreachable": "A Varanda não conseguiu acessar o servidor. Verifique se ele está em execução.",
     "wrong-password": "Senha incorreta.",

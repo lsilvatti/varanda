@@ -1,5 +1,8 @@
 {
-  "app": { "loading": "Loading…", "retry": "Try again" },
+  "app": {
+    "loading": "Loading…",
+    "retry": "Try again"
+  },
   "setup": {
     "title": "Set up Varanda",
     "code": "Setup Code",
@@ -8,14 +11,43 @@
     "passwordHelp": "Use at least {{minimumPasswordLength}} characters.",
     "submit": "Create password"
   },
-  "login": { "password": "Password", "submit": "Log in" },
-  "home": { "empty": "There are no Services on this page yet.", "logOut": "Log out" },
+  "login": {
+    "password": "Password",
+    "submit": "Log in"
+  },
+  "page": {
+    "empty": "There are no Services on this page yet. Choose “Edit page” to add the first Group.",
+    "edit": "Edit page",
+    "stopEditing": "Stop editing",
+    "logOut": "Log out"
+  },
+  "group": {
+    "add": "Add Group",
+    "name": "Group name",
+    "deleteHelp": "Only an empty Group can be deleted."
+  },
+  "service": {
+    "add": "Add Service",
+    "addTo": "Add a Service to {{group}}",
+    "name": "Name",
+    "link": "Link",
+    "group": "Group",
+    "confirmDelete": "Delete {{name}}?"
+  },
+  "actions": {
+    "save": "Save",
+    "delete": "Delete {{name}}",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down"
+  },
   "errors": {
     "already-set-up": "This installation is already set up. Reload the page to log in.",
+    "group-not-empty": "This Group still has Services. Move or delete them first.",
     "internal-error": "The server failed to answer. Check its log for details.",
     "invalid-request": "Some of the information is not valid. Check the fields and try again.",
     "not-found": "This no longer exists. Reload the page.",
     "not-logged-in": "Your session has ended. Reload the page to log in again.",
+    "page-changed": "The page changed in the meantime. Reload it and try again.",
     "too-many-attempts": "Too many attempts. Wait a minute and try again.",
     "unreachable": "Varanda could not reach its server. Check that it is running.",
     "wrong-password": "Wrong password.",

@@ -1,42 +1,30 @@
 import type { Access } from "@varanda/contract";
-import type { ComponentType } from "react";
-import { useTranslation } from "react-i18next";
+import { Navigate, Route, Routes } from "react-router";
 import { useAccess } from "./access.ts";
-import { ErrorMessage } from "./error-message.tsx";
-import { HomeScreen } from "./home-screen.tsx";
 import { LoginScreen } from "./login-screen.tsx";
+import { PageScreen } from "./page/page-screen.tsx";
+import { QueryStatus } from "./query-status.tsx";
 import { SetupScreen } from "./setup-screen.tsx";
 
-const screens: Record<Access["state"], ComponentType> = {
-  "needs-setup": SetupScreen,
-  "logged-out": LoginScreen,
-  administrator: HomeScreen,
-};
-
 export function App() {
+  const access = useAccess();
   return (
     <main>
       <h1>Varanda</h1>
-      <CurrentScreen />
+      {access.data ? <Screens state={access.data.state} /> : <QueryStatus query={access} />}
     </main>
   );
 }
 
-function CurrentScreen() {
-  const { t } = useTranslation();
-  const access = useAccess();
+function Screens({ state }: { state: Access["state"] }) {
+  if (state === "needs-setup") return <SetupScreen />;
 
-  if (access.data) {
-    const Screen = screens[access.data.state];
-    return <Screen />;
-  }
-  if (access.isPending) return <p>{t("app.loading")}</p>;
+  const isLoggedIn = state === "administrator";
   return (
-    <>
-      <ErrorMessage error={access.error} />
-      <button type="button" onClick={() => access.refetch()}>
-        {t("app.retry")}
-      </button>
-    </>
+    <Routes>
+      <Route path="/" element={isLoggedIn ? <PageScreen /> : <Navigate to="/login" replace />} />
+      <Route path="/login" element={isLoggedIn ? <Navigate to="/" replace /> : <LoginScreen />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }

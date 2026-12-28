@@ -1,8 +1,10 @@
 import "./i18n.ts";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "./app.tsx";
+import { createQueryClient } from "./query-client.ts";
 
 afterEach(() => {
   cleanup();
@@ -13,10 +15,13 @@ function renderWithResponses(...responses: Response[]) {
   const fetch = vi.fn();
   for (const response of responses) fetch.mockResolvedValueOnce(response);
   vi.stubGlobal("fetch", fetch);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = createQueryClient();
+  client.setDefaultOptions({ queries: { retry: false } });
   render(
     <QueryClientProvider client={client}>
-      <App />
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -42,4 +47,18 @@ test("explains why a login was refused", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Log in" }));
 
   expect((await screen.findByRole("alert")).textContent).toBe("Wrong password.");
+});
+
+test("returns to login when the session ends while the page is open", async () => {
+  renderWithResponses(
+    Response.json({ state: "administrator" }),
+    Response.json({ groups: [] }),
+    Response.json({ error: "not-logged-in" }, { status: 401 }),
+  );
+
+  fireEvent.click(await screen.findByRole("button", { name: "Edit page" }));
+  fireEvent.change(screen.getByLabelText("Group name"), { target: { value: "Media" } });
+  fireEvent.click(screen.getByRole("button", { name: "Add Group" }));
+
+  expect(await screen.findByLabelText("Password")).toBeTruthy();
 });
