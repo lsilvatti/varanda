@@ -177,7 +177,6 @@
   },
   "errors": {
     "already-set-up": "Esta instalação já foi configurada. Recarregue a página para entrar.",
-    "group-not-empty": "Este grupo ainda tem serviços. Mova ou exclua-os primeiro.",
     "image-not-accepted": "Esta imagem não foi aceita. Use um arquivo PNG, JPEG, WebP ou SVG de até 10 MB.",
     "internal-error": "O servidor não conseguiu responder. Consulte o log para ver os detalhes.",
     "invalid-request": "Alguma informação não é válida. Confira os campos e tente novamente.",

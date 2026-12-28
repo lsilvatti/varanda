@@ -60,18 +60,6 @@ export const pageSchema = z
 /** The Page as it was when editing began tells whether it changed elsewhere in the meantime. */
 export const pageRequestSchema = z.object({ before: pageSchema, after: pageSchema });
 
-/** The server decides how wide a new Group is. */
-export const newGroupRequestSchema = groupSchema.pick({ name: true });
-
-export const groupRequestSchema = groupSchema.pick({ name: true, columns: true });
-
-export const serviceRequestSchema = serviceSchema.omit({ id: true }).extend({ groupId: idSchema });
-
-/** The whole arrangement: every Group and Service must appear exactly once. */
-export const pageOrderSchema = z.object({
-  groups: z.array(z.object({ id: idSchema, services: z.array(idSchema) })),
-});
-
 /** Has one entry for each Service that is checked. */
 export const statusesSchema = z.object({
   statuses: z.array(
@@ -188,7 +176,6 @@ export const storedImageSchema = z.object({ id: idSchema });
 export const errorResponseSchema = z.object({
   error: z.enum([
     "already-set-up",
-    "group-not-empty",
     "image-not-accepted",
     "internal-error",
     "invalid-request",
@@ -208,12 +195,8 @@ export type LoginRequest = z.infer<typeof loginRequestSchema>;
 export type Service = z.infer<typeof serviceSchema>;
 export type Group = z.infer<typeof groupSchema>;
 export type Page = z.infer<typeof pageSchema>;
-export type NewGroupRequest = z.infer<typeof newGroupRequestSchema>;
-export type GroupRequest = z.infer<typeof groupRequestSchema>;
-export type ServiceRequest = z.infer<typeof serviceRequestSchema>;
 export type PageWidth = z.infer<typeof pageWidthSchema>;
 export type PageRequest = z.infer<typeof pageRequestSchema>;
-export type PageOrder = z.infer<typeof pageOrderSchema>;
 export type Statuses = z.infer<typeof statusesSchema>;
 export type Status = Statuses["statuses"][number];
 export type SearchEngine = z.infer<typeof searchEngineSchema>;
