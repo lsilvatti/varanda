@@ -47,10 +47,12 @@ flowchart LR
     M[Entry points] --> H
     M --> S
     M --> P
+    M --> N
     H[HTTP adapter: Express] --> C
     S[SQLite adapter: Drizzle] -->|implements ports| C
     P[Password adapter: scrypt] -->|implements ports| C
-    C[Core: auth and page]
+    N[Check adapter: HTTP client] -->|implements ports| C
+    C[Core: auth, page, settings and status]
 ```
 
 Arrows show who knows whom: the core knows none of its adapters. See [ADR 0004](adr/0004-core-logic-owns-its-interfaces.md).
@@ -73,7 +75,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 
 ## Page and editing
 
-- `/` shows the Page. The Administrator edits it in place, so there is no separate admin area that would repeat the same list. `/login` is the way in.
+- `/` shows the Page. The Administrator edits it in place, so there is no separate admin area that would repeat the same list. `/login` is the way in, and `/settings` holds what is not part of the Page.
 - Links must use HTTP or HTTPS. Other kinds, such as `javascript:`, could run code when clicked.
 - A Group can be deleted only when empty, so Services are never lost along with it. The database enforces this too.
 - Every change answers with the whole updated Page, which is small and spares the browser a second request.
@@ -86,8 +88,11 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Checks run every 60 seconds by default, adjustable for the whole installation, and time out after 10 seconds.
 - A Service goes offline after 2 consecutive failures, so one network hiccup raises no false alarm. Its Status is unknown until a Check settles it.
 - Accepting an invalid certificate is a per-Service option, off by default. Self-signed certificates are common on homelab devices such as Proxmox and routers.
-- Only the latest result and the time the current Status began are stored. History would need retention rules and constant writes, which wear out SD cards.
-- The browser polls the API every 30 seconds. With Checks a minute apart, WebSocket or SSE would add complexity without a visible gain.
+- The latest results stay in memory. Only a change of Status is saved, with the time it happened, so it survives a restart. Saving every result, or a history of them, would mean constant writes, which wear out SD cards.
+- A saved Status belongs to the address that was checked. When the address changes, the Status is unknown again.
+- A new Service is checked right away, without waiting for the next round.
+- Redirects are not followed: answering with one already proves the server is working.
+- The browser polls the API every 30 seconds, or every 5 while a Status is unknown. With Checks a minute apart, WebSocket or SSE would add complexity without a visible gain.
 
 ## Continuous integration and releases
 

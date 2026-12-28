@@ -1,6 +1,6 @@
 # Core logic owns its interfaces
 
-The server applies dependency inversion so that its rules stay independent of Express, SQLite and any other tool. Core modules (`auth`, `page`) declare the interfaces they need in `ports.ts`, adapters implement them, and only the entry points (`index.ts`, `reset-password.ts`) connect the two. Biome rejects core code that imports an adapter or its libraries.
+The server applies dependency inversion so that its rules stay independent of Express, SQLite and any other tool. Core modules, such as `auth` and `page`, declare the interfaces they need in `ports.ts`, adapters implement them, and only the entry points (`index.ts`, `reset-password.ts`) connect the two. Biome rejects core code that imports an adapter or its libraries.
 
 ## Consequences
 

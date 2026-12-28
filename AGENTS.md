@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Varanda is a self-hosted homepage for homelabs. The foundation runs end to end; login, Groups and Services work, while Checks, settings, the public page and Exports are not built yet.
+Varanda is a self-hosted homepage for homelabs. The foundation runs end to end; login, Groups, Services, Checks and settings work, while the public page and Exports are not built yet.
 
 ## Where to look
 
