@@ -31,7 +31,8 @@ test("the Administrator builds the page and visits a Service", async ({ page }) 
   await page.getByRole("button", { name: "Stop editing" }).click();
   await page.reload();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Network", "Media"]);
-  await expect(page.getByRole("link")).toHaveText(["Jellyfin", "Plex"]);
+  await expect(page.getByRole("listitem").getByRole("link")).toHaveText(["Jellyfin", "Plex"]);
+  await expect(page.getByRole("listitem").getByText(/^Online/)).toHaveCount(2);
 
   await page.getByRole("link", { name: "Plex" }).click();
   await expect(page).toHaveURL("/api/health?Plex");
