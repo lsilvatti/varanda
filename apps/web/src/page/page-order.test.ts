@@ -2,7 +2,14 @@ import type { Page } from "@varanda/contract";
 import { expect, test } from "vitest";
 import { withGroupMoved, withServiceMoved } from "./page-order.ts";
 
-const service = (id: string) => ({ id, name: `Service ${id}`, url: "http://service" });
+const service = (id: string) => ({
+  id,
+  name: `Service ${id}`,
+  url: "http://service",
+  isChecked: true,
+  checkAddress: null,
+  acceptsInvalidCertificate: false,
+});
 const page: Page = {
   groups: [
     { id: "1", name: "Media", services: [service("11"), service("12"), service("13")] },

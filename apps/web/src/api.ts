@@ -7,7 +7,10 @@ import {
   type PageOrder,
   pageSchema,
   type ServiceRequest,
+  type Settings,
   type SetupRequest,
+  settingsSchema,
+  statusesSchema,
 } from "@varanda/contract";
 import type { z } from "zod";
 
@@ -57,3 +60,8 @@ export const addService = (body: ServiceRequest) => send("POST", "/api/services"
 export const updateService = (id: string, body: ServiceRequest) =>
   send("PUT", `/api/services/${id}`, pageSchema, body);
 export const deleteService = (id: string) => send("DELETE", `/api/services/${id}`, pageSchema);
+
+export const fetchStatuses = () => send("GET", "/api/statuses", statusesSchema);
+
+export const fetchSettings = () => send("GET", "/api/settings", settingsSchema);
+export const saveSettings = (body: Settings) => send("PUT", "/api/settings", settingsSchema, body);

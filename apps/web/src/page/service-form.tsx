@@ -28,6 +28,9 @@ export function ServiceForm({ title, submitLabel, groups, groupId, service, requ
         const values = {
           name: String(fields.get("name")),
           url: String(fields.get("url")),
+          isChecked: fields.has("isChecked"),
+          checkAddress: String(fields.get("checkAddress")).trim() || null,
+          acceptsInvalidCertificate: fields.has("acceptsInvalidCertificate"),
           groupId: service ? String(fields.get("groupId")) : groupId,
         };
         change.mutate(values, { onSuccess: () => service || form.reset() });
@@ -65,6 +68,35 @@ export function ServiceForm({ title, submitLabel, groups, groupId, service, requ
             </select>{" "}
           </>
         )}
+        <br />
+        <input
+          id={`${id}-checked`}
+          name="isChecked"
+          type="checkbox"
+          defaultChecked={service?.isChecked ?? true}
+        />{" "}
+        <label htmlFor={`${id}-checked`}>{t("service.isChecked")}</label>
+        <br />
+        <label htmlFor={`${id}-address`}>{t("service.checkAddress")}</label>{" "}
+        <input
+          id={`${id}-address`}
+          name="checkAddress"
+          type="url"
+          placeholder="http://"
+          aria-describedby={`${id}-address-help`}
+          defaultValue={service?.checkAddress ?? ""}
+          maxLength={2048}
+        />{" "}
+        <small id={`${id}-address-help`}>{t("service.checkAddressHelp")}</small>
+        <br />
+        <input
+          id={`${id}-certificate`}
+          name="acceptsInvalidCertificate"
+          type="checkbox"
+          defaultChecked={service?.acceptsInvalidCertificate}
+        />{" "}
+        <label htmlFor={`${id}-certificate`}>{t("service.acceptsInvalidCertificate")}</label>
+        <br />
         <button type="submit" disabled={change.isPending}>
           {submitLabel}
         </button>

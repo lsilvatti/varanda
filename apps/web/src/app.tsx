@@ -4,6 +4,7 @@ import { useAccess } from "./access.ts";
 import { LoginScreen } from "./login-screen.tsx";
 import { PageScreen } from "./page/page-screen.tsx";
 import { QueryStatus } from "./query-status.tsx";
+import { SettingsScreen } from "./settings/settings-screen.tsx";
 import { SetupScreen } from "./setup-screen.tsx";
 
 export function App() {
@@ -19,11 +20,18 @@ export function App() {
 function Screens({ state }: { state: Access["state"] }) {
   if (state === "needs-setup") return <SetupScreen />;
 
-  const isLoggedIn = state === "administrator";
+  if (state === "logged-out") {
+    return (
+      <Routes>
+        <Route path="/login" element={<LoginScreen />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    );
+  }
   return (
     <Routes>
-      <Route path="/" element={isLoggedIn ? <PageScreen /> : <Navigate to="/login" replace />} />
-      <Route path="/login" element={isLoggedIn ? <Navigate to="/" replace /> : <LoginScreen />} />
+      <Route path="/" element={<PageScreen />} />
+      <Route path="/settings" element={<SettingsScreen />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

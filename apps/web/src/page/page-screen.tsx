@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { useAccessChange } from "../access.ts";
 import { logOut } from "../api.ts";
 import { ErrorMessage } from "../error-message.tsx";
@@ -22,6 +23,7 @@ export function PageScreen() {
         <button type="button" onClick={() => setIsEditing(!isEditing)}>
           {isEditing ? t("page.stopEditing") : t("page.edit")}
         </button>{" "}
+        <Link to="/settings">{t("settings.title")}</Link>{" "}
         <button type="button" disabled={logout.isPending} onClick={() => logout.mutate()}>
           {t("page.logOut")}
         </button>

@@ -32,13 +32,29 @@
     "name": "Nome",
     "link": "Link",
     "group": "Grupo",
-    "confirmDelete": "Excluir {{name}}?"
+    "confirmDelete": "Excluir {{name}}?",
+    "isChecked": "Mostrar se está online",
+    "checkAddress": "Endereço de verificação",
+    "checkAddressHelp": "Opcional. Use quando o servidor precisar de um endereço diferente, como um interno.",
+    "acceptsInvalidCertificate": "Aceitar certificado inválido, como um autoassinado"
   },
   "actions": {
     "save": "Salvar",
     "delete": "Excluir {{name}}",
     "moveUp": "Mover {{name}} para cima",
     "moveDown": "Mover {{name}} para baixo"
+  },
+  "status": {
+    "unknown": "Verificando…",
+    "online": "Online",
+    "onlineWithLatency": "Online, {{latency}} ms",
+    "offline": "Offline desde {{since}}"
+  },
+  "settings": {
+    "title": "Configurações",
+    "checkInterval": "Segundos entre as verificações",
+    "saved": "Configurações salvas.",
+    "back": "Voltar para a página"
   },
   "errors": {
     "already-set-up": "Esta instalação já foi configurada. Recarregue a página para entrar.",

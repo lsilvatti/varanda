@@ -32,13 +32,29 @@
     "name": "Name",
     "link": "Link",
     "group": "Group",
-    "confirmDelete": "Delete {{name}}?"
+    "confirmDelete": "Delete {{name}}?",
+    "isChecked": "Show whether it is online",
+    "checkAddress": "Check Address",
+    "checkAddressHelp": "Optional. Use it when the server must reach this at a different address, such as an internal one.",
+    "acceptsInvalidCertificate": "Accept an invalid certificate, such as a self-signed one"
   },
   "actions": {
     "save": "Save",
     "delete": "Delete {{name}}",
     "moveUp": "Move {{name}} up",
     "moveDown": "Move {{name}} down"
+  },
+  "status": {
+    "unknown": "Checking…",
+    "online": "Online",
+    "onlineWithLatency": "Online, {{latency}} ms",
+    "offline": "Offline since {{since}}"
+  },
+  "settings": {
+    "title": "Settings",
+    "checkInterval": "Seconds between Checks",
+    "saved": "Settings saved.",
+    "back": "Back to the page"
   },
   "errors": {
     "already-set-up": "This installation is already set up. Reload the page to log in.",
