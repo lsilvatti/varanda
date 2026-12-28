@@ -1,5 +1,7 @@
 # Development
 
+To run Varanda in a container, see [Running Varanda](operations.md).
+
 You need Node 26 and pnpm 12.
 
 ```sh
@@ -13,12 +15,12 @@ On the first visit, copy the Setup Code from the server output.
 
 ## Checks
 
-| Command          | Runs                                                                                          |
-| ---------------- | --------------------------------------------------------------------------------------------- |
-| `pnpm lint`      | Biome; `pnpm format` also applies fixes                                                       |
-| `pnpm typecheck` | TypeScript in every package                                                                   |
-| `pnpm test`      | Unit, API and UI tests                                                                        |
-| `pnpm test:e2e`  | Playwright against a production build. Run `pnpm exec playwright install chromium` once first |
+| Command          | Runs                                    |
+| ---------------- | --------------------------------------- |
+| `pnpm lint`      | Biome; `pnpm format` also applies fixes |
+| `pnpm typecheck` | TypeScript in every package             |
+| `pnpm test`      | Unit, API and UI tests                  |
+| `pnpm test:e2e`  | Playwright against a production build   |
 
 ## Changing the database
 
@@ -28,30 +30,33 @@ On the first visit, copy the Setup Code from the server output.
 
 Never edit a migration that has been released: installations that already applied it will not run it again.
 
-## Running the container
+## Running the E2E tests
+
+Install the browser once. This also installs the system libraries it needs, and works on Debian and Ubuntu:
 
 ```sh
-docker compose up --build
+pnpm exec playwright install --with-deps chromium
 ```
 
-The Setup Code for the first visit is in the log:
+On other systems, such as Arch Linux, use the browser from Playwright's own container instead. Its version must match `@playwright/test`:
 
 ```sh
-docker compose logs varanda
+docker run --detach --rm --init --name varanda-browser --network host \
+  --workdir /home/pwuser --user pwuser mcr.microsoft.com/playwright:v1.66.1-noble \
+  npx -y playwright@1.66.1 run-server --port 3333 --host 127.0.0.1
 ```
-
-To replace a forgotten password, which also logs out every session:
 
 ```sh
-docker compose exec varanda node apps/server/src/reset-password.ts
+PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:3333/ pnpm test:e2e
 ```
 
-## Server configuration
+Stop it with `docker stop varanda-browser`.
 
-| Variable   | Default                         | Purpose                            |
-| ---------- | ------------------------------- | ---------------------------------- |
-| `PORT`     | `3000`                          | Port the server listens on         |
-| `DATA_DIR` | `data`, or `/data` in the image | Holds the database and its backups |
+## Adding to the server
+
+- **A core module**: declare what it needs in its own `ports.ts`, and add its folder to the `noRestrictedImports` override in `biome.json`. Without that, nothing stops it from importing an adapter.
+- **A route**: define its payloads in `packages/contract`, and register it below `requireAdministrator` in `adapters/http/app.ts`.
+- **A refusal**: add its code to `errorResponseSchema`. The type checker then asks for its HTTP status, but not for its text, so add it under `errors` in `en.json`. A text missing only from `pt.json` is caught.
 
 ## Commits
 

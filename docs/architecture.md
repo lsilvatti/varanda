@@ -21,7 +21,7 @@ flowchart LR
 | Language        | TypeScript, `strict`                                | One language across the project                                                                         |
 | Frontend        | React with Vite, as an SPA                          | A private page gains nothing from SSR or SEO                                                            |
 | Backend         | Express 5                                           | Maintainer familiarity; Fastify was considered                                                          |
-| Styling         | Tailwind CSS                                        |                                                                                                         |
+| Styling         | Tailwind CSS                                        | Styles sit next to the markup they apply to                                                             |
 | Server state    | TanStack Query                                      | Caching and refetching without hand-written state                                                       |
 | UI text         | Translatable from the start: English and Portuguese | Retrofitting translation touches every screen                                                           |
 | Contract        | Zod schemas shared by both sides                    | API and UI cannot drift apart                                                                           |
@@ -59,7 +59,7 @@ Arrows show who knows whom: the core knows none of its adapters. See [ADR 0004](
 
 ## Database migrations
 
-Migrations are versioned SQL files applied when the server starts. The server copies the database file before applying pending migrations, so a failed upgrade can be undone.
+Migrations are versioned SQL files applied when the server starts. The server copies an existing database before applying pending migrations, so [an update can be undone](operations.md#backups-and-updates).
 
 ## Authentication
 
@@ -71,7 +71,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Login allows 10 attempts per minute, counted for all callers together: there is one password to protect, and callers behind a proxy often share an address.
 - Requests that change data must send JSON. Browsers do not let other sites do that without permission, which prevents forged requests.
 - A forgotten password is reset by a command run inside the container, which also ends every session. Whoever controls the container already controls the data, and this avoids depending on email.
-- A "public page" option, off by default, lets Visitors look. See [ADR 0002](adr/0002-viewing-requires-login-by-default.md).
+- Planned: a "public page" option, off by default, that lets Visitors look. See [ADR 0002](adr/0002-viewing-requires-login-by-default.md).
 
 ## Page and editing
 
@@ -85,21 +85,23 @@ Migrations are versioned SQL files applied when the server starts. The server co
 
 - Checks use HTTP or HTTPS only. Any response below 500 means online: a 401 or 404 still proves the server is answering.
 - A Service may define a Check Address. Without one, its link is checked.
-- Checks run every 60 seconds by default, adjustable for the whole installation, and time out after 10 seconds.
+- Checks run every 60 seconds by default, adjustable from 10 seconds to 1 hour for the whole installation, and time out after 10 seconds.
 - A Service goes offline after 2 consecutive failures, so one network hiccup raises no false alarm. Its Status is unknown until a Check settles it.
 - Accepting an invalid certificate is a per-Service option, off by default. Self-signed certificates are common on homelab devices such as Proxmox and routers.
 - The latest results stay in memory. Only a change of Status is saved, with the time it happened, so it survives a restart. Saving every result, or a history of them, would mean constant writes, which wear out SD cards.
-- A saved Status belongs to the address that was checked. When the address changes, the Status is unknown again.
+- A saved Status belongs to the address that was checked. When the address changes, the Status is unknown again. When checking is turned off, it is forgotten.
 - A new Service is checked right away, without waiting for the next round.
 - Redirects are not followed: answering with one already proves the server is working.
 - The browser polls the API every 30 seconds, or every 5 while a Status is unknown. With Checks a minute apart, WebSocket or SSE would add complexity without a visible gain.
 
 ## Continuous integration and releases
 
-GitHub Actions runs lint, type checks and tests on every pull request. A SemVer tag publishes the image to GHCR.
+GitHub Actions runs lint, type checks, all tests and the image builds on every pull request and on `main`. A SemVer tag runs them again and then publishes the image to GHCR.
 
 ## First version
 
-In scope: organized links, status with latency, one Administrator, Export and import.
+Done: organized links, status with latency, one Administrator.
+
+Still to build: the public page, Export and Import, and the visual design.
 
 Out of scope: container discovery ([ADR 0003](adr/0003-no-docker-socket-access.md)), integrated widgets, multiple users and SSO.

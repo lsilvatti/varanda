@@ -4,16 +4,19 @@ A homepage for your homelab: your services on one page, with their status.
 
 > **Early development.** You can organize links to your services and see their status, but the interface has no visual design yet.
 
-## Planned for the first version
+## Features
 
-- Organized links to your services
+- Links to your services, organized in groups
 - Online/offline status and latency
-- Setup entirely through the UI, with JSON export and import
-- Private by default, behind an administrator password
+- Setup entirely in the browser
+- Private, behind an administrator password
 - One Docker container for `amd64` and `arm64`
+
+Planned for the first version: an optional public page, and JSON export and import.
 
 ## Documentation
 
+- [Running Varanda](docs/operations.md)
 - [Development](docs/development.md)
 - [Architecture](docs/architecture.md)
 - [Glossary](GLOSSARY.md)

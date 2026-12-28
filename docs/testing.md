@@ -15,4 +15,9 @@ Tests exist to catch broken behavior. Each one should fail for a reason a user o
 - Test through the public interface, so refactoring leaves tests untouched.
 - Test each rule once, at the lowest level that can prove it.
 - Let trivial code, such as pass-through functions and static markup, be covered by the tests of whatever uses it.
-- Replace only what is outside our control, such as the network and the clock. Use the real database. Password hashing is slow on purpose, so other tests use a fast stand-in.
+- Replace only what is outside our control, such as the network and the clock. Routes are tested with the real database, while core rules may use small in-memory versions of their ports. Password hashing is slow on purpose, so other tests use a fast stand-in.
+
+## Shared setup
+
+- `createTestApp` in `apps/server/src/test-app.ts` builds the whole server on a temporary database, with a clock the test moves and Checks that always succeed. Its `logIn` returns the Administrator's cookie.
+- End-to-end tests share one installation, which can be set up only once. `first-visit.spec.ts` does that and always runs first. Every other test logs in with the password in `e2e/administrator.ts`.

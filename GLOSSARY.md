@@ -44,8 +44,12 @@ _Avoid_: Internal URL, ping URL
 Everything the Administrator has set up in Varanda. Observed facts, such as Status, are not part of it.
 _Avoid_: Settings file, config file
 
+**Settings**:
+The part of the Configuration that is not on the Page, such as the time between Checks.
+_Avoid_: Preferences, options
+
 **Setup Code**:
-A one-time code that proves the person creating the Administrator password controls the installation.
+A temporary code that proves the person creating the Administrator password controls the installation.
 _Avoid_: Install token, activation key
 
 **Export**:

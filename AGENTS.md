@@ -6,8 +6,9 @@ Varanda is a self-hosted homepage for homelabs. The foundation runs end to end; 
 
 - `GLOSSARY.md`: the project's vocabulary. Read it before naming anything in code, UI or docs, and use its terms exactly.
 - `docs/architecture.md`: stack, runtime shape and first-version scope. Read it before adding a dependency, a process or a feature.
-- `docs/development.md`: commands, database changes and environment variables. Read it before running the project or changing the schema.
-- `docs/testing.md`: what to test at which level. Read it before writing or reviewing a test.
+- `docs/development.md`: commands, database changes and what each kind of server addition requires. Read it before running the project, changing the schema or adding a module, route or error.
+- `docs/operations.md`: installing, HTTPS, backups and recovery. Read it before changing anything that a running installation depends on.
+- `docs/testing.md`: what to test at which level, and the shared test setup. Read it before writing or reviewing a test.
 - `docs/adr/`: decisions and their reasons. Read the relevant ones before changing configuration storage, access control, the server's structure or anything touching Docker.
 
 ## Conventions
