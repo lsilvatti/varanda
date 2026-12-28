@@ -79,6 +79,8 @@ export const settingsSchema = z.object({
   checkIntervalInSeconds: z.int().min(10).max(3600),
   /** Where the search box goes when no Service matches. */
   searchEngine: searchEngineSchema,
+  /** Whether a Service opens in a new tab or takes the place of the Page. */
+  opensInNewTab: z.boolean(),
 });
 
 export const builtInThemeIds = ["morning", "afternoon-light", "afternoon-dark", "night"] as const;

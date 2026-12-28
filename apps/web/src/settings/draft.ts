@@ -10,6 +10,7 @@ export type Draft = {
   searchEngine: Settings["searchEngine"];
   /** Text, because a number being typed can be empty for a moment. */
   checkInterval: string;
+  opensInNewTab: boolean;
   customCss: string;
   customJavaScript: string;
   themeId: ThemeId;
@@ -24,6 +25,7 @@ export function draftOf({ identity, customCss, choice }: Appearance, settings: S
     favicon: { id: identity.faviconId },
     searchEngine: settings.searchEngine,
     checkInterval: String(settings.checkIntervalInSeconds),
+    opensInNewTab: settings.opensInNewTab,
     customCss,
     customJavaScript: settings.customJavaScript,
     themeId: choice.themeId,

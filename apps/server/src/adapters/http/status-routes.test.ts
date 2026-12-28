@@ -45,16 +45,23 @@ test("settings have defaults, can be changed, and have limits", async () => {
   expect(before.body).toEqual({
     checkIntervalInSeconds: 60,
     searchEngine: "google",
+    opensInNewTab: false,
     customJavaScript: "",
   });
 
-  const changed = { checkIntervalInSeconds: 30, searchEngine: "duckduckgo", customJavaScript: "" };
+  const changed = {
+    checkIntervalInSeconds: 30,
+    searchEngine: "duckduckgo",
+    opensInNewTab: true,
+    customJavaScript: "",
+  };
   await send("put", "/settings", { ...changed, checkIntervalInSeconds: 120 }).expect(200);
   await send("put", "/settings", changed).expect(200);
   await send("put", "/settings", { ...changed, checkIntervalInSeconds: 1 }).expect(400);
   await send("put", "/settings", {
     ...changed,
     searchEngine: "unknown",
+    opensInNewTab: true,
     customJavaScript: "",
   }).expect(400);
 

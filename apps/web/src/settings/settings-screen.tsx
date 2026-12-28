@@ -89,6 +89,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
     mutationFn: async () => {
       await settingsChange.mutateAsync({
         searchEngine: draft.searchEngine,
+        opensInNewTab: draft.opensInNewTab,
         customJavaScript: draft.customJavaScript,
         checkIntervalInSeconds: Number(draft.checkInterval),
       });
@@ -216,6 +217,14 @@ function SettingsForm({ settings, appearance }: FormProps) {
               />
             </Field>
           </div>
+          <label className="flex min-h-11 items-center gap-2.5">
+            <input
+              type="checkbox"
+              checked={draft.opensInNewTab}
+              onChange={(event) => update({ opensInNewTab: event.target.checked })}
+            />
+            {t("settings.opensInNewTab")}
+          </label>
         </Section>
         <Section title={t("theme.title")}>
           <ThemeFields draft={draft} themes={appearance.themes} onChange={update} />

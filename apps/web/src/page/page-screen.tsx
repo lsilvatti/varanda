@@ -59,8 +59,12 @@ function SearchablePage({ page, onEdit }: { page: Page; onEdit: () => void }) {
   const webUrl = isSearching && settings.data && webSearchUrl(settings.data.searchEngine, query);
 
   function openFirstResult() {
-    const url = firstService?.url ?? webUrl;
-    if (isSearching && url) window.location.assign(url);
+    if (!isSearching) return;
+    if (firstService) {
+      window.open(firstService.url, settings.data?.opensInNewTab ? "_blank" : "_self", "noopener");
+    } else if (webUrl) {
+      window.location.assign(webUrl);
+    }
   }
 
   return (

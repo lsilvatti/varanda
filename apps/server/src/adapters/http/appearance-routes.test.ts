@@ -155,7 +155,9 @@ test("custom CSS is public and custom JavaScript is not", async () => {
 
   const settings = { checkIntervalInSeconds: 60, searchEngine: "google" };
   const customJavaScript = "const token = 'secret';";
-  await send("put", "/settings", { ...settings, customJavaScript }).expect(200);
+  await send("put", "/settings", { ...settings, opensInNewTab: false, customJavaScript }).expect(
+    200,
+  );
   const saved = await request(context.app).get("/api/settings").set("Cookie", cookie);
   expect(saved.body.customJavaScript).toBe(customJavaScript);
 

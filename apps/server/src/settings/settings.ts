@@ -4,6 +4,7 @@ import type { SettingsStore } from "./ports.ts";
 const defaults: Settings = {
   checkIntervalInSeconds: 60,
   searchEngine: "google",
+  opensInNewTab: false,
   customJavaScript: "",
 };
 

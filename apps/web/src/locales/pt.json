@@ -72,7 +72,8 @@
     "saved": "Salvo",
     "back": "Voltar para a página",
     "general": "Geral",
-    "unsaved": "Não salvo"
+    "unsaved": "Não salvo",
+    "opensInNewTab": "Abrir serviços em uma nova aba"
   },
   "identity": {
     "title": "Nome e logo",

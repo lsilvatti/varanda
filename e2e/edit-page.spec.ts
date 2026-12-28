@@ -44,3 +44,23 @@ test("the Administrator builds the page and opens Services from it", async ({ pa
   await page.getByRole("searchbox").press("Enter");
   await expect(page).toHaveURL("/api/health?Jellyfin");
 });
+
+test("Services open in a new tab when the Administrator prefers it", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByLabel("Open Services in a new tab").check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.getByRole("link", { name: "Back to the page" }).click();
+
+  const fromLink = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "Plex" }).click();
+  await expect(await fromLink).toHaveURL("/api/health?Plex");
+
+  await page.getByRole("searchbox").fill("jelly");
+  const fromSearch = page.waitForEvent("popup");
+  await page.getByRole("searchbox").press("Enter");
+  await expect(await fromSearch).toHaveURL("/api/health?Jellyfin");
+  await expect(page).toHaveURL("/");
+});

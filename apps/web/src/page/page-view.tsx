@@ -1,5 +1,6 @@
 import type { Page, Service, Status } from "@varanda/contract";
 import { useTranslation } from "react-i18next";
+import { useSettings } from "../settings/use-settings.ts";
 import { StatusText } from "./status-text.tsx";
 import { useStatuses } from "./use-statuses.ts";
 
@@ -42,6 +43,7 @@ export function PageView({ page }: { page: Page }) {
 }
 
 function ServiceBanner({ service, status }: { service: Service; status: Status | undefined }) {
+  const opensInNewTab = useSettings().data?.opensInNewTab;
   const isOffline = status?.state === "offline";
   return (
     <li
@@ -60,6 +62,8 @@ function ServiceBanner({ service, status }: { service: Service; status: Status |
         {/* The link covers the whole Banner, while its text stays just the name. */}
         <a
           href={service.url}
+          target={opensInNewTab ? "_blank" : undefined}
+          rel="noopener"
           className="varanda-service-name break-words font-semibold text-[1.375rem] leading-tight after:absolute after:inset-0 after:rounded-[1.25rem] hover:underline focus-visible:shadow-none focus-visible:outline-none focus-visible:after:-outline-offset-5 focus-visible:after:outline-2 focus-visible:after:outline-current"
         >
           {service.name}

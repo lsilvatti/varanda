@@ -67,6 +67,7 @@ test("returns to login when the session ends while the page is open", async () =
       return Response.json({
         checkIntervalInSeconds: 60,
         searchEngine: "google",
+        opensInNewTab: false,
         customJavaScript: "",
       });
     }
