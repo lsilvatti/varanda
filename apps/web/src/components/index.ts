@@ -2,6 +2,7 @@
 export { Actions } from "./actions.tsx";
 export { Bar } from "./bar.tsx";
 export { Button, LinkButton } from "./button.tsx";
+export { ChoiceField } from "./choice-field.tsx";
 export { classes } from "./classes.ts";
 export { Columns } from "./columns.tsx";
 export { ConfirmDialog } from "./confirm-dialog.tsx";

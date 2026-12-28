@@ -1,4 +1,4 @@
-import type { Page, PageOrder } from "@varanda/contract";
+import type { Page } from "@varanda/contract";
 import { type Offset, withItemMoved } from "../moved.ts";
 
 /** Next to another of the same kind, or at the end of a Group. */
@@ -50,10 +50,6 @@ export function withServicePlaced(page: Page, serviceId: string, place: Place): 
     }),
   };
 }
-
-export const orderOf = (page: Page): PageOrder => ({
-  groups: page.groups.map(({ id, services }) => ({ id, services: services.map(({ id }) => id) })),
-});
 
 const hasId = (wanted: string) => (item: { id: string }) => item.id === wanted;
 const isNot = (unwanted: string) => (item: { id: string }) => item.id !== unwanted;

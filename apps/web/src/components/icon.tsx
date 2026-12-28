@@ -5,11 +5,13 @@ import { classes } from "./classes.ts";
 const drawings = {
   add: <path d="M12 5v14M5 12h14" />,
   back: <path d="M19 12H5M11 6l-6 6 6 6" />,
+  close: <path d="m6 6 12 12M18 6 6 18" />,
   down: <path d="m6 10 6 6 6-6" />,
   edit: <path d="m4 20 1-4L16 5l3 3L8 19Z" />,
   grip: <path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01" strokeWidth="3" />,
   logOut: <path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  redo: <path d="M15 5l4 4-4 4M19 9H9a5 5 0 0 0 0 10h3" />,
   remove: <path d="M5 12h14" />,
   search: (
     <>
@@ -24,7 +26,9 @@ const drawings = {
       <circle cx="8" cy="17" r="3" />
     </>
   ),
+  undo: <path d="M9 5 5 9l4 4M5 9h10a5 5 0 0 1 0 10h-3" />,
   up: <path d="m6 14 6-6 6 6" />,
+  width: <path d="M3 5v14M21 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3" />,
 } satisfies Record<string, ReactNode>;
 
 type Props = Omit<ComponentProps<"svg">, "name"> & { name: keyof typeof drawings };

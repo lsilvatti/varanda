@@ -4,14 +4,11 @@ import {
   type CustomCode,
   type ErrorCode,
   errorResponseSchema,
-  type GroupRequest,
   type Identity,
   type LoginRequest,
   maximumImageBytes,
-  type NewGroupRequest,
-  type PageOrder,
+  type PageRequest,
   pageSchema,
-  type ServiceRequest,
   type Settings,
   type SetupRequest,
   settingsSchema,
@@ -57,17 +54,7 @@ export const logIn = (body: LoginRequest) => send("POST", "/api/session", access
 export const logOut = () => send("DELETE", "/api/session", accessSchema);
 
 export const fetchPage = () => send("GET", "/api/page", pageSchema);
-export const arrangePage = (body: PageOrder) => send("PUT", "/api/page/order", pageSchema, body);
-
-export const addGroup = (body: NewGroupRequest) => send("POST", "/api/groups", pageSchema, body);
-export const updateGroup = (id: string, body: GroupRequest) =>
-  send("PUT", `/api/groups/${id}`, pageSchema, body);
-export const deleteGroup = (id: string) => send("DELETE", `/api/groups/${id}`, pageSchema);
-
-export const addService = (body: ServiceRequest) => send("POST", "/api/services", pageSchema, body);
-export const updateService = (id: string, body: ServiceRequest) =>
-  send("PUT", `/api/services/${id}`, pageSchema, body);
-export const deleteService = (id: string) => send("DELETE", `/api/services/${id}`, pageSchema);
+export const savePage = (body: PageRequest) => send("PUT", "/api/page", pageSchema, body);
 
 export const fetchStatuses = () => send("GET", "/api/statuses", statusesSchema);
 

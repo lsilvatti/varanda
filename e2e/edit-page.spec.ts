@@ -10,20 +10,19 @@ test("the Administrator builds the page and opens Services from it", async ({ pa
 
   await page.getByRole("button", { name: "Add the first Group" }).click();
   await expect(page.getByLabel("Group name")).toBeFocused();
-  const dialog = page.getByRole("dialog");
-  await page.getByLabel("Group name").fill("Media");
-  await dialog.getByRole("button", { name: "Add" }).click();
-  await expect(dialog).toHaveCount(0);
+  await page.keyboard.type("Media");
+  await expect(page.getByRole("region", { name: "Media" })).toBeVisible();
   await page.getByRole("button", { name: "Add Group" }).click();
-  await page.getByLabel("Group name").fill("Network");
-  await page.keyboard.press("Enter");
+  await page.keyboard.type("Network");
 
+  const panel = page.locator(".varanda-editor-panel");
   for (const name of ["Plex", "Jellyfin", "Router"]) {
     await page.getByRole("button", { name: "Add Service to Media" }).click();
-    await dialog.getByLabel("Name").fill(name);
-    await dialog.getByLabel("Link").fill(`http://localhost:3100/api/health?${name}`);
-    await dialog.getByRole("button", { name: "Add" }).click();
-    await expect(page.getByRole("button", { name: `Edit ${name}` })).toBeVisible();
+    await expect(panel.getByLabel("Name")).toBeFocused();
+    await page.keyboard.type(name);
+    await panel.getByLabel("Link").fill(`http://localhost:3100/api/health?${name}`);
+    await page.keyboard.press("Enter");
+    await expect(panel).toHaveCount(0);
   }
 
   // By dragging: Jellyfin before Plex, Router to the empty Group, and that Group to the front.
@@ -63,17 +62,37 @@ test("the Administrator builds the page and opens Services from it", async ({ pa
   await width.press("ArrowRight");
   await expect(media).toHaveAttribute("data-columns", "7");
 
-  await page.getByRole("button", { name: "Edit Plex" }).click();
-  await dialog.getByLabel("Show as").selectOption("Tile");
-  await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog).toHaveCount(0);
+  // What changes in the panel changes on the page at once, and can be undone.
+  await page.getByRole("button", { name: "Edit Media" }).click();
+  await panel.getByRole("slider", { name: "Width" }).fill("12");
+  await expect(media).toHaveAttribute("data-columns", "12");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(media).toHaveAttribute("data-columns", "7");
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(media).toHaveAttribute("data-columns", "12");
+  await page.keyboard.press("Control+z");
+  await expect(media).toHaveAttribute("data-columns", "7");
 
+  await page.getByRole("button", { name: "Edit Plex" }).click();
+  await panel.getByRole("radio", { name: "Tile" }).check();
+  await expect(page.locator('[data-name="Plex"]')).toHaveAttribute("data-shown-as", "tile");
+  // The panel covers what is on its side of the page until it is closed.
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Edit Router" }).click();
-  await dialog.getByRole("button", { name: "Delete Router" }).click();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await panel.getByRole("button", { name: "Delete Service" }).click();
   await expect(services("Network")).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Done" }).click();
+  // Something unfinished is pointed out instead of saved.
+  await page.getByRole("button", { name: "Add Service to Network" }).click();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(panel.getByLabel("Name")).toBeFocused();
+  await expect(panel.getByLabel("Name")).toHaveValue("");
+  await panel.getByRole("button", { name: "Delete Service" }).click();
+
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("searchbox")).toBeVisible();
   await page.reload();
   // Network has no Services, so only the editor shows it.
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Media"]);
@@ -90,6 +109,42 @@ test("the Administrator builds the page and opens Services from it", async ({ pa
   await expect(page.getByRole("listitem").getByRole("link")).toHaveText(["Jellyfin"]);
   await page.getByRole("searchbox").press("Enter");
   await expect(page).toHaveURL("/api/health?Jellyfin");
+});
+
+test("edits can be canceled, and the page can be made wider", async ({ page }) => {
+  await page.setViewportSize({ width: 2560, height: 900 });
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  const names = page.getByRole("listitem").getByRole("link");
+  await expect(names).toHaveText(["Jellyfin", "Plex"]);
+  const edit = async () => {
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("link", { name: "Edit page" }).click();
+  };
+  const content = page.locator(".varanda-groups");
+  const widthOf = async () => (await content.boundingBox())?.width ?? 0;
+  const normal = await widthOf();
+
+  await edit();
+  await page.getByRole("button", { name: "Page width" }).click();
+  await page.getByRole("radio", { name: "Full" }).check();
+  await expect.poll(widthOf).toBeGreaterThan(normal * 1.5);
+  await page.getByRole("button", { name: "Edit Plex" }).click();
+  await page.getByRole("button", { name: "Delete Service" }).click();
+
+  await page.getByRole("link", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Leave without saving" }).click();
+  await expect(names).toHaveText(["Jellyfin", "Plex"]);
+  expect(await widthOf()).toBe(normal);
+
+  await edit();
+  await page.getByRole("button", { name: "Page width" }).click();
+  await page.getByRole("radio", { name: "Wide" }).check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(names).toHaveText(["Jellyfin", "Plex"]);
+  await page.reload();
+  await expect.poll(widthOf).toBeGreaterThan(normal * 1.2);
 });
 
 test("Services open in a new tab when the Administrator prefers it", async ({ page }) => {

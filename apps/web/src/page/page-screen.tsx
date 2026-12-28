@@ -2,11 +2,11 @@ import type { Page } from "@varanda/contract";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
-import { Button, LinkButton, Panel, Plate } from "../components/index.ts";
+import { Button, Panel, Plate } from "../components/index.ts";
 import { CustomJavaScript } from "../custom-code/custom-javascript.tsx";
 import { useSettings } from "../settings/use-settings.ts";
-import { QueryStatus, Screen, TitleBar } from "../shell/index.ts";
-import { PageEditor } from "./page-editor.tsx";
+import { QueryStatus, Screen } from "../shell/index.ts";
+import { EditorScreen } from "./editor-screen.tsx";
 import { PageView } from "./page-view.tsx";
 import { webSearchUrl, withServicesMatching } from "./search.ts";
 import { SearchBox } from "./search-box.tsx";
@@ -14,31 +14,11 @@ import { usePage } from "./use-page.ts";
 
 export function PageScreen() {
   // In the history, so that the browser's back button leaves the editor and the menu can open it.
-  const isEditing = useLocation().state?.isEditing === true;
-  const page = usePage();
+  const { isEditing = false, isAdding = false } = useLocation().state ?? {};
+  const page = usePage().data;
 
-  return isEditing ? <EditorScreen page={page.data} /> : <SearchablePage page={page.data} />;
-}
-
-function EditorScreen({ page }: { page: Page | undefined }) {
-  const { t } = useTranslation();
-  // At the top, which is always in sight, because what was moved may not be.
-  const [error, setError] = useState<Error | null>(null);
-  return (
-    <Screen
-      name="editor"
-      error={error}
-      bar={
-        <TitleBar title={t("page.editing")}>
-          <LinkButton to="/" replace variant="primary">
-            {t("page.stopEditing")}
-          </LinkButton>
-        </TitleBar>
-      }
-    >
-      {page ? <PageEditor page={page} onArrangeError={setError} /> : <PageStatus />}
-    </Screen>
-  );
+  if (isEditing && page) return <EditorScreen page={page} isAdding={isAdding} />;
+  return <SearchablePage page={page} />;
 }
 
 const PageStatus = () => (
@@ -99,7 +79,7 @@ function Invitation({ page }: { page: Page }) {
       <Button
         variant="primary"
         className="self-start"
-        onClick={() => navigate("/", { state: { isEditing: true } })}
+        onClick={() => navigate("/", { state: { isEditing: true, isAdding: true } })}
       >
         {t(page.groups.length === 0 ? "page.addFirstGroup" : "page.addFirstService")}
       </Button>

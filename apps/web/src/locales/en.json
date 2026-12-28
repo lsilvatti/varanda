@@ -16,16 +16,23 @@
     "submit": "Log in"
   },
   "page": {
+    "title": "Page",
     "empty": "There are no Services on this page yet.",
     "edit": "Edit page",
-    "stopEditing": "Done",
     "logOut": "Log out",
     "menu": "Menu",
     "addFirstGroup": "Add the first Group",
     "addFirstService": "Add the first Service",
     "editing": "Editing the page",
     "back": "Back to the page",
-    "editorHelp": "Drag a Group or a Service by its dots, or select them and use the arrow keys. Click a Service to edit it. On a wide screen, pull the right edge of a Group to change its width."
+    "editorHelp": "Click a Service, or the pencil of a Group, to change it. Drag them by the dots, or select the dots and use the arrow keys. On a wide screen, pull the right edge of a Group to change its width.",
+    "width": "Page width",
+    "widthHelp": "How much of a large screen every part of Varanda takes. A smaller screen is always filled.",
+    "widths": {
+      "normal": "Normal",
+      "wide": "Wide",
+      "full": "Full"
+    }
   },
   "search": {
     "label": "Search",
@@ -39,8 +46,17 @@
     "deleteHelp": "Only an empty Group can be deleted.",
     "width": "Width",
     "widthOf": "Width of {{name}}",
-    "widthHelp": "On a wide screen. A smaller one shows one or two Groups side by side.",
-    "columns": "{{columns}} of {{pageColumns}} columns"
+    "columns": "{{columns}} of the {{pageColumns}} columns",
+    "new": "New Group",
+    "delete": "Delete Group",
+    "widths": {
+      "3": "A quarter of the page",
+      "4": "A third of the page",
+      "6": "Half of the page",
+      "8": "Two thirds of the page",
+      "9": "Three quarters of the page",
+      "12": "The whole page"
+    }
   },
   "service": {
     "add": "Add Service",
@@ -53,9 +69,10 @@
     "checkAddressHelp": "Optional. Use it when the server must reach this at a different address, such as an internal one.",
     "acceptsInvalidCertificate": "Accept an invalid certificate, such as a self-signed one",
     "shownAs": "Show as",
-    "shownAsHelp": "A Banner has room for its Status. A Tile is smaller, and says only when it is offline.",
     "banner": "Banner",
-    "tile": "Tile"
+    "tile": "Tile",
+    "new": "New Service",
+    "delete": "Delete Service"
   },
   "actions": {
     "save": "Save",
@@ -66,9 +83,11 @@
     "cancel": "Cancel",
     "confirm": "Delete",
     "edit": "Edit",
-    "add": "Add",
     "editNamed": "Edit {{name}}",
-    "move": "Move {{name}}"
+    "move": "Move {{name}}",
+    "undo": "Undo",
+    "redo": "Redo",
+    "close": "Close"
   },
   "leave": {
     "title": "Leave without saving the changes?",

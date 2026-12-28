@@ -31,6 +31,14 @@ export function useAppliedPageWidth(isAdministrator: boolean) {
   }, [width]);
 }
 
+/** Shows a width that is not saved yet, for as long as the editor is open. */
+export function usePageWidthPreview(width: PageWidth) {
+  useEffect(() => {
+    show(width);
+    return () => show(saved);
+  }, [width]);
+}
+
 function show(width: PageWidth) {
   document.documentElement.dataset.width = width;
 }
