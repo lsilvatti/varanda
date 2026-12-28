@@ -2,7 +2,7 @@
 
 A homepage for your homelab: your services on one page, with their status.
 
-> **Early development.** You can organize links to your services, search them and see their status. Service icons, figures from services and servers, weather and a customizable layout are planned.
+> **Early development.** You can organize links to your services, search them, see their status and choose or create themes. Service icons, figures from services and servers, weather and a customizable layout are planned.
 
 ## Features
 
@@ -18,6 +18,7 @@ Planned for the first version: an optional public page, and JSON export and impo
 
 - [Running Varanda](docs/operations.md)
 - [Development](docs/development.md)
+- [Customization](docs/customization.md)
 - [Architecture](docs/architecture.md)
 - [Glossary](GLOSSARY.md)
 - [Decision records](docs/adr/)

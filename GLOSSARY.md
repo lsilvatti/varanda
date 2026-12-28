@@ -64,6 +64,10 @@ _Avoid_: Settings file, config file
 The part of the Configuration that is not on the Page, such as the time between Checks.
 _Avoid_: Preferences, options
 
+**Theme**:
+A named look for the whole installation: background, colors, blur, and a light or dark scheme. Some come with Varanda, and the Administrator can create others.
+_Avoid_: Skin, style, palette
+
 **Setup Code**:
 A temporary code that proves the person creating the Administrator password controls the installation.
 _Avoid_: Install token, activation key

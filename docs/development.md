@@ -28,7 +28,8 @@ The bypass lives in `apps/server/src/dev.ts`, an entry point of its own. Keep it
 
 1. Edit `apps/server/src/adapters/sqlite/schema.ts`.
 2. Run `pnpm --filter @varanda/server db:generate --name <change>`.
-3. Review the generated SQL and commit it together with the schema.
+3. Review the generated SQL, adding what is needed to keep existing data, and commit it together with the schema.
+4. Restart `pnpm dev`. It notices the new schema but not the new migration, and answers with errors until then.
 
 Never edit a migration that has been released: installations that already applied it will not run it again.
 

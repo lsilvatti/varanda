@@ -69,7 +69,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Sessions are rows in SQLite, referenced by an `HttpOnly` cookie. They were chosen over JWT because they can be revoked. Only a hash of each token is stored. A session ends after 30 days without use, and after 90 days at most.
 - The cookie is marked `Secure` when the request arrived over HTTPS, directly or through a proxy that sends `X-Forwarded-Proto`. Plain HTTP keeps working, because many homelabs use it.
 - Login allows 10 attempts per minute, counted for all callers together: there is one password to protect, and callers behind a proxy often share an address.
-- Requests that change data must send JSON. Browsers do not let other sites do that without permission, which prevents forged requests.
+- Requests that change data must send JSON or, for uploads, an image. Browsers do not let other sites do that without permission, which prevents forged requests.
 - A forgotten password is reset by a command run inside the container, which also ends every session. Whoever controls the container already controls the data, and this avoids depending on email.
 - Planned: a "public page" option, off by default, that lets Visitors look. See [ADR 0002](adr/0002-viewing-requires-login-by-default.md).
 
@@ -83,14 +83,28 @@ Migrations are versioned SQL files applied when the server starts. The server co
 
 ## Interface
 
-- Varanda's visual identity is the cobogó, the pierced block that lets light and air through the walls of Brazilian porches. One block is the symbol (`apps/web/public/icon.svg`), and a wall of them is the default background (`apps/web/src/cobogo-wall.svg`).
+- Varanda's visual identity is the cobogó, the pierced block that lets light and air through the walls of Brazilian porches. One block is the symbol, and a wall of them is the default background.
 - What matters most looks strongest: Services come first, and the only strong fill belongs to a Service that is offline, so that a problem is the first thing seen. Status is always written out as well, because color alone excludes some people.
 - The top holds, in this order: icon, name, search and one menu with "Edit page", "Settings" and "Log out". The actions share a menu because showing them all made the top too heavy.
 - Search filters Services by name while typing, ignoring case and accents. Enter opens the first one, or searches the web when none matches. Google is the default, and the Settings offer others.
 - A Service without an icon shows the first letter of its name.
-- The colors are those of a beach seen from the porch: the wall is sand, and its openings show sky at the top, sea in the middle and sand below. Sea green marks actions, and sky blue the initials of Services.
-- There is only this light theme for now. A dark one needs its own set of panels and colors, so one is being settled first.
 - The font, Gabarito, is part of the build. The browser never contacts a font service.
+
+- Names of Groups, and other text outside a panel, get a panel of their own, because the background may be any image.
+- Deleting asks for confirmation in a dialog of Varanda, and errors appear next to the action that caused them.
+
+## Themes
+
+- Varanda brings four Themes: Morning (light), Afternoon in a light and a dark version, and Night (dark). They cannot be changed. The Administrator creates others, starting from any existing one.
+- Morning is a beach seen from the porch: the wall is sand, and its openings show sky at the top, sea in the middle and sand below. Afternoon is its sunset, and Night its moonlight.
+- Every Theme has the same parts: a scheme (light or dark), a primary color, an accent color, a background and its blur. The background is the cobogó wall, a plain color or an uploaded image.
+- The remaining colors are calculated from those, so that text can be read whatever colors are chosen. The colors of the built-in Themes were chosen by eye instead. Red for offline is the same in every Theme.
+- One Theme can be used all day, or the Theme can change with the time, which is off by default. A day has from two to four changes, and the Administrator edits the time and the Theme of each. It starts with three: Morning at 06:00, Afternoon (light) at 12:00 and Night at 18:00. Each lasts until the next, also through midnight. It follows the browser's clock.
+- The choice belongs to the installation, not to the browser, and it also applies to the login screen. For that reason the look and its images are public.
+- The browser remembers the last look, so that opening the page does not flash another one first.
+- A Theme in use, including at another time of day, cannot be deleted.
+- Images are stored in the database, up to 10 MB each, so that a backup is still one file. An image that no Theme uses is deleted with the next change to the look.
+- The variables and names behind the look are a public interface, meant for people who customize their installation. See [Customization](customization.md) and [ADR 0007](adr/0007-public-names-for-customization.md).
 
 ## Status checks
 
@@ -111,7 +125,7 @@ GitHub Actions runs lint, type checks, all tests and the image builds on every p
 
 ## First version
 
-Done: organized links, status with latency, one Administrator, search, and the visual identity.
+Done: organized links, status with latency, one Administrator, search, the visual identity and Themes.
 
 Still to build: the public page, Export and Import, and the richer Page below.
 
@@ -123,7 +137,8 @@ Planned for the Page:
 - The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
 - Keys used by Integrations are stored in the database, never sent back to the browser and left out of an Export, so that a leaked file does not open the Services. After an Import the Administrator types them again.
 - Service icons come from the Dashboard Icons collection (Apache-2.0), or from an image the Administrator uploads. Varanda stores a copy, so that browsers do not depend on an outside site.
-- Each installation can replace the icon, the name and the background. The cobogó and "Varanda" are the defaults.
+- Each installation can replace the icon, the name and the favicon, also on the login screen. The icons are PNG or SVG files uploaded in the Settings. The cobogó and "Varanda" are the defaults.
+- The Settings accept custom CSS and custom JavaScript, so that an installation can be changed as far as its owner wants. The CSS applies to every screen except the Settings, so that a mistake can always be undone there. The JavaScript runs only on the Page: never on setup or login, where the password is typed, nor in the Settings. It can do anything the logged-in Administrator can, and the Settings say so next to the field. New parts of the Page follow [Customization](customization.md) from the start.
 - On a public Page, a Visitor sees "Log in" in place of the menu.
 - Weather appears at the top, between search and the menu. It comes from Open-Meteo, which needs no key and is free for non-commercial use. It stays off until the Administrator chooses a city, because the location is sent to that service. Until then an invitation takes its place; once dismissed, it is offered only in the Settings.
 
