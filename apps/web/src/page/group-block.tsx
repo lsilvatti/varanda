@@ -30,17 +30,25 @@ export function GroupBlock({ group, heading, className, style, children, ...prop
 
 export const headingId = (groupId: string) => `group-${groupId}`;
 
+/** The wider the columns, the more Tiles they hold, so that a Tile keeps its size. */
+const tilesPerColumn = { "": 1, "-1": 1.5, "-2": 2, "-3": 3 };
+
 /** On a medium screen a Group takes half of the width, or all of it when it is nearly that wide. */
 function layoutOf(columns: number) {
   const isNearlyFull = columns >= pageColumns * 0.75;
-  const wide = insideOf(columns);
   const medium = insideOf(isNearlyFull ? 6 : 3);
+  const wide = Object.entries(tilesPerColumn).flatMap(([suffix, tilesPerColumn]) => {
+    const { tiles, tilesPerBanner } = insideOf(columns, tilesPerColumn);
+    return [
+      [`--wide-tiles${suffix}`, tiles],
+      [`--wide-banner${suffix}`, tilesPerBanner],
+    ];
+  });
   return {
     "--wide-span": columns,
-    "--wide-tiles": wide.tiles,
-    "--wide-banner": wide.tilesPerBanner,
     "--medium-span": isNearlyFull ? 2 : 1,
     "--medium-tiles": medium.tiles,
     "--medium-banner": medium.tilesPerBanner,
+    ...Object.fromEntries(wide),
   } as CSSProperties;
 }

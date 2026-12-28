@@ -8,10 +8,10 @@
     align-items: start;
     gap: var(--varanda-gap);
 
-    @media (width >= 40rem) {
+    @container groups (width >= 35rem) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    @media (width >= 75rem) {
+    @container groups (width >= 69rem) {
       grid-template-columns: repeat(12, minmax(0, 1fr));
     }
   }
@@ -23,15 +23,28 @@
     position: relative;
     min-width: 0;
 
-    @media (width >= 40rem) {
+    @container groups (width >= 35rem) {
       --tiles: var(--medium-tiles);
       --banner: var(--medium-banner);
       grid-column: span var(--medium-span);
     }
-    @media (width >= 75rem) {
+    @container groups (width >= 69rem) {
       --tiles: var(--wide-tiles);
       --banner: var(--wide-banner);
       grid-column: span var(--wide-span);
+    }
+    /* On larger screens the same twelve columns are wider, and more Tiles fit in each. */
+    @container groups (width >= 98rem) {
+      --tiles: var(--wide-tiles-1);
+      --banner: var(--wide-banner-1);
+    }
+    @container groups (width >= 136.5rem) {
+      --tiles: var(--wide-tiles-2);
+      --banner: var(--wide-banner-2);
+    }
+    @container groups (width >= 196.5rem) {
+      --tiles: var(--wide-tiles-3);
+      --banner: var(--wide-banner-3);
     }
   }
 
@@ -205,7 +218,7 @@
     display: none;
 
     /* The width counts only there. */
-    @media (width >= 75rem) {
+    @container groups (width >= 69rem) {
       position: absolute;
       inset-block: 0;
       right: calc(var(--varanda-gap) / -2 - 0.375rem);
@@ -231,10 +244,10 @@
     grid-column: 1 / -1;
 
     .varanda-groups > & {
-      @media (width >= 40rem) {
+      @container groups (width >= 35rem) {
         grid-column: span 1;
       }
-      @media (width >= 75rem) {
+      @container groups (width >= 69rem) {
         grid-column: span 4;
       }
     }

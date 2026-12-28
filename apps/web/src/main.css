@@ -42,6 +42,13 @@
     --varanda-control-height: 2.75rem;
     --varanda-control-radius: 0.75rem;
   }
+
+  :root[data-width="wide"] {
+    --varanda-width: 110rem;
+  }
+  :root[data-width="full"] {
+    --varanda-width: 100%;
+  }
 }
 
 @layer base {

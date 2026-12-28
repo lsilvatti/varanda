@@ -59,94 +59,96 @@ export function PageEditor({ page, onArrangeError }: Props) {
 
   return (
     <>
-      <div className="varanda-groups" data-dragging={drag?.dragged.kind}>
-        {page.groups.map((saved) => {
-          const group = saved.id === resized?.id ? resized : saved;
-          const { id, name } = group;
-          return (
-            <GroupBlock
-              key={id}
-              group={group}
-              {...dragState(id, drag)}
-              heading={
-                <div className="varanda-group-tools">
-                  <Grip
-                    name={name}
-                    takesFocus={movedId === id}
-                    onGrab={(point) => start({ kind: "group", id, name }, point)}
-                    onMove={(offset) => move(id, withGroupMoved(page, id, offset))}
-                  />
-                  <h2 id={headingId(id)} className="varanda-group-name">
-                    {name}
-                  </h2>
-                  <Button
-                    shape="square"
-                    variant="quiet"
-                    aria-label={t("actions.editNamed", { name })}
-                    onClick={() => setSubject({ kind: "group", groupId: id })}
+      <div className="@container/groups">
+        <div className="varanda-groups" data-dragging={drag?.dragged.kind}>
+          {page.groups.map((saved) => {
+            const group = saved.id === resized?.id ? resized : saved;
+            const { id, name } = group;
+            return (
+              <GroupBlock
+                key={id}
+                group={group}
+                {...dragState(id, drag)}
+                heading={
+                  <div className="varanda-group-tools">
+                    <Grip
+                      name={name}
+                      takesFocus={movedId === id}
+                      onGrab={(point) => start({ kind: "group", id, name }, point)}
+                      onMove={(offset) => move(id, withGroupMoved(page, id, offset))}
+                    />
+                    <h2 id={headingId(id)} className="varanda-group-name">
+                      {name}
+                    </h2>
+                    <Button
+                      shape="square"
+                      variant="quiet"
+                      aria-label={t("actions.editNamed", { name })}
+                      onClick={() => setSubject({ kind: "group", groupId: id })}
+                    >
+                      <Icon name="edit" />
+                    </Button>
+                    <WidthHandle
+                      name={name}
+                      columns={group.columns}
+                      onPreview={(columns) => setResized({ ...group, columns })}
+                      onChange={(columns) => {
+                        setResized(undefined);
+                        if (columns !== saved.columns) {
+                          resize.mutate({ ...saved, columns }, reportError);
+                        }
+                      }}
+                    />
+                  </div>
+                }
+              >
+                {group.services.map((service) => (
+                  <ServiceItem
+                    key={service.id}
+                    service={service}
+                    status={statusOf(service.id)}
+                    {...dragState(service.id, drag)}
                   >
-                    <Icon name="edit" />
-                  </Button>
-                  <WidthHandle
-                    name={name}
-                    columns={group.columns}
-                    onPreview={(columns) => setResized({ ...group, columns })}
-                    onChange={(columns) => {
-                      setResized(undefined);
-                      if (columns !== saved.columns) {
-                        resize.mutate({ ...saved, columns }, reportError);
+                    <button
+                      type="button"
+                      className="varanda-service-name"
+                      aria-label={t("actions.editNamed", { name: service.name })}
+                      onClick={() =>
+                        setSubject({ kind: "service", groupId: id, serviceId: service.id })
                       }
-                    }}
-                  />
-                </div>
-              }
-            >
-              {group.services.map((service) => (
-                <ServiceItem
-                  key={service.id}
-                  service={service}
-                  status={statusOf(service.id)}
-                  {...dragState(service.id, drag)}
-                >
-                  <button
-                    type="button"
-                    className="varanda-service-name"
-                    aria-label={t("actions.editNamed", { name: service.name })}
-                    onClick={() =>
-                      setSubject({ kind: "service", groupId: id, serviceId: service.id })
-                    }
+                    >
+                      {service.name}
+                    </button>
+                    <Grip
+                      name={service.name}
+                      takesFocus={movedId === service.id}
+                      onGrab={(point) =>
+                        start({ kind: "service", id: service.id, name: service.name }, point)
+                      }
+                      onMove={(offset) =>
+                        move(service.id, withServiceMoved(page, service.id, offset))
+                      }
+                    />
+                  </ServiceItem>
+                ))}
+                <li className="varanda-add">
+                  <Button
+                    aria-label={t("service.addTo", { group: name })}
+                    onClick={() => setSubject({ kind: "service", groupId: id })}
                   >
-                    {service.name}
-                  </button>
-                  <Grip
-                    name={service.name}
-                    takesFocus={movedId === service.id}
-                    onGrab={(point) =>
-                      start({ kind: "service", id: service.id, name: service.name }, point)
-                    }
-                    onMove={(offset) =>
-                      move(service.id, withServiceMoved(page, service.id, offset))
-                    }
-                  />
-                </ServiceItem>
-              ))}
-              <li className="varanda-add">
-                <Button
-                  aria-label={t("service.addTo", { group: name })}
-                  onClick={() => setSubject({ kind: "service", groupId: id })}
-                >
-                  <Icon name="add" />
-                  {t("service.add")}
-                </Button>
-              </li>
-            </GroupBlock>
-          );
-        })}
-        <div className="varanda-add">
-          <Button onClick={() => setSubject({ kind: "group" })}>
-            <Icon name="add" />
-            {t("group.add")}
-          </Button>
+                    <Icon name="add" />
+                    {t("service.add")}
+                  </Button>
+                </li>
+              </GroupBlock>
+            );
+          })}
+          <div className="varanda-add">
+            <Button onClick={() => setSubject({ kind: "group" })}>
+              <Icon name="add" />
+              {t("group.add")}
+            </Button>
+          </div>
         </div>
       </div>
       <Plate id="editor-help" className="text-muted text-sm">

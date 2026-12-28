@@ -4,6 +4,7 @@ import { useAccess } from "./access.ts";
 import { NewDocument, needsNewDocument } from "./custom-code/custom-javascript.tsx";
 import { LoginScreen, SetupScreen } from "./entry/index.ts";
 import { PageScreen } from "./page/page-screen.tsx";
+import { useAppliedPageWidth } from "./page/page-width.ts";
 import { SettingsScreen } from "./settings/settings-screen.tsx";
 import { EntryScreen, QueryStatus } from "./shell/index.ts";
 import { useAppliedAppearance } from "./theme/use-appearance.ts";
@@ -11,6 +12,7 @@ import { useAppliedAppearance } from "./theme/use-appearance.ts";
 export function App() {
   useAppliedAppearance();
   const access = useAccess();
+  useAppliedPageWidth(access.data?.state === "administrator");
   if (access.data) return <Screens state={access.data.state} />;
   return (
     <EntryScreen name="loading">

@@ -6,7 +6,7 @@ import { statusesQueryKey } from "./use-statuses.ts";
 const queryKey = ["page"];
 const mutationKey = ["page-change"];
 
-export const usePage = () => useQuery({ queryKey, queryFn: fetchPage });
+export const usePage = (enabled = true) => useQuery({ queryKey, queryFn: fetchPage, enabled });
 
 /**
  * For requests that change the page: the server answers with the updated one. A preview shows the
