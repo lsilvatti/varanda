@@ -1,0 +1,11 @@
+services:
+  varanda:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - varanda-data:/data
+
+volumes:
+  varanda-data:
