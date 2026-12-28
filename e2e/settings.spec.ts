@@ -10,7 +10,7 @@ test("the Administrator changes the settings", async ({ page }) => {
 
   await page.getByLabel("Seconds between Checks").fill("30");
   await page.getByLabel("Web search").selectOption("DuckDuckGo");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Settings saved.");
 
   await page.reload();

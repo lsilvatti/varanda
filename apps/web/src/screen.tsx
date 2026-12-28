@@ -17,7 +17,7 @@ export function Screen({ name, top, children }: Props) {
     >
       <header className="varanda-header flex flex-wrap items-center justify-between gap-x-7 gap-y-4 sm:flex-nowrap">
         {/* On a panel, so that the name can be read on any wallpaper. */}
-        <div className="flex-none rounded-2xl bg-panel py-1.5 pr-4 pl-1.5">
+        <div className="min-w-0 max-w-[calc(100%-5rem)] flex-none rounded-2xl bg-panel py-1.5 pr-4 pl-1.5 sm:max-w-80">
           <Brand />
         </div>
         {top}

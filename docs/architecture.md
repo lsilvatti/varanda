@@ -84,8 +84,9 @@ Migrations are versioned SQL files applied when the server starts. The server co
 ## Interface
 
 - Varanda's visual identity is the cobogó, the pierced block that lets light and air through the walls of Brazilian porches. One block is the symbol, and a wall of them is the default background.
+- Each installation can have its own name, logo and favicon, set in the Settings. They also appear on the login screen and on the browser tab, so they are public. Without a favicon the tab shows the logo, and without a logo Varanda's own symbol appears.
 - What matters most looks strongest: Services come first, and the only strong fill belongs to a Service that is offline, so that a problem is the first thing seen. Status is always written out as well, because color alone excludes some people.
-- The top holds, in this order: icon, name, search and one menu with "Edit page", "Settings" and "Log out". The actions share a menu because showing them all made the top too heavy.
+- The top holds, in this order: logo, name, search and one menu with "Edit page", "Settings" and "Log out". The actions share a menu because showing them all made the top too heavy.
 - Search filters Services by name while typing, ignoring case and accents. Enter opens the first one, or searches the web when none matches. Google is the default, and the Settings offer others.
 - A Service without an icon shows the first letter of its name.
 - The font, Gabarito, is part of the build. The browser never contacts a font service.
@@ -103,7 +104,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - The choice belongs to the installation, not to the browser, and it also applies to the login screen. For that reason the look and its images are public.
 - The browser remembers the last look, so that opening the page does not flash another one first.
 - A Theme in use, including at another time of day, cannot be deleted.
-- Images are stored in the database, up to 10 MB each, so that a backup is still one file. An image that no Theme uses is deleted with the next change to the look.
+- Images, including the logo and favicon, are stored in the database, up to 10 MB each, so that a backup is still one file. An image no longer in use is deleted with the next change to the look.
 - The variables and names behind the look are a public interface, meant for people who customize their installation. See [Customization](customization.md) and [ADR 0007](adr/0007-public-names-for-customization.md).
 
 ## Status checks
@@ -137,7 +138,6 @@ Planned for the Page:
 - The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
 - Keys used by Integrations are stored in the database, never sent back to the browser and left out of an Export, so that a leaked file does not open the Services. After an Import the Administrator types them again.
 - Service icons come from the Dashboard Icons collection (Apache-2.0), or from an image the Administrator uploads. Varanda stores a copy, so that browsers do not depend on an outside site.
-- Each installation can replace the icon, the name and the favicon, also on the login screen. The icons are PNG or SVG files uploaded in the Settings. The cobogó and "Varanda" are the defaults.
 - The Settings accept custom CSS and custom JavaScript, so that an installation can be changed as far as its owner wants. The CSS applies to every screen except the Settings, so that a mistake can always be undone there. The JavaScript runs only on the Page: never on setup or login, where the password is typed, nor in the Settings. It can do anything the logged-in Administrator can, and the Settings say so next to the field. New parts of the Page follow [Customization](customization.md) from the start.
 - On a public Page, a Visitor sees "Log in" in place of the menu.
 - Weather appears at the top, between search and the menu. It comes from Open-Meteo, which needs no key and is free for non-commercial use. It stays off until the Administrator chooses a city, because the location is sent to that service. Until then an invitation takes its place; once dismissed, it is offered only in the Settings.

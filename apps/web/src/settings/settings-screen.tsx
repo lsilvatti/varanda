@@ -5,6 +5,7 @@ import { ErrorMessage } from "../error-message.tsx";
 import { Field } from "../field.tsx";
 import { QueryStatus } from "../query-status.tsx";
 import { Screen } from "../screen.tsx";
+import { IdentitySection } from "./identity-section.tsx";
 import { ThemeSection } from "./theme-section.tsx";
 import { useSettings, useSettingsChange } from "./use-settings.ts";
 
@@ -33,6 +34,7 @@ export function SettingsScreen() {
       <h2 className="self-start rounded-xl bg-panel px-4 py-2 font-semibold text-2xl">
         {t("settings.title")}
       </h2>
+      <IdentitySection />
       <ThemeSection />
       {settings.data ? <SettingsForm settings={settings.data} /> : <QueryStatus query={settings} />}
     </Screen>

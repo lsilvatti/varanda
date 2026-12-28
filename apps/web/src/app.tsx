@@ -7,10 +7,10 @@ import { PageScreen } from "./page/page-screen.tsx";
 import { QueryStatus } from "./query-status.tsx";
 import { SettingsScreen } from "./settings/settings-screen.tsx";
 import { SetupScreen } from "./setup-screen.tsx";
-import { useCurrentTheme } from "./theme/use-appearance.ts";
+import { useAppliedAppearance } from "./theme/use-appearance.ts";
 
 export function App() {
-  useCurrentTheme();
+  useAppliedAppearance();
   const access = useAccess();
   if (access.data) return <Screens state={access.data.state} />;
   return (

@@ -1,12 +1,7 @@
-import {
-  type Appearance,
-  imageTypes,
-  maximumImageBytes,
-  type ThemeRequest,
-} from "@varanda/contract";
+import { type Appearance, imageTypes, type ThemeRequest } from "@varanda/contract";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError, uploadImage } from "../api.ts";
+import { uploadImage } from "../api.ts";
 import { ErrorMessage } from "../error-message.tsx";
 import { Field } from "../field.tsx";
 import type { ResolvedTheme } from "../theme/current-theme.ts";
@@ -161,8 +156,7 @@ async function toStored(
   if (background.kind !== "image") return background;
   // Without a new file, the address is still the one of the image already stored.
   if (!file) return { kind: "image", imageId: background.url.split("/").at(-1) ?? "" };
-  if (file.size > maximumImageBytes) throw new ApiError("image-not-accepted");
-  return { kind: "image", imageId: (await uploadImage(file)).id };
+  return { kind: "image", imageId: await uploadImage(file) };
 }
 
 type ColorFieldProps = {

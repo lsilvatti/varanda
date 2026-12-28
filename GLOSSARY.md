@@ -68,6 +68,10 @@ _Avoid_: Preferences, options
 A named look for the whole installation: background, colors, blur, and a light or dark scheme. Some come with Varanda, and the Administrator can create others.
 _Avoid_: Skin, style, palette
 
+**Identity**:
+The name, logo and favicon an installation shows. Until the Administrator changes them, they are Varanda's own.
+_Avoid_: Branding, brand, profile
+
 **Setup Code**:
 A temporary code that proves the person creating the Administrator password controls the installation.
 _Avoid_: Install token, activation key

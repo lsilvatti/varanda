@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type Appearance, appearanceSchema } from "@varanda/contract";
+import { type Appearance, appearanceSchema, defaultIdentity } from "@varanda/contract";
 import { useEffect, useState } from "react";
 import { fetchAppearance } from "../api.ts";
+import { applyIdentity } from "./apply-identity.ts";
 import { applyTheme } from "./apply-theme.ts";
 import { currentTheme, resolveTheme } from "./current-theme.ts";
 
@@ -20,8 +21,12 @@ export function useAppearanceChange<Values>(request: (values: Values) => Promise
   });
 }
 
-/** Keeps the document in the current Theme, also when the time of day changes it. */
-export function useCurrentTheme() {
+/** The name, logo and favicon, from the last visit until the server answers. */
+export const useIdentity = () =>
+  useAppearance().data?.identity ?? remembered?.identity ?? defaultIdentity;
+
+/** Keeps the document in the current look, also when the time of day changes the Theme. */
+export function useAppliedAppearance() {
   const { data: appearance } = useAppearance();
   const [now, setNow] = useState(() => new Date());
 
@@ -33,16 +38,19 @@ export function useCurrentTheme() {
   useEffect(() => {
     if (!appearance) return;
     applyTheme(currentTheme(appearance, now));
+    applyIdentity(appearance.identity);
     remember(appearance);
   }, [appearance, now]);
 }
 
 const storageKey = "varanda-appearance";
 
-/** Shows the last known Theme before the server answers, instead of flashing another one. */
-export function applyRememberedTheme() {
-  const appearance = recall();
-  applyTheme(appearance ? currentTheme(appearance, new Date()) : resolveTheme("morning", []));
+const remembered = recall();
+
+/** Shows the last known look before the server answers, instead of flashing another one. */
+export function applyRememberedAppearance() {
+  applyTheme(remembered ? currentTheme(remembered, new Date()) : resolveTheme("morning", []));
+  if (remembered) applyIdentity(remembered.identity);
 }
 
 function recall() {

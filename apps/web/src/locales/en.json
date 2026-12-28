@@ -67,6 +67,18 @@
     "saved": "Settings saved.",
     "back": "Back to the page"
   },
+  "identity": {
+    "title": "Name and logo",
+    "name": "Installation name",
+    "logo": "Logo",
+    "logoHelp": "PNG or SVG. It also appears before login.",
+    "favicon": "Favicon",
+    "faviconHelp": "PNG or SVG, for the browser tab. Without one, the logo is used.",
+    "remove": "Remove",
+    "removeImage": "Remove {{image}}",
+    "save": "Save name and logo",
+    "saved": "Name and logo saved."
+  },
   "theme": {
     "title": "Theme",
     "changesWithTime": "Change with the time of day",
