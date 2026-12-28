@@ -3,7 +3,6 @@ import {
   type Appearance,
   type Language,
   languageSchema,
-  maximumCodeLength,
   type Settings,
   searchEngineSchema,
 } from "@varanda/contract";
@@ -18,6 +17,7 @@ import { LeaveGuard } from "../leave-guard.tsx";
 import { QueryStatus } from "../query-status.tsx";
 import { Screen } from "../screen.tsx";
 import { useAppearance, useAppearanceChange } from "../theme/use-appearance.ts";
+import { CodeList, withoutKey } from "./code-list.tsx";
 import { type Draft, draftOf, withoutTheme } from "./draft.ts";
 import { ImageField, type PickedImage } from "./image-field.tsx";
 import { OwnThemes } from "./own-themes.tsx";
@@ -95,7 +95,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
       await settingsChange.mutateAsync({
         searchEngine: draft.searchEngine,
         opensInNewTab: draft.opensInNewTab,
-        customJavaScript: draft.customJavaScript,
+        customJavaScript: draft.customJavaScript.map(withoutKey),
         checkIntervalInSeconds: Number(draft.checkInterval),
       });
       const { identity } = await identityChange.mutateAsync({
@@ -104,7 +104,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
         logoId: await storedId(draft.logo),
         faviconId: await storedId(draft.favicon),
       });
-      await cssChange.mutateAsync(draft.customCss);
+      await cssChange.mutateAsync(draft.customCss.map(withoutKey));
       const changes = sortedByTime(draft.changes);
       const { themeId, changesWithTime } = draft;
       await choiceChange.mutateAsync({
@@ -251,42 +251,24 @@ function SettingsForm({ settings, appearance }: FormProps) {
         <Section title={t("theme.title")}>
           <ThemeFields draft={draft} themes={appearance.themes} onChange={update} />
         </Section>
-        <Section title={t("customCode.title")}>
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Field id="custom-css" label={t("customCode.css")} help={t("customCode.cssHelp")}>
-              <textarea
-                id="custom-css"
-                aria-describedby="custom-css-help"
-                rows={12}
-                spellCheck={false}
-                maxLength={maximumCodeLength}
-                value={draft.customCss}
-                onChange={(event) => update({ customCss: event.target.value })}
-              />
-            </Field>
-            <Field
-              id="custom-javascript"
-              label={t("customCode.javaScript")}
-              help={t("customCode.javaScriptHelp")}
-            >
-              <textarea
-                id="custom-javascript"
-                aria-describedby="custom-javascript-help"
-                rows={12}
-                spellCheck={false}
-                maxLength={maximumCodeLength}
-                value={draft.customJavaScript}
-                onChange={(event) => update({ customJavaScript: event.target.value })}
-              />
-            </Field>
-          </div>
-        </Section>
       </form>
-      {/* Outside the form, because it has forms of its own. */}
+      {/* Outside the form, because they have forms of their own. */}
       <OwnThemes
         themes={appearance.themes}
         onDeleted={(id) => setDraft((current) => withoutTheme(current, id))}
       />
+      <Section title={t("customCode.title")}>
+        <CodeList
+          language="css"
+          codes={draft.customCss}
+          onChange={(customCss) => update({ customCss })}
+        />
+        <CodeList
+          language="javaScript"
+          codes={draft.customJavaScript}
+          onChange={(customJavaScript) => update({ customJavaScript })}
+        />
+      </Section>
     </SettingsLayout>
   );
 }

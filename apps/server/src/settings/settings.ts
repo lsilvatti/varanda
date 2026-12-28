@@ -5,7 +5,7 @@ const defaults: Settings = {
   checkIntervalInSeconds: 60,
   searchEngine: "google",
   opensInNewTab: false,
-  customJavaScript: "",
+  customJavaScript: [],
 };
 
 export async function readSettings(store: SettingsStore): Promise<Settings> {

@@ -1,26 +1,35 @@
 import type { SettingsStore } from "../../settings/ports.ts";
+import { readCustomCode, writeCustomCode } from "./custom-code.ts";
 import type { AppDatabase } from "./open-database.ts";
 import { settings } from "./schema.ts";
 
 export function createSettingsStore(database: AppDatabase): SettingsStore {
   return {
     async read() {
-      return database
-        .select({
-          checkIntervalInSeconds: settings.checkIntervalInSeconds,
-          searchEngine: settings.searchEngine,
-          opensInNewTab: settings.opensInNewTab,
-          customJavaScript: settings.customJavaScript,
-        })
-        .from(settings)
-        .get();
+      return database.transaction((transaction) => {
+        const saved = transaction
+          .select({
+            checkIntervalInSeconds: settings.checkIntervalInSeconds,
+            searchEngine: settings.searchEngine,
+            opensInNewTab: settings.opensInNewTab,
+          })
+          .from(settings)
+          .get();
+        return saved && { ...saved, customJavaScript: readCustomCode(transaction, "javascript") };
+      });
     },
-    async save(values) {
-      database
-        .insert(settings)
-        .values(values)
-        .onConflictDoUpdate({ target: settings.id, set: values })
-        .run();
+    async save({ customJavaScript, ...values }) {
+      database.transaction(
+        (transaction) => {
+          transaction
+            .insert(settings)
+            .values(values)
+            .onConflictDoUpdate({ target: settings.id, set: values })
+            .run();
+          writeCustomCode(transaction, "javascript", customJavaScript);
+        },
+        { behavior: "immediate" },
+      );
     },
   };
 }

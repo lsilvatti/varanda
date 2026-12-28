@@ -68,7 +68,7 @@ test("returns to login when the session ends while the page is open", async () =
         checkIntervalInSeconds: 60,
         searchEngine: "google",
         opensInNewTab: false,
-        customJavaScript: "",
+        customJavaScript: [],
       });
     }
     return Response.json({ error: "not-logged-in" }, { status: 401 });

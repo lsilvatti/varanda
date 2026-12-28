@@ -11,8 +11,9 @@ import {
 } from "../api.ts";
 import { DeleteButton } from "../delete-button.tsx";
 import { ErrorMessage } from "../error-message.tsx";
+import type { Offset } from "../moved.ts";
 import { GroupForm } from "./group-form.tsx";
-import { type Offset, withGroupMoved, withServiceMoved } from "./page-order.ts";
+import { withGroupMoved, withServiceMoved } from "./page-order.ts";
 import { ServiceForm } from "./service-form.tsx";
 import { usePageChange } from "./use-page.ts";
 

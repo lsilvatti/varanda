@@ -69,13 +69,20 @@ export const searchEngineSchema = z.enum(["google", "duckduckgo", "bing", "brave
 
 /** Room for whole stylesheets, while staying within what the server accepts in one request. */
 export const maximumCodeLength = 200_000;
-const codeSchema = z.string().max(maximumCodeLength);
 
-export const customCssSchema = z.object({ customCss: codeSchema });
+/** In the order in which it loads. The limit is for all of it together. */
+const customCodeSchema = z
+  .array(z.object({ name: nameSchema, content: z.string() }))
+  .max(100)
+  .refine(
+    (codes) => codes.reduce((sum, { content }) => sum + content.length, 0) <= maximumCodeLength,
+  );
+
+export const customCssSchema = z.object({ customCss: customCodeSchema });
 
 export const settingsSchema = z.object({
   /** Runs on the Page alone. Not public, unlike the custom CSS, because it may hold secrets. */
-  customJavaScript: codeSchema,
+  customJavaScript: customCodeSchema,
   checkIntervalInSeconds: z.int().min(10).max(3600),
   /** Where the search box goes when no Service matches. */
   searchEngine: searchEngineSchema,
@@ -140,7 +147,7 @@ export const identitySchema = z.object({
 
 export const appearanceSchema = z.object({
   identity: identitySchema,
-  customCss: codeSchema,
+  customCss: customCodeSchema,
   choice: themeChoiceSchema,
   /** Those the Administrator created. The built-in ones are part of the web app. */
   themes: z.array(themeSchema),
@@ -194,6 +201,7 @@ export type ThemeId = z.infer<typeof themeIdSchema>;
 export type BuiltInThemeId = (typeof builtInThemeIds)[number];
 export type ThemeChange = z.infer<typeof themeChangeSchema>;
 export type ThemeChoice = z.infer<typeof themeChoiceSchema>;
+export type CustomCode = z.infer<typeof customCodeSchema>[number];
 export type Language = z.infer<typeof languageSchema>;
 export type Identity = z.infer<typeof identitySchema>;
 export type Appearance = z.infer<typeof appearanceSchema>;

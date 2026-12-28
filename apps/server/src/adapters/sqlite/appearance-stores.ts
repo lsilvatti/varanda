@@ -2,10 +2,9 @@ import { type Appearance, defaultIdentity, type Theme, themeSchema } from "@vara
 import { asc, eq, notInArray, sql } from "drizzle-orm";
 import { defaultChoice } from "../../appearance/appearance.ts";
 import type { AppearanceStore, ImageStore } from "../../appearance/ports.ts";
-import type { AppDatabase } from "./open-database.ts";
-import { customCss, identity, image, theme, themeChange, themeChoice } from "./schema.ts";
-
-type Transaction = Parameters<Parameters<AppDatabase["transaction"]>[0]>[0];
+import { readCustomCode, writeCustomCode } from "./custom-code.ts";
+import type { AppDatabase, Transaction } from "./open-database.ts";
+import { identity, image, theme, themeChange, themeChoice } from "./schema.ts";
 
 export function createAppearanceStore(database: AppDatabase): AppearanceStore {
   return {
@@ -56,7 +55,7 @@ function readAppearance(transaction: Transaction): Appearance {
   const themes = transaction.select().from(theme).orderBy(sql`rowid`).all().map(toTheme);
   return {
     identity: savedIdentity ?? defaultIdentity,
-    customCss: transaction.select().from(customCss).get()?.content ?? "",
+    customCss: readCustomCode(transaction, "css"),
     choice: readChoice(transaction) ?? defaultChoice,
     themes,
   };
@@ -84,12 +83,7 @@ function writeAppearance(transaction: Transaction, appearance: Appearance) {
     .onConflictDoUpdate({ target: identity.id, set: appearance.identity })
     .run();
   const { changes, ...values } = choice;
-  const css = { content: appearance.customCss };
-  transaction
-    .insert(customCss)
-    .values(css)
-    .onConflictDoUpdate({ target: customCss.id, set: css })
-    .run();
+  writeCustomCode(transaction, "css", appearance.customCss);
   transaction
     .insert(themeChoice)
     .values(values)

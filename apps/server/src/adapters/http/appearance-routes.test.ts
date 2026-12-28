@@ -48,7 +48,7 @@ async function uploadImage() {
 test("starts with the morning Theme, and shows the look before login", async () => {
   expect(await getAppearance()).toEqual({
     identity: { language: null, name: "Varanda", logoId: null, faviconId: null },
-    customCss: "",
+    customCss: [],
     choice: {
       themeId: "morning",
       changesWithTime: false,
@@ -149,21 +149,28 @@ test("shows the name, logo and favicon of the installation before login", async 
 });
 
 test("custom CSS is public and custom JavaScript is not", async () => {
-  const customCss = `/* ${"x".repeat(150_000)} */`;
+  const customCss = [
+    { name: "Second by name", content: `/* ${"x".repeat(150_000)} */` },
+    { name: "First by name", content: "" },
+  ];
   await send("put", "/custom-css", { customCss }).expect(200);
-  expect((await getAppearance()).customCss).toBe(customCss);
+  expect((await getAppearance()).customCss).toEqual(customCss);
 
   const settings = { checkIntervalInSeconds: 60, searchEngine: "google" };
-  const customJavaScript = "const token = 'secret';";
+  const customJavaScript = [{ name: "Token", content: "const token = 'secret';" }];
   await send("put", "/settings", { ...settings, opensInNewTab: false, customJavaScript }).expect(
     200,
   );
   const saved = await request(context.app).get("/api/settings").set("Cookie", cookie);
-  expect(saved.body.customJavaScript).toBe(customJavaScript);
+  expect(saved.body.customJavaScript).toEqual(customJavaScript);
+  expect((await getAppearance()).customCss).toEqual(customCss);
 
   await request(context.app).get("/api/settings").expect(401);
-  await request(context.app).put("/api/custom-css").send({ customCss: "" }).expect(401);
-  await send("put", "/custom-css", { customCss: "x".repeat(200_001) }).expect(400);
+  await request(context.app).put("/api/custom-css").send({ customCss: [] }).expect(401);
+  const tooLong = [...customCss, { name: "Too long", content: "x".repeat(50_000) }];
+  await send("put", "/custom-css", { customCss: tooLong }).expect(400);
+  await send("put", "/custom-css", { customCss: [] }).expect(200);
+  expect((await getAppearance()).customCss).toEqual([]);
 });
 
 test("accepts only images, and keeps scripts inside them from running", async () => {

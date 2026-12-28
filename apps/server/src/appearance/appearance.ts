@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   builtInThemeIds,
+  type CustomCode,
   type Identity,
   type Theme,
   type ThemeChoice,
@@ -25,7 +26,7 @@ export const changeIdentity =
   (appearance) => ({ ...appearance, identity });
 
 export const changeCustomCss =
-  (customCss: string): AppearanceChange =>
+  (customCss: CustomCode[]): AppearanceChange =>
   (appearance) => ({ ...appearance, customCss });
 
 export const chooseTheme =

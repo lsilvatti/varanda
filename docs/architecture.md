@@ -115,9 +115,10 @@ Migrations are versioned SQL files applied when the server starts. The server co
 ## Custom code
 
 - The Settings accept custom CSS and custom JavaScript, so that an installation can be changed as far as its owner wants. See [Customization](customization.md).
+- Each kind is a list of pieces with a name and an order, so that one can be changed, moved or removed without touching the rest. A piece is edited in a dialog, and what is typed there goes to the unsaved Settings at once, so closing the dialog loses nothing. The Save button of the Settings saves the lists too.
 - The CSS applies to every screen except the Settings, so that a mistake can always be undone there. Without a session, `/settings` shows the login form at that same address, also without the CSS. Otherwise CSS that hides the login form would lock the Administrator out.
 - The JavaScript runs only on the Page: never on setup or login, where the password is typed, nor in the Settings. Code that started cannot be stopped, so leaving the Page loads a new document when some has run.
-- These limits protect from mistakes, not from malice: the JavaScript can do anything the logged-in Administrator can, and the Settings say so next to the field.
+- These limits protect from mistakes, not from malice: the JavaScript can do anything the logged-in Administrator can, and the Settings say so next to the list.
 - The CSS is public, because the login screen uses it. The JavaScript is sent only after login, since it may hold keys to other services.
 
 ## Status checks

@@ -32,11 +32,16 @@ export function OwnThemes({ themes, onDeleted }: Props) {
               className="flex flex-wrap items-center gap-2 [&>button]:border [&>button]:border-control"
             >
               <span className="mr-auto min-w-0 break-words font-medium">{name}</span>
-              <button type="button" onClick={() => setOpenForm(id)}>
-                {t("theme.edit", { name })}
+              <button
+                type="button"
+                aria-label={t("theme.edit", { name })}
+                onClick={() => setOpenForm(id)}
+              >
+                {t("actions.edit")}
               </button>
               <DeleteButton
                 name={name}
+                isShort
                 disabled={remove.isPending}
                 onDelete={() => remove.mutate(id, { onSuccess: () => onDeleted(id) })}
               />

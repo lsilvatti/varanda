@@ -1,6 +1,7 @@
 import {
   accessSchema,
   appearanceSchema,
+  type CustomCode,
   type ErrorCode,
   errorResponseSchema,
   type GroupRequest,
@@ -82,7 +83,7 @@ export const deleteTheme = (id: string) => send("DELETE", `/api/themes/${id}`, a
 export const saveIdentity = (body: Identity) =>
   send("PUT", "/api/identity", appearanceSchema, body);
 
-export const saveCustomCss = (customCss: string) =>
+export const saveCustomCss = (customCss: CustomCode[]) =>
   send("PUT", "/api/custom-css", appearanceSchema, { customCss });
 
 /** Answers with the identifier of the stored image. */

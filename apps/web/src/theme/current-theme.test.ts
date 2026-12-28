@@ -14,7 +14,7 @@ const ocean: Theme = {
 
 const appearance: Appearance = {
   identity: { language: null, name: "Varanda", logoId: null, faviconId: null },
-  customCss: "",
+  customCss: [],
   choice: {
     themeId: "afternoon-dark",
     changesWithTime: false,

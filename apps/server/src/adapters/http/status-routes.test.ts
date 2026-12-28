@@ -46,14 +46,14 @@ test("settings have defaults, can be changed, and have limits", async () => {
     checkIntervalInSeconds: 60,
     searchEngine: "google",
     opensInNewTab: false,
-    customJavaScript: "",
+    customJavaScript: [],
   });
 
   const changed = {
     checkIntervalInSeconds: 30,
     searchEngine: "duckduckgo",
     opensInNewTab: true,
-    customJavaScript: "",
+    customJavaScript: [],
   };
   await send("put", "/settings", { ...changed, checkIntervalInSeconds: 120 }).expect(200);
   await send("put", "/settings", changed).expect(200);
@@ -62,7 +62,7 @@ test("settings have defaults, can be changed, and have limits", async () => {
     ...changed,
     searchEngine: "unknown",
     opensInNewTab: true,
-    customJavaScript: "",
+    customJavaScript: [],
   }).expect(400);
 
   const after = await send("get", "/settings").expect(200);

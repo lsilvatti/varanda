@@ -53,7 +53,8 @@
     "moveDown": "Move {{name}} down",
     "confirmDelete": "Delete {{name}}?",
     "cancel": "Cancel",
-    "confirm": "Delete"
+    "confirm": "Delete",
+    "edit": "Edit"
   },
   "leave": {
     "title": "Leave without saving the changes?",
@@ -130,10 +131,16 @@
   },
   "customCode": {
     "title": "Custom code",
-    "css": "Custom CSS",
-    "cssHelp": "Applies to every screen except the Settings. It can be seen before login, so keep secrets out of it.",
-    "javaScript": "Custom JavaScript",
-    "javaScriptHelp": "Runs only on the page. It can do anything you can do in Varanda while logged in, so use only code you trust."
+    "css": "CSS",
+    "cssHelp": "Loads in this order, on every screen except the Settings. It can be seen before login, so keep secrets out of it.",
+    "javaScript": "JavaScript",
+    "javaScriptHelp": "Runs in this order, only on the page. It can do anything you can do in Varanda while logged in, so use only code you trust.",
+    "add": "Add {{language}}",
+    "edit": "Edit {{name}}",
+    "name": "Name",
+    "content": "Code",
+    "saveHelp": "It takes effect when you save the settings.",
+    "done": "Done"
   },
   "errors": {
     "already-set-up": "This installation is already set up. Reload the page to log in.",

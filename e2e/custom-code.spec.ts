@@ -6,9 +6,20 @@ async function logIn(page: Page) {
   await page.getByRole("button", { name: "Log in" }).click();
 }
 
-async function save(page: Page, code: { css: string; javaScript: string }) {
-  await page.getByLabel("Custom CSS").fill(code.css);
-  await page.getByLabel("Custom JavaScript").fill(code.javaScript);
+async function add(page: Page, language: "CSS" | "JavaScript", name: string, content: string) {
+  await page.getByRole("button", { name: `Add ${language}` }).click();
+  const dialog = page.getByRole("dialog", { name: language });
+  await dialog.getByLabel("Name").fill(name);
+  await dialog.getByLabel("Code").fill(content);
+  await dialog.getByRole("button", { name: "Done" }).click();
+}
+
+async function remove(page: Page, name: string) {
+  await page.getByRole("button", { name: `Delete ${name}` }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+}
+
+async function save(page: Page) {
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
 }
@@ -27,7 +38,7 @@ test("custom code changes the Page and stays out of where it could do harm", asy
   const runs = () => page.evaluate(() => (window as { runs?: number }).runs);
   await page.goto("/settings");
   await logIn(page);
-  await expect(page.getByLabel("Custom CSS")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add CSS" })).toBeVisible();
   await expect(page).toHaveURL("/settings");
   const created = await page.request.post("/api/groups", { data: { name: "Touched" } });
   const groupId = (await created.json()).groups.at(-1).id;
@@ -36,7 +47,12 @@ test("custom code changes the Page and stays out of where it could do harm", asy
     data: { ...service, isChecked: false, checkAddress: null, acceptsInvalidCertificate: false },
   });
   const serviceId = (await added.json()).groups.at(-1).services[0].id;
-  await save(page, code);
+  await add(page, "CSS", "Final", code.css);
+  await add(page, "CSS", "Draft", ".varanda-brand-name { color: black; } .unclosed {");
+  await page.getByRole("button", { name: "Move Final down" }).click();
+  await add(page, "JavaScript", "Broken", "nothing.exists();");
+  await add(page, "JavaScript", "Touch", code.javaScript);
+  await save(page);
   await expect(name).not.toHaveCSS("color", color);
   expect(await runs()).toBeUndefined();
 
@@ -48,7 +64,13 @@ test("custom code changes the Page and stays out of where it could do harm", asy
   // What the script started must not live on in the Settings, nor on the login screen.
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
-  await expect(page.getByLabel("Custom CSS")).toHaveValue(code.css);
+  await expect(page.getByRole("list", { name: "CSS" }).getByRole("listitem")).toContainText([
+    "Draft",
+    "Final",
+  ]);
+  await page.getByRole("button", { name: "Edit Final" }).click();
+  await expect(page.getByRole("textbox", { name: "Code" })).toHaveValue(code.css);
+  await page.keyboard.press("Escape");
   await expect(name).not.toHaveCSS("color", color);
   await expect.poll(runs).toBeUndefined();
 
@@ -66,7 +88,9 @@ test("custom code changes the Page and stays out of where it could do harm", asy
 test("CSS that hides everything can be undone, even without a session", async ({ page }) => {
   await page.goto("/settings");
   await logIn(page);
-  await save(page, { css: "body { display: none; }", javaScript: "" });
+  for (const name of ["Draft", "Final", "Broken", "Touch"]) await remove(page, name);
+  await add(page, "CSS", "Hides everything", "body { display: none; }");
+  await save(page);
 
   await page.context().clearCookies();
   await page.goto("/");
@@ -75,7 +99,8 @@ test("CSS that hides everything can be undone, even without a session", async ({
 
   await page.goto("/settings");
   await logIn(page);
-  await save(page, { css: "", javaScript: "" });
+  await remove(page, "Hides everything");
+  await save(page);
   await page.getByRole("link", { name: "Back to the page" }).click();
   await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
 });

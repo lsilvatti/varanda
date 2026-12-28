@@ -1,4 +1,5 @@
 import type { Appearance, Language, Settings, ThemeId } from "@varanda/contract";
+import type { CodeRow } from "./code-list.tsx";
 import type { PickedImage } from "./image-field.tsx";
 import type { ChangeRow } from "./theme-changes.ts";
 
@@ -12,8 +13,8 @@ export type Draft = {
   /** Text, because a number being typed can be empty for a moment. */
   checkInterval: string;
   opensInNewTab: boolean;
-  customCss: string;
-  customJavaScript: string;
+  customCss: CodeRow[];
+  customJavaScript: CodeRow[];
   themeId: ThemeId;
   changesWithTime: boolean;
   changes: ChangeRow[];
@@ -28,8 +29,8 @@ export function draftOf({ identity, customCss, choice }: Appearance, settings: S
     searchEngine: settings.searchEngine,
     checkInterval: String(settings.checkIntervalInSeconds),
     opensInNewTab: settings.opensInNewTab,
-    customCss,
-    customJavaScript: settings.customJavaScript,
+    customCss: customCss.map((code, key) => ({ ...code, key })),
+    customJavaScript: settings.customJavaScript.map((code, key) => ({ ...code, key })),
     themeId: choice.themeId,
     changesWithTime: choice.changesWithTime,
     changes: choice.changes.map((change, key) => ({ ...change, key })),

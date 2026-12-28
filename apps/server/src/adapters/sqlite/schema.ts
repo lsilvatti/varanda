@@ -1,6 +1,6 @@
 import type { ImageType, Language, SearchEngine, ThemeId } from "@varanda/contract";
 import { sql } from "drizzle-orm";
-import { blob, check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { blob, check, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /** An installation has exactly one Administrator, so only a row with id 1 is allowed. */
 export const administrator = sqliteTable(
@@ -56,7 +56,6 @@ export const settings = sqliteTable(
     checkIntervalInSeconds: integer("check_interval_in_seconds").notNull(),
     searchEngine: text("search_engine").$type<SearchEngine>().notNull().default("google"),
     opensInNewTab: integer("opens_in_new_tab", { mode: "boolean" }).notNull().default(false),
-    customJavaScript: text("custom_javascript").notNull().default(""),
   },
   (table) => [check("settings_are_single", sql`${table.id} = 1`)],
 );
@@ -109,11 +108,14 @@ export const identity = sqliteTable(
   (table) => [check("identity_is_single", sql`${table.id} = 1`)],
 );
 
-export const customCss = sqliteTable(
-  "custom_css",
+/** Kept in the order in which it loads. */
+export const customCode = sqliteTable(
+  "custom_code",
   {
-    id: integer().primaryKey().default(1),
+    language: text({ enum: ["css", "javascript"] }).notNull(),
+    position: integer().notNull(),
+    name: text().notNull(),
     content: text().notNull(),
   },
-  (table) => [check("custom_css_is_single", sql`${table.id} = 1`)],
+  (table) => [primaryKey({ columns: [table.language, table.position] })],
 );

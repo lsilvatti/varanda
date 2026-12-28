@@ -2,7 +2,7 @@
 
 Varanda's look can be changed without changing its code. The names on this page are a public interface: they stay the same between versions, so that what people build on them keeps working. Anything not listed here, such as the other classes in the HTML, can change at any time.
 
-Start with a Theme, which covers colors, background and blur without any code. For anything else, the Settings have fields for custom CSS and custom JavaScript.
+Start with a Theme, which covers colors, background and blur without any code. For anything else, the Settings take custom CSS and custom JavaScript, in as many pieces as you like. Each piece has a name and loads in the order of its list.
 
 ## Where custom code applies
 
@@ -21,6 +21,7 @@ If your code hides or breaks the page, open `/settings` directly and correct it 
 
 - Everything Varanda ships is inside cascade layers. CSS outside a layer wins over it, so custom rules need no `!important`.
 - Colors, font and wallpaper are variables. Setting one on `:root` changes the whole page, and setting it on an element changes only what is inside.
+- Each piece of CSS loads after the one above it in the list, so between equal rules the last piece wins. A mistake in one does not spoil the others.
 - Each part of the page has a class. Attributes tell apart parts of the same kind.
 
 ```css
@@ -42,7 +43,7 @@ If your code hides or breaks the page, open `/settings` directly and correct it 
 
 ## How the JavaScript runs
 
-It runs once, as an ordinary script, when the Groups are already in the page. Varanda redraws parts of the page afterwards, for example when a search ends or a Status changes, and new elements come without what your code added. Watch for them when that matters:
+Each piece runs once, in the order of the list, as an ordinary script, when the Groups are already in the page. Varanda redraws parts of the page afterwards, for example when a search ends or a Status changes, and new elements come without what your code added. Watch for them when that matters:
 
 ```js
 function markOffline() {
@@ -59,7 +60,9 @@ new MutationObserver(markOffline).observe(document.querySelector("#root"), {
 markOffline();
 ```
 
-Errors appear in the browser console under the name `custom.js`.
+An error in one piece does not stop the next. Errors appear in the browser console under the name of the piece: one called "Offline count" shows as `custom/Offline-count.js`.
+
+Pieces share the same global names, as scripts of any page do. Two of them cannot both declare `const status`, for example, unless each keeps its code inside a block: `{ … }`.
 
 ## Variables
 

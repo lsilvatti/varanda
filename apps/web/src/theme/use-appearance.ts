@@ -45,9 +45,9 @@ export function useAppliedAppearance() {
     remember(appearance);
   }, [appearance, now]);
 
-  const customCss = (appearance ?? remembered)?.customCss ?? "";
+  const customCss = (appearance ?? remembered)?.customCss;
   useEffect(() => {
-    applyCustomCss(acceptsCustomCss(pathname) ? customCss : "");
+    applyCustomCss(customCss && acceptsCustomCss(pathname) ? customCss : []);
   }, [customCss, pathname]);
 }
 

@@ -3,18 +3,21 @@ import { useSettings } from "../settings/use-settings.ts";
 
 let hasRun = false;
 
-/** Runs the custom JavaScript once, when the Page is already in the document. */
+/** Runs the custom JavaScript once, in order, when the Page is already in the document. */
 export function CustomJavaScript() {
-  const code = useSettings().data?.customJavaScript;
+  const codes = useSettings().data?.customJavaScript;
 
   useEffect(() => {
-    if (!code || hasRun) return;
+    if (!codes?.length || hasRun) return;
     hasRun = true;
-    const script = document.createElement("script");
-    // Named, so that the browser can say where an error is.
-    script.textContent = `${code}\n//# sourceURL=custom.js`;
-    document.body.append(script);
-  }, [code]);
+    // One element for each, so that an error in one does not stop the next.
+    for (const { name, content } of codes) {
+      const script = document.createElement("script");
+      // Named, so that the browser can say where an error is.
+      script.textContent = `${content}\n//# sourceURL=custom/${name.replaceAll(/\s+/g, "-")}.js`;
+      document.body.append(script);
+    }
+  }, [codes]);
 
   return null;
 }

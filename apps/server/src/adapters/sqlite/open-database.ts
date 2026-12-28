@@ -9,6 +9,7 @@ import * as schema from "./schema.ts";
 export const migrationsDirectory = join(import.meta.dirname, "../../../migrations");
 
 export type AppDatabase = ReturnType<typeof openDatabase>;
+export type Transaction = Parameters<Parameters<AppDatabase["transaction"]>[0]>[0];
 
 type Options = { dataDirectory: string; migrations?: string };
 
