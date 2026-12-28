@@ -1,29 +1,37 @@
 import type { Access } from "@varanda/contract";
-import { Navigate, Route, Routes } from "react-router";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 import { useAccess } from "./access.ts";
-import { LoginScreen } from "./login-screen.tsx";
+import { NewDocument, needsNewDocument } from "./custom-code/custom-javascript.tsx";
+import { LoginScreen, SetupScreen } from "./entry/index.ts";
 import { PageScreen } from "./page/page-screen.tsx";
-import { QueryStatus } from "./query-status.tsx";
 import { SettingsScreen } from "./settings/settings-screen.tsx";
-import { SetupScreen } from "./setup-screen.tsx";
+import { EntryScreen, QueryStatus } from "./shell/index.ts";
+import { useAppliedAppearance } from "./theme/use-appearance.ts";
 
 export function App() {
+  useAppliedAppearance();
   const access = useAccess();
+  if (access.data) return <Screens state={access.data.state} />;
   return (
-    <main>
-      <h1>Varanda</h1>
-      {access.data ? <Screens state={access.data.state} /> : <QueryStatus query={access} />}
-    </main>
+    <EntryScreen name="loading">
+      <QueryStatus query={access} />
+    </EntryScreen>
   );
 }
 
 function Screens({ state }: { state: Access["state"] }) {
+  const { pathname } = useLocation();
+  const isPage = state === "administrator" && pathname === "/";
+  if (!isPage && needsNewDocument()) return <NewDocument />;
+
   if (state === "needs-setup") return <SetupScreen />;
 
   if (state === "logged-out") {
     return (
       <Routes>
         <Route path="/login" element={<LoginScreen />} />
+        {/* Stays at this address, where custom CSS does not apply and so cannot hide the form. */}
+        <Route path="/settings" element={<LoginScreen />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     );

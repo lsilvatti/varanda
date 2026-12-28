@@ -1,0 +1,57 @@
+import { expect, type Page, test } from "@playwright/test";
+import { password } from "./administrator.ts";
+
+// Without a visible scrollbar, a screen that moves sideways because of one would go unnoticed.
+test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
+
+const frame = (page: Page) =>
+  page.evaluate(() => {
+    const box = (selector: string) => {
+      const { x, y, width, height } =
+        document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+      return { x, y, width, height };
+    };
+    const { x, y, width } = box("main > *");
+    return {
+      brand: box(".varanda-brand"),
+      bar: box(".varanda-bar"),
+      menu: box(".varanda-menu-button"),
+      content: { x, y, width },
+    };
+  });
+
+for (const [device, viewport] of [
+  ["computer", { width: 1280, height: 720 }],
+  ["phone", { width: 390, height: 780 }],
+] as const) {
+  test(`nothing jumps from one screen to the next on a ${device}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.locator(".varanda-service").first()).toBeVisible();
+    const onPage = await frame(page);
+    expect(onPage.brand.height).toBe(onPage.menu.height);
+    expect(onPage.bar.height).toBe(onPage.menu.height);
+
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("link", { name: "Edit page" }).click();
+    await expect(page.getByRole("heading", { name: "Editing the page" })).toBeVisible();
+    expect(await frame(page)).toEqual(onPage);
+
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("link", { name: "Settings" }).click();
+    await expect(page.getByLabel("Installation name")).toBeVisible();
+    expect(await frame(page)).toEqual(onPage);
+
+    // The top stays in sight, and nothing is wider than the screen.
+    await page.mouse.move(200, 400);
+    await page.mouse.wheel(0, 600);
+    await expect.poll(async () => (await frame(page)).content.y).toBeLessThan(0);
+    expect((await frame(page)).bar).toEqual(onPage.bar);
+    const hiddenWidth = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(hiddenWidth).toBeLessThanOrEqual(0);
+  });
+}

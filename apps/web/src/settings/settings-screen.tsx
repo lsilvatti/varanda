@@ -1,61 +1,239 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Settings } from "@varanda/contract";
+import { useMutation } from "@tanstack/react-query";
+import {
+  type Appearance,
+  type Language,
+  languageSchema,
+  type Settings,
+  searchEngineSchema,
+} from "@varanda/contract";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
-import { fetchSettings, saveSettings } from "../api.ts";
-import { ErrorMessage } from "../error-message.tsx";
-import { QueryStatus } from "../query-status.tsx";
+import { chooseTheme, saveCustomCss, saveIdentity, uploadImage } from "../api.ts";
+import {
+  Button,
+  CheckboxField,
+  Columns,
+  InputField,
+  Panel,
+  SelectField,
+} from "../components/index.ts";
+import { CobogoBlock, LeaveGuard, QueryStatus, Screen, TitleBar } from "../shell/index.ts";
+import { useAppearance, useAppearanceChange } from "../theme/use-appearance.ts";
+import { CodeList, withoutKey } from "./code-list.tsx";
+import { type Draft, draftOf, withoutTheme } from "./draft.ts";
+import { ImageField, type PickedImage } from "./image-field.tsx";
+import { OwnThemes } from "./own-themes.tsx";
+import { hasRepeatedTime, sortedByTime } from "./theme-changes.ts";
+import { ThemeFields } from "./theme-fields.tsx";
+import { useSettings, useSettingsChange } from "./use-settings.ts";
 
-const queryKey = ["settings"];
+/** Each in its own words, so that it can be found by those who read no other. */
+const languageNames: Record<Language, string> = { en: "English", pt: "Português" };
+
+/** Product names, so they are the same in every language. */
+const engineNames: Record<Settings["searchEngine"], string> = {
+  google: "Google",
+  duckduckgo: "DuckDuckGo",
+  bing: "Bing",
+  brave: "Brave Search",
+  startpage: "Startpage",
+};
 
 export function SettingsScreen() {
   const { t } = useTranslation();
-  const settings = useQuery({ queryKey, queryFn: fetchSettings });
+  const settings = useSettings();
+  const appearance = useAppearance();
 
+  if (settings.data && appearance.data) {
+    return <SettingsForm settings={settings.data} appearance={appearance.data} />;
+  }
   return (
-    <>
-      <h2>{t("settings.title")}</h2>
-      {settings.data ? <SettingsForm settings={settings.data} /> : <QueryStatus query={settings} />}
-      <p>
-        <Link to="/">{t("settings.back")}</Link>
-      </p>
-    </>
+    <Screen name="settings" bar={<TitleBar canGoBack title={t("settings.title")} />}>
+      <Panel>
+        <QueryStatus query={settings.data ? appearance : settings} />
+      </Panel>
+    </Screen>
   );
 }
 
-function SettingsForm({ settings }: { settings: Settings }) {
+const storedId = ({ id, file }: PickedImage) => (file ? uploadImage(file) : id);
+
+type FormProps = { settings: Settings; appearance: Appearance };
+
+/** One button saves everything, except the Themes the Administrator creates. */
+function SettingsForm({ settings, appearance }: FormProps) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
+  const formId = useId();
+  const [draft, setDraft] = useState(() => draftOf(appearance, settings));
+  const [isChanged, setIsChanged] = useState(false);
+  const settingsChange = useSettingsChange();
+  const identityChange = useAppearanceChange(saveIdentity);
+  const cssChange = useAppearanceChange(saveCustomCss);
+  const choiceChange = useAppearanceChange(chooseTheme);
+
   const save = useMutation({
-    mutationFn: saveSettings,
-    onSuccess: (saved) => queryClient.setQueryData(queryKey, saved),
+    mutationFn: async () => {
+      await settingsChange.mutateAsync({
+        searchEngine: draft.searchEngine,
+        opensInNewTab: draft.opensInNewTab,
+        customJavaScript: draft.customJavaScript.map(withoutKey),
+        checkIntervalInSeconds: Number(draft.checkInterval),
+      });
+      const { identity } = await identityChange.mutateAsync({
+        language: draft.language,
+        name: draft.name,
+        logoId: await storedId(draft.logo),
+        faviconId: await storedId(draft.favicon),
+      });
+      await cssChange.mutateAsync(draft.customCss.map(withoutKey));
+      const changes = sortedByTime(draft.changes);
+      const { themeId, changesWithTime } = draft;
+      await choiceChange.mutateAsync({
+        themeId,
+        changesWithTime,
+        changes: changes.map(({ startsAt, themeId }) => ({ startsAt, themeId })),
+      });
+      return { changes, logo: { id: identity.logoId }, favicon: { id: identity.faviconId } };
+    },
+    onSuccess: (saved) => {
+      setDraft((current) => ({ ...current, ...saved }));
+      setIsChanged(false);
+    },
   });
 
+  function update(values: Partial<Draft>) {
+    setDraft((current) => ({ ...current, ...values }));
+    setIsChanged(true);
+    save.reset();
+  }
+
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const fields = new FormData(event.currentTarget);
-        save.mutate({ checkIntervalInSeconds: Number(fields.get("checkIntervalInSeconds")) });
-      }}
+    <Screen
+      name="settings"
+      hasUnsavedChanges={isChanged}
+      error={save.error}
+      bar={
+        <TitleBar canGoBack title={t("settings.title")}>
+          {isChanged && (
+            <p className="whitespace-nowrap px-1 text-muted text-sm">{t("settings.unsaved")}</p>
+          )}
+          {save.isSuccess && (
+            <p role="status" className="whitespace-nowrap px-1 text-sm">
+              {t("settings.saved")}
+            </p>
+          )}
+          <Button
+            type="submit"
+            variant="primary"
+            form={formId}
+            disabled={save.isPending || (draft.changesWithTime && hasRepeatedTime(draft.changes))}
+          >
+            {t("actions.save")}
+          </Button>
+        </TitleBar>
+      }
     >
-      <p>
-        <label htmlFor="checkIntervalInSeconds">{t("settings.checkInterval")}</label>{" "}
-        <input
-          id="checkIntervalInSeconds"
-          name="checkIntervalInSeconds"
-          type="number"
-          min={10}
-          max={3600}
-          defaultValue={settings.checkIntervalInSeconds}
-          required
+      <LeaveGuard isChanged={isChanged} />
+      <form
+        id={formId}
+        className="flex flex-col gap-[var(--varanda-gap)]"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save.mutate();
+        }}
+      >
+        <Panel title={t("identity.title")}>
+          <Columns count={3}>
+            <InputField
+              label={t("identity.name")}
+              value={draft.name}
+              onChange={(event) => update({ name: event.target.value })}
+              maxLength={40}
+              required
+            />
+            <ImageField
+              label={t("identity.logo")}
+              help={t("identity.logoHelp")}
+              image={draft.logo}
+              fallback={<CobogoBlock className="size-12 flex-none" />}
+              onChange={(logo) => update({ logo })}
+            />
+            <ImageField
+              label={t("identity.favicon")}
+              help={t("identity.faviconHelp")}
+              image={draft.favicon}
+              fallback={null}
+              onChange={(favicon) => update({ favicon })}
+            />
+          </Columns>
+        </Panel>
+        <Panel title={t("settings.general")}>
+          <Columns count={3}>
+            <SelectField
+              label={t("settings.language")}
+              value={draft.language ?? ""}
+              onChange={({ target }) =>
+                update({ language: target.value ? languageSchema.parse(target.value) : null })
+              }
+            >
+              <option value="">{t("settings.browserLanguage")}</option>
+              {languageSchema.options.map((language) => (
+                <option key={language} value={language} lang={language}>
+                  {languageNames[language]}
+                </option>
+              ))}
+            </SelectField>
+            <SelectField
+              label={t("settings.searchEngine")}
+              help={t("settings.searchEngineHelp")}
+              value={draft.searchEngine}
+              onChange={(event) =>
+                update({ searchEngine: searchEngineSchema.parse(event.target.value) })
+              }
+            >
+              {searchEngineSchema.options.map((engine) => (
+                <option key={engine} value={engine}>
+                  {engineNames[engine]}
+                </option>
+              ))}
+            </SelectField>
+            <InputField
+              label={t("settings.checkInterval")}
+              type="number"
+              min={10}
+              max={3600}
+              value={draft.checkInterval}
+              onChange={(event) => update({ checkInterval: event.target.value })}
+              required
+            />
+          </Columns>
+          <CheckboxField
+            label={t("settings.opensInNewTab")}
+            checked={draft.opensInNewTab}
+            onChange={(event) => update({ opensInNewTab: event.target.checked })}
+          />
+        </Panel>
+        <Panel title={t("theme.title")}>
+          <ThemeFields draft={draft} themes={appearance.themes} onChange={update} />
+        </Panel>
+      </form>
+      {/* Outside the form, because they have forms of their own. */}
+      <OwnThemes
+        themes={appearance.themes}
+        onDeleted={(id) => setDraft((current) => withoutTheme(current, id))}
+      />
+      <Panel title={t("customCode.title")}>
+        <CodeList
+          language="css"
+          codes={draft.customCss}
+          onChange={(customCss) => update({ customCss })}
         />
-      </p>
-      <ErrorMessage error={save.error} />
-      {save.isSuccess && <p role="status">{t("settings.saved")}</p>}
-      <button type="submit" disabled={save.isPending}>
-        {t("actions.save")}
-      </button>
-    </form>
+        <CodeList
+          language="javaScript"
+          codes={draft.customJavaScript}
+          onChange={(customJavaScript) => update({ customJavaScript })}
+        />
+      </Panel>
+    </Screen>
   );
 }

@@ -40,14 +40,31 @@ test("reports the status of a Service, and remembers it", async () => {
   expect(await context.storage.statusStore.readAll()).toHaveLength(1);
 });
 
-test("the check interval has a default, can be changed, and has limits", async () => {
+test("settings have defaults, can be changed, and have limits", async () => {
   const before = await send("get", "/settings").expect(200);
-  expect(before.body).toEqual({ checkIntervalInSeconds: 60 });
+  expect(before.body).toEqual({
+    checkIntervalInSeconds: 60,
+    searchEngine: "google",
+    opensInNewTab: false,
+    customJavaScript: [],
+  });
 
-  await send("put", "/settings", { checkIntervalInSeconds: 30 }).expect(200);
-  await send("put", "/settings", { checkIntervalInSeconds: 120 }).expect(200);
-  await send("put", "/settings", { checkIntervalInSeconds: 1 }).expect(400);
+  const changed = {
+    checkIntervalInSeconds: 30,
+    searchEngine: "duckduckgo",
+    opensInNewTab: true,
+    customJavaScript: [],
+  };
+  await send("put", "/settings", { ...changed, checkIntervalInSeconds: 120 }).expect(200);
+  await send("put", "/settings", changed).expect(200);
+  await send("put", "/settings", { ...changed, checkIntervalInSeconds: 1 }).expect(400);
+  await send("put", "/settings", {
+    ...changed,
+    searchEngine: "unknown",
+    opensInNewTab: true,
+    customJavaScript: [],
+  }).expect(400);
 
   const after = await send("get", "/settings").expect(200);
-  expect(after.body).toEqual({ checkIntervalInSeconds: 120 });
+  expect(after.body).toEqual(changed);
 });

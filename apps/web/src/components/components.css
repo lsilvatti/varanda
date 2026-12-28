@@ -1,0 +1,246 @@
+/*
+ * One block for each component, in a layer below the utilities, so that a component can be adjusted
+ * where it is used. Sizes and colors come from the variables listed in docs/customization.md.
+ */
+@layer components {
+  .varanda-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    min-height: var(--varanda-control-height);
+    padding-inline: 1rem;
+    border: 1px solid var(--varanda-control);
+    border-radius: var(--varanda-control-radius);
+    background-color: var(--varanda-panel);
+    color: var(--varanda-ink);
+    font-weight: 500;
+    cursor: pointer;
+
+    &[data-variant="primary"] {
+      border-color: transparent;
+      background-color: var(--varanda-primary);
+      color: var(--varanda-on-primary);
+      font-weight: 600;
+    }
+    &[data-variant="danger"] {
+      border-color: transparent;
+      background-color: var(--varanda-offline);
+      color: var(--varanda-on-offline);
+      font-weight: 600;
+    }
+    &[data-variant="quiet"] {
+      border-color: transparent;
+    }
+    &:is([data-shape="square"], [data-shape="round"]) {
+      width: var(--varanda-control-height);
+      padding: 0;
+    }
+    &[data-shape="round"] {
+      border-radius: 50%;
+    }
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+  }
+
+  .varanda-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+  }
+
+  .varanda-label {
+    font-weight: 600;
+  }
+
+  .varanda-input {
+    width: 100%;
+    min-height: var(--varanda-control-height);
+    padding-inline: 0.75rem;
+    border: 1px solid var(--varanda-control);
+    border-radius: var(--varanda-control-radius);
+    background-color: var(--varanda-field);
+
+    &[type="color"] {
+      width: 4rem;
+      height: var(--varanda-control-height);
+      padding: 0.25rem;
+      cursor: pointer;
+    }
+    &:is([type="range"], [type="file"]) {
+      padding: 0;
+      border: 0;
+      background: none;
+      accent-color: var(--varanda-primary);
+    }
+    &::file-selector-button {
+      min-height: var(--varanda-control-height);
+      margin-inline-end: 0.75rem;
+      padding-inline: 1rem;
+      border: 1px solid var(--varanda-control);
+      border-radius: var(--varanda-control-radius);
+      background-color: var(--varanda-panel);
+      font-weight: 500;
+      cursor: pointer;
+    }
+  }
+
+  textarea.varanda-input {
+    padding-block: 0.75rem;
+    font-family: ui-monospace, monospace;
+    font-size: 0.875rem;
+    tab-size: 2;
+  }
+
+  .varanda-checkbox {
+    display: flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: var(--varanda-control-height);
+  }
+
+  .varanda-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+    padding: 1.25rem;
+    border-radius: var(--varanda-panel-radius);
+    background-color: var(--varanda-panel);
+  }
+
+  .varanda-plate {
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.375rem 0.875rem;
+    border-radius: var(--varanda-control-radius);
+    background-color: var(--varanda-panel);
+    overflow-wrap: break-word;
+  }
+
+  .varanda-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: var(--varanda-bar-height);
+    padding: 0.25rem;
+    /* Follows the corner of a button inside it. */
+    border-radius: calc(var(--varanda-control-radius) + 0.25rem);
+    background-color: var(--varanda-panel);
+  }
+
+  .varanda-title {
+    overflow-wrap: anywhere;
+    font-weight: 600;
+    font-size: 1.25rem;
+
+    &[data-size="small"] {
+      font-size: 1.125rem;
+    }
+  }
+
+  .varanda-help {
+    color: var(--varanda-muted);
+    font-size: 0.875rem;
+  }
+
+  .varanda-error {
+    color: var(--varanda-error);
+  }
+
+  .varanda-loading {
+    animation: varanda-appear 0s 0.4s both;
+  }
+
+  .varanda-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  .varanda-columns {
+    display: grid;
+    gap: 1.25rem;
+
+    @media (width >= 40rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (width >= 64rem) {
+      &[data-count="3"] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      &[data-count="4"] {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+  }
+
+  .varanda-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .varanda-list-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding-block: 0.625rem;
+    border-top: 1px solid var(--varanda-line);
+  }
+
+  .varanda-list-name {
+    flex: 1 0 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+
+    @media (width >= 40rem) {
+      flex: 1 1 0;
+    }
+  }
+
+  .varanda-dialog {
+    width: calc(100% - 2rem);
+    margin: auto;
+    padding: 1.5rem;
+    border-radius: var(--varanda-panel-radius);
+    background-color: var(--varanda-panel);
+    color: var(--varanda-ink);
+
+    &[data-size="small"] {
+      max-width: 26rem;
+    }
+    &[data-size="large"] {
+      max-width: 56rem;
+    }
+    &::backdrop {
+      background-color: rgb(0 0 0 / 0.5);
+    }
+  }
+
+  .varanda-icon {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @keyframes varanda-appear {
+    from {
+      visibility: hidden;
+    }
+  }
+}

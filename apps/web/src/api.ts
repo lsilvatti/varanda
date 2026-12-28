@@ -1,9 +1,13 @@
 import {
   accessSchema,
+  appearanceSchema,
+  type CustomCode,
   type ErrorCode,
   errorResponseSchema,
   type GroupRequest,
+  type Identity,
   type LoginRequest,
+  maximumImageBytes,
   type PageOrder,
   pageSchema,
   type ServiceRequest,
@@ -11,6 +15,9 @@ import {
   type SetupRequest,
   settingsSchema,
   statusesSchema,
+  storedImageSchema,
+  type ThemeChoice,
+  type ThemeRequest,
 } from "@varanda/contract";
 import type { z } from "zod";
 
@@ -32,8 +39,8 @@ async function send<Schema extends z.ZodType>(
   const response = await fetch(path, {
     method,
     ...(body !== undefined && {
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      headers: { "Content-Type": body instanceof File ? body.type : "application/json" },
+      body: body instanceof File ? body : JSON.stringify(body),
     }),
   });
   if (!response.ok) {
@@ -65,3 +72,22 @@ export const fetchStatuses = () => send("GET", "/api/statuses", statusesSchema);
 
 export const fetchSettings = () => send("GET", "/api/settings", settingsSchema);
 export const saveSettings = (body: Settings) => send("PUT", "/api/settings", settingsSchema, body);
+
+export const fetchAppearance = () => send("GET", "/api/appearance", appearanceSchema);
+export const chooseTheme = (body: ThemeChoice) =>
+  send("PUT", "/api/theme-choice", appearanceSchema, body);
+export const addTheme = (body: ThemeRequest) => send("POST", "/api/themes", appearanceSchema, body);
+export const updateTheme = (id: string, body: ThemeRequest) =>
+  send("PUT", `/api/themes/${id}`, appearanceSchema, body);
+export const deleteTheme = (id: string) => send("DELETE", `/api/themes/${id}`, appearanceSchema);
+export const saveIdentity = (body: Identity) =>
+  send("PUT", "/api/identity", appearanceSchema, body);
+
+export const saveCustomCss = (customCss: CustomCode[]) =>
+  send("PUT", "/api/custom-css", appearanceSchema, { customCss });
+
+/** Answers with the identifier of the stored image. */
+export async function uploadImage(file: File) {
+  if (file.size > maximumImageBytes) throw new ApiError("image-not-accepted");
+  return (await send("POST", "/api/images", storedImageSchema, file)).id;
+}

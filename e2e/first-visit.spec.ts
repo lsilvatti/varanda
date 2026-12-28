@@ -23,6 +23,7 @@ test("the Administrator sets Varanda up, logs out and logs back in", async ({ pa
   await page.getByRole("button", { name: "Create password" }).click();
   await expect(emptyPage).toBeVisible();
 
+  await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "Log out" }).click();
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();

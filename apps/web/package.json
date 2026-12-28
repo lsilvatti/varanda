@@ -6,10 +6,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:login": "vite",
     "build": "vite build",
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@fontsource-variable/gabarito": "^6.0.0",
     "@tanstack/react-query": "^5.108.11",
     "@varanda/contract": "workspace:*",
     "i18next": "^27.2.17",

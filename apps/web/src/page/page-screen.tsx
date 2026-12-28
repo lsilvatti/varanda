@@ -1,35 +1,102 @@
+import type { Page } from "@varanda/contract";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
-import { useAccessChange } from "../access.ts";
-import { logOut } from "../api.ts";
-import { ErrorMessage } from "../error-message.tsx";
-import { QueryStatus } from "../query-status.tsx";
+import { useLocation, useNavigate } from "react-router";
+import { Button, LinkButton, Panel, Plate } from "../components/index.ts";
+import { CustomJavaScript } from "../custom-code/custom-javascript.tsx";
+import { useSettings } from "../settings/use-settings.ts";
+import { QueryStatus, Screen, TitleBar } from "../shell/index.ts";
 import { PageEditor } from "./page-editor.tsx";
 import { PageView } from "./page-view.tsx";
+import { webSearchUrl, withServicesMatching } from "./search.ts";
+import { SearchBox } from "./search-box.tsx";
 import { usePage } from "./use-page.ts";
 
 export function PageScreen() {
   const { t } = useTranslation();
-  const [isEditing, setIsEditing] = useState(false);
+  // In the history, so that the browser's back button leaves the editor and the menu can open it.
+  const isEditing = useLocation().state?.isEditing === true;
   const page = usePage();
-  const logout = useAccessChange(logOut);
 
-  if (!page.data) return <QueryStatus query={page} />;
+  if (!isEditing) return <SearchablePage page={page.data} />;
+  return (
+    <Screen
+      name="editor"
+      bar={
+        <TitleBar title={t("page.editing")}>
+          <LinkButton to="/" replace variant="primary">
+            {t("page.stopEditing")}
+          </LinkButton>
+        </TitleBar>
+      }
+    >
+      {page.data ? <PageEditor page={page.data} /> : <PageStatus />}
+    </Screen>
+  );
+}
+
+const PageStatus = () => (
+  <Panel>
+    <QueryStatus query={usePage()} />
+  </Panel>
+);
+
+const emptyPage: Page = { groups: [] };
+
+function SearchablePage({ page }: { page: Page | undefined }) {
+  const { t } = useTranslation();
+  const [query, setQuery] = useState("");
+  const settings = useSettings();
+
+  const found = withServicesMatching(page ?? emptyPage, query);
+  const firstService = found.groups[0]?.services[0];
+  const isSearching = query.trim() !== "";
+  const webUrl = isSearching && settings.data && webSearchUrl(settings.data.searchEngine, query);
+
+  function openFirstResult() {
+    if (!isSearching) return;
+    if (firstService) {
+      window.open(firstService.url, settings.data?.opensInNewTab ? "_blank" : "_self", "noopener");
+    } else if (webUrl) {
+      window.location.assign(webUrl);
+    }
+  }
 
   return (
-    <>
-      <p>
-        <button type="button" onClick={() => setIsEditing(!isEditing)}>
-          {isEditing ? t("page.stopEditing") : t("page.edit")}
-        </button>{" "}
-        <Link to="/settings">{t("settings.title")}</Link>{" "}
-        <button type="button" disabled={logout.isPending} onClick={() => logout.mutate()}>
-          {t("page.logOut")}
-        </button>
-      </p>
-      <ErrorMessage error={logout.error} />
-      {isEditing ? <PageEditor page={page.data} /> : <PageView page={page.data} />}
-    </>
+    <Screen
+      name="page"
+      bar={
+        <SearchBox query={query} disabled={!page} onChange={setQuery} onSubmit={openFirstResult} />
+      }
+    >
+      {page ? <CustomJavaScript /> : <PageStatus />}
+      {isSearching && !firstService && <Plate role="status">{t("search.noMatch")}</Plate>}
+      {page && !isSearching && !firstService && <Invitation page={page} />}
+      {firstService && <PageView page={found} />}
+      {webUrl && (
+        <Plate>
+          <a href={webUrl} className="underline">
+            {t("search.web", { query: query.trim() })}
+          </a>
+        </Plate>
+      )}
+    </Screen>
+  );
+}
+
+function Invitation({ page }: { page: Page }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  return (
+    <Panel>
+      <p>{t("page.empty")}</p>
+      <Button
+        variant="primary"
+        className="self-start"
+        onClick={() => navigate("/", { state: { isEditing: true } })}
+      >
+        {t(page.groups.length === 0 ? "page.addFirstGroup" : "page.addFirstService")}
+      </Button>
+    </Panel>
   );
 }

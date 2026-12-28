@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `search_engine` text DEFAULT 'google' NOT NULL;

@@ -16,10 +16,21 @@
     "submit": "Entrar"
   },
   "page": {
-    "empty": "Ainda não há serviços nesta página. Escolha “Editar página” para adicionar o primeiro grupo.",
+    "empty": "Ainda não há serviços nesta página.",
     "edit": "Editar página",
-    "stopEditing": "Parar de editar",
-    "logOut": "Sair"
+    "stopEditing": "Concluir",
+    "logOut": "Sair",
+    "menu": "Menu",
+    "addFirstGroup": "Adicionar primeiro grupo",
+    "addFirstService": "Adicionar primeiro serviço",
+    "editing": "Editando a página",
+    "back": "Voltar para a página"
+  },
+  "search": {
+    "label": "Buscar",
+    "placeholder": "Buscar serviços ou na web",
+    "noMatch": "Nenhum serviço tem esse nome. Pressione Enter para buscar na web.",
+    "web": "Buscar “{{query}}” na web"
   },
   "group": {
     "add": "Adicionar grupo",
@@ -32,7 +43,6 @@
     "name": "Nome",
     "link": "Link",
     "group": "Grupo",
-    "confirmDelete": "Excluir {{name}}?",
     "isChecked": "Mostrar se está online",
     "checkAddress": "Endereço de verificação",
     "checkAddressHelp": "Opcional. Use quando o servidor precisar de um endereço diferente, como um interno.",
@@ -42,7 +52,16 @@
     "save": "Salvar",
     "delete": "Excluir {{name}}",
     "moveUp": "Mover {{name}} para cima",
-    "moveDown": "Mover {{name}} para baixo"
+    "moveDown": "Mover {{name}} para baixo",
+    "confirmDelete": "Excluir {{name}}?",
+    "cancel": "Cancelar",
+    "confirm": "Excluir",
+    "edit": "Editar"
+  },
+  "leave": {
+    "title": "Sair sem salvar as mudanças?",
+    "confirm": "Sair sem salvar",
+    "stay": "Continuar editando"
   },
   "status": {
     "unknown": "Verificando…",
@@ -52,18 +71,88 @@
   },
   "settings": {
     "title": "Configurações",
+    "searchEngine": "Busca na web",
+    "searchEngineHelp": "Usada pelo campo de busca quando nenhum serviço corresponde.",
     "checkInterval": "Segundos entre as verificações",
-    "saved": "Configurações salvas.",
-    "back": "Voltar para a página"
+    "saved": "Salvo",
+    "general": "Geral",
+    "unsaved": "Não salvo",
+    "opensInNewTab": "Abrir serviços em uma nova aba",
+    "language": "Idioma",
+    "browserLanguage": "O mesmo do navegador"
+  },
+  "identity": {
+    "title": "Nome e logo",
+    "name": "Nome da instalação",
+    "logo": "Logo",
+    "logoHelp": "PNG ou SVG. Também aparece antes do login.",
+    "favicon": "Favicon",
+    "faviconHelp": "PNG ou SVG, para a aba do navegador. Sem um, o logo é usado.",
+    "remove": "Remover",
+    "removeImage": "Remover {{image}}"
+  },
+  "theme": {
+    "title": "Tema",
+    "changesWithTime": "Mudar conforme o horário",
+    "startsAt": "Começa às",
+    "addChange": "Adicionar troca",
+    "removeChange": "Remover {{time}}",
+    "changesHelp": "De {{minimumThemeChanges}} a {{maximumThemeChanges}} trocas por dia. Cada uma vale até a próxima. Arraste um bloco, ou use as setas do teclado, para passá-lo a outro horário do dia.",
+    "repeatedTime": "Duas trocas começam no mesmo horário. Escolha outro para uma delas.",
+    "names": {
+      "morning": "Manhã",
+      "afternoon-light": "Tarde clara",
+      "afternoon-dark": "Tarde escura",
+      "night": "Noite"
+    },
+    "own": "Seus temas",
+    "startFrom": "Começar a partir de",
+    "create": "Criar um tema",
+    "edit": "Editar {{name}}",
+    "name": "Nome do tema",
+    "scheme": "Esquema",
+    "schemes": {
+      "light": "Claro",
+      "dark": "Escuro"
+    },
+    "primaryColor": "Cor primária",
+    "accentColor": "Cor de acento",
+    "background": "Fundo",
+    "backgrounds": {
+      "cobogo": "Parede de cobogó",
+      "color": "Cor lisa",
+      "image": "Imagem"
+    },
+    "backgroundColor": "Cor do fundo",
+    "image": "Arquivo da imagem",
+    "imageHelp": "PNG, JPEG, WebP ou SVG, com até 10 MB.",
+    "blur": "Desfoque do fundo",
+    "moveChange": "Mover {{time}}",
+    "save": "Salvar tema"
+  },
+  "customCode": {
+    "title": "Código personalizado",
+    "css": "CSS",
+    "cssHelp": "Carrega nesta ordem, em todas as telas menos nas configurações. Pode ser visto antes do login, então não coloque segredos nele.",
+    "javaScript": "JavaScript",
+    "javaScriptHelp": "Roda nesta ordem, só na página. Ele pode fazer tudo o que você pode na Varanda depois de entrar, então use apenas código em que confia.",
+    "add": "Adicionar {{language}}",
+    "edit": "Editar {{name}}",
+    "name": "Nome",
+    "content": "Código",
+    "saveHelp": "Passa a valer quando você salvar as configurações.",
+    "done": "Concluir"
   },
   "errors": {
     "already-set-up": "Esta instalação já foi configurada. Recarregue a página para entrar.",
     "group-not-empty": "Este grupo ainda tem serviços. Mova ou exclua-os primeiro.",
+    "image-not-accepted": "Esta imagem não foi aceita. Use um arquivo PNG, JPEG, WebP ou SVG de até 10 MB.",
     "internal-error": "O servidor não conseguiu responder. Consulte o log para ver os detalhes.",
     "invalid-request": "Alguma informação não é válida. Confira os campos e tente novamente.",
     "not-found": "Isto não existe mais. Recarregue a página.",
     "not-logged-in": "Sua sessão terminou. Recarregue a página para entrar novamente.",
     "page-changed": "A página mudou nesse meio-tempo. Recarregue e tente novamente.",
+    "theme-in-use": "Este tema está em uso, talvez em outro horário. Escolha outro primeiro.",
     "too-many-attempts": "Muitas tentativas. Espere um minuto e tente novamente.",
     "unreachable": "A Varanda não conseguiu acessar o servidor. Verifique se ele está em execução.",
     "wrong-password": "Senha incorreta.",

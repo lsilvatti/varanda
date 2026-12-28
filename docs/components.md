@@ -1,0 +1,45 @@
+# Interface components
+
+Every screen is made of the same pieces, so that the look stays consistent and one change reaches all of them. Use what exists before writing markup, and add to it when a second place needs the same thing.
+
+## Where things live
+
+| Folder                      | Holds                                                                          | May import                |
+| --------------------------- | ------------------------------------------------------------------------------ | ------------------------- |
+| `apps/web/src/components`   | Generic pieces: buttons, fields, panels, dialogs. They know nothing of Varanda | Only each other           |
+| `apps/web/src/shell`        | What every screen shares: frame, menu, bars, confirmations, error messages     | `components`, data, texts |
+| `entry`, `page`, `settings` | The screens                                                                    | `components`, `shell`     |
+
+`components`, `shell` and `entry` each have an `index.ts`, which is the only way in: `import { Button } from "../components/index.ts"`. The files behind it can then be split, joined or renamed without touching a screen. Biome refuses other imports, and refuses a component that reaches outside its folder.
+
+## Choosing a component
+
+| Need                                      | Use                                                                   |
+| ----------------------------------------- | --------------------------------------------------------------------- |
+| An action                                 | `Button`. One `primary` per screen or dialog, `danger` for a deletion |
+| A way to another screen                   | `LinkButton`                                                          |
+| A form control                            | `InputField`, `SelectField`, `TextAreaField`, `CheckboxField`         |
+| A label around any other control          | `Field`, which hands the control the attributes that connect them     |
+| A surface around related things           | `Panel`, with a `title` when it is a section                          |
+| A short text that stands on the wallpaper | `Plate`                                                               |
+| Fields side by side                       | `Columns`                                                             |
+| Buttons side by side                      | `Actions`, with the main one last                                     |
+| Named things with actions for each        | `ItemList` and `ItemRow`                                              |
+| A window                                  | `Dialog`, or `ConfirmDialog` before what cannot be undone             |
+| A deletion                                | `DeleteButton`, which asks first                                      |
+| A whole screen                            | `Screen` with a `Bar` or `TitleBar`, or `EntryScreen` before login    |
+
+## Rules for a component
+
+- It accepts every attribute of the element it renders, `className` and `ref` included, and passes them on.
+- Its look is one block in `components.css` or `shell.css`, under a class that starts with `varanda-`. Variants are `data-` attributes, never more classes. The class and its attributes are public, so list them in [Customization](customization.md).
+- Sizes, corners and colors that repeat come from the variables. A Tailwind class given by a screen wins over the component, so use one for what belongs to that place alone, such as a margin.
+- Text comes from outside as properties. Only `shell` reads the translations.
+
+## The frame
+
+`Screen` gives the Page, the editor and the Settings the same frame: name, bar and menu button, all as tall as `--varanda-bar-height`, and the content always starting at the same place. The bar holds the search on the Page, and the title with the main action elsewhere. `e2e/layout.spec.ts` compares the positions between screens, on a computer and on a phone, with real scrollbars.
+
+- The window is what scrolls, on every screen, and the room for its scrollbar is always reserved. Otherwise a long screen would stand further left than a short one.
+- The top stays in sight. `varanda-header-backdrop` draws the wallpaper again behind it, so the content fades away there instead of meeting a band.
+- Nothing announces a wait that is over at once: `LoadingText` appears only after a moment.

@@ -1,11 +1,13 @@
 import express, { type RequestHandler } from "express";
 import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
+import type { AppearanceStore, ImageStore } from "../../appearance/ports.ts";
 import type { Auth } from "../../auth/auth.ts";
 import { RefusedError } from "../../errors.ts";
 import type { PageStore } from "../../page/ports.ts";
 import type { SettingsStore } from "../../settings/ports.ts";
 import type { Monitor } from "../../status/monitor.ts";
+import { createAppearanceRoutes, createPublicAppearanceRoutes } from "./appearance-routes.ts";
 import { createAuthRoutes, requireAdministrator } from "./auth-routes.ts";
 import { handleError } from "./errors.ts";
 import { createPageRoutes } from "./page-routes.ts";
@@ -16,6 +18,8 @@ type Dependencies = {
   auth: Auth;
   pages: PageStore;
   settingsStore: SettingsStore;
+  appearances: AppearanceStore;
+  images: ImageStore;
   monitor: Pick<Monitor, "getStatuses">;
   /** Rejects when the application cannot do its work. */
   checkHealth: () => Promise<void>;
@@ -24,7 +28,8 @@ type Dependencies = {
 };
 
 export function createApp(dependencies: Dependencies) {
-  const { auth, pages, settingsStore, monitor, checkHealth, webDirectory, logger } = dependencies;
+  const { auth, pages, settingsStore, appearances, images, monitor } = dependencies;
+  const { checkHealth, webDirectory, logger } = dependencies;
   const app = express();
   app.disable("x-powered-by");
   app.use(
@@ -45,13 +50,15 @@ export function createApp(dependencies: Dependencies) {
     response.json({ status: "ok" });
   });
 
-  app.use("/api", requireJsonBody, express.json(), preventCaching);
+  app.use("/api", requireSafeBody, express.json({ limit: "1mb" }), preventCaching);
   app.use("/api", createAuthRoutes(auth));
+  app.use("/api", createPublicAppearanceRoutes(appearances, images));
 
   // Every API route registered below this line requires login.
   app.use("/api", requireAdministrator(auth));
   app.use("/api", createPageRoutes(pages));
   app.use("/api", createSettingsRoutes(settingsStore));
+  app.use("/api", createAppearanceRoutes(appearances, images));
   app.use("/api", createStatusRoutes(monitor));
   app.use("/api", () => {
     throw new RefusedError("not-found");
@@ -68,11 +75,15 @@ export function createApp(dependencies: Dependencies) {
 
 /**
  * Protects against forged requests from other sites. Browsers let any site send forms and plain
- * text, but ask the server for permission before sending JSON, and Varanda never grants it.
+ * text, but ask the server for permission before sending JSON or an image, and Varanda never
+ * grants it.
  */
-const requireJsonBody: RequestHandler = (request, _response, next) => {
+const requireSafeBody: RequestHandler = (request, _response, next) => {
   const mayHaveBody = ["POST", "PUT", "PATCH"].includes(request.method);
-  if (mayHaveBody && !/^application\/json\b/i.test(request.get("Content-Type") ?? "")) {
+  if (
+    mayHaveBody &&
+    !/^(application\/json|image\/[\w.+-]+)\b/i.test(request.get("Content-Type") ?? "")
+  ) {
     throw new RefusedError("invalid-request");
   }
   next();

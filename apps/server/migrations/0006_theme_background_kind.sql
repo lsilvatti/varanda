@@ -1,0 +1,1 @@
+ALTER TABLE `theme` ADD `background_kind` text DEFAULT 'cobogo' NOT NULL;

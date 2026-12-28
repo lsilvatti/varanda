@@ -11,6 +11,14 @@ export function StatusText({ status }: { status: Status }) {
       ? t("status.online")
       : t("status.onlineWithLatency", { latency: latencyInMilliseconds });
   }
-  const format = new Intl.DateTimeFormat(i18n.language, { dateStyle: "short", timeStyle: "short" });
-  return t("status.offline", { since: since && format.format(new Date(since)) });
+  return t("status.offline", { since: since && shortMoment(new Date(since), i18n.language) });
+}
+
+/** Just the time when it was today. */
+function shortMoment(moment: Date, language: string) {
+  const isToday = moment.toDateString() === new Date().toDateString();
+  return new Intl.DateTimeFormat(language, {
+    dateStyle: isToday ? undefined : "short",
+    timeStyle: "short",
+  }).format(moment);
 }

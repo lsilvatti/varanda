@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `opens_in_new_tab` integer DEFAULT false NOT NULL;

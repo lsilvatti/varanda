@@ -69,17 +69,58 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Sessions are rows in SQLite, referenced by an `HttpOnly` cookie. They were chosen over JWT because they can be revoked. Only a hash of each token is stored. A session ends after 30 days without use, and after 90 days at most.
 - The cookie is marked `Secure` when the request arrived over HTTPS, directly or through a proxy that sends `X-Forwarded-Proto`. Plain HTTP keeps working, because many homelabs use it.
 - Login allows 10 attempts per minute, counted for all callers together: there is one password to protect, and callers behind a proxy often share an address.
-- Requests that change data must send JSON. Browsers do not let other sites do that without permission, which prevents forged requests.
+- Requests that change data must send JSON or, for uploads, an image. Browsers do not let other sites do that without permission, which prevents forged requests.
 - A forgotten password is reset by a command run inside the container, which also ends every session. Whoever controls the container already controls the data, and this avoids depending on email.
 - Planned: a "public page" option, off by default, that lets Visitors look. See [ADR 0002](adr/0002-viewing-requires-login-by-default.md).
 
 ## Page and editing
 
-- `/` shows the Page. The Administrator edits it in place, so there is no separate admin area that would repeat the same list. `/login` is the way in, and `/settings` holds what is not part of the Page.
+- `/` shows the Page. The Administrator edits it in place, and the browser's back button leaves the editor, so there is no separate admin area that would repeat the same list. `/login` is the way in, and `/settings` holds what is not part of the Page.
 - Links must use HTTP or HTTPS. Other kinds, such as `javascript:`, could run code when clicked.
 - A Group can be deleted only when empty, so Services are never lost along with it. The database enforces this too.
+- A Group without Services appears only while editing. A Page without any Service invites the Administrator to add the first Group, or the first Service.
 - Every change answers with the whole updated Page, which is small and spares the browser a second request.
 - Reordering sends the complete arrangement in one request. It is refused if the Page changed in the meantime, for example in another tab.
+
+## Interface
+
+- Varanda's visual identity is the cobogó, the pierced block that lets light and air through the walls of Brazilian porches. One block is the symbol, and a wall of them is the default background.
+- Each installation can have its own name, logo and favicon, set in the Settings. They also appear on the login screen and on the browser tab, so they are public. Without a favicon the tab shows the logo, and without a logo Varanda's own symbol appears.
+- The language follows the browser until the Administrator chooses one in the Settings. The choice belongs to the Identity, because the login screen needs it too.
+- What matters most looks strongest: Services come first, and the only strong fill belongs to a Service that is offline, so that a problem is the first thing seen. Status is always written out as well, because color alone excludes some people.
+- The Page, the editor and the Settings share one frame, so that nothing jumps from one to the next: logo and name, a bar, and one menu with "Edit page", "Settings" and "Log out". The bar holds the search on the Page, and the title with the main action on the other two. The top stays in sight while the content scrolls. The actions share a menu because showing them all made the top too heavy.
+- Screens are built from shared components. See [Interface components](components.md).
+- Search filters Services by name while typing, ignoring case and accents. Enter opens the first one, or searches the web when none matches. Google is the default, and the Settings offer others.
+- One button saves all the Settings. Several buttons on one screen made it unclear what each of them saved. Only a Theme being created or edited is saved by itself, in a dialog. Titles in the Settings stand on the left, fields fill the width, and Save is on the right of the top. A floating button was rejected because it covered others, and a bar at the bottom because it cut the wallpaper. Leaving with unsaved changes asks for confirmation first.
+- Services open in place of the Page, as links normally do, because Varanda is often the page a browser starts with. The Settings offer a new tab instead, which applies to Services opened from the search box too.
+- An offline Service says since when: only the time if it was today, and the date as well if not.
+- A Service without an icon shows the first letter of its name.
+- The font, Gabarito, is part of the build. The browser never contacts a font service.
+
+- Names of Groups, and other text outside a panel, get a panel of their own, because the background may be any image.
+- Deleting asks for confirmation in a dialog of Varanda, and errors appear next to the action that caused them.
+
+## Themes
+
+- Varanda brings four Themes: Morning (light), Afternoon in a light and a dark version, and Night (dark). They cannot be changed. The Administrator creates others, starting from any existing one.
+- Morning is a beach seen from the porch: the wall is sand, and its openings show sky at the top, sea in the middle and sand below. Afternoon is its sunset, and Night its moonlight.
+- Every Theme has the same parts: a scheme (light or dark), a primary color, an accent color, a background and its blur. The background is the cobogó wall, a plain color or an uploaded image.
+- The remaining colors are calculated from those, so that text can be read whatever colors are chosen. The colors of the built-in Themes were chosen by eye instead. Red for offline is the same in every Theme.
+- One Theme can be used all day, or the Theme can change with the time, which is off by default. A day has from two to four changes, and the Administrator edits the time and the Theme of each. It starts with three: Morning at 06:00, Afternoon (light) at 12:00 and Night at 18:00. They always stand in the order of the day: a new time moves a change to its place, and dragging a change gives it the time of the place it is moved to. Each lasts until the next, also through midnight. It follows the browser's clock.
+- The choice belongs to the installation, not to the browser, and it also applies to the login screen. For that reason the look and its images are public.
+- The browser remembers the last look, so that opening the page does not flash another one first.
+- A Theme in use, including at another time of day, cannot be deleted.
+- Images, including the logo and favicon, are stored in the database, up to 10 MB each, so that a backup is still one file. An image no longer in use is deleted with the next change to the look.
+- The variables and names behind the look are a public interface, meant for people who customize their installation. See [Customization](customization.md) and [ADR 0007](adr/0007-public-names-for-customization.md).
+
+## Custom code
+
+- The Settings accept custom CSS and custom JavaScript, so that an installation can be changed as far as its owner wants. See [Customization](customization.md).
+- Each kind is a list of pieces with a name and an order, so that one can be changed, moved or removed without touching the rest. A piece is edited in a dialog, and what is typed there goes to the unsaved Settings at once, so closing the dialog loses nothing. The Save button of the Settings saves the lists too.
+- The CSS applies to every screen except the Settings, so that a mistake can always be undone there. Without a session, `/settings` shows the login form at that same address, also without the CSS. Otherwise CSS that hides the login form would lock the Administrator out.
+- The JavaScript runs only on the Page: never on setup or login, where the password is typed, nor in the Settings. Code that started cannot be stopped, so leaving the Page loads a new document when some has run.
+- These limits protect from mistakes, not from malice: the JavaScript can do anything the logged-in Administrator can, and the Settings say so next to the list.
+- The CSS is public, because the login screen uses it. The JavaScript is sent only after login, since it may hold keys to other services.
 
 ## Status checks
 
@@ -100,8 +141,19 @@ GitHub Actions runs lint, type checks, all tests and the image builds on every p
 
 ## First version
 
-Done: organized links, status with latency, one Administrator.
+Done: organized links, status with latency, one Administrator, search, the visual identity, Themes and custom code.
 
-Still to build: the public page, Export and Import, and the visual design.
+Still to build: the public page, Export and Import, and the richer Page below.
 
-Out of scope: container discovery ([ADR 0003](adr/0003-no-docker-socket-access.md)), integrated widgets, multiple users and SSO.
+Planned for the Page:
+
+- It has three kinds of content: figures about the server, Services shown as Banners, and Services shown as Tiles. The Administrator chooses Banner or Tile for each Service and can change it later, whether or not the Service has an Integration.
+- Everything on the Page is a Block, placed on a grid of 12 columns. The Administrator drags and resizes Blocks, so installations can look different from one another. Height follows the content, and on a phone Blocks stack in the same order. Free positioning was rejected because it would need a second layout for phones.
+- Server figures cover processor, memory, GPU and disks, for GPUs of any vendor. Each server has its own Block, because a homelab may have several. They come from Glances, see [ADR 0006](adr/0006-server-figures-come-from-glances.md).
+- The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
+- Keys used by Integrations are stored in the database, never sent back to the browser and left out of an Export, so that a leaked file does not open the Services. After an Import the Administrator types them again.
+- Service icons come from the Dashboard Icons collection (Apache-2.0), or from an image the Administrator uploads. Varanda stores a copy, so that browsers do not depend on an outside site.
+- On a public Page, a Visitor sees "Log in" in place of the menu.
+- Weather appears at the top, between search and the menu. It comes from Open-Meteo, which needs no key and is free for non-commercial use. It stays off until the Administrator chooses a city, because the location is sent to that service. Until then an invitation takes its place; once dismissed, it is offered only in the Settings.
+
+Out of scope: container discovery ([ADR 0003](adr/0003-no-docker-socket-access.md)), multiple users and SSO.

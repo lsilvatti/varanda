@@ -16,10 +16,21 @@
     "submit": "Log in"
   },
   "page": {
-    "empty": "There are no Services on this page yet. Choose “Edit page” to add the first Group.",
+    "empty": "There are no Services on this page yet.",
     "edit": "Edit page",
-    "stopEditing": "Stop editing",
-    "logOut": "Log out"
+    "stopEditing": "Done",
+    "logOut": "Log out",
+    "menu": "Menu",
+    "addFirstGroup": "Add the first Group",
+    "addFirstService": "Add the first Service",
+    "editing": "Editing the page",
+    "back": "Back to the page"
+  },
+  "search": {
+    "label": "Search",
+    "placeholder": "Search Services or the web",
+    "noMatch": "No Service has this name. Press Enter to search the web.",
+    "web": "Search the web for “{{query}}”"
   },
   "group": {
     "add": "Add Group",
@@ -32,7 +43,6 @@
     "name": "Name",
     "link": "Link",
     "group": "Group",
-    "confirmDelete": "Delete {{name}}?",
     "isChecked": "Show whether it is online",
     "checkAddress": "Check Address",
     "checkAddressHelp": "Optional. Use it when the server must reach this at a different address, such as an internal one.",
@@ -42,7 +52,16 @@
     "save": "Save",
     "delete": "Delete {{name}}",
     "moveUp": "Move {{name}} up",
-    "moveDown": "Move {{name}} down"
+    "moveDown": "Move {{name}} down",
+    "confirmDelete": "Delete {{name}}?",
+    "cancel": "Cancel",
+    "confirm": "Delete",
+    "edit": "Edit"
+  },
+  "leave": {
+    "title": "Leave without saving the changes?",
+    "confirm": "Leave without saving",
+    "stay": "Keep editing"
   },
   "status": {
     "unknown": "Checking…",
@@ -52,18 +71,88 @@
   },
   "settings": {
     "title": "Settings",
+    "searchEngine": "Web search",
+    "searchEngineHelp": "Used by the search box when no Service matches.",
     "checkInterval": "Seconds between Checks",
-    "saved": "Settings saved.",
-    "back": "Back to the page"
+    "saved": "Saved",
+    "general": "General",
+    "unsaved": "Not saved",
+    "opensInNewTab": "Open Services in a new tab",
+    "language": "Language",
+    "browserLanguage": "Same as the browser"
+  },
+  "identity": {
+    "title": "Name and logo",
+    "name": "Installation name",
+    "logo": "Logo",
+    "logoHelp": "PNG or SVG. It also appears before login.",
+    "favicon": "Favicon",
+    "faviconHelp": "PNG or SVG, for the browser tab. Without one, the logo is used.",
+    "remove": "Remove",
+    "removeImage": "Remove {{image}}"
+  },
+  "theme": {
+    "title": "Theme",
+    "changesWithTime": "Change with the time of day",
+    "startsAt": "Starts at",
+    "addChange": "Add a change",
+    "removeChange": "Remove {{time}}",
+    "changesHelp": "From {{minimumThemeChanges}} to {{maximumThemeChanges}} changes a day. Each one lasts until the next. Drag a block, or use the arrow keys, to give it another time of the day.",
+    "repeatedTime": "Two changes start at the same time. Choose another time for one of them.",
+    "names": {
+      "morning": "Morning",
+      "afternoon-light": "Afternoon, light",
+      "afternoon-dark": "Afternoon, dark",
+      "night": "Night"
+    },
+    "own": "Your Themes",
+    "startFrom": "Start from",
+    "create": "Create a Theme",
+    "edit": "Edit {{name}}",
+    "name": "Theme name",
+    "scheme": "Scheme",
+    "schemes": {
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "primaryColor": "Primary color",
+    "accentColor": "Accent color",
+    "background": "Background",
+    "backgrounds": {
+      "cobogo": "Cobogó wall",
+      "color": "Plain color",
+      "image": "Image"
+    },
+    "backgroundColor": "Background color",
+    "image": "Image file",
+    "imageHelp": "PNG, JPEG, WebP or SVG, up to 10 MB.",
+    "blur": "Background blur",
+    "moveChange": "Move {{time}}",
+    "save": "Save Theme"
+  },
+  "customCode": {
+    "title": "Custom code",
+    "css": "CSS",
+    "cssHelp": "Loads in this order, on every screen except the Settings. It can be seen before login, so keep secrets out of it.",
+    "javaScript": "JavaScript",
+    "javaScriptHelp": "Runs in this order, only on the page. It can do anything you can do in Varanda while logged in, so use only code you trust.",
+    "add": "Add {{language}}",
+    "edit": "Edit {{name}}",
+    "name": "Name",
+    "content": "Code",
+    "saveHelp": "It takes effect when you save the settings.",
+    "done": "Done"
   },
   "errors": {
     "already-set-up": "This installation is already set up. Reload the page to log in.",
     "group-not-empty": "This Group still has Services. Move or delete them first.",
+    "image-not-accepted": "This image was not accepted. Use a PNG, JPEG, WebP or SVG file of up to 10 MB.",
     "internal-error": "The server failed to answer. Check its log for details.",
     "invalid-request": "Some of the information is not valid. Check the fields and try again.",
     "not-found": "This no longer exists. Reload the page.",
     "not-logged-in": "Your session has ended. Reload the page to log in again.",
     "page-changed": "The page changed in the meantime. Reload it and try again.",
+    "theme-in-use": "This Theme is in use, perhaps at another time of day. Choose another one first.",
     "too-many-attempts": "Too many attempts. Wait a minute and try again.",
     "unreachable": "Varanda could not reach its server. Check that it is running.",
     "wrong-password": "Wrong password.",

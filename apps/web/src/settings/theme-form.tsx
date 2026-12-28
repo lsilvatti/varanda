@@ -1,0 +1,163 @@
+import { type Appearance, imageTypes, type ThemeRequest } from "@varanda/contract";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { uploadImage } from "../api.ts";
+import { Actions, Button, Columns, Dialog, InputField, SelectField } from "../components/index.ts";
+import { ErrorMessage } from "../shell/index.ts";
+import type { ResolvedTheme } from "../theme/current-theme.ts";
+import { createPalette, type Look } from "../theme/palette.ts";
+import { useAppearanceChange } from "../theme/use-appearance.ts";
+import { ThemePreview } from "./theme-preview.tsx";
+
+type Props = {
+  title: string;
+  name?: string;
+  startingPoint: ResolvedTheme;
+  request: (values: ThemeRequest) => Promise<Appearance>;
+  onClose: () => void;
+};
+
+const backgroundKinds = ["cobogo", "color", "image"] as const;
+
+export function ThemeForm({ title, name = "", startingPoint, request, onClose }: Props) {
+  const { t } = useTranslation();
+  const [look, setLook] = useState(startingPoint.look);
+  const [file, setFile] = useState<File>();
+  const { background } = look;
+  const update = (values: Partial<Look>) => setLook((current) => ({ ...current, ...values }));
+
+  // The address of a file that was only chosen, not uploaded, is taken back when it is replaced.
+  useEffect(() => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setLook((current) => ({ ...current, background: { kind: "image", url } }));
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  const save = useAppearanceChange(async (themeName: string) =>
+    request({ ...look, name: themeName, background: await toStored(background, file) }),
+  );
+
+  function changeKind(kind: (typeof backgroundKinds)[number]) {
+    setFile(undefined);
+    const { look } = startingPoint;
+    if (kind === look.background.kind) return update({ background: look.background });
+    if (kind === "image") return update({ background: { kind, url: "" } });
+    // Kept while switching between the wall and a plain color.
+    const color = background.kind === "image" ? createPalette(look).background : background.color;
+    update({ background: { kind, color } });
+  }
+
+  return (
+    <Dialog title={title} size="large" onClose={onClose}>
+      <form
+        className="flex flex-col gap-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const themeName = String(new FormData(event.currentTarget).get("themeName"));
+          save.mutate(themeName, { onSuccess: onClose });
+        }}
+      >
+        <Columns count={2}>
+          <div className="flex flex-col gap-4">
+            <InputField
+              label={t("theme.name")}
+              name="themeName"
+              defaultValue={name}
+              maxLength={100}
+              required
+            />
+            <SelectField
+              label={t("theme.scheme")}
+              value={look.scheme}
+              onChange={(event) => update({ scheme: event.target.value as Look["scheme"] })}
+            >
+              <option value="light">{t("theme.schemes.light")}</option>
+              <option value="dark">{t("theme.schemes.dark")}</option>
+            </SelectField>
+            <div className="flex flex-wrap gap-6">
+              <ColorField
+                label={t("theme.primaryColor")}
+                value={look.primaryColor}
+                onChange={(primaryColor) => update({ primaryColor })}
+              />
+              <ColorField
+                label={t("theme.accentColor")}
+                value={look.accentColor}
+                onChange={(accentColor) => update({ accentColor })}
+              />
+            </div>
+            <SelectField
+              label={t("theme.background")}
+              value={background.kind}
+              onChange={(event) =>
+                changeKind(event.target.value as (typeof backgroundKinds)[number])
+              }
+            >
+              {backgroundKinds.map((kind) => (
+                <option key={kind} value={kind}>
+                  {t(`theme.backgrounds.${kind}`)}
+                </option>
+              ))}
+            </SelectField>
+            {background.kind === "image" ? (
+              <InputField
+                label={t("theme.image")}
+                help={t("theme.imageHelp")}
+                type="file"
+                accept={imageTypes.join()}
+                required={background.url === ""}
+                onChange={(event) => setFile(event.target.files?.[0])}
+              />
+            ) : (
+              <ColorField
+                label={t("theme.backgroundColor")}
+                value={background.color}
+                onChange={(color) => update({ background: { ...background, color } })}
+              />
+            )}
+            {background.kind !== "color" && (
+              <InputField
+                label={t("theme.blur")}
+                type="range"
+                min={0}
+                max={40}
+                value={look.blurInPixels}
+                onChange={(event) => update({ blurInPixels: Number(event.target.value) })}
+              />
+            )}
+          </div>
+          <ThemePreview look={look} />
+        </Columns>
+        <ErrorMessage error={save.error} />
+        <Actions>
+          <Button onClick={onClose}>{t("actions.cancel")}</Button>
+          <Button type="submit" variant="primary" disabled={save.isPending}>
+            {t("theme.save")}
+          </Button>
+        </Actions>
+      </form>
+    </Dialog>
+  );
+}
+
+async function toStored(
+  background: Look["background"],
+  file: File | undefined,
+): Promise<ThemeRequest["background"]> {
+  if (background.kind !== "image") return background;
+  // Without a new file, the address is still the one of the image already stored.
+  if (!file) return { kind: "image", imageId: background.url.split("/").at(-1) ?? "" };
+  return { kind: "image", imageId: await uploadImage(file) };
+}
+
+type ColorFieldProps = { label: string; value: string; onChange: (color: string) => void };
+
+const ColorField = ({ label, value, onChange }: ColorFieldProps) => (
+  <InputField
+    label={label}
+    type="color"
+    value={value}
+    onChange={(event) => onChange(event.target.value)}
+  />
+);

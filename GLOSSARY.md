@@ -28,6 +28,22 @@ _Avoid_: App, application, bookmark, item
 A named section of the page that holds Services. Every Service belongs to exactly one Group.
 _Avoid_: Category, folder, section, tag
 
+**Block**:
+A part of the Page that the Administrator can move and resize. It holds either a Group or the figures of one server.
+_Avoid_: Widget, panel, section
+
+**Banner**:
+The larger of the two ways a Service can appear on the Page: its icon, name and Status, plus the figures from its Integration when it has one.
+_Avoid_: Widget, card
+
+**Tile**:
+The smaller of the two ways a Service can appear on the Page: a square with its icon, and its name below.
+_Avoid_: Shortcut, cube, bookmark
+
+**Integration**:
+Varanda's knowledge of how to read figures from one kind of Service, such as the number of films in Jellyfin.
+_Avoid_: Plugin, widget, connector
+
 **Status**:
 What Varanda currently believes about a Service: online, offline, or unknown when no Check has settled it yet.
 _Avoid_: Health, state, uptime
@@ -48,12 +64,24 @@ _Avoid_: Settings file, config file
 The part of the Configuration that is not on the Page, such as the time between Checks.
 _Avoid_: Preferences, options
 
+**Theme**:
+A named look for the whole installation: background, colors, blur, and a light or dark scheme. Some come with Varanda, and the Administrator can create others.
+_Avoid_: Skin, style, palette
+
+**Identity**:
+The name, logo, favicon and language an installation shows. Until the Administrator changes them, the first three are Varanda's own and the language is that of the browser.
+_Avoid_: Branding, brand, profile
+
+**Custom Code**:
+CSS and JavaScript the Administrator writes to change an installation beyond what a Theme can.
+_Avoid_: Plugin, extension, script
+
 **Setup Code**:
 A temporary code that proves the person creating the Administrator password controls the installation.
 _Avoid_: Install token, activation key
 
 **Export**:
-A portable file holding a complete copy of the Configuration, used for backup or to move to another installation. It never contains the password or active logins.
+A portable file holding a complete copy of the Configuration, used for backup or to move to another installation. It never contains the password, active logins or the keys used by Integrations.
 _Avoid_: Backup, dump
 
 **Import**:

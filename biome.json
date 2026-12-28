@@ -20,6 +20,7 @@
   "overrides": [
     {
       "includes": [
+        "apps/server/src/appearance/**",
         "apps/server/src/auth/**",
         "apps/server/src/page/**",
         "apps/server/src/settings/**",
@@ -43,6 +44,54 @@
                       "pino-http"
                     ],
                     "message": "Core logic must not know its adapters. Declare an interface in ports.ts and let the adapter implement it."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/components/**", "!**/components/index.ts"],
+                    "message": "Import from components/index.ts, so that the files behind it can change freely."
+                  },
+                  {
+                    "group": ["**/shell/**", "!**/shell/index.ts"],
+                    "message": "Import from shell/index.ts, so that the files behind it can change freely."
+                  },
+                  {
+                    "group": ["**/entry/**", "!**/entry/index.ts"],
+                    "message": "Import from entry/index.ts, so that the files behind it can change freely."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/components/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**"],
+                    "message": "Components must not know the rest of Varanda. Pass what they need as properties, or put the component in shell/."
                   }
                 ]
               }

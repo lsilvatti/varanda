@@ -1,5 +1,6 @@
+import type { ImageType, Language, SearchEngine, ThemeId } from "@varanda/contract";
 import { sql } from "drizzle-orm";
-import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { blob, check, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /** An installation has exactly one Administrator, so only a row with id 1 is allowed. */
 export const administrator = sqliteTable(
@@ -53,6 +54,68 @@ export const settings = sqliteTable(
   {
     id: integer().primaryKey().default(1),
     checkIntervalInSeconds: integer("check_interval_in_seconds").notNull(),
+    searchEngine: text("search_engine").$type<SearchEngine>().notNull().default("google"),
+    opensInNewTab: integer("opens_in_new_tab", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [check("settings_are_single", sql`${table.id} = 1`)],
+);
+
+export const image = sqliteTable("image", {
+  id: text().primaryKey(),
+  type: text().$type<ImageType>().notNull(),
+  content: blob({ mode: "buffer" }).notNull(),
+});
+
+export const theme = sqliteTable("theme", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  scheme: text({ enum: ["light", "dark"] }).notNull(),
+  primaryColor: text("primary_color").notNull(),
+  accentColor: text("accent_color").notNull(),
+  backgroundKind: text("background_kind", { enum: ["cobogo", "color", "image"] })
+    .notNull()
+    .default("cobogo"),
+  /** Set unless the background is an image. */
+  backgroundColor: text("background_color"),
+  imageId: text("image_id").references(() => image.id, { onDelete: "restrict" }),
+  blurInPixels: integer("blur_in_pixels").notNull(),
+});
+
+export const themeChoice = sqliteTable(
+  "theme_choice",
+  {
+    id: integer().primaryKey().default(1),
+    themeId: text("theme_id").$type<ThemeId>().notNull(),
+    changesWithTime: integer("changes_with_time", { mode: "boolean" }).notNull(),
+  },
+  (table) => [check("theme_choice_is_single", sql`${table.id} = 1`)],
+);
+
+export const themeChange = sqliteTable("theme_change", {
+  startsAt: text("starts_at").primaryKey(),
+  themeId: text("theme_id").$type<ThemeId>().notNull(),
+});
+
+export const identity = sqliteTable(
+  "identity",
+  {
+    id: integer().primaryKey().default(1),
+    name: text().notNull(),
+    language: text().$type<Language>(),
+    logoId: text("logo_id").references(() => image.id, { onDelete: "restrict" }),
+    faviconId: text("favicon_id").references(() => image.id, { onDelete: "restrict" }),
+  },
+  (table) => [check("identity_is_single", sql`${table.id} = 1`)],
+);
+
+/** Kept in the order in which it loads. */
+export const customCode = sqliteTable(
+  "custom_code",
+  {
+    language: text({ enum: ["css", "javascript"] }).notNull(),
+    position: integer().notNull(),
+    name: text().notNull(),
+    content: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.language, table.position] })],
 );

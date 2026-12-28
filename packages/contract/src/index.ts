@@ -65,19 +65,117 @@ export const statusesSchema = z.object({
   ),
 });
 
+export const searchEngineSchema = z.enum(["google", "duckduckgo", "bing", "brave", "startpage"]);
+
+/** Room for whole stylesheets, while staying within what the server accepts in one request. */
+export const maximumCodeLength = 200_000;
+
+/** In the order in which it loads. The limit is for all of it together. */
+const customCodeSchema = z
+  .array(z.object({ name: nameSchema, content: z.string() }))
+  .max(100)
+  .refine(
+    (codes) => codes.reduce((sum, { content }) => sum + content.length, 0) <= maximumCodeLength,
+  );
+
+export const customCssSchema = z.object({ customCss: customCodeSchema });
+
 export const settingsSchema = z.object({
+  /** Runs on the Page alone. Not public, unlike the custom CSS, because it may hold secrets. */
+  customJavaScript: customCodeSchema,
   checkIntervalInSeconds: z.int().min(10).max(3600),
+  /** Where the search box goes when no Service matches. */
+  searchEngine: searchEngineSchema,
+  /** Whether a Service opens in a new tab or takes the place of the Page. */
+  opensInNewTab: z.boolean(),
 });
+
+export const builtInThemeIds = ["morning", "afternoon-light", "afternoon-dark", "night"] as const;
+
+const themeIdSchema = z.union([z.enum(builtInThemeIds), idSchema]);
+const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
+
+/** What the Administrator decides in a Theme. The remaining colors are calculated from it. */
+export const themeRequestSchema = z.object({
+  name: nameSchema,
+  scheme: z.enum(["light", "dark"]),
+  primaryColor: colorSchema,
+  accentColor: colorSchema,
+  background: z.discriminatedUnion("kind", [
+    /** The color is that of the wall. Its openings take the other colors of the Theme. */
+    z.object({ kind: z.literal("cobogo"), color: colorSchema }),
+    z.object({ kind: z.literal("color"), color: colorSchema }),
+    z.object({ kind: z.literal("image"), imageId: idSchema }),
+  ]),
+  blurInPixels: z.int().min(0).max(40),
+});
+
+export const themeSchema = themeRequestSchema.extend({ id: idSchema });
+
+export const minimumThemeChanges = 2;
+export const maximumThemeChanges = 4;
+
+export const themeChangeSchema = z.object({
+  /** Hours and minutes on a 24-hour clock, such as 06:00, which also sort as text. */
+  startsAt: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  themeId: themeIdSchema,
+});
+
+export const themeChoiceSchema = z.object({
+  /** Used all day, unless the Theme changes with the time. */
+  themeId: themeIdSchema,
+  changesWithTime: z.boolean(),
+  /** Each one lasts until the next, and the last one through midnight until the first. */
+  changes: z
+    .array(themeChangeSchema)
+    .min(minimumThemeChanges)
+    .max(maximumThemeChanges)
+    .refine((changes) => new Set(changes.map(({ startsAt }) => startsAt)).size === changes.length),
+});
+
+export const languageSchema = z.enum(["en", "pt"]);
+
+export const identitySchema = z.object({
+  /** Null to follow the browser. */
+  language: languageSchema.nullable(),
+  name: z.string().trim().min(1).max(40),
+  /** Without one, Varanda's own is shown. */
+  logoId: idSchema.nullable(),
+  /** Without one, the logo is used. */
+  faviconId: idSchema.nullable(),
+});
+
+export const appearanceSchema = z.object({
+  identity: identitySchema,
+  customCss: customCodeSchema,
+  choice: themeChoiceSchema,
+  /** Those the Administrator created. The built-in ones are part of the web app. */
+  themes: z.array(themeSchema),
+});
+
+export const defaultIdentity: Identity = {
+  language: null,
+  name: "Varanda",
+  logoId: null,
+  faviconId: null,
+};
+
+export const imageTypes = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"] as const;
+export const maximumImageBytes = 10 * 1024 * 1024;
+
+export const storedImageSchema = z.object({ id: idSchema });
 
 export const errorResponseSchema = z.object({
   error: z.enum([
     "already-set-up",
     "group-not-empty",
+    "image-not-accepted",
     "internal-error",
     "invalid-request",
     "not-found",
     "not-logged-in",
     "page-changed",
+    "theme-in-use",
     "too-many-attempts",
     "wrong-password",
     "wrong-setup-code",
@@ -95,6 +193,18 @@ export type ServiceRequest = z.infer<typeof serviceRequestSchema>;
 export type PageOrder = z.infer<typeof pageOrderSchema>;
 export type Statuses = z.infer<typeof statusesSchema>;
 export type Status = Statuses["statuses"][number];
+export type SearchEngine = z.infer<typeof searchEngineSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
+export type ThemeRequest = z.infer<typeof themeRequestSchema>;
+export type Theme = z.infer<typeof themeSchema>;
+export type ThemeId = z.infer<typeof themeIdSchema>;
+export type BuiltInThemeId = (typeof builtInThemeIds)[number];
+export type ThemeChange = z.infer<typeof themeChangeSchema>;
+export type ThemeChoice = z.infer<typeof themeChoiceSchema>;
+export type CustomCode = z.infer<typeof customCodeSchema>[number];
+export type Language = z.infer<typeof languageSchema>;
+export type Identity = z.infer<typeof identitySchema>;
+export type Appearance = z.infer<typeof appearanceSchema>;
+export type ImageType = (typeof imageTypes)[number];
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;
 export type ErrorCode = ErrorResponse["error"];

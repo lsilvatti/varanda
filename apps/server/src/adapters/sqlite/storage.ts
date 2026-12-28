@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { createAppearanceStore, createImageStore } from "./appearance-stores.ts";
 import { createAdministratorStore, createSessionStore } from "./auth-stores.ts";
 import { openDatabase } from "./open-database.ts";
 import { createPageStore } from "./page-store.ts";
@@ -14,6 +15,8 @@ export function openSqliteStorage(dataDirectory: string) {
     pages: createPageStore(database),
     settingsStore: createSettingsStore(database),
     statusStore: createStatusStore(database),
+    appearances: createAppearanceStore(database),
+    images: createImageStore(database),
     async checkHealth() {
       database.get(sql`SELECT 1`);
     },

@@ -1,0 +1,63 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { Button, Icon } from "../components/index.ts";
+import { LeaveDialog } from "./leave-guard.tsx";
+import type { ScreenName } from "./screen.tsx";
+
+type Props = {
+  /** Left out of the menu, which leads only to other screens. */
+  screen: ScreenName;
+  hasUnsavedChanges: boolean;
+  onLogOut: () => void;
+};
+
+/** The browser closes a popover on Escape or an outside click, and returns the focus. */
+export function MainMenu({ screen, hasUnsavedChanges, onLogOut }: Props) {
+  const { t } = useTranslation();
+  const [isAsking, setIsAsking] = useState(false);
+  return (
+    <>
+      <Button
+        variant="quiet"
+        shape="square"
+        popoverTarget="main-menu"
+        aria-label={t("page.menu")}
+        className="varanda-menu-button"
+      >
+        <Icon name="menu" />
+      </Button>
+      <div id="main-menu" popover="auto" className="varanda-menu">
+        {screen !== "editor" && (
+          <Link to="/" state={{ isEditing: true }} className="varanda-menu-item">
+            <Icon name="edit" />
+            {t("page.edit")}
+          </Link>
+        )}
+        {screen !== "settings" && (
+          <Link to="/settings" className="varanda-menu-item">
+            <Icon name="settings" />
+            {t("settings.title")}
+          </Link>
+        )}
+        <button
+          type="button"
+          className="varanda-menu-item"
+          onClick={() => (hasUnsavedChanges ? setIsAsking(true) : onLogOut())}
+        >
+          <Icon name="logOut" />
+          {t("page.logOut")}
+        </button>
+      </div>
+      {isAsking && (
+        <LeaveDialog
+          onStay={() => setIsAsking(false)}
+          onLeave={() => {
+            setIsAsking(false);
+            onLogOut();
+          }}
+        />
+      )}
+    </>
+  );
+}

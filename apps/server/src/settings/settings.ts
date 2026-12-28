@@ -1,7 +1,12 @@
 import type { Settings } from "@varanda/contract";
 import type { SettingsStore } from "./ports.ts";
 
-const defaults: Settings = { checkIntervalInSeconds: 60 };
+const defaults: Settings = {
+  checkIntervalInSeconds: 60,
+  searchEngine: "google",
+  opensInNewTab: false,
+  customJavaScript: [],
+};
 
 export async function readSettings(store: SettingsStore): Promise<Settings> {
   return (await store.read()) ?? defaults;

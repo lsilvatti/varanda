@@ -1,7 +1,14 @@
 import type { Group, Page, Service, ServiceRequest } from "@varanda/contract";
-import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorMessage } from "../error-message.tsx";
+import {
+  Button,
+  CheckboxField,
+  Columns,
+  InputField,
+  SelectField,
+  Title,
+} from "../components/index.ts";
+import { ErrorMessage } from "../shell/index.ts";
 import { usePageChange } from "./use-page.ts";
 
 type Props = {
@@ -16,7 +23,6 @@ type Props = {
 
 export function ServiceForm({ title, submitLabel, groups, groupId, service, request }: Props) {
   const { t } = useTranslation();
-  const id = useId();
   const change = usePageChange(request);
 
   return (
@@ -37,70 +43,59 @@ export function ServiceForm({ title, submitLabel, groups, groupId, service, requ
       }}
     >
       <fieldset>
-        <legend>{title}</legend>
-        <label htmlFor={`${id}-name`}>{t("service.name")}</label>{" "}
-        <input
-          id={`${id}-name`}
-          name="name"
-          defaultValue={service?.name}
-          maxLength={100}
-          required
-        />{" "}
-        <label htmlFor={`${id}-url`}>{t("service.link")}</label>{" "}
-        <input
-          id={`${id}-url`}
-          name="url"
-          type="url"
-          placeholder="http://"
-          defaultValue={service?.url}
-          maxLength={2048}
-          required
-        />{" "}
-        {service && (
-          <>
-            <label htmlFor={`${id}-group`}>{t("service.group")}</label>{" "}
-            <select id={`${id}-group`} name="groupId" defaultValue={groupId}>
+        <Title as="legend" size="small" className="mb-3">
+          {title}
+        </Title>
+        <Columns count={2} className="mb-3">
+          <InputField
+            label={t("service.name")}
+            name="name"
+            defaultValue={service?.name}
+            maxLength={100}
+            required
+          />
+          <InputField
+            label={t("service.link")}
+            name="url"
+            type="url"
+            placeholder="http://"
+            defaultValue={service?.url}
+            maxLength={2048}
+            required
+          />
+          {service && (
+            <SelectField label={t("service.group")} name="groupId" defaultValue={groupId}>
               {groups.map((group) => (
                 <option key={group.id} value={group.id}>
                   {group.name}
                 </option>
               ))}
-            </select>{" "}
-          </>
-        )}
-        <br />
-        <input
-          id={`${id}-checked`}
+            </SelectField>
+          )}
+          <InputField
+            label={t("service.checkAddress")}
+            help={t("service.checkAddressHelp")}
+            name="checkAddress"
+            type="url"
+            placeholder="http://"
+            defaultValue={service?.checkAddress ?? ""}
+            maxLength={2048}
+          />
+        </Columns>
+        <CheckboxField
+          label={t("service.isChecked")}
           name="isChecked"
-          type="checkbox"
           defaultChecked={service?.isChecked ?? true}
-        />{" "}
-        <label htmlFor={`${id}-checked`}>{t("service.isChecked")}</label>
-        <br />
-        <label htmlFor={`${id}-address`}>{t("service.checkAddress")}</label>{" "}
-        <input
-          id={`${id}-address`}
-          name="checkAddress"
-          type="url"
-          placeholder="http://"
-          aria-describedby={`${id}-address-help`}
-          defaultValue={service?.checkAddress ?? ""}
-          maxLength={2048}
-        />{" "}
-        <small id={`${id}-address-help`}>{t("service.checkAddressHelp")}</small>
-        <br />
-        <input
-          id={`${id}-certificate`}
+        />
+        <CheckboxField
+          label={t("service.acceptsInvalidCertificate")}
           name="acceptsInvalidCertificate"
-          type="checkbox"
           defaultChecked={service?.acceptsInvalidCertificate}
-        />{" "}
-        <label htmlFor={`${id}-certificate`}>{t("service.acceptsInvalidCertificate")}</label>
-        <br />
-        <button type="submit" disabled={change.isPending}>
-          {submitLabel}
-        </button>
+        />
         <ErrorMessage error={change.error} />
+        <Button type="submit" variant="primary" disabled={change.isPending} className="mt-2">
+          {submitLabel}
+        </Button>
       </fieldset>
     </form>
   );
