@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  # Its binary comes from an optional dependency; the script is only an optimization.
+  esbuild: false
