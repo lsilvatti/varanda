@@ -4,20 +4,27 @@ import { pinoHttp } from "pino-http";
 import type { Auth } from "../../auth/auth.ts";
 import { RefusedError } from "../../errors.ts";
 import type { PageStore } from "../../page/ports.ts";
+import type { SettingsStore } from "../../settings/ports.ts";
+import type { Monitor } from "../../status/monitor.ts";
 import { createAuthRoutes, requireAdministrator } from "./auth-routes.ts";
 import { handleError } from "./errors.ts";
 import { createPageRoutes } from "./page-routes.ts";
+import { createSettingsRoutes } from "./settings-routes.ts";
+import { createStatusRoutes } from "./status-routes.ts";
 
 type Dependencies = {
   auth: Auth;
   pages: PageStore;
+  settingsStore: SettingsStore;
+  monitor: Pick<Monitor, "getStatuses">;
   /** Rejects when the application cannot do its work. */
   checkHealth: () => Promise<void>;
   webDirectory: string;
   logger: Logger;
 };
 
-export function createApp({ auth, pages, checkHealth, webDirectory, logger }: Dependencies) {
+export function createApp(dependencies: Dependencies) {
+  const { auth, pages, settingsStore, monitor, checkHealth, webDirectory, logger } = dependencies;
   const app = express();
   app.disable("x-powered-by");
   app.use(
@@ -44,6 +51,8 @@ export function createApp({ auth, pages, checkHealth, webDirectory, logger }: De
   // Every API route registered below this line requires login.
   app.use("/api", requireAdministrator(auth));
   app.use("/api", createPageRoutes(pages));
+  app.use("/api", createSettingsRoutes(settingsStore));
+  app.use("/api", createStatusRoutes(monitor));
   app.use("/api", () => {
     throw new RefusedError("not-found");
   });

@@ -7,6 +7,7 @@ import { cookieName } from "./adapters/http/auth-routes.ts";
 import { openSqliteStorage } from "./adapters/sqlite/storage.ts";
 import { createAuth, resetPassword } from "./auth/auth.ts";
 import type { Passwords } from "./auth/ports.ts";
+import { createMonitor } from "./status/monitor.ts";
 
 /** Real hashing is slow on purpose, and has its own test. */
 const fastPasswords: Passwords = {
@@ -28,9 +29,14 @@ export function createTestApp() {
   const dependencies = { ...storage, passwords: fastPasswords, clock: () => new Date(time) };
   const setupCode = "ABCD-EFGH-JKMN";
   const auth = createAuth({ ...dependencies, setupCode });
+  const monitor = createMonitor({
+    ...dependencies,
+    runCheck: async () => ({ isReachable: true, latencyInMilliseconds: 12 }),
+  });
 
   return {
-    app: createApp({ ...storage, auth, webDirectory, logger }),
+    app: createApp({ ...storage, auth, monitor, webDirectory, logger }),
+    monitor,
     storage,
     setupCode,
     logs: () => logLines.join(""),

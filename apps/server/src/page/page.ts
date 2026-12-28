@@ -20,14 +20,14 @@ export const deleteGroup =
   };
 
 export const addService =
-  ({ groupId, name, url }: ServiceRequest): PageChange =>
-  ({ groups }) => ({ groups: appendService(groups, groupId, { id: randomUUID(), name, url }) });
+  ({ groupId, ...values }: ServiceRequest): PageChange =>
+  ({ groups }) => ({ groups: appendService(groups, groupId, { id: randomUUID(), ...values }) });
 
 /** Keeps the Service in place, unless it moves to the end of another Group. */
 export const updateService =
-  (id: string, { groupId, name, url }: ServiceRequest): PageChange =>
+  (id: string, { groupId, ...values }: ServiceRequest): PageChange =>
   ({ groups }) => {
-    const updated: Service = { id, name, url };
+    const updated: Service = { id, ...values };
     const current = findGroupOf(groups, id);
     if (current.id !== groupId) {
       return { groups: appendService(withoutService(groups, id), groupId, updated) };

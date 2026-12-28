@@ -1,4 +1,4 @@
-import type { Clock } from "./ports.ts";
+import type { Clock } from "../clock.ts";
 
 const limit = 10;
 const windowLength = 60_000;

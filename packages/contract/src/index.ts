@@ -21,11 +21,17 @@ export const loginRequestSchema = z.object({
 const idSchema = z.uuid();
 const nameSchema = z.string().trim().min(1).max(100);
 
+/** Limited to web addresses, because a "javascript:" link would run code when clicked. */
+const webAddressSchema = z.url({ protocol: /^https?$/ }).max(2048);
+
 export const serviceSchema = z.object({
   id: idSchema,
   name: nameSchema,
-  /** Limited to web addresses, because a "javascript:" link would run code when clicked. */
-  url: z.url({ protocol: /^https?$/ }).max(2048),
+  url: webAddressSchema,
+  isChecked: z.boolean(),
+  /** Where Checks go when that differs from the link. */
+  checkAddress: webAddressSchema.nullable(),
+  acceptsInvalidCertificate: z.boolean(),
 });
 
 export const groupSchema = z.object({
@@ -39,13 +45,28 @@ export const pageSchema = z.object({ groups: z.array(groupSchema) });
 
 export const groupRequestSchema = groupSchema.pick({ name: true });
 
-export const serviceRequestSchema = serviceSchema
-  .pick({ name: true, url: true })
-  .extend({ groupId: idSchema });
+export const serviceRequestSchema = serviceSchema.omit({ id: true }).extend({ groupId: idSchema });
 
 /** The whole arrangement: every Group and Service must appear exactly once. */
 export const pageOrderSchema = z.object({
   groups: z.array(z.object({ id: idSchema, services: z.array(idSchema) })),
+});
+
+/** Has one entry for each Service that is checked. */
+export const statusesSchema = z.object({
+  statuses: z.array(
+    z.object({
+      serviceId: idSchema,
+      state: z.enum(["online", "offline", "unknown"]),
+      /** When the current state began. */
+      since: z.iso.datetime().nullable(),
+      latencyInMilliseconds: z.number().nullable(),
+    }),
+  ),
+});
+
+export const settingsSchema = z.object({
+  checkIntervalInSeconds: z.int().min(10).max(3600),
 });
 
 export const errorResponseSchema = z.object({
@@ -72,5 +93,8 @@ export type Page = z.infer<typeof pageSchema>;
 export type GroupRequest = z.infer<typeof groupRequestSchema>;
 export type ServiceRequest = z.infer<typeof serviceRequestSchema>;
 export type PageOrder = z.infer<typeof pageOrderSchema>;
+export type Statuses = z.infer<typeof statusesSchema>;
+export type Status = Statuses["statuses"][number];
+export type Settings = z.infer<typeof settingsSchema>;
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;
 export type ErrorCode = ErrorResponse["error"];

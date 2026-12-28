@@ -1,7 +1,8 @@
 import type { Access, LoginRequest, SetupRequest } from "@varanda/contract";
+import type { Clock } from "../clock.ts";
 import { RefusedError } from "../errors.ts";
 import { createAttemptLimit } from "./attempt-limit.ts";
-import type { AdministratorStore, Clock, Passwords, SessionStore } from "./ports.ts";
+import type { AdministratorStore, Passwords, SessionStore } from "./ports.ts";
 import { createSessions } from "./sessions.ts";
 import { isSameSetupCode } from "./setup-code.ts";
 

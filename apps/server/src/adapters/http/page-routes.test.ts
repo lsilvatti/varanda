@@ -21,6 +21,8 @@ function call(method: "get" | "post" | "put" | "delete", path: string, body?: ob
 
 const getPage = async (): Promise<Page> => (await call("get", "/page").expect(200)).body;
 
+const details = { isChecked: true, checkAddress: null, acceptsInvalidCertificate: false };
+
 /** Describes the page by names alone, such as { Media: ["Plex"] }. */
 const outline = ({ groups }: Page) =>
   Object.fromEntries(groups.map((group) => [group.name, group.services.map(({ name }) => name)]));
@@ -31,7 +33,7 @@ async function addGroup(name: string) {
 }
 
 async function addService(groupId: string, name: string) {
-  const body = { groupId, name, url: `http://${name.toLowerCase()}:8080` };
+  const body = { ...details, groupId, name, url: `http://${name.toLowerCase()}:8080` };
   const page: Page = (await call("post", "/services", body).expect(201)).body;
   return page.groups.find(({ id }) => id === groupId)?.services.at(-1)?.id ?? "";
 }
@@ -76,7 +78,7 @@ describe("Services", () => {
     const plex = await addService(media, "Plex");
     await addService(media, "Jellyfin");
     await addService(network, "Router");
-    const edited = { name: "Plex TV", url: "https://plex.example.com" };
+    const edited = { ...details, name: "Plex TV", url: "https://plex.example.com" };
 
     await call("put", `/services/${plex}`, { ...edited, groupId: media }).expect(200);
     expect(outline(await getPage())).toEqual({
@@ -91,13 +93,28 @@ describe("Services", () => {
     });
   });
 
+  test("keep how they are checked", async () => {
+    const groupId = await addGroup("Media");
+    const checks = {
+      isChecked: false,
+      checkAddress: "http://plex:32400",
+      acceptsInvalidCertificate: true,
+    };
+    const id = await addService(groupId, "Plex");
+    const body = { groupId, name: "Plex", url: "http://plex", ...checks };
+
+    await call("put", `/services/${id}`, body).expect(200);
+
+    expect((await getPage()).groups[0]?.services[0]).toMatchObject(checks);
+  });
+
   test.each(["javascript:alert(1)", "ftp://nas", "plex"])("refuse the link %s", async (url) => {
     const groupId = await addGroup("Media");
-    await call("post", "/services", { groupId, name: "Plex", url }).expect(400);
+    await call("post", "/services", { ...details, groupId, name: "Plex", url }).expect(400);
   });
 
   test("need an existing Group", async () => {
-    const body = { groupId: randomUUID(), name: "Plex", url: "http://plex" };
+    const body = { ...details, groupId: randomUUID(), name: "Plex", url: "http://plex" };
     await call("post", "/services", body).expect(404);
   });
 });

@@ -21,5 +21,3 @@ export interface Passwords {
   hash(password: string): Promise<string>;
   verify(password: string, hash: string): Promise<boolean>;
 }
-
-export type Clock = () => Date;

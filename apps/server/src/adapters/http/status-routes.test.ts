@@ -1,0 +1,53 @@
+import request from "supertest";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { createTestApp } from "../../test-app.ts";
+
+let context: ReturnType<typeof createTestApp>;
+let cookie: string;
+
+beforeEach(async () => {
+  context = createTestApp();
+  cookie = await context.logIn();
+});
+
+afterEach(() => context.dispose());
+
+const send = (method: "get" | "post" | "put", path: string, body?: object) =>
+  request(context.app)[method](`/api${path}`).set("Cookie", cookie).send(body);
+
+test("reports the status of a Service, and remembers it", async () => {
+  const { body: page } = await send("post", "/groups", { name: "Media" });
+  await send("post", "/services", {
+    groupId: page.groups[0].id,
+    name: "Plex",
+    url: "http://plex",
+    isChecked: true,
+    checkAddress: null,
+    acceptsInvalidCertificate: false,
+  }).expect(201);
+  await context.monitor.checkAll();
+
+  const { body } = await send("get", "/statuses").expect(200);
+
+  expect(body.statuses).toEqual([
+    {
+      serviceId: expect.any(String),
+      state: "online",
+      since: "2030-01-01T00:00:00.000Z",
+      latencyInMilliseconds: 12,
+    },
+  ]);
+  expect(await context.storage.statusStore.readAll()).toHaveLength(1);
+});
+
+test("the check interval has a default, can be changed, and has limits", async () => {
+  const before = await send("get", "/settings").expect(200);
+  expect(before.body).toEqual({ checkIntervalInSeconds: 60 });
+
+  await send("put", "/settings", { checkIntervalInSeconds: 30 }).expect(200);
+  await send("put", "/settings", { checkIntervalInSeconds: 120 }).expect(200);
+  await send("put", "/settings", { checkIntervalInSeconds: 1 }).expect(400);
+
+  const after = await send("get", "/settings").expect(200);
+  expect(after.body).toEqual({ checkIntervalInSeconds: 120 });
+});

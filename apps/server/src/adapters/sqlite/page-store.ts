@@ -33,7 +33,7 @@ function readPage(transaction: Transaction): Page {
       name,
       services: services
         .filter(({ groupId }) => groupId === id)
-        .map(({ id, name, url }) => ({ id, name, url })),
+        .map(({ groupId: _groupId, position: _position, ...service }) => service),
     })),
   };
 }
@@ -49,8 +49,8 @@ function writePage(transaction: Transaction, { groups }: Page) {
       .run();
   }
   for (const { id: groupId, services } of groups) {
-    for (const [position, { id, name, url }] of services.entries()) {
-      const values = { groupId, name, url, position };
+    for (const [position, { id, ...details }] of services.entries()) {
+      const values = { ...details, groupId, position };
       transaction
         .insert(service)
         .values({ id, ...values })

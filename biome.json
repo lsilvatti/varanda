@@ -19,7 +19,12 @@
   },
   "overrides": [
     {
-      "includes": ["apps/server/src/auth/**", "apps/server/src/page/**"],
+      "includes": [
+        "apps/server/src/auth/**",
+        "apps/server/src/page/**",
+        "apps/server/src/settings/**",
+        "apps/server/src/status/**"
+      ],
       "linter": {
         "rules": {
           "style": {

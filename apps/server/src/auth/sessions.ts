@@ -1,5 +1,6 @@
 import { hash, randomBytes } from "node:crypto";
-import type { Clock, SessionStore } from "./ports.ts";
+import type { Clock } from "../clock.ts";
+import type { SessionStore } from "./ports.ts";
 
 const day = 24 * 60 * 60 * 1000;
 const idleLifetime = 30 * day;

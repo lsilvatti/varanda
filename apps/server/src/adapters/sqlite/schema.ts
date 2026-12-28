@@ -32,5 +32,27 @@ export const service = sqliteTable("service", {
     .references(() => group.id, { onDelete: "restrict" }),
   name: text().notNull(),
   url: text().notNull(),
+  isChecked: integer("is_checked", { mode: "boolean" }).notNull().default(true),
+  checkAddress: text("check_address"),
+  acceptsInvalidCertificate: integer("accepts_invalid_certificate", { mode: "boolean" })
+    .notNull()
+    .default(false),
   position: integer().notNull(),
 });
+
+/** Has no foreign key: a Check may finish just after its Service was deleted. */
+export const serviceStatus = sqliteTable("service_status", {
+  serviceId: text("service_id").primaryKey(),
+  address: text().notNull(),
+  state: text({ enum: ["online", "offline"] }).notNull(),
+  since: integer({ mode: "timestamp_ms" }).notNull(),
+});
+
+export const settings = sqliteTable(
+  "settings",
+  {
+    id: integer().primaryKey().default(1),
+    checkIntervalInSeconds: integer("check_interval_in_seconds").notNull(),
+  },
+  (table) => [check("settings_are_single", sql`${table.id} = 1`)],
+);
