@@ -1,0 +1,150 @@
+/*
+ * The Page and its editor. One column on a phone, two on a medium screen, twelve on a wide one. How
+ * many columns a Group takes, and how many Tiles fit in it, come from group-block.tsx.
+ */
+@layer components {
+  .varanda-groups {
+    display: grid;
+    align-items: start;
+    gap: var(--varanda-gap);
+
+    @media (width >= 40rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (width >= 75rem) {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+  }
+
+  .varanda-group {
+    --tiles: 4;
+    --banner: 4;
+    position: relative;
+    min-width: 0;
+
+    @media (width >= 40rem) {
+      --tiles: var(--medium-tiles);
+      --banner: var(--medium-banner);
+      grid-column: span var(--medium-span);
+    }
+    @media (width >= 75rem) {
+      --tiles: var(--wide-tiles);
+      --banner: var(--wide-banner);
+      grid-column: span var(--wide-span);
+    }
+  }
+
+  .varanda-group-name {
+    font-weight: 600;
+    font-size: 1.25rem;
+  }
+
+  /* As tall as in the editor, so that the Services below stay in the same place. */
+  .varanda-group > .varanda-group-name {
+    display: flex;
+    align-items: center;
+    min-height: var(--varanda-control-height);
+    margin-bottom: 0.75rem;
+  }
+
+  .varanda-services {
+    display: grid;
+    grid-template-columns: repeat(var(--tiles), minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+
+  .varanda-service {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    border-radius: var(--varanda-panel-radius);
+    background-color: var(--varanda-panel);
+
+    &[data-shown-as="banner"] {
+      grid-column: span var(--banner);
+      gap: 0.875rem;
+      padding: 1.125rem;
+    }
+    &[data-shown-as="tile"] {
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 0.75rem 0.25rem;
+      text-align: center;
+    }
+    &[data-status="offline"] {
+      background-color: var(--varanda-offline);
+      color: var(--varanda-on-offline);
+    }
+  }
+
+  .varanda-service-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--varanda-control-radius);
+    background-color: var(--varanda-accent);
+    color: var(--varanda-on-accent);
+    font-weight: 700;
+    font-size: 1.5rem;
+    text-transform: uppercase;
+  }
+
+  .varanda-service-name {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+    font-size: 1.375rem;
+    line-height: 1.25;
+    text-align: inherit;
+    cursor: pointer;
+
+    [data-shown-as="tile"] & {
+      font-weight: 500;
+      font-size: 0.8125rem;
+    }
+    /* What is clicked is the whole Service, while the text stays just the name. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: var(--varanda-panel-radius);
+    }
+    &:hover {
+      text-decoration: underline;
+    }
+    &:focus-visible {
+      outline: none;
+      box-shadow: none;
+    }
+    &:focus-visible::after {
+      outline: 2px solid currentColor;
+      outline-offset: -5px;
+    }
+  }
+
+  .varanda-service-status {
+    color: var(--varanda-muted);
+    font-size: 0.875rem;
+
+    [data-status="offline"] & {
+      color: inherit;
+    }
+    [data-shown-as="tile"] & {
+      font-size: 0.75rem;
+    }
+    /* A Tile has room for a problem only. Screen readers still get the rest. */
+    [data-shown-as="tile"]:not([data-status="offline"]) & {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}

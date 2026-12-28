@@ -96,30 +96,32 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 
 ## Parts
 
-| Class                     | Part                                        | Attributes                            |
-| ------------------------- | ------------------------------------------- | ------------------------------------- |
-| `varanda-screen`          | A whole screen                              | `data-screen`                         |
-| `varanda-header`          | Top of the screen, which stays in sight     |                                       |
-| `varanda-header-backdrop` | Hides what scrolls behind the top           |                                       |
-| `varanda-header-row`      | Name, bar and menu button                   |                                       |
-| `varanda-header-bar`      | Place of the search, or of a screen's title |                                       |
-| `varanda-brand`           | Icon and name                               |                                       |
-| `varanda-brand-icon`      | Icon                                        |                                       |
-| `varanda-brand-name`      | Name                                        |                                       |
-| `varanda-search`          | Search                                      |                                       |
-| `varanda-menu-button`     | Button that opens the menu                  |                                       |
-| `varanda-menu`            | Menu                                        |                                       |
-| `varanda-menu-item`       | One line of the menu                        |                                       |
-| `varanda-content`         | Everything below the top                    |                                       |
-| `varanda-groups`          | All the Groups                              |                                       |
-| `varanda-group`           | One Group                                   | `data-id`, `data-name`                |
-| `varanda-group-name`      | Name of the Group                           |                                       |
-| `varanda-service`         | One Service                                 | `data-id`, `data-name`, `data-status` |
-| `varanda-service-icon`    | Icon of the Service                         |                                       |
-| `varanda-service-name`    | Name of the Service, which is also its link |                                       |
-| `varanda-service-status`  | Text of its Status                          |                                       |
+| Class                     | Part                                        | Attributes                                             |
+| ------------------------- | ------------------------------------------- | ------------------------------------------------------ |
+| `varanda-screen`          | A whole screen                              | `data-screen`                                          |
+| `varanda-header`          | Top of the screen, which stays in sight     |                                                        |
+| `varanda-header-backdrop` | Hides what scrolls behind the top           |                                                        |
+| `varanda-header-row`      | Name, bar and menu button                   |                                                        |
+| `varanda-header-bar`      | Place of the search, or of a screen's title |                                                        |
+| `varanda-brand`           | Icon and name                               |                                                        |
+| `varanda-brand-icon`      | Icon                                        |                                                        |
+| `varanda-brand-name`      | Name                                        |                                                        |
+| `varanda-search`          | Search                                      |                                                        |
+| `varanda-menu-button`     | Button that opens the menu                  |                                                        |
+| `varanda-menu`            | Menu                                        |                                                        |
+| `varanda-menu-item`       | One line of the menu                        |                                                        |
+| `varanda-content`         | Everything below the top                    |                                                        |
+| `varanda-groups`          | All the Groups                              |                                                        |
+| `varanda-group`           | One Group                                   | `data-id`, `data-name`, `data-columns`                 |
+| `varanda-group-name`      | Name of the Group                           |                                                        |
+| `varanda-services`        | The Services of a Group                     |                                                        |
+| `varanda-service`         | One Service                                 | `data-id`, `data-name`, `data-shown-as`, `data-status` |
+| `varanda-service-icon`    | Icon of the Service                         |                                                        |
+| `varanda-service-name`    | Name of the Service, which is also its link |                                                        |
+| `varanda-service-status`  | Text of its Status                          |                                                        |
 
 - `data-screen` is `page`, `editor`, `settings`, `login`, `setup` or `loading`.
+- `data-columns` is the width of a Group, from 3 to 12. `data-shown-as` is `banner` or `tile`.
 - `data-status` is `online`, `offline` or `unknown`. It is absent when the Service is not checked.
 - `data-id` never changes, while `data-name` follows the name.
 - The `html` element has `data-scheme`, which is `light` or `dark`, and `data-theme`: `morning`, `afternoon-light`, `afternoon-dark`, `night`, or the identifier of a Theme the Administrator created.

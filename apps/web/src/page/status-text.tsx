@@ -1,7 +1,13 @@
 import type { Status } from "@varanda/contract";
 import { useTranslation } from "react-i18next";
 
-export function StatusText({ status }: { status: Status }) {
+type Props = {
+  status: Status;
+  /** Leaves out since when a Service is offline. */
+  isShort?: boolean;
+};
+
+export function StatusText({ status, isShort = false }: Props) {
   const { t, i18n } = useTranslation();
   const { state, since, latencyInMilliseconds } = status;
 
@@ -11,6 +17,7 @@ export function StatusText({ status }: { status: Status }) {
       ? t("status.online")
       : t("status.onlineWithLatency", { latency: latencyInMilliseconds });
   }
+  if (isShort) return t("status.offlineShort");
   return t("status.offline", { since: since && shortMoment(new Date(since), i18n.language) });
 }
 

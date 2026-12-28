@@ -67,7 +67,8 @@
     "unknown": "Checking…",
     "online": "Online",
     "onlineWithLatency": "Online, {{latency}} ms",
-    "offline": "Offline since {{since}}"
+    "offline": "Offline since {{since}}",
+    "offlineShort": "Offline"
   },
   "settings": {
     "title": "Settings",
