@@ -65,8 +65,12 @@ export const statusesSchema = z.object({
   ),
 });
 
+export const searchEngineSchema = z.enum(["google", "duckduckgo", "bing", "brave", "startpage"]);
+
 export const settingsSchema = z.object({
   checkIntervalInSeconds: z.int().min(10).max(3600),
+  /** Where the search box goes when no Service matches. */
+  searchEngine: searchEngineSchema,
 });
 
 export const errorResponseSchema = z.object({
@@ -95,6 +99,7 @@ export type ServiceRequest = z.infer<typeof serviceRequestSchema>;
 export type PageOrder = z.infer<typeof pageOrderSchema>;
 export type Statuses = z.infer<typeof statusesSchema>;
 export type Status = Statuses["statuses"][number];
+export type SearchEngine = z.infer<typeof searchEngineSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;
 export type ErrorCode = ErrorResponse["error"];

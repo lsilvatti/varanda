@@ -36,7 +36,10 @@ function SettingsForm({ settings }: { settings: Settings }) {
       onSubmit={(event) => {
         event.preventDefault();
         const fields = new FormData(event.currentTarget);
-        save.mutate({ checkIntervalInSeconds: Number(fields.get("checkIntervalInSeconds")) });
+        save.mutate({
+          ...settings,
+          checkIntervalInSeconds: Number(fields.get("checkIntervalInSeconds")),
+        });
       }}
     >
       <p>

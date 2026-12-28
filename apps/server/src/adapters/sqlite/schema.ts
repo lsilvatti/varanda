@@ -1,3 +1,4 @@
+import type { SearchEngine } from "@varanda/contract";
 import { sql } from "drizzle-orm";
 import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
@@ -53,6 +54,7 @@ export const settings = sqliteTable(
   {
     id: integer().primaryKey().default(1),
     checkIntervalInSeconds: integer("check_interval_in_seconds").notNull(),
+    searchEngine: text("search_engine").$type<SearchEngine>().notNull().default("google"),
   },
   (table) => [check("settings_are_single", sql`${table.id} = 1`)],
 );

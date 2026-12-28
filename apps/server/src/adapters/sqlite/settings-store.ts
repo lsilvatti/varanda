@@ -6,7 +6,10 @@ export function createSettingsStore(database: AppDatabase): SettingsStore {
   return {
     async read() {
       return database
-        .select({ checkIntervalInSeconds: settings.checkIntervalInSeconds })
+        .select({
+          checkIntervalInSeconds: settings.checkIntervalInSeconds,
+          searchEngine: settings.searchEngine,
+        })
         .from(settings)
         .get();
     },
