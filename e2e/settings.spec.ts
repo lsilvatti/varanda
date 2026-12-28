@@ -31,3 +31,44 @@ test("the Administrator changes the settings", async ({ page }) => {
     "https://duckduckgo.com/?q=nothing+has+this+name",
   );
 });
+
+test("asks before leaving the settings with changes that were not saved", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  const name = page.getByLabel("Installation name");
+  const back = page.getByRole("link", { name: "Back to the page" });
+  const dialog = page.getByRole("dialog", { name: "Leave without saving the changes?" });
+
+  await name.fill("Never saved");
+  await back.click();
+  await dialog.getByRole("button", { name: "Keep editing" }).click();
+  await expect(page.locator("dialog")).toHaveCount(0);
+  await expect(name).toHaveValue("Never saved");
+
+  // The browser's own back button, and Escape in place of the button.
+  await page.goBack();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL("/settings");
+
+  const closing = page.waitForEvent("dialog");
+  await page.close({ runBeforeUnload: true });
+  const warning = await closing;
+  expect(warning.type()).toBe("beforeunload");
+  await warning.dismiss();
+  await expect(name).toHaveValue("Never saved");
+
+  await back.click();
+  await dialog.getByRole("button", { name: "Leave without saving" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { name: "Varanda" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await back.click();
+  await expect(page).toHaveURL("/");
+});

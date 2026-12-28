@@ -7,6 +7,7 @@ import { chooseTheme, saveIdentity, uploadImage } from "../api.ts";
 import { CobogoBlock } from "../brand.tsx";
 import { ErrorMessage } from "../error-message.tsx";
 import { Field } from "../field.tsx";
+import { LeaveGuard } from "../leave-guard.tsx";
 import { QueryStatus } from "../query-status.tsx";
 import { Screen } from "../screen.tsx";
 import { useAppearance, useAppearanceChange } from "../theme/use-appearance.ts";
@@ -135,6 +136,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
         </div>
       }
     >
+      <LeaveGuard isChanged={isChanged} />
       <form
         id={formId}
         className="flex flex-col gap-6"

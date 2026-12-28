@@ -53,6 +53,11 @@
     "cancel": "Cancel",
     "confirm": "Delete"
   },
+  "leave": {
+    "title": "Leave without saving the changes?",
+    "confirm": "Leave without saving",
+    "stay": "Keep editing"
+  },
   "status": {
     "unknown": "Checking…",
     "online": "Online",
