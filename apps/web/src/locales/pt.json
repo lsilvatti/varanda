@@ -24,7 +24,8 @@
     "addFirstGroup": "Adicionar primeiro grupo",
     "addFirstService": "Adicionar primeiro serviço",
     "editing": "Editando a página",
-    "back": "Voltar para a página"
+    "back": "Voltar para a página",
+    "editorHelp": "Arraste um grupo ou serviço pelos pontos, ou selecione-os e use as setas do teclado. Clique em um serviço para editá-lo. Em uma tela larga, puxe a borda direita de um grupo para mudar a largura."
   },
   "search": {
     "label": "Buscar",
@@ -35,18 +36,26 @@
   "group": {
     "add": "Adicionar grupo",
     "name": "Nome do grupo",
-    "deleteHelp": "Só é possível excluir um grupo vazio."
+    "deleteHelp": "Só é possível excluir um grupo vazio.",
+    "width": "Largura",
+    "widthOf": "Largura de {{name}}",
+    "widthHelp": "Em uma tela larga. Uma menor mostra um ou dois grupos lado a lado.",
+    "columns": "{{columns}} de {{pageColumns}} colunas"
   },
   "service": {
     "add": "Adicionar serviço",
-    "addTo": "Adicionar um serviço a {{group}}",
+    "addTo": "Adicionar serviço a {{group}}",
     "name": "Nome",
     "link": "Link",
     "group": "Grupo",
     "isChecked": "Mostrar se está online",
     "checkAddress": "Endereço de verificação",
     "checkAddressHelp": "Opcional. Use quando o servidor precisar de um endereço diferente, como um interno.",
-    "acceptsInvalidCertificate": "Aceitar certificado inválido, como um autoassinado"
+    "acceptsInvalidCertificate": "Aceitar certificado inválido, como um autoassinado",
+    "shownAs": "Mostrar como",
+    "shownAsHelp": "Um banner tem espaço para o estado. Um ícone é menor e só avisa quando está offline.",
+    "banner": "Banner",
+    "tile": "Ícone"
   },
   "actions": {
     "save": "Salvar",
@@ -56,7 +65,10 @@
     "confirmDelete": "Excluir {{name}}?",
     "cancel": "Cancelar",
     "confirm": "Excluir",
-    "edit": "Editar"
+    "edit": "Editar",
+    "add": "Adicionar",
+    "editNamed": "Editar {{name}}",
+    "move": "Mover {{name}}"
   },
   "leave": {
     "title": "Sair sem salvar as mudanças?",

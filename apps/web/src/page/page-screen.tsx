@@ -13,15 +13,21 @@ import { SearchBox } from "./search-box.tsx";
 import { usePage } from "./use-page.ts";
 
 export function PageScreen() {
-  const { t } = useTranslation();
   // In the history, so that the browser's back button leaves the editor and the menu can open it.
   const isEditing = useLocation().state?.isEditing === true;
   const page = usePage();
 
-  if (!isEditing) return <SearchablePage page={page.data} />;
+  return isEditing ? <EditorScreen page={page.data} /> : <SearchablePage page={page.data} />;
+}
+
+function EditorScreen({ page }: { page: Page | undefined }) {
+  const { t } = useTranslation();
+  // At the top, which is always in sight, because what was moved may not be.
+  const [error, setError] = useState<Error | null>(null);
   return (
     <Screen
       name="editor"
+      error={error}
       bar={
         <TitleBar title={t("page.editing")}>
           <LinkButton to="/" replace variant="primary">
@@ -30,7 +36,7 @@ export function PageScreen() {
         </TitleBar>
       }
     >
-      {page.data ? <PageEditor page={page.data} /> : <PageStatus />}
+      {page ? <PageEditor page={page} onArrangeError={setError} /> : <PageStatus />}
     </Screen>
   );
 }

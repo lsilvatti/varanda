@@ -6,6 +6,11 @@ import { afterEach, expect, test, vi } from "vitest";
 import { App } from "./app.tsx";
 import { createQueryClient } from "./query-client.ts";
 
+// Missing from the test environment.
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true;
+};
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -77,7 +82,7 @@ test("returns to login when the session ends while the page is open", async () =
   // Hidden, because the test environment does not open popovers.
   fireEvent.click(await screen.findByRole("link", { name: "Edit page", hidden: true }));
   fireEvent.change(screen.getByLabelText("Group name"), { target: { value: "Media" } });
-  fireEvent.click(screen.getByRole("button", { name: "Add Group" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
 
   expect(await screen.findByLabelText("Password")).toBeTruthy();
 });

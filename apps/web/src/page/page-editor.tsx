@@ -1,141 +1,202 @@
-import type { Group, Page, Service } from "@varanda/contract";
+import type { Group, Page } from "@varanda/contract";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { arrangePage, updateGroup } from "../api.ts";
+import { Button, Icon, Plate } from "../components/index.ts";
+import { Grip } from "./grip.tsx";
+import { GroupBlock, headingId } from "./group-block.tsx";
+import { AddGroupDialog, EditGroupDialog } from "./group-dialog.tsx";
 import {
-  addGroup,
-  addService,
-  arrangePage,
-  deleteGroup,
-  deleteService,
-  updateGroup,
-  updateService,
-} from "../api.ts";
-import { Actions, Button, HelpText, Panel } from "../components/index.ts";
-import type { Offset } from "../moved.ts";
-import { DeleteButton, ErrorMessage } from "../shell/index.ts";
-import { GroupForm } from "./group-form.tsx";
-import { orderOf, withGroupMoved, withServiceMoved } from "./page-order.ts";
-import { ServiceForm } from "./service-form.tsx";
+  orderOf,
+  withGroupMoved,
+  withGroupPlaced,
+  withServiceMoved,
+  withServicePlaced,
+} from "./page-order.ts";
+import { ServiceDialog } from "./service-dialog.tsx";
+import { ServiceItem } from "./service-item.tsx";
+import { type Drag, useDrag } from "./use-drag.ts";
 import { usePageChange } from "./use-page.ts";
+import { useStatusOf } from "./use-statuses.ts";
+import { WidthHandle } from "./width-handle.tsx";
 
-export function PageEditor({ page }: { page: Page }) {
+/** What the open dialog is about. Without a Service or a Group, it adds one. */
+type Subject =
+  { kind: "group"; groupId?: string } | { kind: "service"; groupId: string; serviceId?: string };
+
+type Props = { page: Page; onArrangeError: (error: Error | null) => void };
+
+/** The Page as it looks, with handles on it. Every change is saved at once. */
+export function PageEditor({ page, onArrangeError }: Props) {
   const { t } = useTranslation();
+  const [subject, setSubject] = useState(() => firstStep(page));
+  const [movedId, setMovedId] = useState<string>();
+  const [resized, setResized] = useState<Group>();
+  const statusOf = useStatusOf();
+
+  const reportError = { onSettled: (_: unknown, error: Error | null) => onArrangeError(error) };
+  const arrange = usePageChange(
+    (arranged: Page) => arrangePage(orderOf(arranged)),
+    (_, arranged) => arranged,
+  );
+  const resize = usePageChange(
+    ({ id, name, columns }: Group) => updateGroup(id, { name, columns }),
+    ({ groups }, updated) => ({
+      groups: groups.map((group) => (group.id === updated.id ? updated : group)),
+    }),
+  );
+
+  function move(id: string, arranged: Page) {
+    setMovedId(id);
+    arrange.mutate(arranged, reportError);
+  }
+  const { drag, start } = useDrag(({ kind, id }, place) => {
+    if (place.id === id) return;
+    const withPlaced = kind === "group" ? withGroupPlaced : withServicePlaced;
+    move(id, withPlaced(page, id, place));
+  });
+
   return (
     <>
-      {page.groups.map((group) => (
-        <GroupEditor key={group.id} page={page} group={group} />
-      ))}
-      <Panel>
-        <GroupForm
-          title={t("group.add")}
-          submitLabel={t("group.add")}
-          isFocused={page.groups.length === 0}
-          request={addGroup}
-        />
-      </Panel>
-    </>
-  );
-}
-
-function GroupEditor({ page, group }: { page: Page; group: Group }) {
-  const { t } = useTranslation();
-  const { name } = group;
-  const arrange = usePageChange(arrangePage);
-  const remove = usePageChange(deleteGroup);
-
-  return (
-    <Panel aria-label={name}>
-      <GroupForm
-        title={name}
-        submitLabel={t("actions.save")}
-        group={group}
-        request={(values) => updateGroup(group.id, { ...values, columns: group.columns })}
-      />
-      <Actions className="justify-start">
-        <MoveButtons
-          name={name}
-          items={page.groups}
-          item={group}
-          isPending={arrange.isPending}
-          onMove={(offset) => arrange.mutate(orderOf(withGroupMoved(page, group.id, offset)))}
-        />
-        <Button
-          disabled={group.services.length > 0 || remove.isPending}
-          onClick={() => remove.mutate(group.id)}
-        >
-          {t("actions.delete", { name })}
-        </Button>
-      </Actions>
-      {group.services.length > 0 && <HelpText>{t("group.deleteHelp")}</HelpText>}
-      <ErrorMessage error={arrange.error ?? remove.error} />
-      {group.services.map((service) => (
-        <ServiceEditor key={service.id} page={page} group={group} service={service} />
-      ))}
-      <div className="border-line border-t pt-5">
-        <ServiceForm
-          title={t("service.addTo", { group: name })}
-          submitLabel={t("service.add")}
-          groups={page.groups}
-          groupId={group.id}
-          request={addService}
-        />
+      <div className="varanda-groups" data-dragging={drag?.dragged.kind}>
+        {page.groups.map((saved) => {
+          const group = saved.id === resized?.id ? resized : saved;
+          const { id, name } = group;
+          return (
+            <GroupBlock
+              key={id}
+              group={group}
+              {...dragState(id, drag)}
+              heading={
+                <div className="varanda-group-tools">
+                  <Grip
+                    name={name}
+                    takesFocus={movedId === id}
+                    onGrab={(point) => start({ kind: "group", id, name }, point)}
+                    onMove={(offset) => move(id, withGroupMoved(page, id, offset))}
+                  />
+                  <h2 id={headingId(id)} className="varanda-group-name">
+                    {name}
+                  </h2>
+                  <Button
+                    shape="square"
+                    variant="quiet"
+                    aria-label={t("actions.editNamed", { name })}
+                    onClick={() => setSubject({ kind: "group", groupId: id })}
+                  >
+                    <Icon name="edit" />
+                  </Button>
+                  <WidthHandle
+                    name={name}
+                    columns={group.columns}
+                    onPreview={(columns) => setResized({ ...group, columns })}
+                    onChange={(columns) => {
+                      setResized(undefined);
+                      if (columns !== saved.columns) {
+                        resize.mutate({ ...saved, columns }, reportError);
+                      }
+                    }}
+                  />
+                </div>
+              }
+            >
+              {group.services.map((service) => (
+                <ServiceItem
+                  key={service.id}
+                  service={service}
+                  status={statusOf(service.id)}
+                  {...dragState(service.id, drag)}
+                >
+                  <button
+                    type="button"
+                    className="varanda-service-name"
+                    aria-label={t("actions.editNamed", { name: service.name })}
+                    onClick={() =>
+                      setSubject({ kind: "service", groupId: id, serviceId: service.id })
+                    }
+                  >
+                    {service.name}
+                  </button>
+                  <Grip
+                    name={service.name}
+                    takesFocus={movedId === service.id}
+                    onGrab={(point) =>
+                      start({ kind: "service", id: service.id, name: service.name }, point)
+                    }
+                    onMove={(offset) =>
+                      move(service.id, withServiceMoved(page, service.id, offset))
+                    }
+                  />
+                </ServiceItem>
+              ))}
+              <li className="varanda-add">
+                <Button
+                  aria-label={t("service.addTo", { group: name })}
+                  onClick={() => setSubject({ kind: "service", groupId: id })}
+                >
+                  <Icon name="add" />
+                  {t("service.add")}
+                </Button>
+              </li>
+            </GroupBlock>
+          );
+        })}
+        <div className="varanda-add">
+          <Button onClick={() => setSubject({ kind: "group" })}>
+            <Icon name="add" />
+            {t("group.add")}
+          </Button>
+        </div>
       </div>
-    </Panel>
-  );
-}
-
-function ServiceEditor({ page, group, service }: { page: Page; group: Group; service: Service }) {
-  const { t } = useTranslation();
-  const { name } = service;
-  const arrange = usePageChange(arrangePage);
-  const remove = usePageChange(deleteService);
-
-  return (
-    <div className="flex flex-col gap-4 border-line border-t pt-5">
-      <ServiceForm
-        title={name}
-        submitLabel={t("actions.save")}
-        groups={page.groups}
-        groupId={group.id}
-        service={service}
-        request={(values) => updateService(service.id, values)}
-      />
-      <Actions className="justify-start">
-        <MoveButtons
-          name={name}
-          items={group.services}
-          item={service}
-          isPending={arrange.isPending}
-          onMove={(offset) => arrange.mutate(orderOf(withServiceMoved(page, service.id, offset)))}
-        />
-        <DeleteButton
-          name={name}
-          disabled={remove.isPending}
-          onDelete={() => remove.mutate(service.id)}
-        />
-      </Actions>
-      <ErrorMessage error={arrange.error ?? remove.error} />
-    </div>
-  );
-}
-
-type MoveButtonsProps<Item> = {
-  name: string;
-  items: Item[];
-  item: Item;
-  isPending: boolean;
-  onMove: (offset: Offset) => void;
-};
-
-function MoveButtons<Item>({ name, items, item, isPending, onMove }: MoveButtonsProps<Item>) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <Button disabled={isPending || item === items.at(0)} onClick={() => onMove(-1)}>
-        {t("actions.moveUp", { name })}
-      </Button>
-      <Button disabled={isPending || item === items.at(-1)} onClick={() => onMove(1)}>
-        {t("actions.moveDown", { name })}
-      </Button>
+      <Plate id="editor-help" className="text-muted text-sm">
+        {t("page.editorHelp")}
+      </Plate>
+      {drag && (
+        <Plate
+          aria-hidden="true"
+          className="pointer-events-none fixed z-30 font-semibold shadow-lg"
+          style={{ left: drag.point.x + 12, top: drag.point.y + 12 }}
+        >
+          {drag.dragged.name}
+        </Plate>
+      )}
+      {subject && (
+        <SubjectDialog page={page} subject={subject} onClose={() => setSubject(undefined)} />
+      )}
     </>
+  );
+}
+
+/** A new Page opens on what it needs first. */
+function firstStep({ groups }: Page): Subject | undefined {
+  const [firstGroup] = groups;
+  if (!firstGroup) return { kind: "group" };
+  if (groups.every(({ services }) => services.length === 0)) {
+    return { kind: "service", groupId: firstGroup.id };
+  }
+  return undefined;
+}
+
+const dragState = (id: string, drag: Drag | undefined) => ({
+  "data-dragged": drag?.dragged.id === id || undefined,
+  "data-drop":
+    drag?.target?.place.id === id && drag.dragged.id !== id ? drag.target.line : undefined,
+});
+
+type DialogProps = { page: Page; subject: Subject; onClose: () => void };
+
+function SubjectDialog({ page, subject, onClose }: DialogProps) {
+  const group = page.groups.find(({ id }) => id === subject.groupId);
+  if (subject.kind === "group") {
+    if (!subject.groupId) return <AddGroupDialog onClose={onClose} />;
+    return group && <EditGroupDialog group={group} onClose={onClose} />;
+  }
+  return (
+    <ServiceDialog
+      groups={page.groups}
+      groupId={subject.groupId}
+      service={group?.services.find(({ id }) => id === subject.serviceId)}
+      onClose={onClose}
+    />
   );
 }

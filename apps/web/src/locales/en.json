@@ -24,7 +24,8 @@
     "addFirstGroup": "Add the first Group",
     "addFirstService": "Add the first Service",
     "editing": "Editing the page",
-    "back": "Back to the page"
+    "back": "Back to the page",
+    "editorHelp": "Drag a Group or a Service by its dots, or select them and use the arrow keys. Click a Service to edit it. On a wide screen, pull the right edge of a Group to change its width."
   },
   "search": {
     "label": "Search",
@@ -35,18 +36,26 @@
   "group": {
     "add": "Add Group",
     "name": "Group name",
-    "deleteHelp": "Only an empty Group can be deleted."
+    "deleteHelp": "Only an empty Group can be deleted.",
+    "width": "Width",
+    "widthOf": "Width of {{name}}",
+    "widthHelp": "On a wide screen. A smaller one shows one or two Groups side by side.",
+    "columns": "{{columns}} of {{pageColumns}} columns"
   },
   "service": {
     "add": "Add Service",
-    "addTo": "Add a Service to {{group}}",
+    "addTo": "Add Service to {{group}}",
     "name": "Name",
     "link": "Link",
     "group": "Group",
     "isChecked": "Show whether it is online",
     "checkAddress": "Check Address",
     "checkAddressHelp": "Optional. Use it when the server must reach this at a different address, such as an internal one.",
-    "acceptsInvalidCertificate": "Accept an invalid certificate, such as a self-signed one"
+    "acceptsInvalidCertificate": "Accept an invalid certificate, such as a self-signed one",
+    "shownAs": "Show as",
+    "shownAsHelp": "A Banner has room for its Status. A Tile is smaller, and says only when it is offline.",
+    "banner": "Banner",
+    "tile": "Tile"
   },
   "actions": {
     "save": "Save",
@@ -56,7 +65,10 @@
     "confirmDelete": "Delete {{name}}?",
     "cancel": "Cancel",
     "confirm": "Delete",
-    "edit": "Edit"
+    "edit": "Edit",
+    "add": "Add",
+    "editNamed": "Edit {{name}}",
+    "move": "Move {{name}}"
   },
   "leave": {
     "title": "Leave without saving the changes?",

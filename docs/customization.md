@@ -96,29 +96,33 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 
 ## Parts
 
-| Class                     | Part                                        | Attributes                                             |
-| ------------------------- | ------------------------------------------- | ------------------------------------------------------ |
-| `varanda-screen`          | A whole screen                              | `data-screen`                                          |
-| `varanda-header`          | Top of the screen, which stays in sight     |                                                        |
-| `varanda-header-backdrop` | Hides what scrolls behind the top           |                                                        |
-| `varanda-header-row`      | Name, bar and menu button                   |                                                        |
-| `varanda-header-bar`      | Place of the search, or of a screen's title |                                                        |
-| `varanda-brand`           | Icon and name                               |                                                        |
-| `varanda-brand-icon`      | Icon                                        |                                                        |
-| `varanda-brand-name`      | Name                                        |                                                        |
-| `varanda-search`          | Search                                      |                                                        |
-| `varanda-menu-button`     | Button that opens the menu                  |                                                        |
-| `varanda-menu`            | Menu                                        |                                                        |
-| `varanda-menu-item`       | One line of the menu                        |                                                        |
-| `varanda-content`         | Everything below the top                    |                                                        |
-| `varanda-groups`          | All the Groups                              |                                                        |
-| `varanda-group`           | One Group                                   | `data-id`, `data-name`, `data-columns`                 |
-| `varanda-group-name`      | Name of the Group                           |                                                        |
-| `varanda-services`        | The Services of a Group                     |                                                        |
-| `varanda-service`         | One Service                                 | `data-id`, `data-name`, `data-shown-as`, `data-status` |
-| `varanda-service-icon`    | Icon of the Service                         |                                                        |
-| `varanda-service-name`    | Name of the Service, which is also its link |                                                        |
-| `varanda-service-status`  | Text of its Status                          |                                                        |
+| Class                     | Part                                          | Attributes                                             |
+| ------------------------- | --------------------------------------------- | ------------------------------------------------------ |
+| `varanda-screen`          | A whole screen                                | `data-screen`                                          |
+| `varanda-header`          | Top of the screen, which stays in sight       |                                                        |
+| `varanda-header-backdrop` | Hides what scrolls behind the top             |                                                        |
+| `varanda-header-row`      | Name, bar and menu button                     |                                                        |
+| `varanda-header-bar`      | Place of the search, or of a screen's title   |                                                        |
+| `varanda-brand`           | Icon and name                                 |                                                        |
+| `varanda-brand-icon`      | Icon                                          |                                                        |
+| `varanda-brand-name`      | Name                                          |                                                        |
+| `varanda-search`          | Search                                        |                                                        |
+| `varanda-menu-button`     | Button that opens the menu                    |                                                        |
+| `varanda-menu`            | Menu                                          |                                                        |
+| `varanda-menu-item`       | One line of the menu                          |                                                        |
+| `varanda-content`         | Everything below the top                      |                                                        |
+| `varanda-groups`          | All the Groups                                |                                                        |
+| `varanda-group`           | One Group                                     | `data-id`, `data-name`, `data-columns`                 |
+| `varanda-group-name`      | Name of the Group                             |                                                        |
+| `varanda-services`        | The Services of a Group                       |                                                        |
+| `varanda-service`         | One Service                                   | `data-id`, `data-name`, `data-shown-as`, `data-status` |
+| `varanda-service-icon`    | Icon of the Service                           |                                                        |
+| `varanda-service-name`    | Name of the Service, which is also its link   |                                                        |
+| `varanda-service-status`  | Text of its Status                            |                                                        |
+| `varanda-group-tools`     | Editor: a Group's name and its buttons        |                                                        |
+| `varanda-grip`            | Editor: what a Group or Service is dragged by |                                                        |
+| `varanda-width-handle`    | Editor: right edge of a Group                 |                                                        |
+| `varanda-add`             | Editor: button that adds something            |                                                        |
 
 - `data-screen` is `page`, `editor`, `settings`, `login`, `setup` or `loading`.
 - `data-columns` is the width of a Group, from 3 to 12. `data-shown-as` is `banner` or `tile`.

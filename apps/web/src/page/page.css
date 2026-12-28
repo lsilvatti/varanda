@@ -19,6 +19,7 @@
   .varanda-group {
     --tiles: 4;
     --banner: 4;
+    --space-beside: var(--varanda-gap);
     position: relative;
     min-width: 0;
 
@@ -54,6 +55,7 @@
   }
 
   .varanda-service {
+    --space-beside: 0.625rem;
     position: relative;
     display: flex;
     align-items: center;
@@ -146,5 +148,142 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
+  }
+
+  /* From here on, only the editor. */
+  [data-screen="editor"] .varanda-group::before {
+    content: "";
+    position: absolute;
+    inset: -0.375rem;
+    border: 2px dashed var(--varanda-control);
+    border-radius: calc(var(--varanda-panel-radius) + 0.375rem);
+    pointer-events: none;
+  }
+
+  .varanda-group-tools {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    border-radius: var(--varanda-control-radius);
+    background-color: var(--varanda-panel);
+
+    & .varanda-group-name {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .varanda-grip.varanda-button {
+    cursor: grab;
+    touch-action: none;
+
+    .varanda-service & {
+      position: absolute;
+      z-index: 1;
+      background-color: transparent;
+      color: inherit;
+    }
+    [data-shown-as="banner"] & {
+      inset-block: 0;
+      right: 0.375rem;
+      margin-block: auto;
+    }
+    [data-shown-as="tile"] & {
+      top: 0;
+      right: 0;
+      width: 1.75rem;
+      min-height: 2rem;
+    }
+  }
+
+  [data-screen="editor"] .varanda-service[data-shown-as="banner"] {
+    padding-right: 3.25rem;
+  }
+
+  .varanda-width-handle {
+    display: none;
+
+    /* The width counts only there. */
+    @media (width >= 75rem) {
+      position: absolute;
+      inset-block: 0;
+      right: calc(var(--varanda-gap) / -2 - 0.375rem);
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.5rem;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+    &::before {
+      content: "";
+      width: 0.5rem;
+      height: 2.5rem;
+      border: 1px solid var(--varanda-panel);
+      border-radius: 0.25rem;
+      background-color: var(--varanda-primary);
+    }
+  }
+
+  .varanda-add {
+    grid-column: 1 / -1;
+
+    .varanda-groups > & {
+      @media (width >= 40rem) {
+        grid-column: span 1;
+      }
+      @media (width >= 75rem) {
+        grid-column: span 4;
+      }
+    }
+    & > .varanda-button {
+      width: 100%;
+      border-style: dashed;
+    }
+  }
+
+  [data-dragging] {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  [data-dragged] {
+    opacity: 0.45;
+  }
+
+  /* A line where the dragged one will go: beside, or above and below when nothing fits beside. */
+  [data-drop]::after {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    border-radius: 0.25rem;
+    background-color: var(--varanda-primary);
+    outline: 1px solid var(--varanda-panel);
+  }
+  :is([data-drop="left"], [data-drop="right"])::after {
+    inset-block: 0;
+    width: 0.375rem;
+  }
+  :is([data-drop="above"], [data-drop="below"])::after {
+    inset-inline: 0;
+    height: 0.375rem;
+  }
+  [data-drop="left"]::after {
+    left: calc(var(--space-beside) / -2 - 0.1875rem);
+  }
+  [data-drop="right"]::after {
+    right: calc(var(--space-beside) / -2 - 0.1875rem);
+  }
+  [data-drop="above"]::after {
+    top: calc(var(--space-beside) / -2 - 0.1875rem);
+  }
+  [data-drop="below"]::after {
+    bottom: calc(var(--space-beside) / -2 - 0.1875rem);
+  }
+  [data-drop="inside"]::after {
+    inset: auto 0 -0.5rem;
+    height: 0.375rem;
   }
 }
