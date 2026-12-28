@@ -44,7 +44,13 @@ test("custom code changes the Page and stays out of where it could do harm", asy
   const groupId = (await created.json()).groups.at(-1).id;
   const service = { name: "Touched", url: "http://localhost:3100/api/health", groupId };
   const added = await page.request.post("/api/services", {
-    data: { ...service, isChecked: false, checkAddress: null, acceptsInvalidCertificate: false },
+    data: {
+      ...service,
+      shownAs: "banner",
+      isChecked: false,
+      checkAddress: null,
+      acceptsInvalidCertificate: false,
+    },
   });
   const serviceId = (await added.json()).groups.at(-1).services[0].id;
   await add(page, "CSS", "Final", code.css);

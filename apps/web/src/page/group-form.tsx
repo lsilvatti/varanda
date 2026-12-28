@@ -1,4 +1,4 @@
-import type { Group, GroupRequest, Page } from "@varanda/contract";
+import type { Group, NewGroupRequest, Page } from "@varanda/contract";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, InputField, Title } from "../components/index.ts";
@@ -12,7 +12,7 @@ type Props = {
   group?: Group;
   /** For when the name is the only thing left to fill in. */
   isFocused?: boolean;
-  request: (values: GroupRequest) => Promise<Page>;
+  request: (values: NewGroupRequest) => Promise<Page>;
 };
 
 export function GroupForm({ title, submitLabel, group, isFocused = false, request }: Props) {

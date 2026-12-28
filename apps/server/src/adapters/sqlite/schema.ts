@@ -23,6 +23,7 @@ export const session = sqliteTable("session", {
 export const group = sqliteTable("group", {
   id: text().primaryKey(),
   name: text().notNull(),
+  columns: integer().notNull().default(4),
   position: integer().notNull(),
 });
 
@@ -33,6 +34,9 @@ export const service = sqliteTable("service", {
     .references(() => group.id, { onDelete: "restrict" }),
   name: text().notNull(),
   url: text().notNull(),
+  shownAs: text("shown_as", { enum: ["banner", "tile"] })
+    .notNull()
+    .default("banner"),
   isChecked: integer("is_checked", { mode: "boolean" }).notNull().default(true),
   checkAddress: text("check_address"),
   acceptsInvalidCertificate: integer("accepts_invalid_certificate", { mode: "boolean" })

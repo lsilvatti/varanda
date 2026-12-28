@@ -8,6 +8,7 @@ import {
   type Identity,
   type LoginRequest,
   maximumImageBytes,
+  type NewGroupRequest,
   type PageOrder,
   pageSchema,
   type ServiceRequest,
@@ -58,8 +59,8 @@ export const logOut = () => send("DELETE", "/api/session", accessSchema);
 export const fetchPage = () => send("GET", "/api/page", pageSchema);
 export const arrangePage = (body: PageOrder) => send("PUT", "/api/page/order", pageSchema, body);
 
-export const addGroup = (body: GroupRequest) => send("POST", "/api/groups", pageSchema, body);
-export const renameGroup = (id: string, body: GroupRequest) =>
+export const addGroup = (body: NewGroupRequest) => send("POST", "/api/groups", pageSchema, body);
+export const updateGroup = (id: string, body: GroupRequest) =>
   send("PUT", `/api/groups/${id}`, pageSchema, body);
 export const deleteGroup = (id: string) => send("DELETE", `/api/groups/${id}`, pageSchema);
 

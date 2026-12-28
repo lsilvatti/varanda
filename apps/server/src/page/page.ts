@@ -1,15 +1,27 @@
 import { randomUUID } from "node:crypto";
-import type { Group, GroupRequest, PageOrder, Service, ServiceRequest } from "@varanda/contract";
+import type {
+  Group,
+  GroupRequest,
+  NewGroupRequest,
+  PageOrder,
+  Service,
+  ServiceRequest,
+} from "@varanda/contract";
 import { RefusedError } from "../errors.ts";
 import type { PageChange } from "./ports.ts";
 
-export const addGroup =
-  ({ name }: GroupRequest): PageChange =>
-  ({ groups }) => ({ groups: [...groups, { id: randomUUID(), name, services: [] }] });
+/** Three to a line. */
+const initialColumns = 4;
 
-export const renameGroup =
-  (id: string, { name }: GroupRequest): PageChange =>
-  ({ groups }) => ({ groups: replaceGroup(groups, { ...findById(groups, id), name }) });
+export const addGroup =
+  ({ name }: NewGroupRequest): PageChange =>
+  ({ groups }) => ({
+    groups: [...groups, { id: randomUUID(), name, columns: initialColumns, services: [] }],
+  });
+
+export const updateGroup =
+  (id: string, values: GroupRequest): PageChange =>
+  ({ groups }) => ({ groups: replaceGroup(groups, { ...findById(groups, id), ...values }) });
 
 /** Refuses a Group that still has Services, so they are never lost along with it. */
 export const deleteGroup =

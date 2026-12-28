@@ -28,22 +28,31 @@ export const serviceSchema = z.object({
   id: idSchema,
   name: nameSchema,
   url: webAddressSchema,
+  shownAs: z.enum(["banner", "tile"]),
   isChecked: z.boolean(),
   /** Where Checks go when that differs from the link. */
   checkAddress: webAddressSchema.nullable(),
   acceptsInvalidCertificate: z.boolean(),
 });
 
+/** The Page is divided into this many columns, on screens wide enough for them. */
+export const pageColumns = 12;
+export const minimumGroupColumns = 3;
+
 export const groupSchema = z.object({
   id: idSchema,
   name: nameSchema,
+  columns: z.int().min(minimumGroupColumns).max(pageColumns),
   services: z.array(serviceSchema),
 });
 
 /** Groups and Services come in the order they are shown. */
 export const pageSchema = z.object({ groups: z.array(groupSchema) });
 
-export const groupRequestSchema = groupSchema.pick({ name: true });
+/** The server decides how wide a new Group is. */
+export const newGroupRequestSchema = groupSchema.pick({ name: true });
+
+export const groupRequestSchema = groupSchema.pick({ name: true, columns: true });
 
 export const serviceRequestSchema = serviceSchema.omit({ id: true }).extend({ groupId: idSchema });
 
@@ -188,6 +197,7 @@ export type LoginRequest = z.infer<typeof loginRequestSchema>;
 export type Service = z.infer<typeof serviceSchema>;
 export type Group = z.infer<typeof groupSchema>;
 export type Page = z.infer<typeof pageSchema>;
+export type NewGroupRequest = z.infer<typeof newGroupRequestSchema>;
 export type GroupRequest = z.infer<typeof groupRequestSchema>;
 export type ServiceRequest = z.infer<typeof serviceRequestSchema>;
 export type PageOrder = z.infer<typeof pageOrderSchema>;

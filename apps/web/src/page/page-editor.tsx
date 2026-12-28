@@ -6,7 +6,7 @@ import {
   arrangePage,
   deleteGroup,
   deleteService,
-  renameGroup,
+  updateGroup,
   updateService,
 } from "../api.ts";
 import { Actions, Button, HelpText, Panel } from "../components/index.ts";
@@ -48,7 +48,7 @@ function GroupEditor({ page, group }: { page: Page; group: Group }) {
         title={name}
         submitLabel={t("actions.save")}
         group={group}
-        request={(values) => renameGroup(group.id, values)}
+        request={(values) => updateGroup(group.id, { ...values, columns: group.columns })}
       />
       <Actions className="justify-start">
         <MoveButtons

@@ -1,4 +1,9 @@
-import { groupRequestSchema, pageOrderSchema, serviceRequestSchema } from "@varanda/contract";
+import {
+  groupRequestSchema,
+  newGroupRequestSchema,
+  pageOrderSchema,
+  serviceRequestSchema,
+} from "@varanda/contract";
 import { Router } from "express";
 import {
   addGroup,
@@ -6,7 +11,7 @@ import {
   arrangePage,
   deleteGroup,
   deleteService,
-  renameGroup,
+  updateGroup,
   updateService,
 } from "../../page/page.ts";
 import type { PageStore } from "../../page/ports.ts";
@@ -26,13 +31,13 @@ export function createPageRoutes(pages: PageStore) {
   });
 
   router.post("/groups", async (request, response) => {
-    const values = parseBody(groupRequestSchema, request.body);
+    const values = parseBody(newGroupRequestSchema, request.body);
     response.status(201).json(await pages.update(addGroup(values)));
   });
 
   router.put("/groups/:id", async (request, response) => {
     const values = parseBody(groupRequestSchema, request.body);
-    response.json(await pages.update(renameGroup(request.params.id, values)));
+    response.json(await pages.update(updateGroup(request.params.id, values)));
   });
 
   router.delete("/groups/:id", async (request, response) => {

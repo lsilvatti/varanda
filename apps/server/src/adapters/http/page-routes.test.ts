@@ -21,7 +21,12 @@ function call(method: "get" | "post" | "put" | "delete", path: string, body?: ob
 
 const getPage = async (): Promise<Page> => (await call("get", "/page").expect(200)).body;
 
-const details = { isChecked: true, checkAddress: null, acceptsInvalidCertificate: false };
+const details = {
+  shownAs: "banner",
+  isChecked: true,
+  checkAddress: null,
+  acceptsInvalidCertificate: false,
+};
 
 /** Describes the page by names alone, such as { Media: ["Plex"] }. */
 const outline = ({ groups }: Page) =>
@@ -52,10 +57,18 @@ test("new Groups and Services go to the end", async () => {
 });
 
 describe("Groups", () => {
-  test("can be renamed", async () => {
+  test("start a third of the page wide, and can be renamed and resized", async () => {
     const id = await addGroup("Media");
-    await call("put", `/groups/${id}`, { name: "  Movies " }).expect(200);
-    expect(outline(await getPage())).toEqual({ Movies: [] });
+    expect((await getPage()).groups[0]?.columns).toBe(4);
+
+    await call("put", `/groups/${id}`, { name: "  Movies ", columns: 6 }).expect(200);
+
+    expect(await getPage()).toEqual({ groups: [{ id, name: "Movies", columns: 6, services: [] }] });
+  });
+
+  test.each([2, 13, 4.5])("cannot be %s columns wide", async (columns) => {
+    const id = await addGroup("Media");
+    await call("put", `/groups/${id}`, { name: "Media", columns }).expect(400);
   });
 
   test("can be deleted only when empty, so Services are never lost with them", async () => {
@@ -93,19 +106,20 @@ describe("Services", () => {
     });
   });
 
-  test("keep how they are checked", async () => {
+  test("keep how they are shown and checked", async () => {
     const groupId = await addGroup("Media");
-    const checks = {
+    const choices = {
+      shownAs: "tile",
       isChecked: false,
       checkAddress: "http://plex:32400",
       acceptsInvalidCertificate: true,
     };
     const id = await addService(groupId, "Plex");
-    const body = { groupId, name: "Plex", url: "http://plex", ...checks };
+    const body = { groupId, name: "Plex", url: "http://plex", ...choices };
 
     await call("put", `/services/${id}`, body).expect(200);
 
-    expect((await getPage()).groups[0]?.services[0]).toMatchObject(checks);
+    expect((await getPage()).groups[0]?.services[0]).toMatchObject(choices);
   });
 
   test.each(["javascript:alert(1)", "ftp://nas", "plex"])("refuse the link %s", async (url) => {
@@ -152,7 +166,7 @@ describe("order", () => {
 });
 
 test("unknown Groups and Services are not found", async () => {
-  await call("put", `/groups/${randomUUID()}`, { name: "Media" }).expect(404);
+  await call("put", `/groups/${randomUUID()}`, { name: "Media", columns: 4 }).expect(404);
   await call("delete", `/groups/${randomUUID()}`).expect(404);
   await call("delete", `/services/${randomUUID()}`).expect(404);
 });

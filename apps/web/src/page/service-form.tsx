@@ -34,6 +34,7 @@ export function ServiceForm({ title, submitLabel, groups, groupId, service, requ
         const values = {
           name: String(fields.get("name")),
           url: String(fields.get("url")),
+          shownAs: service?.shownAs ?? "banner",
           isChecked: fields.has("isChecked"),
           checkAddress: String(fields.get("checkAddress")).trim() || null,
           acceptsInvalidCertificate: fields.has("acceptsInvalidCertificate"),

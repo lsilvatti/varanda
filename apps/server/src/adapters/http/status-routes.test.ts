@@ -21,6 +21,7 @@ test("reports the status of a Service, and remembers it", async () => {
     groupId: page.groups[0].id,
     name: "Plex",
     url: "http://plex",
+    shownAs: "banner",
     isChecked: true,
     checkAddress: null,
     acceptsInvalidCertificate: false,

@@ -6,14 +6,15 @@ const service = (id: string) => ({
   id,
   name: `Service ${id}`,
   url: "http://service",
+  shownAs: "banner" as const,
   isChecked: true,
   checkAddress: null,
   acceptsInvalidCertificate: false,
 });
 const page: Page = {
   groups: [
-    { id: "1", name: "Media", services: [service("11"), service("12"), service("13")] },
-    { id: "2", name: "Network", services: [service("21")] },
+    { id: "1", name: "Media", columns: 4, services: [service("11"), service("12"), service("13")] },
+    { id: "2", name: "Network", columns: 4, services: [service("21")] },
   ],
 };
 

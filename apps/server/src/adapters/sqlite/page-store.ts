@@ -28,9 +28,10 @@ function readPage(transaction: Transaction): Page {
   const groups = transaction.select().from(group).orderBy(asc(group.position)).all();
   const services = transaction.select().from(service).orderBy(asc(service.position)).all();
   return {
-    groups: groups.map(({ id, name }) => ({
+    groups: groups.map(({ id, name, columns }) => ({
       id,
       name,
+      columns,
       services: services
         .filter(({ groupId }) => groupId === id)
         .map(({ groupId: _groupId, position: _position, ...service }) => service),
@@ -40,8 +41,8 @@ function readPage(transaction: Transaction): Page {
 
 /** Updates rows instead of recreating them, so data that refers to a Service survives an edit. */
 function writePage(transaction: Transaction, { groups }: Page) {
-  for (const [position, { id, name }] of groups.entries()) {
-    const values = { name, position };
+  for (const [position, { id, name, columns }] of groups.entries()) {
+    const values = { name, columns, position };
     transaction
       .insert(group)
       .values({ id, ...values })

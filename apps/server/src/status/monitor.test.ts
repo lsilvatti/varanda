@@ -21,6 +21,7 @@ const service = (values: Partial<Service> = {}): Service => ({
   id: "plex",
   name: "Plex",
   url: "https://plex.example.com",
+  shownAs: "banner",
   isChecked: true,
   checkAddress: null,
   acceptsInvalidCertificate: false,
@@ -31,7 +32,9 @@ const service = (values: Partial<Service> = {}): Service => ({
 const startMonitor = () =>
   createMonitor({
     pages: {
-      read: async (): Promise<Page> => ({ groups: [{ id: "media", name: "Media", services }] }),
+      read: async (): Promise<Page> => ({
+        groups: [{ id: "media", name: "Media", columns: 4, services }],
+      }),
     },
     statusStore: {
       readAll: async () => [...saved.values()],
