@@ -71,9 +71,9 @@
     "title": "Theme",
     "changesWithTime": "Change with the time of day",
     "startsAt": "Starts at",
-    "addChange": "Add a change after {{time}}",
+    "addChange": "Add a change",
     "removeChange": "Remove {{time}}",
-    "changesHelp": "From {{minimumThemeChanges}} to {{maximumThemeChanges}} changes a day. Each one lasts until the next.",
+    "changesHelp": "From {{minimumThemeChanges}} to {{maximumThemeChanges}} changes a day. Each one lasts until the next. Drag a block, or use the arrow keys, to give it another time of the day.",
     "repeatedTime": "Two changes start at the same time. Choose another time for one of them.",
     "saveChanges": "Save changes",
     "changesSaved": "Changes saved.",
@@ -104,7 +104,8 @@
     "backgroundColor": "Background color",
     "image": "Image file",
     "imageHelp": "PNG, JPEG, WebP or SVG, up to 10 MB.",
-    "blur": "Background blur"
+    "blur": "Background blur",
+    "moveChange": "Move {{time}}"
   },
   "errors": {
     "already-set-up": "This installation is already set up. Reload the page to log in.",

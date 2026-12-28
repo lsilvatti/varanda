@@ -71,9 +71,9 @@
     "title": "Tema",
     "changesWithTime": "Mudar conforme o horário",
     "startsAt": "Começa às",
-    "addChange": "Adicionar troca depois de {{time}}",
+    "addChange": "Adicionar troca",
     "removeChange": "Remover {{time}}",
-    "changesHelp": "De {{minimumThemeChanges}} a {{maximumThemeChanges}} trocas por dia. Cada uma vale até a próxima.",
+    "changesHelp": "De {{minimumThemeChanges}} a {{maximumThemeChanges}} trocas por dia. Cada uma vale até a próxima. Arraste um bloco, ou use as setas do teclado, para passá-lo a outro horário do dia.",
     "repeatedTime": "Duas trocas começam no mesmo horário. Escolha outro para uma delas.",
     "saveChanges": "Salvar trocas",
     "changesSaved": "Trocas salvas.",
@@ -104,7 +104,8 @@
     "backgroundColor": "Cor do fundo",
     "image": "Arquivo da imagem",
     "imageHelp": "PNG, JPEG, WebP ou SVG, com até 10 MB.",
-    "blur": "Desfoque do fundo"
+    "blur": "Desfoque do fundo",
+    "moveChange": "Mover {{time}}"
   },
   "errors": {
     "already-set-up": "Esta instalação já foi configurada. Recarregue a página para entrar.",

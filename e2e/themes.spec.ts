@@ -64,17 +64,34 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   await expect(document).toHaveAttribute("data-theme", "afternoon-light");
 
   await expect(page.getByRole("status")).toHaveCount(0);
-  await page.getByRole("button", { name: "Add a change after 06:00" }).click();
   const times = page.getByLabel("Starts at");
-  await expect(times.nth(1)).toHaveValue("09:00");
-  await expect(page.getByRole("button", { name: "Add a change after 06:00" })).toBeDisabled();
-  await times.nth(1).fill("12:00");
+  const themes = page.locator("[data-change]").getByLabel("Theme");
+  await page.getByRole("button", { name: "Add a change" }).click();
+  await expect(times.last()).toHaveValue("21:00");
+  await expect(times.last()).toBeFocused();
+  await expect(page.getByRole("button", { name: "Add a change" })).toHaveCount(0);
+  await times.last().fill("12:00");
   await expect(page.getByRole("alert")).toHaveText(/same time/);
-  await page.getByRole("button", { name: "Remove 12:00" }).first().click();
-  await page.getByRole("button", { name: "Remove 18:00" }).click();
-  await expect(page.getByRole("button", { name: "Remove 06:00" })).toBeDisabled();
 
-  await page.getByLabel("Starts at").last().fill("12:45");
+  // A block goes to its place in the day once its time is filled in.
+  await times.last().fill("09:00");
+  await times.last().blur();
+  await expect(themes.nth(1)).toHaveValue("night");
+  await expect(times.nth(1)).toHaveValue("09:00");
+  await page.getByRole("button", { name: "Remove 09:00" }).click();
+  await page.getByRole("button", { name: "Remove 18:00" }).click();
+  await expect(page.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+
+  // A block that is moved takes the time of its new place.
+  await page
+    .getByRole("button", { name: "Move 12:00" })
+    .dragTo(page.getByRole("button", { name: "Move 06:00" }));
+  await expect(themes.first()).toHaveValue("afternoon-light");
+  await expect(times.first()).toHaveValue("06:00");
+  await page.getByRole("button", { name: "Move 06:00" }).press("ArrowRight");
+  await expect(themes.first()).toHaveValue("morning");
+
+  await times.last().fill("12:45");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("status")).toHaveText("Changes saved.");
   await expect(document).toHaveAttribute("data-theme", "morning");
