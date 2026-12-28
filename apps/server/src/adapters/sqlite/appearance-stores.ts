@@ -1,9 +1,9 @@
-import { type Appearance, type Theme, themeSchema } from "@varanda/contract";
-import { asc, eq, isNotNull, notInArray, sql } from "drizzle-orm";
+import { type Appearance, defaultIdentity, type Theme, themeSchema } from "@varanda/contract";
+import { asc, eq, notInArray, sql } from "drizzle-orm";
 import { defaultChoice } from "../../appearance/appearance.ts";
 import type { AppearanceStore, ImageStore } from "../../appearance/ports.ts";
 import type { AppDatabase } from "./open-database.ts";
-import { image, theme, themeChange, themeChoice } from "./schema.ts";
+import { identity, image, theme, themeChange, themeChoice } from "./schema.ts";
 
 type Transaction = Parameters<Parameters<AppDatabase["transaction"]>[0]>[0];
 
@@ -44,12 +44,24 @@ export function createImageStore(database: AppDatabase): ImageStore {
 }
 
 function readAppearance(transaction: Transaction): Appearance {
+  const savedIdentity = transaction
+    .select({ name: identity.name, logoId: identity.logoId, faviconId: identity.faviconId })
+    .from(identity)
+    .get();
+  const themes = transaction.select().from(theme).orderBy(sql`rowid`).all().map(toTheme);
+  return {
+    identity: savedIdentity ?? defaultIdentity,
+    choice: readChoice(transaction) ?? defaultChoice,
+    themes,
+  };
+}
+
+function readChoice(transaction: Transaction) {
   const saved = transaction.select().from(themeChoice).get();
-  const themes = transaction.select().from(theme).orderBy(sql`rowid`).all();
-  if (!saved) return { choice: defaultChoice, themes: themes.map(toTheme) };
+  if (!saved) return undefined;
   const { id: _id, ...choice } = saved;
   const changes = transaction.select().from(themeChange).orderBy(asc(themeChange.startsAt)).all();
-  return { choice: { ...choice, changes }, themes: themes.map(toTheme) };
+  return { ...choice, changes };
 }
 
 function toTheme(row: typeof theme.$inferSelect): Theme {
@@ -58,7 +70,13 @@ function toTheme(row: typeof theme.$inferSelect): Theme {
   return themeSchema.parse({ ...values, background: { kind, color, imageId } });
 }
 
-function writeAppearance(transaction: Transaction, { choice, themes }: Appearance) {
+function writeAppearance(transaction: Transaction, appearance: Appearance) {
+  const { choice, themes } = appearance;
+  transaction
+    .insert(identity)
+    .values(appearance.identity)
+    .onConflictDoUpdate({ target: identity.id, set: appearance.identity })
+    .run();
   const { changes, ...values } = choice;
   transaction
     .insert(themeChoice)
@@ -82,9 +100,15 @@ function writeAppearance(transaction: Transaction, { choice, themes }: Appearanc
   }
   const themeIds = themes.map(({ id }) => id);
   transaction.delete(theme).where(notInArray(theme.id, themeIds)).run();
-  const usedImages = transaction
-    .select({ id: theme.imageId })
-    .from(theme)
-    .where(isNotNull(theme.imageId));
-  transaction.delete(image).where(notInArray(image.id, usedImages)).run();
+  deleteUnusedImages(transaction, appearance);
+}
+
+function deleteUnusedImages(transaction: Transaction, { identity, themes }: Appearance) {
+  const used = [
+    identity.logoId,
+    identity.faviconId,
+    ...themes.map(({ background }) => (background.kind === "image" ? background.imageId : null)),
+  ];
+  const usedIds = used.filter((id) => id !== null);
+  transaction.delete(image).where(notInArray(image.id, usedIds)).run();
 }

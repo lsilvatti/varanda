@@ -94,3 +94,14 @@ export const themeChange = sqliteTable("theme_change", {
   startsAt: text("starts_at").primaryKey(),
   themeId: text("theme_id").$type<ThemeId>().notNull(),
 });
+
+export const identity = sqliteTable(
+  "identity",
+  {
+    id: integer().primaryKey().default(1),
+    name: text().notNull(),
+    logoId: text("logo_id").references(() => image.id, { onDelete: "restrict" }),
+    faviconId: text("favicon_id").references(() => image.id, { onDelete: "restrict" }),
+  },
+  (table) => [check("identity_is_single", sql`${table.id} = 1`)],
+);

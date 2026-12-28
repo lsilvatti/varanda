@@ -57,6 +57,13 @@
       "when": 1798488870821,
       "tag": "0007_theme_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798489398458,
+      "tag": "0008_identity",
+      "breakpoints": true
     }
   ]
 }

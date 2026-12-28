@@ -1,13 +1,19 @@
 import { randomUUID } from "node:crypto";
 import {
+  identitySchema,
   imageTypes,
   maximumImageBytes,
-  type ThemeRequest,
   themeChoiceSchema,
   themeRequestSchema,
 } from "@varanda/contract";
 import express, { type RequestHandler, Router } from "express";
-import { addTheme, chooseTheme, deleteTheme, updateTheme } from "../../appearance/appearance.ts";
+import {
+  addTheme,
+  changeIdentity,
+  chooseTheme,
+  deleteTheme,
+  updateTheme,
+} from "../../appearance/appearance.ts";
 import type { AppearanceStore, ImageStore } from "../../appearance/ports.ts";
 import { RefusedError } from "../../errors.ts";
 import { parseBody } from "./errors.ts";
@@ -42,14 +48,22 @@ export function createPublicAppearanceRoutes(appearances: AppearanceStore, image
 export function createAppearanceRoutes(appearances: AppearanceStore, images: ImageStore) {
   const router = Router();
 
-  async function parseTheme(body: unknown): Promise<ThemeRequest> {
+  async function ensureStored(imageId: string | null) {
+    if (imageId && !(await images.find(imageId))) throw new RefusedError("not-found");
+  }
+
+  async function parseTheme(body: unknown) {
     const values = parseBody(themeRequestSchema, body);
-    const { background } = values;
-    if (background.kind === "image" && !(await images.find(background.imageId))) {
-      throw new RefusedError("not-found");
-    }
+    if (values.background.kind === "image") await ensureStored(values.background.imageId);
     return values;
   }
+
+  router.put("/identity", async (request, response) => {
+    const identity = parseBody(identitySchema, request.body);
+    await ensureStored(identity.logoId);
+    await ensureStored(identity.faviconId);
+    response.json(await appearances.update(changeIdentity(identity)));
+  });
 
   router.put("/theme-choice", async (request, response) => {
     const choice = parseBody(themeChoiceSchema, request.body);

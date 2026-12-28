@@ -13,6 +13,7 @@ const ocean: Theme = {
 };
 
 const appearance: Appearance = {
+  identity: { name: "Varanda", logoId: null, faviconId: null },
   choice: {
     themeId: "afternoon-dark",
     changesWithTime: false,

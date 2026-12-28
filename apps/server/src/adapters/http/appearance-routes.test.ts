@@ -47,6 +47,7 @@ async function uploadImage() {
 
 test("starts with the morning Theme, and shows the look before login", async () => {
   expect(await getAppearance()).toEqual({
+    identity: { name: "Varanda", logoId: null, faviconId: null },
     choice: {
       themeId: "morning",
       changesWithTime: false,
@@ -68,7 +69,7 @@ test("Themes can be created, changed, chosen and deleted", async () => {
   const night = { startsAt: "21:30", themeId: id };
   const morning = { startsAt: "07:15", themeId: "morning" };
   await send("put", "/theme-choice", { ...choice, changes: [night, morning] }).expect(200);
-  expect(await getAppearance()).toEqual({
+  expect(await getAppearance()).toMatchObject({
     choice: { ...choice, changes: [morning, night] },
     themes: [{ ...ocean, id, name: "Deep ocean" }],
   });
@@ -128,6 +129,24 @@ test("keeps an image only while a Theme uses it", async () => {
   await request(context.app).get(`/api/images/${imageId}`).expect(404);
 });
 
+test("shows the name, logo and favicon of the installation before login", async () => {
+  const logoId = await uploadImage();
+  const faviconId = await uploadImage();
+  const identity = { name: "Casa da praia", logoId, faviconId };
+  await send("put", "/identity", identity).expect(200);
+  expect((await getAppearance()).identity).toEqual(identity);
+
+  // Changing Themes keeps the images, and replacing one of them deletes only that one.
+  await addTheme();
+  await request(context.app).get(`/api/images/${logoId}`).expect(200);
+  await send("put", "/identity", { ...identity, logoId: null }).expect(200);
+  await request(context.app).get(`/api/images/${logoId}`).expect(404);
+  await request(context.app).get(`/api/images/${faviconId}`).expect(200);
+
+  await send("put", "/identity", { ...identity, logoId: randomUUID() }).expect(404);
+  await send("put", "/identity", { ...identity, logoId: null, name: " " }).expect(400);
+});
+
 test("accepts only images, and keeps scripts inside them from running", async () => {
   const refused = await upload("text/html").expect(400);
   expect(refused.body).toEqual({ error: "invalid-request" });
@@ -144,5 +163,6 @@ test("only the Administrator can change the look", async () => {
   const { app } = context;
   await request(app).post("/api/themes").send(ocean).expect(401);
   await request(app).put("/api/theme-choice").send({}).expect(401);
+  await request(app).put("/api/identity").send({}).expect(401);
   await request(app).post("/api/images").set("Content-Type", "image/png").send("x").expect(401);
 });

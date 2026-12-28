@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   builtInThemeIds,
+  type Identity,
   type Theme,
   type ThemeChoice,
   type ThemeId,
@@ -19,36 +20,42 @@ export const defaultChoice: ThemeChoice = {
   ],
 };
 
+export const changeIdentity =
+  (identity: Identity): AppearanceChange =>
+  (appearance) => ({ ...appearance, identity });
+
 export const chooseTheme =
   (choice: ThemeChoice): AppearanceChange =>
-  ({ themes }) => {
-    const known = new Set<ThemeId>([...builtInThemeIds, ...themes.map(({ id }) => id)]);
+  (appearance) => {
+    const ownThemeIds = appearance.themes.map(({ id }) => id);
+    const known = new Set<ThemeId>([...builtInThemeIds, ...ownThemeIds]);
     if (themeIdsIn(choice).some((id) => !known.has(id))) throw new RefusedError("not-found");
     const changes = choice.changes.toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
-    return { choice: { ...choice, changes }, themes };
+    return { ...appearance, choice: { ...choice, changes } };
   };
 
 export const addTheme =
   (values: ThemeRequest): AppearanceChange =>
-  ({ choice, themes }) => ({ choice, themes: [...themes, { id: randomUUID(), ...values }] });
+  (appearance) => ({
+    ...appearance,
+    themes: [...appearance.themes, { id: randomUUID(), ...values }],
+  });
 
 export const updateTheme =
   (id: string, values: ThemeRequest): AppearanceChange =>
-  ({ choice, themes }) => {
-    ensureExists(themes, id);
-    return {
-      choice,
-      themes: themes.map((theme) => (theme.id === id ? { id, ...values } : theme)),
-    };
+  (appearance) => {
+    ensureExists(appearance.themes, id);
+    const themes = appearance.themes.map((theme) => (theme.id === id ? { id, ...values } : theme));
+    return { ...appearance, themes };
   };
 
 /** Refuses a Theme in use, also at another time of day, so the look never changes by surprise. */
 export const deleteTheme =
   (id: string): AppearanceChange =>
-  ({ choice, themes }) => {
-    ensureExists(themes, id);
-    if (themeIdsIn(choice).includes(id)) throw new RefusedError("theme-in-use");
-    return { choice, themes: themes.filter((theme) => theme.id !== id) };
+  (appearance) => {
+    ensureExists(appearance.themes, id);
+    if (themeIdsIn(appearance.choice).includes(id)) throw new RefusedError("theme-in-use");
+    return { ...appearance, themes: appearance.themes.filter((theme) => theme.id !== id) };
   };
 
 const themeIdsIn = (choice: ThemeChoice): ThemeId[] => [
