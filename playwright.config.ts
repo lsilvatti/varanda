@@ -16,7 +16,15 @@ export default defineConfig({
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
+  projects: [
+    { name: "first-visit", testMatch: "first-visit.spec.ts", use: devices["Desktop Chrome"] },
+    {
+      name: "chromium",
+      testIgnore: "first-visit.spec.ts",
+      dependencies: ["first-visit"],
+      use: devices["Desktop Chrome"],
+    },
+  ],
   webServer: {
     command: `pnpm build && pnpm start > "${serverLogPath}"`,
     url: `http://localhost:${port}/api/health`,
