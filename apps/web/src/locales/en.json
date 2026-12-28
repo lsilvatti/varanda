@@ -67,6 +67,45 @@
     "saved": "Settings saved.",
     "back": "Back to the page"
   },
+  "theme": {
+    "title": "Theme",
+    "changesWithTime": "Change with the time of day",
+    "startsAt": "Starts at",
+    "addChange": "Add a change after {{time}}",
+    "removeChange": "Remove {{time}}",
+    "changesHelp": "From {{minimumThemeChanges}} to {{maximumThemeChanges}} changes a day. Each one lasts until the next.",
+    "repeatedTime": "Two changes start at the same time. Choose another time for one of them.",
+    "saveChanges": "Save changes",
+    "changesSaved": "Changes saved.",
+    "names": {
+      "morning": "Morning",
+      "afternoon-light": "Afternoon, light",
+      "afternoon-dark": "Afternoon, dark",
+      "night": "Night"
+    },
+    "own": "Your Themes",
+    "startFrom": "Start from",
+    "create": "Create a Theme",
+    "edit": "Edit {{name}}",
+    "name": "Theme name",
+    "scheme": "Scheme",
+    "schemes": {
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "primaryColor": "Primary color",
+    "accentColor": "Accent color",
+    "background": "Background",
+    "backgrounds": {
+      "cobogo": "Cobogó wall",
+      "color": "Plain color",
+      "image": "Image"
+    },
+    "backgroundColor": "Background color",
+    "image": "Image file",
+    "imageHelp": "PNG, JPEG, WebP or SVG, up to 10 MB.",
+    "blur": "Background blur"
+  },
   "errors": {
     "already-set-up": "This installation is already set up. Reload the page to log in.",
     "group-not-empty": "This Group still has Services. Move or delete them first.",

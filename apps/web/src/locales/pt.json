@@ -67,6 +67,45 @@
     "saved": "Configurações salvas.",
     "back": "Voltar para a página"
   },
+  "theme": {
+    "title": "Tema",
+    "changesWithTime": "Mudar conforme o horário",
+    "startsAt": "Começa às",
+    "addChange": "Adicionar troca depois de {{time}}",
+    "removeChange": "Remover {{time}}",
+    "changesHelp": "De {{minimumThemeChanges}} a {{maximumThemeChanges}} trocas por dia. Cada uma vale até a próxima.",
+    "repeatedTime": "Duas trocas começam no mesmo horário. Escolha outro para uma delas.",
+    "saveChanges": "Salvar trocas",
+    "changesSaved": "Trocas salvas.",
+    "names": {
+      "morning": "Manhã",
+      "afternoon-light": "Tarde clara",
+      "afternoon-dark": "Tarde escura",
+      "night": "Noite"
+    },
+    "own": "Seus temas",
+    "startFrom": "Começar a partir de",
+    "create": "Criar um tema",
+    "edit": "Editar {{name}}",
+    "name": "Nome do tema",
+    "scheme": "Esquema",
+    "schemes": {
+      "light": "Claro",
+      "dark": "Escuro"
+    },
+    "primaryColor": "Cor primária",
+    "accentColor": "Cor de acento",
+    "background": "Fundo",
+    "backgrounds": {
+      "cobogo": "Parede de cobogó",
+      "color": "Cor lisa",
+      "image": "Imagem"
+    },
+    "backgroundColor": "Cor do fundo",
+    "image": "Arquivo da imagem",
+    "imageHelp": "PNG, JPEG, WebP ou SVG, com até 10 MB.",
+    "blur": "Desfoque do fundo"
+  },
   "errors": {
     "already-set-up": "Esta instalação já foi configurada. Recarregue a página para entrar.",
     "group-not-empty": "Este grupo ainda tem serviços. Mova ou exclua-os primeiro.",
