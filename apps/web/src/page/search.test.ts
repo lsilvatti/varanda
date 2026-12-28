@@ -29,9 +29,9 @@ test.each([
   expect(namesFor(query)).toEqual(expected);
 });
 
-test("shows the whole page, with its empty Groups, while nothing is typed", () => {
+test("shows every Service, but no empty Group, while nothing is typed", () => {
   const withEmptyGroup = { groups: [...page.groups, { id: "3", name: "New", services: [] }] };
-  expect(withServicesMatching(withEmptyGroup, " ")).toEqual(withEmptyGroup);
+  expect(withServicesMatching(withEmptyGroup, " ")).toEqual(page);
 });
 
 test("sends the exact words to the chosen search engine", () => {

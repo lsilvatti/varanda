@@ -8,8 +8,8 @@ test("the Administrator builds the page and opens Services from it", async ({ pa
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page).toHaveURL("/");
 
-  await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("button", { name: "Edit page" }).click();
+  await page.getByRole("button", { name: "Add the first Group" }).click();
+  await expect(page.getByLabel("Group name")).toBeFocused();
   for (const name of ["Media", "Network"]) {
     await page.getByLabel("Group name").last().fill(name);
     await page.getByRole("button", { name: "Add Group" }).click();
@@ -31,7 +31,8 @@ test("the Administrator builds the page and opens Services from it", async ({ pa
 
   await page.getByRole("button", { name: "Done" }).click();
   await page.reload();
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Network", "Media"]);
+  // Network has no Services, so only the editor shows it.
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Media"]);
   await expect(page.getByRole("listitem").getByRole("link")).toHaveText(["Jellyfin", "Plex"]);
   await expect(page.getByRole("listitem").getByText(/^Online/)).toHaveCount(2);
 

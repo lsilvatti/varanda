@@ -27,7 +27,12 @@ export function PageEditor({ page }: { page: Page }) {
         <GroupEditor key={group.id} page={page} group={group} />
       ))}
       <div className={panelStyle}>
-        <GroupForm title={t("group.add")} submitLabel={t("group.add")} request={addGroup} />
+        <GroupForm
+          title={t("group.add")}
+          submitLabel={t("group.add")}
+          isFocused={page.groups.length === 0}
+          request={addGroup}
+        />
       </div>
     </>
   );

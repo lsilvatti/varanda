@@ -8,9 +8,9 @@ const engineAddresses: Record<SearchEngine, string> = {
   startpage: "https://www.startpage.com/do/search",
 };
 
+/** Groups without a Service to show are left out. Only the editor shows them. */
 export function withServicesMatching(page: Page, query: string): Page {
   const wanted = simplified(query);
-  if (!wanted) return page;
   return {
     groups: page.groups
       .map((group) => ({

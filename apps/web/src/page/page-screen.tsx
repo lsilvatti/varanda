@@ -84,7 +84,15 @@ function SearchablePage({ page, onEdit }: { page: Page; onEdit: () => void }) {
           {t("search.noMatch")}
         </p>
       )}
-      {(!isSearching || firstService) && <PageView page={found} />}
+      {!isSearching && !firstService && (
+        <div className="varanda-panel flex flex-col items-start gap-4 rounded-2xl bg-panel p-5">
+          <p>{t("page.empty")}</p>
+          <button type="button" className="bg-primary text-on-primary" onClick={onEdit}>
+            {t(page.groups.length === 0 ? "page.addFirstGroup" : "page.addFirstService")}
+          </button>
+        </div>
+      )}
+      {firstService && <PageView page={found} />}
       {webUrl && (
         <a href={webUrl} className="self-start rounded-xl bg-panel px-4 py-2.5 underline">
           {t("search.web", { query: query.trim() })}

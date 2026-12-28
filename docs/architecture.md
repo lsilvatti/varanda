@@ -78,6 +78,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - `/` shows the Page. The Administrator edits it in place, so there is no separate admin area that would repeat the same list. `/login` is the way in, and `/settings` holds what is not part of the Page.
 - Links must use HTTP or HTTPS. Other kinds, such as `javascript:`, could run code when clicked.
 - A Group can be deleted only when empty, so Services are never lost along with it. The database enforces this too.
+- A Group without Services appears only while editing. A Page without any Service invites the Administrator to add the first Group, or the first Service.
 - Every change answers with the whole updated Page, which is small and spares the browser a second request.
 - Reordering sends the complete arrangement in one request. It is refused if the Page changed in the meantime, for example in another tab.
 

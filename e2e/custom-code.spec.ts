@@ -31,6 +31,11 @@ test("custom code changes the Page and stays out of where it could do harm", asy
   await expect(page).toHaveURL("/settings");
   const created = await page.request.post("/api/groups", { data: { name: "Touched" } });
   const groupId = (await created.json()).groups.at(-1).id;
+  const service = { name: "Touched", url: "http://localhost:3100/api/health", groupId };
+  const added = await page.request.post("/api/services", {
+    data: { ...service, isChecked: false, checkAddress: null, acceptsInvalidCertificate: false },
+  });
+  const serviceId = (await added.json()).groups.at(-1).services[0].id;
   await save(page, code);
   await expect(name).not.toHaveCSS("color", color);
   expect(await runs()).toBeUndefined();
@@ -49,6 +54,7 @@ test("custom code changes the Page and stays out of where it could do harm", asy
 
   await page.goto("/");
   await expect.poll(runs).toBe(1);
+  await page.request.delete(`/api/services/${serviceId}`);
   await page.request.delete(`/api/groups/${groupId}`);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "Log out" }).click();

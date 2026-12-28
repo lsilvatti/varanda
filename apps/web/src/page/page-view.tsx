@@ -1,15 +1,10 @@
 import type { Page, Service, Status } from "@varanda/contract";
-import { useTranslation } from "react-i18next";
 import { useSettings } from "../settings/use-settings.ts";
 import { StatusText } from "./status-text.tsx";
 import { useStatuses } from "./use-statuses.ts";
 
 export function PageView({ page }: { page: Page }) {
-  const { t } = useTranslation();
   const statuses = useStatuses();
-  if (page.groups.length === 0) {
-    return <p className="self-start rounded-2xl bg-panel p-5">{t("page.empty")}</p>;
-  }
 
   return (
     <div className="varanda-groups grid items-start gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">

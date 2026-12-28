@@ -16,11 +16,13 @@
     "submit": "Entrar"
   },
   "page": {
-    "empty": "Ainda não há serviços nesta página. Escolha “Editar página” para adicionar o primeiro grupo.",
+    "empty": "Ainda não há serviços nesta página.",
     "edit": "Editar página",
     "stopEditing": "Concluir",
     "logOut": "Sair",
-    "menu": "Menu"
+    "menu": "Menu",
+    "addFirstGroup": "Adicionar primeiro grupo",
+    "addFirstService": "Adicionar primeiro serviço"
   },
   "search": {
     "label": "Buscar",

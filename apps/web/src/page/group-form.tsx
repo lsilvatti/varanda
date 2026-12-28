@@ -1,5 +1,5 @@
 import type { Group, GroupRequest, Page } from "@varanda/contract";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorMessage } from "../error-message.tsx";
 import { Field } from "../field.tsx";
@@ -10,13 +10,19 @@ type Props = {
   submitLabel: string;
   /** Leave out to add a new Group. */
   group?: Group;
+  /** For when the name is the only thing left to fill in. */
+  isFocused?: boolean;
   request: (values: GroupRequest) => Promise<Page>;
 };
 
-export function GroupForm({ title, submitLabel, group, request }: Props) {
+export function GroupForm({ title, submitLabel, group, isFocused = false, request }: Props) {
   const { t } = useTranslation();
   const id = useId();
   const change = usePageChange(request);
+  const nameInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (isFocused) nameInput.current?.focus();
+  }, [isFocused]);
 
   return (
     <form
@@ -32,7 +38,14 @@ export function GroupForm({ title, submitLabel, group, request }: Props) {
         <div className="flex max-w-xl flex-wrap items-end gap-3">
           <div className="min-w-0 flex-1">
             <Field id={id} label={t("group.name")}>
-              <input id={id} name="name" defaultValue={group?.name} maxLength={100} required />
+              <input
+                ref={nameInput}
+                id={id}
+                name="name"
+                defaultValue={group?.name}
+                maxLength={100}
+                required
+              />
             </Field>
           </div>
           <button type="submit" disabled={change.isPending}>
