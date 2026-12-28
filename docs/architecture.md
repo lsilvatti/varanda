@@ -81,6 +81,17 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Every change answers with the whole updated Page, which is small and spares the browser a second request.
 - Reordering sends the complete arrangement in one request. It is refused if the Page changed in the meantime, for example in another tab.
 
+## Interface
+
+- Varanda's visual identity is the cobogó, the pierced block that lets light and air through the walls of Brazilian porches. One block is the symbol (`apps/web/public/icon.svg`), and a wall of them is the default background (`apps/web/src/cobogo-wall.svg`).
+- What matters most looks strongest: Services come first, and the only strong fill belongs to a Service that is offline, so that a problem is the first thing seen. Status is always written out as well, because color alone excludes some people.
+- The top holds, in this order: icon, name, search and one menu with "Edit page", "Settings" and "Log out". The actions share a menu because showing them all made the top too heavy.
+- Search filters Services by name while typing, ignoring case and accents. Enter opens the first one, or searches the web when none matches. Google is the default, and the Settings offer others.
+- A Service without an icon shows the first letter of its name.
+- The colors are those of a beach seen from the porch: the wall is sand, and its openings show sky at the top, sea in the middle and sand below. Sea green marks actions, and sky blue the initials of Services.
+- There is only this light theme for now. A dark one needs its own set of panels and colors, so one is being settled first.
+- The font, Gabarito, is part of the build. The browser never contacts a font service.
+
 ## Status checks
 
 - Checks use HTTP or HTTPS only. Any response below 500 means online: a 401 or 404 still proves the server is answering.
@@ -100,9 +111,9 @@ GitHub Actions runs lint, type checks, all tests and the image builds on every p
 
 ## First version
 
-Done: organized links, status with latency, one Administrator.
+Done: organized links, status with latency, one Administrator, search, and the visual identity.
 
-Still to build: the public page, Export and Import, the visual design, and the richer Page below.
+Still to build: the public page, Export and Import, and the richer Page below.
 
 Planned for the Page:
 
@@ -112,9 +123,8 @@ Planned for the Page:
 - The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
 - Keys used by Integrations are stored in the database, never sent back to the browser and left out of an Export, so that a leaked file does not open the Services. After an Import the Administrator types them again.
 - Service icons come from the Dashboard Icons collection (Apache-2.0), or from an image the Administrator uploads. Varanda stores a copy, so that browsers do not depend on an outside site.
-- Varanda's visual identity is the cobogó, the pierced block that lets light and air through the walls of Brazilian porches. One block is the symbol, and a wall of them is the default background. The Administrator can use their own image as the background instead.
-- The top of the Page holds, in this order: icon, name, search, weather and one menu with "Edit page", "Settings" and "Log out". The three actions share a menu because showing them all made the top too heavy. A Visitor sees "Log in" in its place.
-- Search filters Services while typing. When none matches, Enter searches the web, with Google unless the Settings say otherwise.
-- Weather comes from Open-Meteo, which needs no key and is free for non-commercial use. It stays off until the Administrator chooses a city, because the location is sent to that service. Until then an invitation takes its place; once dismissed, it is offered only in the Settings.
+- Each installation can replace the icon, the name and the background. The cobogó and "Varanda" are the defaults.
+- On a public Page, a Visitor sees "Log in" in place of the menu.
+- Weather appears at the top, between search and the menu. It comes from Open-Meteo, which needs no key and is free for non-commercial use. It stays off until the Administrator chooses a city, because the location is sent to that service. Until then an invitation takes its place; once dismissed, it is offered only in the Settings.
 
 Out of scope: container discovery ([ADR 0003](adr/0003-no-docker-socket-access.md)), multiple users and SSO.

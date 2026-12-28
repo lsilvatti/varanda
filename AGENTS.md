@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Varanda is a self-hosted homepage for homelabs. The foundation runs end to end; login, Groups, Services, Checks and settings work, while the public page and Exports are not built yet.
+Varanda is a self-hosted homepage for homelabs. Login, Groups, Services, Checks, search and settings work, with the visual identity applied. `docs/architecture.md` lists what is planned next.
 
 ## Where to look
 
@@ -18,13 +18,13 @@ Varanda is a self-hosted homepage for homelabs. The foundation runs end to end; 
 - Apply dependency inversion throughout the server: core modules declare what they need in `ports.ts`, and `apps/server/src/adapters` implements it. Pass dependencies as arguments, and connect them only in the entry points. See ADR 0004.
 - Define each API payload once as a Zod schema, derive its types from that schema, and validate every request against it.
 - Keep all Configuration in SQLite. Environment variables cover only what the process needs in order to start.
+- Style with the colors named in `apps/web/src/main.css` and follow "Interface" in `docs/architecture.md`. Ask the maintainer before changing the visual direction.
 - Register new API routes below `requireAdministrator` in `apps/server/src/adapters/http/app.ts`, so they require login. State the reason in the code when one is intentionally public.
 - Treat the service URLs Varanda checks as private: keep them out of logs and error responses sent to Visitors.
 
 ## Gotchas
 
 - Node runs the server's TypeScript directly, with no build step. Use only erasable syntax and write the `.ts` extension in imports.
-- The visual design is undecided. Keep screens as plain HTML until the maintainer chooses a direction.
 - Every text shown in the UI needs an entry in both `en.json` and `pt.json`.
 - Before finishing a change, run `pnpm lint`, `pnpm typecheck`, `pnpm test` and, when a user flow changed, `pnpm test:e2e`.
 
