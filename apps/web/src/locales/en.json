@@ -1,0 +1,9 @@
+{
+  "installation": {
+    "loading": "Loading…",
+    "needsSetup": "This installation is waiting to be set up.",
+    "ready": "This installation is set up.",
+    "failed": "Varanda could not reach its server. Check that it is running."
+  },
+  "actions": { "retry": "Try again" }
+}

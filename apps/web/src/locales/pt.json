@@ -1,0 +1,9 @@
+{
+  "installation": {
+    "loading": "Carregando…",
+    "needsSetup": "Esta instalação aguarda a configuração inicial.",
+    "ready": "Esta instalação já foi configurada.",
+    "failed": "A Varanda não conseguiu acessar o servidor. Verifique se ele está em execução."
+  },
+  "actions": { "retry": "Tentar novamente" }
+}
