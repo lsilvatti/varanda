@@ -39,7 +39,6 @@
     "name": "Nome",
     "link": "Link",
     "group": "Grupo",
-    "confirmDelete": "Excluir {{name}}?",
     "isChecked": "Mostrar se está online",
     "checkAddress": "Endereço de verificação",
     "checkAddressHelp": "Opcional. Use quando o servidor precisar de um endereço diferente, como um interno.",
@@ -49,7 +48,10 @@
     "save": "Salvar",
     "delete": "Excluir {{name}}",
     "moveUp": "Mover {{name}} para cima",
-    "moveDown": "Mover {{name}} para baixo"
+    "moveDown": "Mover {{name}} para baixo",
+    "confirmDelete": "Excluir {{name}}?",
+    "cancel": "Cancelar",
+    "confirm": "Excluir"
   },
   "status": {
     "unknown": "Verificando…",

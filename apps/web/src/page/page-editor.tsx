@@ -9,14 +9,15 @@ import {
   renameGroup,
   updateService,
 } from "../api.ts";
+import { DeleteButton } from "../delete-button.tsx";
 import { ErrorMessage } from "../error-message.tsx";
 import { GroupForm } from "./group-form.tsx";
 import { type Offset, withGroupMoved, withServiceMoved } from "./page-order.ts";
 import { ServiceForm } from "./service-form.tsx";
 import { usePageChange } from "./use-page.ts";
 
-const panelStyle = "flex flex-col gap-4 rounded-2xl bg-panel p-5";
-const actionsStyle = "flex flex-wrap gap-2 *:border *:border-control";
+const panelStyle = "varanda-panel flex flex-col gap-4 rounded-2xl bg-panel p-5";
+const actionsStyle = "flex flex-wrap gap-2 [&>button]:border [&>button]:border-control";
 
 export function PageEditor({ page }: { page: Page }) {
   const { t } = useTranslation();
@@ -106,15 +107,11 @@ function ServiceEditor({ page, group, service }: { page: Page; group: Group; ser
           isPending={arrange.isPending}
           onMove={(offset) => arrange.mutate(withServiceMoved(page, service.id, offset))}
         />
-        <button
-          type="button"
+        <DeleteButton
+          name={name}
           disabled={remove.isPending}
-          onClick={() => {
-            if (window.confirm(t("service.confirmDelete", { name }))) remove.mutate(service.id);
-          }}
-        >
-          {t("actions.delete", { name })}
-        </button>
+          onDelete={() => remove.mutate(service.id)}
+        />
       </div>
       <ErrorMessage error={arrange.error ?? remove.error} />
     </div>

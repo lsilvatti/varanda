@@ -39,7 +39,6 @@
     "name": "Name",
     "link": "Link",
     "group": "Group",
-    "confirmDelete": "Delete {{name}}?",
     "isChecked": "Show whether it is online",
     "checkAddress": "Check Address",
     "checkAddressHelp": "Optional. Use it when the server must reach this at a different address, such as an internal one.",
@@ -49,7 +48,10 @@
     "save": "Save",
     "delete": "Delete {{name}}",
     "moveUp": "Move {{name}} up",
-    "moveDown": "Move {{name}} down"
+    "moveDown": "Move {{name}} down",
+    "confirmDelete": "Delete {{name}}?",
+    "cancel": "Cancel",
+    "confirm": "Delete"
   },
   "status": {
     "unknown": "Checking…",
