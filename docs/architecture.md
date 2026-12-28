@@ -77,10 +77,11 @@ Migrations are versioned SQL files applied when the server starts. The server co
 
 - `/` shows the Page. The Administrator edits it in place, and the browser's back button leaves the editor, so there is no separate admin area that would repeat the same list. `/login` is the way in, and `/settings` holds what is not part of the Page.
 - Links must use HTTP or HTTPS. Other kinds, such as `javascript:`, could run code when clicked.
-- A Group can be deleted only when empty, so Services are never lost along with it. The database enforces this too.
+- A Group can be deleted only when empty, so Services are never lost along with it.
 - A Group without Services appears only while editing. A Page without any Service invites the Administrator to add the first Group, or the first Service.
-- Every change answers with the whole updated Page, which is small and spares the browser a second request.
-- Reordering sends the complete arrangement in one request. It is refused if the Page changed in the meantime, for example in another tab.
+- Editing works on a draft. Nothing reaches the server until the Administrator saves, Cancel discards everything, and each step can be undone and redone, also with Ctrl+Z. Saving each change at once was tried first and replaced, because there was no way back from a mistake. For the same reason, deleting while editing does not ask first.
+- Typing in one field, or one pull at an edge, is a single step to undo, because nobody wants to go back letter by letter.
+- Saving sends the whole Page in one request, together with the Page the draft started from. It is refused if the Page changed in the meantime, for example in another tab, because one of the two versions would be lost without notice. The browser creates the identifiers of new Groups and Services.
 
 ## Blocks
 
@@ -88,12 +89,16 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Blocks fill each line from left to right and go on to the next when they no longer fit. Space cannot be left empty on purpose, because the same order must also work on a phone. Free positioning would need a second layout there.
 - A short Block beside a tall one leaves space below it. Pulling the next ones up would break the order, and Blocks would jump whenever content changed.
 - A Block is 3 to 12 columns wide and starts with 4, which puts three on a line.
-- The 12 columns need a window 1200 pixels wide, or names no longer fit in the Tiles. Below that a Block takes half of the width, or all of it from 9 columns on. Other widths would leave space that no Block can fill. A phone shows one Block per line. None of this can be configured.
+- The 12 columns need about 1100 pixels of content, which a window 1200 pixels wide has, or names no longer fit in the Tiles. Below that a Block takes half of the width, or all of it from 9 columns on. Other widths would leave space that no Block can fill. A phone shows one Block per line. These limits cannot be configured.
 - Each Service is a Banner or a Tile, with or without an Integration. One Group can mix them in any order. A Banner takes at least 3 columns, so a wide Group shows several on a line, and a Tile takes about one.
 - A Tile shows its Status in words only when offline, for lack of room. Screen readers get the rest too.
 - The editor shows the Page as it is, with handles on it, so that the result is seen while editing. Dragging starts only on a handle, so that a finger anywhere else still scrolls the page. While something is dragged, a line shows where it will go and nothing else moves: Blocks of different sizes moving under the pointer would keep changing what it points at.
-- Everything that can be dragged also moves with the arrow keys. A Service at the edge of its Group goes on to the next one. The width can be chosen in the Group's dialog too, because a Block at the right edge of the window has no room to be pulled, and small screens have no handle.
-- What was moved or resized stays in place while the server saves it, and goes back if it is refused.
+- Everything that can be dragged also moves with the arrow keys. A Service at the edge of its Group goes on to the next one.
+- What is selected is edited in a panel that floats over the Page, and the Page changes with every key. Dialogs were tried first and replaced, because they hid the result. The panel opens on the side opposite the Block and takes no room from the Page, which would otherwise move just when it is being arranged. It can cover other Blocks until it is closed. On a phone it takes the lower half of the screen.
+- Adding creates the Group or Service in its place at once, to be filled in the panel. What still lacks a name or a valid link is marked, and Save leads to it instead of saving.
+- Widths are shown, not counted: the 12 columns appear behind the Page while editing, an edge that is pulled snaps to them, and the panel has a slider with marks at a quarter, a third, half, two thirds, three quarters and the whole. The slider is there also because a Block at the right edge of the window has no room to be pulled, and small screens have no handle.
+- The Page can be Normal (1360 pixels), Wide (1760) or Full, for large monitors. The top and the Settings follow it, so that nothing jumps between screens. The browser remembers the width, so that it does not change while a screen opens.
+- On a wider Page the 12 columns grow, so that the order and the lines of Blocks stay the same. Tiles keep their size, and more of them fit on a line.
 
 ## Interface
 
@@ -111,7 +116,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - The font, Gabarito, is part of the build. The browser never contacts a font service.
 
 - Names of Groups, and other text outside a panel, get a panel of their own, because the background may be any image.
-- Deleting asks for confirmation in a dialog of Varanda, and errors appear next to the action that caused them.
+- Deleting asks for confirmation in a dialog of Varanda, except where it can be undone, and errors appear next to the action that caused them.
 
 ## Themes
 

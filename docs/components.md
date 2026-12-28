@@ -27,7 +27,8 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | Named things with actions for each        | `ItemList` and `ItemRow`                                              |
 | A window                                  | `Dialog`, or `ConfirmDialog` before what cannot be undone             |
 | A deletion                                | `DeleteButton`, which asks first                                      |
-| A form in a window                        | `FormDialog` in `page`, which closes once the values are saved        |
+| One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`                     |
+| Fields for what is selected on the Page   | `EditorPanel` in `page`, which leaves the Page in sight               |
 | A whole screen                            | `Screen` with a `Bar` or `TitleBar`, or `EntryScreen` before login    |
 
 ## Rules for a component
@@ -41,6 +42,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 
 `Screen` gives the Page, the editor and the Settings the same frame: name, bar and menu button, all as tall as `--varanda-bar-height`, and the content always starting at the same place. The bar holds the search on the Page, and the title with the main action elsewhere. `e2e/layout.spec.ts` compares the positions between screens, on a computer and on a phone, with real scrollbars.
 
+- Its greatest width is `--varanda-width`, which follows the page width chosen in the editor. A layout inside it must therefore ask how wide its container is (`@container`), not the window.
 - The window is what scrolls, on every screen, and the room for its scrollbar is always reserved. Otherwise a long screen would stand further left than a short one.
 - The top stays in sight. `varanda-header-backdrop` draws the wallpaper again behind it, so the content fades away there instead of meeting a band.
 - Nothing announces a wait that is over at once: `LoadingText` appears only after a moment.
