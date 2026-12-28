@@ -1,38 +1,37 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Settings } from "@varanda/contract";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { fetchSettings, saveSettings } from "../api.ts";
 import { ErrorMessage } from "../error-message.tsx";
+import { Field } from "../field.tsx";
 import { QueryStatus } from "../query-status.tsx";
-
-const queryKey = ["settings"];
+import { Screen } from "../screen.tsx";
+import { useSettings, useSettingsChange } from "./use-settings.ts";
 
 export function SettingsScreen() {
   const { t } = useTranslation();
-  const settings = useQuery({ queryKey, queryFn: fetchSettings });
+  const settings = useSettings();
 
   return (
-    <>
-      <h2>{t("settings.title")}</h2>
+    <Screen
+      top={
+        <Link to="/" className="flex min-h-11 items-center rounded-xl bg-panel px-4 font-medium">
+          {t("settings.back")}
+        </Link>
+      }
+    >
+      <h2 className="font-semibold text-2xl">{t("settings.title")}</h2>
       {settings.data ? <SettingsForm settings={settings.data} /> : <QueryStatus query={settings} />}
-      <p>
-        <Link to="/">{t("settings.back")}</Link>
-      </p>
-    </>
+    </Screen>
   );
 }
 
 function SettingsForm({ settings }: { settings: Settings }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const save = useMutation({
-    mutationFn: saveSettings,
-    onSuccess: (saved) => queryClient.setQueryData(queryKey, saved),
-  });
+  const save = useSettingsChange();
 
   return (
     <form
+      className="flex max-w-md flex-col items-stretch gap-5 rounded-2xl bg-panel p-5"
       onSubmit={(event) => {
         event.preventDefault();
         const fields = new FormData(event.currentTarget);
@@ -42,8 +41,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
         });
       }}
     >
-      <p>
-        <label htmlFor="checkIntervalInSeconds">{t("settings.checkInterval")}</label>{" "}
+      <Field id="checkIntervalInSeconds" label={t("settings.checkInterval")}>
         <input
           id="checkIntervalInSeconds"
           name="checkIntervalInSeconds"
@@ -53,10 +51,10 @@ function SettingsForm({ settings }: { settings: Settings }) {
           defaultValue={settings.checkIntervalInSeconds}
           required
         />
-      </p>
+      </Field>
       <ErrorMessage error={save.error} />
       {save.isSuccess && <p role="status">{t("settings.saved")}</p>}
-      <button type="submit" disabled={save.isPending}>
+      <button type="submit" disabled={save.isPending} className="self-start">
         {t("actions.save")}
       </button>
     </form>

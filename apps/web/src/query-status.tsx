@@ -7,11 +7,11 @@ export function QueryStatus({ query }: { query: UseQueryResult }) {
   const { t } = useTranslation();
   if (query.isPending) return <p>{t("app.loading")}</p>;
   return (
-    <>
+    <div className="flex flex-col items-start gap-4 rounded-2xl bg-panel p-4">
       <ErrorMessage error={query.error} />
-      <button type="button" onClick={() => query.refetch()}>
+      <button type="button" className="bg-sea text-on-sea" onClick={() => query.refetch()}>
         {t("app.retry")}
       </button>
-    </>
+    </div>
   );
 }

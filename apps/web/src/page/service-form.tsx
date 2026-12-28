@@ -2,6 +2,7 @@ import type { Group, Page, Service, ServiceRequest } from "@varanda/contract";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorMessage } from "../error-message.tsx";
+import { Field } from "../field.tsx";
 import { usePageChange } from "./use-page.ts";
 
 type Props = {
@@ -37,70 +38,71 @@ export function ServiceForm({ title, submitLabel, groups, groupId, service, requ
       }}
     >
       <fieldset>
-        <legend>{title}</legend>
-        <label htmlFor={`${id}-name`}>{t("service.name")}</label>{" "}
-        <input
-          id={`${id}-name`}
-          name="name"
-          defaultValue={service?.name}
-          maxLength={100}
-          required
-        />{" "}
-        <label htmlFor={`${id}-url`}>{t("service.link")}</label>{" "}
-        <input
-          id={`${id}-url`}
-          name="url"
-          type="url"
-          placeholder="http://"
-          defaultValue={service?.url}
-          maxLength={2048}
-          required
-        />{" "}
-        {service && (
-          <>
-            <label htmlFor={`${id}-group`}>{t("service.group")}</label>{" "}
-            <select id={`${id}-group`} name="groupId" defaultValue={groupId}>
-              {groups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </select>{" "}
-          </>
-        )}
-        <br />
-        <input
-          id={`${id}-checked`}
-          name="isChecked"
-          type="checkbox"
-          defaultChecked={service?.isChecked ?? true}
-        />{" "}
-        <label htmlFor={`${id}-checked`}>{t("service.isChecked")}</label>
-        <br />
-        <label htmlFor={`${id}-address`}>{t("service.checkAddress")}</label>{" "}
-        <input
-          id={`${id}-address`}
-          name="checkAddress"
-          type="url"
-          placeholder="http://"
-          aria-describedby={`${id}-address-help`}
-          defaultValue={service?.checkAddress ?? ""}
-          maxLength={2048}
-        />{" "}
-        <small id={`${id}-address-help`}>{t("service.checkAddressHelp")}</small>
-        <br />
-        <input
-          id={`${id}-certificate`}
-          name="acceptsInvalidCertificate"
-          type="checkbox"
-          defaultChecked={service?.acceptsInvalidCertificate}
-        />{" "}
-        <label htmlFor={`${id}-certificate`}>{t("service.acceptsInvalidCertificate")}</label>
-        <br />
-        <button type="submit" disabled={change.isPending}>
+        <legend className="mb-3 font-semibold text-lg">{title}</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id={`${id}-name`} label={t("service.name")}>
+            <input
+              id={`${id}-name`}
+              name="name"
+              defaultValue={service?.name}
+              maxLength={100}
+              required
+            />
+          </Field>
+          <Field id={`${id}-url`} label={t("service.link")}>
+            <input
+              id={`${id}-url`}
+              name="url"
+              type="url"
+              placeholder="http://"
+              defaultValue={service?.url}
+              maxLength={2048}
+              required
+            />
+          </Field>
+          {service && (
+            <Field id={`${id}-group`} label={t("service.group")}>
+              <select id={`${id}-group`} name="groupId" defaultValue={groupId}>
+                {groups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          <Field
+            id={`${id}-address`}
+            label={t("service.checkAddress")}
+            help={t("service.checkAddressHelp")}
+          >
+            <input
+              id={`${id}-address`}
+              name="checkAddress"
+              type="url"
+              placeholder="http://"
+              aria-describedby={`${id}-address-help`}
+              defaultValue={service?.checkAddress ?? ""}
+              maxLength={2048}
+            />
+          </Field>
+        </div>
+        <label className="mt-3 flex min-h-11 items-center gap-2.5">
+          <input name="isChecked" type="checkbox" defaultChecked={service?.isChecked ?? true} />
+          {t("service.isChecked")}
+        </label>
+        <label className="flex min-h-11 items-center gap-2.5">
+          <input
+            name="acceptsInvalidCertificate"
+            type="checkbox"
+            defaultChecked={service?.acceptsInvalidCertificate}
+          />
+          {t("service.acceptsInvalidCertificate")}
+        </label>
+        <ErrorMessage error={change.error} />
+        <button type="submit" disabled={change.isPending} className="mt-2">
           {submitLabel}
         </button>
-        <ErrorMessage error={change.error} />
       </fieldset>
     </form>
   );

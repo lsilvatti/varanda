@@ -2,6 +2,7 @@ import type { Group, GroupRequest, Page } from "@varanda/contract";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorMessage } from "../error-message.tsx";
+import { Field } from "../field.tsx";
 import { usePageChange } from "./use-page.ts";
 
 type Props = {
@@ -27,12 +28,17 @@ export function GroupForm({ title, submitLabel, group, request }: Props) {
       }}
     >
       <fieldset>
-        <legend>{title}</legend>
-        <label htmlFor={id}>{t("group.name")}</label>{" "}
-        <input id={id} name="name" defaultValue={group?.name} maxLength={100} required />{" "}
-        <button type="submit" disabled={change.isPending}>
-          {submitLabel}
-        </button>
+        <legend className="mb-3 font-semibold text-xl">{title}</legend>
+        <div className="flex max-w-xl flex-wrap items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <Field id={id} label={t("group.name")}>
+              <input id={id} name="name" defaultValue={group?.name} maxLength={100} required />
+            </Field>
+          </div>
+          <button type="submit" disabled={change.isPending}>
+            {submitLabel}
+          </button>
+        </div>
         <ErrorMessage error={change.error} />
       </fieldset>
     </form>

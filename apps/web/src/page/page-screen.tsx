@@ -5,6 +5,7 @@ import { useAccessChange } from "../access.ts";
 import { logOut } from "../api.ts";
 import { ErrorMessage } from "../error-message.tsx";
 import { QueryStatus } from "../query-status.tsx";
+import { Screen } from "../screen.tsx";
 import { PageEditor } from "./page-editor.tsx";
 import { PageView } from "./page-view.tsx";
 import { usePage } from "./use-page.ts";
@@ -15,21 +16,34 @@ export function PageScreen() {
   const page = usePage();
   const logout = useAccessChange(logOut);
 
-  if (!page.data) return <QueryStatus query={page} />;
+  if (!page.data)
+    return (
+      <Screen top={null}>
+        <QueryStatus query={page} />
+      </Screen>
+    );
 
   return (
-    <>
-      <p>
-        <button type="button" onClick={() => setIsEditing(!isEditing)}>
-          {isEditing ? t("page.stopEditing") : t("page.edit")}
-        </button>{" "}
-        <Link to="/settings">{t("settings.title")}</Link>{" "}
-        <button type="button" disabled={logout.isPending} onClick={() => logout.mutate()}>
-          {t("page.logOut")}
-        </button>
-      </p>
+    <Screen
+      top={
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setIsEditing(!isEditing)}>
+            {isEditing ? t("page.stopEditing") : t("page.edit")}
+          </button>{" "}
+          <Link
+            to="/settings"
+            className="flex min-h-11 items-center rounded-xl bg-panel px-4 font-medium"
+          >
+            {t("settings.title")}
+          </Link>{" "}
+          <button type="button" disabled={logout.isPending} onClick={() => logout.mutate()}>
+            {t("page.logOut")}
+          </button>
+        </div>
+      }
+    >
       <ErrorMessage error={logout.error} />
       {isEditing ? <PageEditor page={page.data} /> : <PageView page={page.data} />}
-    </>
+    </Screen>
   );
 }

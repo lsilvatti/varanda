@@ -1,10 +1,107 @@
 @import "tailwindcss";
+@import "@fontsource-variable/gabarito";
 
-/* Placeholder until the visual design is decided: makes plain controls recognizable. */
+@theme {
+  --font-sans: "Gabarito Variable", system-ui, sans-serif;
+
+  /* The beach seen from the porch. */
+  --color-sand: #efdfbf;
+  --color-sky: #a5d5ee;
+  --color-sea: #0f6f67;
+  --color-on-sea: #ffffff;
+
+  --color-panel: #fffdf8;
+  --color-ink: #12343b;
+  --color-muted: #47636a;
+  --color-line: #d8cbae;
+  --color-control: #74898c;
+  /* Reserved for Services that are offline, so that a problem is the first thing seen. */
+  --color-offline: #b93a26;
+  --color-on-offline: #ffffff;
+  --color-error: #a83220;
+}
+
 @layer base {
-  input,
-  select,
+  html {
+    color-scheme: light;
+    background-color: var(--color-sand);
+    color: var(--color-ink);
+    line-height: 1.35;
+  }
+
+  /* A layer of its own instead of a fixed background, which phones do not support well. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: url("./cobogo-wall.svg") repeat-x top left / auto max(100lvh, 40rem);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
   button {
-    border: 1px solid;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border-radius: 0.75rem;
+    background-color: var(--color-panel);
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  button[type="submit"] {
+    background-color: var(--color-sea);
+    color: var(--color-on-sea);
+    font-weight: 600;
+  }
+
+  button:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  input:not([type="checkbox"]),
+  select {
+    width: 100%;
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    border: 1px solid var(--color-control);
+    border-radius: 0.625rem;
+    background-color: #ffffff;
+  }
+
+  input[type="checkbox"] {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--color-sea);
+  }
+
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+}
+
+@layer components {
+  .page-menu-button {
+    anchor-name: --page-menu-button;
+  }
+
+  .page-menu {
+    position: fixed;
+    inset: 5.5rem 1rem auto auto;
+  }
+
+  /* Browsers without anchors keep the fixed corner above. */
+  @supports (anchor-name: --a) {
+    .page-menu {
+      position: absolute;
+      position-anchor: --page-menu-button;
+      inset: calc(anchor(bottom) + 0.5rem) anchor(right) auto auto;
+    }
   }
 }

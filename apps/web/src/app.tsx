@@ -1,6 +1,7 @@
 import type { Access } from "@varanda/contract";
 import { Navigate, Route, Routes } from "react-router";
 import { useAccess } from "./access.ts";
+import { EntryPanel } from "./entry-panel.tsx";
 import { LoginScreen } from "./login-screen.tsx";
 import { PageScreen } from "./page/page-screen.tsx";
 import { QueryStatus } from "./query-status.tsx";
@@ -9,11 +10,11 @@ import { SetupScreen } from "./setup-screen.tsx";
 
 export function App() {
   const access = useAccess();
+  if (access.data) return <Screens state={access.data.state} />;
   return (
-    <main>
-      <h1>Varanda</h1>
-      {access.data ? <Screens state={access.data.state} /> : <QueryStatus query={access} />}
-    </main>
+    <EntryPanel>
+      <QueryStatus query={access} />
+    </EntryPanel>
   );
 }
 
