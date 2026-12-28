@@ -18,7 +18,12 @@ function renderWithResponses(...responses: Response[]) {
 }
 
 function renderWithFetch(fetch: (path: string) => Promise<Response>) {
-  vi.stubGlobal("fetch", fetch);
+  // The look has its own tests, so every other request here is about something else.
+  vi.stubGlobal("fetch", async (path: string) =>
+    path === "/api/appearance"
+      ? Response.json({ error: "internal-error" }, { status: 500 })
+      : fetch(path),
+  );
   const client = createQueryClient();
   client.setDefaultOptions({ queries: { retry: false } });
   render(

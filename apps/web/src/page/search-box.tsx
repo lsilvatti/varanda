@@ -10,7 +10,7 @@ type Props = {
 export function SearchBox({ query, onChange, onSubmit }: Props) {
   const { t } = useTranslation();
   return (
-    <search className="order-last w-full sm:order-none">
+    <search className="varanda-search order-last w-full sm:order-none">
       <form
         className="relative flex items-center"
         onSubmit={(event) => {

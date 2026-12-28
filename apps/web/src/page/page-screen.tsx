@@ -21,7 +21,7 @@ export function PageScreen() {
 
   if (!page.data) {
     return (
-      <Screen top={null}>
+      <Screen name="page" top={null}>
         <QueryStatus query={page} />
       </Screen>
     );
@@ -30,8 +30,13 @@ export function PageScreen() {
 
   return (
     <Screen
+      name="editor"
       top={
-        <button type="button" className="bg-sea text-on-sea" onClick={() => setIsEditing(false)}>
+        <button
+          type="button"
+          className="bg-primary text-on-primary"
+          onClick={() => setIsEditing(false)}
+        >
           {t("page.stopEditing")}
         </button>
       }
@@ -59,6 +64,7 @@ function SearchablePage({ page, onEdit }: { page: Page; onEdit: () => void }) {
 
   return (
     <Screen
+      name="page"
       top={
         <>
           <SearchBox query={query} onChange={setQuery} onSubmit={openFirstResult} />
@@ -67,10 +73,14 @@ function SearchablePage({ page, onEdit }: { page: Page; onEdit: () => void }) {
       }
     >
       <ErrorMessage error={logout.error} />
-      {isSearching && !firstService && <p role="status">{t("search.noMatch")}</p>}
+      {isSearching && !firstService && (
+        <p role="status" className="self-start rounded-2xl bg-panel p-5">
+          {t("search.noMatch")}
+        </p>
+      )}
       {(!isSearching || firstService) && <PageView page={found} />}
       {webUrl && (
-        <a href={webUrl} className="self-start underline">
+        <a href={webUrl} className="self-start rounded-xl bg-panel px-4 py-2.5 underline">
           {t("search.web", { query: query.trim() })}
         </a>
       )}

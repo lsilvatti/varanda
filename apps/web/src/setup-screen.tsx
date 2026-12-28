@@ -18,7 +18,7 @@ export function SetupScreen() {
   }
 
   return (
-    <EntryPanel>
+    <EntryPanel name="setup">
       <form
         className="flex flex-col gap-5"
         onSubmit={(event) => {

@@ -22,13 +22,16 @@ export function SettingsScreen() {
 
   return (
     <Screen
+      name="settings"
       top={
         <Link to="/" className="flex min-h-11 items-center rounded-xl bg-panel px-4 font-medium">
           {t("settings.back")}
         </Link>
       }
     >
-      <h2 className="font-semibold text-2xl">{t("settings.title")}</h2>
+      <h2 className="self-start rounded-xl bg-panel px-4 py-2 font-semibold text-2xl">
+        {t("settings.title")}
+      </h2>
       {settings.data ? <SettingsForm settings={settings.data} /> : <QueryStatus query={settings} />}
     </Screen>
   );

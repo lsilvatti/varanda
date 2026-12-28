@@ -1,31 +1,44 @@
 @import "tailwindcss";
 @import "@fontsource-variable/gabarito";
 
-@theme {
-  --font-sans: "Gabarito Variable", system-ui, sans-serif;
+/*
+ * Colors come from the Theme, through the variables listed in docs/customization.md. `inline` makes
+ * each element read them where it stands, so changing one on a part of the page affects that part.
+ */
+@theme inline {
+  --font-sans: var(--varanda-font);
 
-  /* The beach seen from the porch. */
-  --color-sand: #efdfbf;
-  --color-sky: #a5d5ee;
-  --color-sea: #0f6f67;
-  --color-on-sea: #ffffff;
+  --color-background: var(--varanda-background);
+  --color-primary: var(--varanda-primary);
+  --color-on-primary: var(--varanda-on-primary);
+  --color-accent: var(--varanda-accent);
+  --color-on-accent: var(--varanda-on-accent);
+  --color-panel: var(--varanda-panel);
+  --color-field: var(--varanda-field);
+  --color-ink: var(--varanda-ink);
+  --color-muted: var(--varanda-muted);
+  --color-line: var(--varanda-line);
+  --color-control: var(--varanda-control);
+  --color-error: var(--varanda-error);
+  --color-offline: var(--varanda-offline);
+  --color-on-offline: var(--varanda-on-offline);
+}
 
-  --color-panel: #fffdf8;
-  --color-ink: #12343b;
-  --color-muted: #47636a;
-  --color-line: #d8cbae;
-  --color-control: #74898c;
-  /* Reserved for Services that are offline, so that a problem is the first thing seen. */
-  --color-offline: #b93a26;
-  --color-on-offline: #ffffff;
-  --color-error: #a83220;
+@layer theme {
+  /* The same in every Theme. */
+  :root {
+    --varanda-font: "Gabarito Variable", system-ui, sans-serif;
+    /* Reserved for Services that are offline, so that a problem is the first thing seen. */
+    --varanda-offline: #b93a26;
+    --varanda-on-offline: #ffffff;
+  }
 }
 
 @layer base {
   html {
-    color-scheme: light;
-    background-color: var(--color-sand);
-    color: var(--color-ink);
+    background-color: var(--varanda-background);
+    color: var(--varanda-ink);
+    font-family: var(--varanda-font);
     line-height: 1.35;
   }
 
@@ -33,28 +46,32 @@
   body::before {
     content: "";
     position: fixed;
-    inset: 0;
+    /* Reaches past the edges, which a blur would otherwise make transparent. */
+    inset: calc(var(--varanda-wallpaper-blur) * -2);
     z-index: -1;
-    background: url("./cobogo-wall.svg") repeat-x top left / auto max(100lvh, 40rem);
+    background: var(--varanda-wallpaper);
+    filter: blur(var(--varanda-wallpaper-blur));
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--varanda-ink);
     outline-offset: 2px;
+    /* Keeps the outline visible on any wallpaper. */
+    box-shadow: 0 0 0 2px var(--varanda-panel);
   }
 
   button {
     min-height: 2.75rem;
     padding-inline: 1rem;
     border-radius: 0.75rem;
-    background-color: var(--color-panel);
+    background-color: var(--varanda-panel);
     font-weight: 500;
     cursor: pointer;
   }
 
   button[type="submit"] {
-    background-color: var(--color-sea);
-    color: var(--color-on-sea);
+    background-color: var(--varanda-primary);
+    color: var(--varanda-on-primary);
     font-weight: 600;
   }
 
@@ -63,44 +80,64 @@
     opacity: 0.5;
   }
 
-  input:not([type="checkbox"]),
+  input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]),
   select {
     width: 100%;
     min-height: 2.75rem;
     padding-inline: 0.75rem;
-    border: 1px solid var(--color-control);
+    border: 1px solid var(--varanda-control);
     border-radius: 0.625rem;
-    background-color: #ffffff;
+    background-color: var(--varanda-field);
   }
 
-  input[type="checkbox"] {
+  input[type="checkbox"],
+  input[type="radio"] {
     flex: none;
     width: 1.25rem;
     height: 1.25rem;
-    accent-color: var(--color-sea);
+    accent-color: var(--varanda-primary);
+  }
+
+  input[type="color"] {
+    width: 4rem;
+    height: 2.75rem;
+    padding: 0.25rem;
+    border: 1px solid var(--varanda-control);
+    border-radius: 0.625rem;
+    background-color: var(--varanda-field);
+    cursor: pointer;
+  }
+
+  input[type="range"] {
+    min-height: 2.75rem;
+    accent-color: var(--varanda-primary);
+  }
+
+  dialog::backdrop {
+    background-color: rgb(0 0 0 / 0.5);
   }
 
   ::placeholder {
-    color: var(--color-muted);
+    color: var(--varanda-muted);
     opacity: 1;
   }
 }
 
 @layer components {
-  .page-menu-button {
-    anchor-name: --page-menu-button;
+  .varanda-menu-button {
+    anchor-name: --menu-button;
   }
 
-  .page-menu {
+  .varanda-menu {
     position: fixed;
     inset: 5.5rem 1rem auto auto;
   }
 
   /* Browsers without anchors keep the fixed corner above. */
   @supports (anchor-name: --a) {
-    .page-menu {
+    .varanda-menu {
       position: absolute;
-      position-anchor: --page-menu-button;
+      position-anchor: --menu-button;
       inset: calc(anchor(bottom) + 0.5rem) anchor(right) auto auto;
     }
   }

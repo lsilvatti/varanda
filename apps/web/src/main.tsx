@@ -6,6 +6,9 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./app.tsx";
 import { createQueryClient } from "./query-client.ts";
+import { applyRememberedTheme } from "./theme/use-appearance.ts";
+
+applyRememberedTheme();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");

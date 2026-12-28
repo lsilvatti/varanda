@@ -10,7 +10,7 @@ export function LoginScreen() {
   const login = useAccessChange(logIn);
 
   return (
-    <EntryPanel>
+    <EntryPanel name="login">
       <form
         className="flex flex-col gap-5"
         onSubmit={(event) => {

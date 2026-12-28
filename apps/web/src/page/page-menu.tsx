@@ -8,7 +8,7 @@ type Props = {
 };
 
 const itemStyle =
-  "flex min-h-12 w-full items-center gap-3 rounded-none px-4 text-left font-normal hover:bg-sky/40 focus-visible:-outline-offset-2";
+  "flex min-h-12 w-full items-center gap-3 rounded-none px-4 text-left font-normal hover:bg-accent/30 focus-visible:-outline-offset-2";
 
 /** The browser closes a popover on Escape or an outside click, and returns the focus. */
 export function PageMenu({ onEdit, onLogOut }: Props) {
@@ -19,7 +19,7 @@ export function PageMenu({ onEdit, onLogOut }: Props) {
         type="button"
         popoverTarget="page-menu"
         aria-label={t("page.menu")}
-        className="page-menu-button flex size-12 flex-none items-center justify-center px-0"
+        className="varanda-menu-button flex size-12 flex-none items-center justify-center px-0"
       >
         <Icon>
           <path d="M4 7h16M4 12h16M4 17h16" />
@@ -28,7 +28,7 @@ export function PageMenu({ onEdit, onLogOut }: Props) {
       <div
         id="page-menu"
         popover="auto"
-        className="page-menu w-60 rounded-2xl border border-line bg-panel py-1.5 text-ink shadow-lg"
+        className="varanda-menu w-60 rounded-2xl border border-line bg-panel py-1.5 text-ink shadow-lg"
       >
         <button type="button" className={itemStyle} onClick={onEdit}>
           <Icon>
