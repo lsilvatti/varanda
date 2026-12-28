@@ -83,6 +83,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
     mutationFn: async () => {
       await settingsChange.mutateAsync({
         searchEngine: draft.searchEngine,
+        customJavaScript: settings.customJavaScript,
         checkIntervalInSeconds: Number(draft.checkInterval),
       });
       const { identity } = await identityChange.mutateAsync({

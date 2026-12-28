@@ -67,7 +67,15 @@ export const statusesSchema = z.object({
 
 export const searchEngineSchema = z.enum(["google", "duckduckgo", "bing", "brave", "startpage"]);
 
+/** Room for whole stylesheets, while staying within what the server accepts in one request. */
+export const maximumCodeLength = 200_000;
+const codeSchema = z.string().max(maximumCodeLength);
+
+export const customCssSchema = z.object({ customCss: codeSchema });
+
 export const settingsSchema = z.object({
+  /** Runs on the Page alone. Not public, unlike the custom CSS, because it may hold secrets. */
+  customJavaScript: codeSchema,
   checkIntervalInSeconds: z.int().min(10).max(3600),
   /** Where the search box goes when no Service matches. */
   searchEngine: searchEngineSchema,
@@ -126,6 +134,7 @@ export const identitySchema = z.object({
 
 export const appearanceSchema = z.object({
   identity: identitySchema,
+  customCss: codeSchema,
   choice: themeChoiceSchema,
   /** Those the Administrator created. The built-in ones are part of the web app. */
   themes: z.array(themeSchema),

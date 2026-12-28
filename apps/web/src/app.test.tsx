@@ -64,7 +64,11 @@ test("returns to login when the session ends while the page is open", async () =
     if (path === "/api/page") return Response.json({ groups: [] });
     if (path === "/api/statuses") return Response.json({ statuses: [] });
     if (path === "/api/settings") {
-      return Response.json({ checkIntervalInSeconds: 60, searchEngine: "google" });
+      return Response.json({
+        checkIntervalInSeconds: 60,
+        searchEngine: "google",
+        customJavaScript: "",
+      });
     }
     return Response.json({ error: "not-logged-in" }, { status: 401 });
   });

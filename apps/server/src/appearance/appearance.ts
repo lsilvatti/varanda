@@ -24,6 +24,10 @@ export const changeIdentity =
   (identity: Identity): AppearanceChange =>
   (appearance) => ({ ...appearance, identity });
 
+export const changeCustomCss =
+  (customCss: string): AppearanceChange =>
+  (appearance) => ({ ...appearance, customCss });
+
 export const chooseTheme =
   (choice: ThemeChoice): AppearanceChange =>
   (appearance) => {

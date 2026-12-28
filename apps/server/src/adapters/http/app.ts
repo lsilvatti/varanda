@@ -50,7 +50,7 @@ export function createApp(dependencies: Dependencies) {
     response.json({ status: "ok" });
   });
 
-  app.use("/api", requireSafeBody, express.json(), preventCaching);
+  app.use("/api", requireSafeBody, express.json({ limit: "1mb" }), preventCaching);
   app.use("/api", createAuthRoutes(auth));
   app.use("/api", createPublicAppearanceRoutes(appearances, images));
 

@@ -55,6 +55,7 @@ export const settings = sqliteTable(
     id: integer().primaryKey().default(1),
     checkIntervalInSeconds: integer("check_interval_in_seconds").notNull(),
     searchEngine: text("search_engine").$type<SearchEngine>().notNull().default("google"),
+    customJavaScript: text("custom_javascript").notNull().default(""),
   },
   (table) => [check("settings_are_single", sql`${table.id} = 1`)],
 );
@@ -104,4 +105,13 @@ export const identity = sqliteTable(
     faviconId: text("favicon_id").references(() => image.id, { onDelete: "restrict" }),
   },
   (table) => [check("identity_is_single", sql`${table.id} = 1`)],
+);
+
+export const customCss = sqliteTable(
+  "custom_css",
+  {
+    id: integer().primaryKey().default(1),
+    content: text().notNull(),
+  },
+  (table) => [check("custom_css_is_single", sql`${table.id} = 1`)],
 );

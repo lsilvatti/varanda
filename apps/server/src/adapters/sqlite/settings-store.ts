@@ -9,6 +9,7 @@ export function createSettingsStore(database: AppDatabase): SettingsStore {
         .select({
           checkIntervalInSeconds: settings.checkIntervalInSeconds,
           searchEngine: settings.searchEngine,
+          customJavaScript: settings.customJavaScript,
         })
         .from(settings)
         .get();

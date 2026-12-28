@@ -48,6 +48,7 @@ async function uploadImage() {
 test("starts with the morning Theme, and shows the look before login", async () => {
   expect(await getAppearance()).toEqual({
     identity: { name: "Varanda", logoId: null, faviconId: null },
+    customCss: "",
     choice: {
       themeId: "morning",
       changesWithTime: false,
@@ -145,6 +146,22 @@ test("shows the name, logo and favicon of the installation before login", async 
 
   await send("put", "/identity", { ...identity, logoId: randomUUID() }).expect(404);
   await send("put", "/identity", { ...identity, logoId: null, name: " " }).expect(400);
+});
+
+test("custom CSS is public and custom JavaScript is not", async () => {
+  const customCss = `/* ${"x".repeat(150_000)} */`;
+  await send("put", "/custom-css", { customCss }).expect(200);
+  expect((await getAppearance()).customCss).toBe(customCss);
+
+  const settings = { checkIntervalInSeconds: 60, searchEngine: "google" };
+  const customJavaScript = "const token = 'secret';";
+  await send("put", "/settings", { ...settings, customJavaScript }).expect(200);
+  const saved = await request(context.app).get("/api/settings").set("Cookie", cookie);
+  expect(saved.body.customJavaScript).toBe(customJavaScript);
+
+  await request(context.app).get("/api/settings").expect(401);
+  await request(context.app).put("/api/custom-css").send({ customCss: "" }).expect(401);
+  await send("put", "/custom-css", { customCss: "x".repeat(200_001) }).expect(400);
 });
 
 test("accepts only images, and keeps scripts inside them from running", async () => {

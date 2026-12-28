@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  customCssSchema,
   identitySchema,
   imageTypes,
   maximumImageBytes,
@@ -9,6 +10,7 @@ import {
 import express, { type RequestHandler, Router } from "express";
 import {
   addTheme,
+  changeCustomCss,
   changeIdentity,
   chooseTheme,
   deleteTheme,
@@ -63,6 +65,11 @@ export function createAppearanceRoutes(appearances: AppearanceStore, images: Ima
     await ensureStored(identity.logoId);
     await ensureStored(identity.faviconId);
     response.json(await appearances.update(changeIdentity(identity)));
+  });
+
+  router.put("/custom-css", async (request, response) => {
+    const { customCss } = parseBody(customCssSchema, request.body);
+    response.json(await appearances.update(changeCustomCss(customCss)));
   });
 
   router.put("/theme-choice", async (request, response) => {
