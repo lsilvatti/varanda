@@ -40,6 +40,21 @@ A pnpm workspace, without Turborepo or Nx because three packages do not need the
 - `apps/web`: React app
 - `packages/contract`: Zod schemas and the types derived from them
 
+## Server structure
+
+```mermaid
+flowchart LR
+    M[Entry points] --> H
+    M --> S
+    M --> P
+    H[HTTP adapter: Express] --> C
+    S[SQLite adapter: Drizzle] -->|implements ports| C
+    P[Password adapter: scrypt] -->|implements ports| C
+    C[Core: auth and page]
+```
+
+Arrows show who knows whom: the core knows none of its adapters. See [ADR 0004](adr/0004-core-logic-owns-its-interfaces.md).
+
 ## Database migrations
 
 Migrations are versioned SQL files applied when the server starts. The server copies the database file before applying pending migrations, so a failed upgrade can be undone.
@@ -55,6 +70,14 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Requests that change data must send JSON. Browsers do not let other sites do that without permission, which prevents forged requests.
 - A forgotten password is reset by a command run inside the container, which also ends every session. Whoever controls the container already controls the data, and this avoids depending on email.
 - A "public page" option, off by default, lets Visitors look. See [ADR 0002](adr/0002-viewing-requires-login-by-default.md).
+
+## Page and editing
+
+- `/` shows the Page. The Administrator edits it in place, so there is no separate admin area that would repeat the same list. `/login` is the way in.
+- Links must use HTTP or HTTPS. Other kinds, such as `javascript:`, could run code when clicked.
+- A Group can be deleted only when empty, so Services are never lost along with it. The database enforces this too.
+- Every change answers with the whole updated Page, which is small and spares the browser a second request.
+- Reordering sends the complete arrangement in one request. It is refused if the Page changed in the meantime, for example in another tab.
 
 ## Status checks
 

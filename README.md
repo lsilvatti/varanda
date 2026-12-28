@@ -2,7 +2,7 @@
 
 A homepage for your homelab: your services on one page, with their status.
 
-> **Early development.** The foundation runs, but there is nothing useful to install yet.
+> **Early development.** You can organize links to your services, but their status is not shown yet and the interface has no visual design.
 
 ## Planned for the first version
 

@@ -22,7 +22,7 @@ On the first visit, copy the Setup Code from the server output.
 
 ## Changing the database
 
-1. Edit `apps/server/src/database/schema.ts`.
+1. Edit `apps/server/src/adapters/sqlite/schema.ts`.
 2. Run `pnpm --filter @varanda/server db:generate --name <change>`.
 3. Review the generated SQL and commit it together with the schema.
 

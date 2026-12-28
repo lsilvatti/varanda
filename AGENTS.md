@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Varanda is a self-hosted homepage for homelabs. The foundation runs end to end; setup and login work, while Services and Checks are not built yet.
+Varanda is a self-hosted homepage for homelabs. The foundation runs end to end; login, Groups and Services work, while Checks, settings, the public page and Exports are not built yet.
 
 ## Where to look
 
@@ -8,14 +8,15 @@ Varanda is a self-hosted homepage for homelabs. The foundation runs end to end; 
 - `docs/architecture.md`: stack, runtime shape and first-version scope. Read it before adding a dependency, a process or a feature.
 - `docs/development.md`: commands, database changes and environment variables. Read it before running the project or changing the schema.
 - `docs/testing.md`: what to test at which level. Read it before writing or reviewing a test.
-- `docs/adr/`: decisions and their reasons. Read the relevant ones before changing configuration storage, access control or anything touching Docker.
+- `docs/adr/`: decisions and their reasons. Read the relevant ones before changing configuration storage, access control, the server's structure or anything touching Docker.
 
 ## Conventions
 
 - Write all code, comments, docs and commit messages in English, whatever language the conversation is in. Commits follow Conventional Commits.
+- Apply dependency inversion throughout the server: core modules declare what they need in `ports.ts`, and `apps/server/src/adapters` implements it. Pass dependencies as arguments, and connect them only in the entry points. See ADR 0004.
 - Define each API payload once as a Zod schema, derive its types from that schema, and validate every request against it.
 - Keep all Configuration in SQLite. Environment variables cover only what the process needs in order to start.
-- Register new API routes below `requireAdministrator` in `apps/server/src/app.ts`, so they require login. State the reason in the code when one is intentionally public.
+- Register new API routes below `requireAdministrator` in `apps/server/src/adapters/http/app.ts`, so they require login. State the reason in the code when one is intentionally public.
 - Treat the service URLs Varanda checks as private: keep them out of logs and error responses sent to Visitors.
 
 ## Gotchas

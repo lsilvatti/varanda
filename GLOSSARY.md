@@ -16,6 +16,10 @@ _Avoid_: User, owner, account
 Anyone viewing the page without being logged in. Visitors exist only while the page is public, and can only look.
 _Avoid_: Guest, anonymous user
 
+**Page**:
+The arrangement of Groups and Services that people see when they open Varanda. An installation has one.
+_Avoid_: Dashboard, board, home
+
 **Service**:
 Something on the homelab that the Administrator lists on the page, always with a link. Whether Varanda watches its Status is optional.
 _Avoid_: App, application, bookmark, item
