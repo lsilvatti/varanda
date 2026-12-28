@@ -1,0 +1,65 @@
+import type { Page } from "@varanda/contract";
+import { asc, notInArray } from "drizzle-orm";
+import type { PageStore } from "../../page/ports.ts";
+import type { AppDatabase } from "./open-database.ts";
+import { group, service } from "./schema.ts";
+
+type Transaction = Parameters<Parameters<AppDatabase["transaction"]>[0]>[0];
+
+export function createPageStore(database: AppDatabase): PageStore {
+  return {
+    async read() {
+      return database.transaction(readPage);
+    },
+    async update(change) {
+      return database.transaction(
+        (transaction) => {
+          const page = change(readPage(transaction));
+          writePage(transaction, page);
+          return page;
+        },
+        { behavior: "immediate" },
+      );
+    },
+  };
+}
+
+function readPage(transaction: Transaction): Page {
+  const groups = transaction.select().from(group).orderBy(asc(group.position)).all();
+  const services = transaction.select().from(service).orderBy(asc(service.position)).all();
+  return {
+    groups: groups.map(({ id, name }) => ({
+      id,
+      name,
+      services: services
+        .filter(({ groupId }) => groupId === id)
+        .map(({ id, name, url }) => ({ id, name, url })),
+    })),
+  };
+}
+
+/** Updates rows instead of recreating them, so data that refers to a Service survives an edit. */
+function writePage(transaction: Transaction, { groups }: Page) {
+  for (const [position, { id, name }] of groups.entries()) {
+    const values = { name, position };
+    transaction
+      .insert(group)
+      .values({ id, ...values })
+      .onConflictDoUpdate({ target: group.id, set: values })
+      .run();
+  }
+  for (const { id: groupId, services } of groups) {
+    for (const [position, { id, name, url }] of services.entries()) {
+      const values = { groupId, name, url, position };
+      transaction
+        .insert(service)
+        .values({ id, ...values })
+        .onConflictDoUpdate({ target: service.id, set: values })
+        .run();
+    }
+  }
+  const groupIds = groups.map(({ id }) => id);
+  const serviceIds = groups.flatMap(({ services }) => services.map(({ id }) => id));
+  transaction.delete(service).where(notInArray(service.id, serviceIds)).run();
+  transaction.delete(group).where(notInArray(group.id, groupIds)).run();
+}

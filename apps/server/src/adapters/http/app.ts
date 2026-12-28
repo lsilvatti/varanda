@@ -3,18 +3,21 @@ import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
 import type { Auth } from "../../auth/auth.ts";
 import { RefusedError } from "../../errors.ts";
+import type { PageStore } from "../../page/ports.ts";
 import { createAuthRoutes, requireAdministrator } from "./auth-routes.ts";
 import { handleError } from "./errors.ts";
+import { createPageRoutes } from "./page-routes.ts";
 
 type Dependencies = {
   auth: Auth;
+  pages: PageStore;
   /** Rejects when the application cannot do its work. */
   checkHealth: () => Promise<void>;
   webDirectory: string;
   logger: Logger;
 };
 
-export function createApp({ auth, checkHealth, webDirectory, logger }: Dependencies) {
+export function createApp({ auth, pages, checkHealth, webDirectory, logger }: Dependencies) {
   const app = express();
   app.disable("x-powered-by");
   app.use(
@@ -40,6 +43,7 @@ export function createApp({ auth, checkHealth, webDirectory, logger }: Dependenc
 
   // Every API route registered below this line requires login.
   app.use("/api", requireAdministrator(auth));
+  app.use("/api", createPageRoutes(pages));
   app.use("/api", () => {
     throw new RefusedError("not-found");
   });

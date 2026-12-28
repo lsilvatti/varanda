@@ -18,3 +18,19 @@ export const session = sqliteTable("session", {
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
 });
+
+export const group = sqliteTable("group", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  position: integer().notNull(),
+});
+
+export const service = sqliteTable("service", {
+  id: text().primaryKey(),
+  groupId: text("group_id")
+    .notNull()
+    .references(() => group.id, { onDelete: "restrict" }),
+  name: text().notNull(),
+  url: text().notNull(),
+  position: integer().notNull(),
+});

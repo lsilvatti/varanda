@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { createAdministratorStore, createSessionStore } from "./auth-stores.ts";
 import { openDatabase } from "./open-database.ts";
+import { createPageStore } from "./page-store.ts";
 
 /** Everything Varanda stores, kept in one SQLite file. */
 export function openSqliteStorage(dataDirectory: string) {
@@ -8,6 +9,7 @@ export function openSqliteStorage(dataDirectory: string) {
   return {
     administrators: createAdministratorStore(database),
     sessionStore: createSessionStore(database),
+    pages: createPageStore(database),
     async checkHealth() {
       database.get(sql`SELECT 1`);
     },
