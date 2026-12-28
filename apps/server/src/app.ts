@@ -1,13 +1,19 @@
 import { sql } from "drizzle-orm";
-import express, { type ErrorRequestHandler } from "express";
+import express, { type RequestHandler } from "express";
 import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
+import { createAuthRoutes, requireAdministrator } from "./auth/routes.ts";
 import type { AppDatabase } from "./database/open-database.ts";
-import { getInstallation } from "./installation.ts";
+import { handleError, RequestError } from "./errors.ts";
 
-type Dependencies = { database: AppDatabase; webDirectory: string; logger: Logger };
+type Dependencies = {
+  database: AppDatabase;
+  webDirectory: string;
+  logger: Logger;
+  setupCode: string;
+};
 
-export function createApp({ database, webDirectory, logger }: Dependencies) {
+export function createApp({ database, webDirectory, logger, setupCode }: Dependencies) {
   const app = express();
   app.disable("x-powered-by");
   app.use(
@@ -28,13 +34,13 @@ export function createApp({ database, webDirectory, logger }: Dependencies) {
     response.json({ status: "ok" });
   });
 
-  // Public: the web app needs it to choose between setup and login.
-  app.get("/api/installation", (_request, response) => {
-    response.json(getInstallation(database));
-  });
+  app.use("/api", requireJsonBody, express.json(), preventCaching);
+  app.use("/api", createAuthRoutes({ database, setupCode }));
 
-  app.use("/api", (_request, response) => {
-    response.status(404).json({ error: "not-found" });
+  // Every API route registered below this line requires login.
+  app.use("/api", requireAdministrator(database));
+  app.use("/api", () => {
+    throw new RequestError(404, "not-found");
   });
 
   app.use(express.static(webDirectory));
@@ -46,8 +52,19 @@ export function createApp({ database, webDirectory, logger }: Dependencies) {
   return app;
 }
 
-const handleError: ErrorRequestHandler = (error, request, response, next) => {
-  if (response.headersSent) return next(error);
-  request.log.error({ err: error }, "Request failed");
-  response.status(500).json({ error: "internal-error" });
+/**
+ * Protects against forged requests from other sites. Browsers let any site send forms and plain
+ * text, but ask the server for permission before sending JSON, and Varanda never grants it.
+ */
+const requireJsonBody: RequestHandler = (request, _response, next) => {
+  const mayHaveBody = ["POST", "PUT", "PATCH"].includes(request.method);
+  if (mayHaveBody && !/^application\/json\b/i.test(request.get("Content-Type") ?? "")) {
+    throw new RequestError(400, "invalid-request");
+  }
+  next();
+};
+
+const preventCaching: RequestHandler = (_request, response, next) => {
+  response.set("Cache-Control", "no-store");
+  next();
 };

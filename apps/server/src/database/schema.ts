@@ -11,3 +11,10 @@ export const administrator = sqliteTable(
   },
   (table) => [check("administrator_is_single", sql`${table.id} = 1`)],
 );
+
+/** Holds a hash of each session token, so a leaked database cannot be used to log in. */
+export const session = sqliteTable("session", {
+  tokenHash: text("token_hash").primaryKey(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+});
