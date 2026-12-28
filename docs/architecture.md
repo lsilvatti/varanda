@@ -102,6 +102,19 @@ GitHub Actions runs lint, type checks, all tests and the image builds on every p
 
 Done: organized links, status with latency, one Administrator.
 
-Still to build: the public page, Export and Import, and the visual design.
+Still to build: the public page, Export and Import, the visual design, and the richer Page below.
 
-Out of scope: container discovery ([ADR 0003](adr/0003-no-docker-socket-access.md)), integrated widgets, multiple users and SSO.
+Planned for the Page:
+
+- It has three kinds of content: figures about the server, Services shown as Banners, and Services shown as Tiles. The Administrator chooses Banner or Tile for each Service and can change it later, whether or not the Service has an Integration.
+- Everything on the Page is a Block, placed on a grid of 12 columns. The Administrator drags and resizes Blocks, so installations can look different from one another. Height follows the content, and on a phone Blocks stack in the same order. Free positioning was rejected because it would need a second layout for phones.
+- Server figures cover processor, memory, GPU and disks, for GPUs of any vendor. Each server has its own Block, because a homelab may have several. They come from Glances, see [ADR 0006](adr/0006-server-figures-come-from-glances.md).
+- The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
+- Keys used by Integrations are stored in the database, never sent back to the browser and left out of an Export, so that a leaked file does not open the Services. After an Import the Administrator types them again.
+- Service icons come from the Dashboard Icons collection (Apache-2.0), or from an image the Administrator uploads. Varanda stores a copy, so that browsers do not depend on an outside site.
+- Varanda's visual identity is the cobogó, the pierced block that lets light and air through the walls of Brazilian porches. One block is the symbol, and a wall of them is the default background. The Administrator can use their own image as the background instead.
+- The top of the Page holds, in this order: icon, name, search, weather and one menu with "Edit page", "Settings" and "Log out". The three actions share a menu because showing them all made the top too heavy. A Visitor sees "Log in" in its place.
+- Search filters Services while typing. When none matches, Enter searches the web, with Google unless the Settings say otherwise.
+- Weather comes from Open-Meteo, which needs no key and is free for non-commercial use. It stays off until the Administrator chooses a city, because the location is sent to that service. Until then an invitation takes its place; once dismissed, it is offered only in the Settings.
+
+Out of scope: container discovery ([ADR 0003](adr/0003-no-docker-socket-access.md)), multiple users and SSO.
