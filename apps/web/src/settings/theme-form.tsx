@@ -1,5 +1,5 @@
 import { type Appearance, imageTypes, type ThemeRequest } from "@varanda/contract";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { uploadImage } from "../api.ts";
 import { ErrorMessage } from "../error-message.tsx";
@@ -24,6 +24,9 @@ export function ThemeForm({ title, name = "", startingPoint, request, onClose }:
   const [look, setLook] = useState(startingPoint.look);
   const [file, setFile] = useState<File>();
   const { background } = look;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => dialog.current?.showModal(), []);
   const update = (values: Partial<Look>) => setLook((current) => ({ ...current, ...values }));
 
   // The address of a file that was only chosen, not uploaded, is taken back when it is replaced.
@@ -49,103 +52,118 @@ export function ThemeForm({ title, name = "", startingPoint, request, onClose }:
   }
 
   return (
-    <form
-      className="flex flex-col gap-5 border-line border-t pt-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const themeName = String(new FormData(event.currentTarget).get("themeName"));
-        save.mutate(themeName, { onSuccess: onClose });
-      }}
+    <dialog
+      ref={dialog}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      className="varanda-dialog m-auto w-full max-w-4xl rounded-3xl border-0 bg-panel p-6 text-ink"
     >
-      <h4 className="font-semibold text-lg">{title}</h4>
-      <div className="grid gap-5 md:grid-cols-2">
-        <div className="flex flex-col gap-4">
-          <Field id="theme-name" label={t("theme.name")}>
-            <input id="theme-name" name="themeName" defaultValue={name} maxLength={100} required />
-          </Field>
-          <Field id="theme-scheme" label={t("theme.scheme")}>
-            <select
-              id="theme-scheme"
-              value={look.scheme}
-              onChange={(event) => update({ scheme: event.target.value as Look["scheme"] })}
-            >
-              <option value="light">{t("theme.schemes.light")}</option>
-              <option value="dark">{t("theme.schemes.dark")}</option>
-            </select>
-          </Field>
-          <div className="flex flex-wrap gap-6">
-            <ColorField
-              id="theme-primary"
-              label={t("theme.primaryColor")}
-              value={look.primaryColor}
-              onChange={(primaryColor) => update({ primaryColor })}
-            />
-            <ColorField
-              id="theme-accent"
-              label={t("theme.accentColor")}
-              value={look.accentColor}
-              onChange={(accentColor) => update({ accentColor })}
-            />
+      <form
+        className="flex flex-col gap-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const themeName = String(new FormData(event.currentTarget).get("themeName"));
+          save.mutate(themeName, { onSuccess: onClose });
+        }}
+      >
+        <h4 id={titleId} className="font-semibold text-xl">
+          {title}
+        </h4>
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="flex flex-col gap-4">
+            <Field id="theme-name" label={t("theme.name")}>
+              <input
+                id="theme-name"
+                name="themeName"
+                defaultValue={name}
+                maxLength={100}
+                required
+              />
+            </Field>
+            <Field id="theme-scheme" label={t("theme.scheme")}>
+              <select
+                id="theme-scheme"
+                value={look.scheme}
+                onChange={(event) => update({ scheme: event.target.value as Look["scheme"] })}
+              >
+                <option value="light">{t("theme.schemes.light")}</option>
+                <option value="dark">{t("theme.schemes.dark")}</option>
+              </select>
+            </Field>
+            <div className="flex flex-wrap gap-6">
+              <ColorField
+                id="theme-primary"
+                label={t("theme.primaryColor")}
+                value={look.primaryColor}
+                onChange={(primaryColor) => update({ primaryColor })}
+              />
+              <ColorField
+                id="theme-accent"
+                label={t("theme.accentColor")}
+                value={look.accentColor}
+                onChange={(accentColor) => update({ accentColor })}
+              />
+            </div>
+            <Field id="theme-background" label={t("theme.background")}>
+              <select
+                id="theme-background"
+                value={background.kind}
+                onChange={(event) =>
+                  changeKind(event.target.value as (typeof backgroundKinds)[number])
+                }
+              >
+                {backgroundKinds.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {t(`theme.backgrounds.${kind}`)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {background.kind === "image" ? (
+              <Field id="theme-image" label={t("theme.image")} help={t("theme.imageHelp")}>
+                <input
+                  id="theme-image"
+                  type="file"
+                  accept={imageTypes.join()}
+                  aria-describedby="theme-image-help"
+                  required={background.url === ""}
+                  onChange={(event) => setFile(event.target.files?.[0])}
+                />
+              </Field>
+            ) : (
+              <ColorField
+                id="theme-background-color"
+                label={t("theme.backgroundColor")}
+                value={background.color}
+                onChange={(color) => update({ background: { ...background, color } })}
+              />
+            )}
+            {background.kind !== "color" && (
+              <Field id="theme-blur" label={t("theme.blur")}>
+                <input
+                  id="theme-blur"
+                  type="range"
+                  min={0}
+                  max={40}
+                  value={look.blurInPixels}
+                  onChange={(event) => update({ blurInPixels: Number(event.target.value) })}
+                />
+              </Field>
+            )}
           </div>
-          <Field id="theme-background" label={t("theme.background")}>
-            <select
-              id="theme-background"
-              value={background.kind}
-              onChange={(event) =>
-                changeKind(event.target.value as (typeof backgroundKinds)[number])
-              }
-            >
-              {backgroundKinds.map((kind) => (
-                <option key={kind} value={kind}>
-                  {t(`theme.backgrounds.${kind}`)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          {background.kind === "image" ? (
-            <Field id="theme-image" label={t("theme.image")} help={t("theme.imageHelp")}>
-              <input
-                id="theme-image"
-                type="file"
-                accept={imageTypes.join()}
-                aria-describedby="theme-image-help"
-                required={background.url === ""}
-                onChange={(event) => setFile(event.target.files?.[0])}
-              />
-            </Field>
-          ) : (
-            <ColorField
-              id="theme-background-color"
-              label={t("theme.backgroundColor")}
-              value={background.color}
-              onChange={(color) => update({ background: { ...background, color } })}
-            />
-          )}
-          {background.kind !== "color" && (
-            <Field id="theme-blur" label={t("theme.blur")}>
-              <input
-                id="theme-blur"
-                type="range"
-                min={0}
-                max={40}
-                value={look.blurInPixels}
-                onChange={(event) => update({ blurInPixels: Number(event.target.value) })}
-              />
-            </Field>
-          )}
+          <ThemePreview look={look} />
         </div>
-        <ThemePreview look={look} />
-      </div>
-      <ErrorMessage error={save.error} />
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={save.isPending}>
-          {t("actions.save")}
-        </button>
-        <button type="button" className="border border-control" onClick={onClose}>
-          {t("actions.cancel")}
-        </button>
-      </div>
-    </form>
+        <ErrorMessage error={save.error} />
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className="border border-control" onClick={onClose}>
+            {t("actions.cancel")}
+          </button>
+          <button type="submit" disabled={save.isPending}>
+            {t("theme.save")}
+          </button>
+        </div>
+      </form>
+    </dialog>
   );
 }
 

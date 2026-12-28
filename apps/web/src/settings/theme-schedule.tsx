@@ -3,55 +3,43 @@ import {
   minimumThemeChanges,
   type Theme,
   type ThemeChange,
-  type ThemeChoice,
   type ThemeId,
 } from "@varanda/contract";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { chooseTheme } from "../api.ts";
-import { ErrorMessage } from "../error-message.tsx";
 import { Field } from "../field.tsx";
 import { Icon } from "../icon.tsx";
 import { resolveTheme } from "../theme/current-theme.ts";
-import { useAppearanceChange } from "../theme/use-appearance.ts";
-import { addedTo, moved, sortedByTime } from "./theme-changes.ts";
+import { addedTo, type ChangeRow, hasRepeatedTime, moved, sortedByTime } from "./theme-changes.ts";
+import type { ThemeOption } from "./theme-options.ts";
 import { ThemePreview } from "./theme-preview.tsx";
 
 type Props = {
-  choice: ThemeChoice;
-  options: { id: ThemeId; name: string }[];
+  rows: ChangeRow[];
+  options: ThemeOption[];
   themes: Theme[];
+  onChange: (rows: ChangeRow[]) => void;
 };
 
 const roundButtonStyle =
   "flex min-h-0 items-center justify-center rounded-full border border-control px-0";
 
-/** Saved with a button, because a time is typed in steps and passes through others on the way. */
-export function ThemeSchedule({ choice, options, themes }: Props) {
+export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
   const { t } = useTranslation();
-  const save = useAppearanceChange(chooseTheme);
-  const nextKey = useRef(choice.changes.length);
   const addedKey = useRef<number>(undefined);
-  const [rows, setRows] = useState(() => choice.changes.map((change, key) => ({ ...change, key })));
   const [draggedKey, setDraggedKey] = useState<number>();
-  const isRepeated = new Set(rows.map(({ startsAt }) => startsAt)).size < rows.length;
 
-  function edit(edited: typeof rows) {
-    setRows(edited);
-    // What was said about the previous version no longer applies.
-    save.reset();
-  }
   function add() {
-    const key = nextKey.current++;
+    const key = Math.max(...rows.map((row) => row.key)) + 1;
     addedKey.current = key;
-    edit(sortedByTime([...rows, { ...addedTo(rows), key }]));
+    onChange(sortedByTime([...rows, { ...addedTo(rows), key }]));
   }
   const update = (key: number, values: Partial<ThemeChange>) =>
-    edit(rows.map((row) => (row.key === key ? { ...row, ...values } : row)));
+    onChange(rows.map((row) => (row.key === key ? { ...row, ...values } : row)));
 
   function move(key: number, to: number) {
     const from = rows.findIndex((row) => row.key === key);
-    if (to !== from && to >= 0 && to < rows.length) edit(moved(rows, from, to));
+    if (to !== from && to >= 0 && to < rows.length) onChange(moved(rows, from, to));
   }
 
   useEffect(() => {
@@ -73,17 +61,7 @@ export function ThemeSchedule({ choice, options, themes }: Props) {
   });
 
   return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        // Enter submits without leaving the field, which is when the order is usually corrected.
-        const sorted = sortedByTime(rows);
-        setRows(sorted);
-        const changes = sorted.map(({ startsAt, themeId }) => ({ startsAt, themeId }));
-        save.mutate({ ...choice, changes });
-      }}
-    >
+    <>
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {rows.map(({ key, startsAt, themeId }, index) => (
           <li
@@ -96,7 +74,7 @@ export function ThemeSchedule({ choice, options, themes }: Props) {
                 type="button"
                 className={`${roundButtonStyle} absolute -top-3 -right-3 z-10 size-9`}
                 aria-label={t("theme.removeChange", { time: startsAt })}
-                onClick={() => edit(rows.filter((row) => row.key !== key))}
+                onClick={() => onChange(rows.filter((row) => row.key !== key))}
               >
                 <Icon>
                   <path d="M5 12h14" />
@@ -130,7 +108,11 @@ export function ThemeSchedule({ choice, options, themes }: Props) {
                 required
                 value={startsAt}
                 onChange={(event) => update(key, { startsAt: event.target.value })}
-                onBlur={() => setRows(sortedByTime)}
+                onBlur={() => {
+                  const sorted = sortedByTime(rows);
+                  // Leaving a field without reordering anything is not a change.
+                  if (sorted.some((row, place) => row !== rows[place])) onChange(sorted);
+                }}
               />
             </Field>
             <Field id={`change-${key}-theme`} label={t("theme.title")}>
@@ -166,16 +148,11 @@ export function ThemeSchedule({ choice, options, themes }: Props) {
       <small id="changes-help" className="text-muted text-sm">
         {t("theme.changesHelp", { minimumThemeChanges, maximumThemeChanges })}
       </small>
-      {isRepeated && (
+      {hasRepeatedTime(rows) && (
         <p role="alert" className="text-error">
           {t("theme.repeatedTime")}
         </p>
       )}
-      <ErrorMessage error={save.error} />
-      {save.isSuccess && <p role="status">{t("theme.changesSaved")}</p>}
-      <button type="submit" disabled={isRepeated || save.isPending} className="self-start">
-        {t("theme.saveChanges")}
-      </button>
-    </form>
+    </>
   );
 }

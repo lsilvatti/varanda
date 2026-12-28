@@ -1,0 +1,39 @@
+import type { Appearance, Settings, ThemeId } from "@varanda/contract";
+import type { PickedImage } from "./image-field.tsx";
+import type { ChangeRow } from "./theme-changes.ts";
+
+/** Everything the settings form holds until it is saved. */
+export type Draft = {
+  name: string;
+  logo: PickedImage;
+  favicon: PickedImage;
+  searchEngine: Settings["searchEngine"];
+  /** Text, because a number being typed can be empty for a moment. */
+  checkInterval: string;
+  themeId: ThemeId;
+  changesWithTime: boolean;
+  changes: ChangeRow[];
+};
+
+export function draftOf({ identity, choice }: Appearance, settings: Settings): Draft {
+  return {
+    name: identity.name,
+    logo: { id: identity.logoId },
+    favicon: { id: identity.faviconId },
+    searchEngine: settings.searchEngine,
+    checkInterval: String(settings.checkIntervalInSeconds),
+    themeId: choice.themeId,
+    changesWithTime: choice.changesWithTime,
+    changes: choice.changes.map((change, key) => ({ ...change, key })),
+  };
+}
+
+/** For when a Theme is deleted after being chosen, but before that choice was saved. */
+export function withoutTheme(draft: Draft, deletedId: ThemeId): Draft {
+  const replaced = (id: ThemeId) => (id === deletedId ? "morning" : id);
+  return {
+    ...draft,
+    themeId: replaced(draft.themeId),
+    changes: draft.changes.map((row) => ({ ...row, themeId: replaced(row.themeId) })),
+  };
+}

@@ -22,15 +22,15 @@ test("the Administrator gives the installation its own name, logo and favicon", 
 
   await page.getByLabel("Installation name").fill("Beach house");
   await page.getByLabel("Logo", { exact: true }).setInputFiles(picture("teal"));
-  await page.getByRole("button", { name: "Save name and logo" }).click();
-  await expect(page.getByRole("status")).toHaveText("Name and logo saved.");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page).toHaveTitle("Beach house");
   // Without a favicon of its own, the tab shows the logo.
   const logoUrl = (await logo.getAttribute("src")) ?? "";
   await expect(icon).toHaveAttribute("href", logoUrl);
 
   await page.getByLabel("Favicon", { exact: true }).setInputFiles(picture("coral"));
-  await page.getByRole("button", { name: "Save name and logo" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(icon).not.toHaveAttribute("href", logoUrl);
 
   await page.context().clearCookies();
@@ -48,7 +48,7 @@ test("the Administrator gives the installation its own name, logo and favicon", 
   await page.getByLabel("Installation name").fill("Varanda");
   await page.getByRole("button", { name: "Remove Logo" }).click();
   await page.getByRole("button", { name: "Remove Favicon" }).click();
-  await page.getByRole("button", { name: "Save name and logo" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(icon).toHaveAttribute("href", "/icon.svg");
   await expect(logo).toHaveCount(0);
 });

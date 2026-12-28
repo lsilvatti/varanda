@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { password } from "./administrator.ts";
 
 // The browser may run in another place than the tests, so its time zone is fixed.
@@ -7,6 +7,11 @@ test.use({ timezoneId: "UTC" });
 const wallpaper = Buffer.from(
   '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9" fill="#246"/></svg>',
 );
+
+async function save(page: Page) {
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+}
 
 test("the Administrator chooses and creates Themes", async ({ page }) => {
   const document = page.locator("html");
@@ -17,6 +22,7 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
   await page.getByRole("link", { name: "Settings" }).click();
 
   await page.getByRole("radio", { name: "Night" }).check();
+  await save(page);
   await expect(document).toHaveAttribute("data-theme", "night");
 
   await page.getByRole("button", { name: "Create a Theme" }).click();
@@ -28,8 +34,9 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
     .getByLabel("Image file")
     .setInputFiles({ name: "sea.svg", mimeType: "image/svg+xml", buffer: wallpaper });
   await page.getByLabel("Background blur").fill("12");
-  await page.getByRole("region", { name: "Theme" }).getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save Theme" }).click();
   await page.getByRole("radio", { name: "Ocean" }).check();
+  await save(page);
   await expect(document).toHaveAttribute("data-theme", /^[0-9a-f-]{36}$/);
   await expect(document).toHaveCSS("--varanda-primary", "#00aaff");
   await expect(document).toHaveCSS("--varanda-wallpaper", /\/api\/images\//);
@@ -46,6 +53,7 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByRole("radio", { name: "Morning" }).check();
+  await save(page);
   await expect(document).toHaveAttribute("data-scheme", "light");
   await page.getByRole("button", { name: "Delete Ocean" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
@@ -61,9 +69,9 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByLabel("Change with the time of day").check();
+  await save(page);
   await expect(document).toHaveAttribute("data-theme", "afternoon-light");
 
-  await expect(page.getByRole("status")).toHaveCount(0);
   const times = page.getByLabel("Starts at");
   const themes = page.locator("[data-change]").getByLabel("Theme");
   await page.getByRole("button", { name: "Add a change" }).click();
@@ -72,6 +80,7 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   await expect(page.getByRole("button", { name: "Add a change" })).toHaveCount(0);
   await times.last().fill("12:00");
   await expect(page.getByRole("alert")).toHaveText(/same time/);
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
 
   // A block goes to its place in the day once its time is filled in.
   await times.last().fill("09:00");
@@ -92,14 +101,14 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   await expect(themes.first()).toHaveValue("morning");
 
   await times.last().fill("12:45");
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("status")).toHaveText("Changes saved.");
+  await save(page);
   await expect(document).toHaveAttribute("data-theme", "morning");
 
   await page.reload();
   await expect(page.getByLabel("Starts at")).toHaveCount(2);
   await expect(page.getByLabel("Starts at").last()).toHaveValue("12:45");
   await page.getByLabel("Change with the time of day").uncheck();
+  await save(page);
 });
 
 test("custom CSS wins without !important, on the whole page or on one part", async ({ page }) => {

@@ -8,10 +8,18 @@ test("the Administrator changes the settings", async ({ page }) => {
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
 
+  // Only the content scrolls, so the top with the Save button never covers any of it.
+  const hiddenHeight = () =>
+    page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  expect(await hiddenHeight()).toBe(0);
+  await page.getByLabel("Change with the time of day").check();
+  expect(await hiddenHeight()).toBe(0);
+  await page.getByLabel("Change with the time of day").uncheck();
+
   await page.getByLabel("Seconds between Checks").fill("30");
   await page.getByLabel("Web search").selectOption("DuckDuckGo");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Settings saved.");
+  await expect(page.getByRole("status")).toHaveText("Saved");
 
   await page.reload();
   await expect(page.getByLabel("Seconds between Checks")).toHaveValue("30");

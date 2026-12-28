@@ -1,12 +1,21 @@
-import { type Settings, searchEngineSchema } from "@varanda/contract";
+import { useMutation } from "@tanstack/react-query";
+import { type Appearance, type Settings, searchEngineSchema } from "@varanda/contract";
+import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { chooseTheme, saveIdentity, uploadImage } from "../api.ts";
+import { CobogoBlock } from "../brand.tsx";
 import { ErrorMessage } from "../error-message.tsx";
 import { Field } from "../field.tsx";
 import { QueryStatus } from "../query-status.tsx";
 import { Screen } from "../screen.tsx";
-import { IdentitySection } from "./identity-section.tsx";
-import { ThemeSection } from "./theme-section.tsx";
+import { useAppearance, useAppearanceChange } from "../theme/use-appearance.ts";
+import { type Draft, draftOf, withoutTheme } from "./draft.ts";
+import { ImageField, type PickedImage } from "./image-field.tsx";
+import { OwnThemes } from "./own-themes.tsx";
+import { Section } from "./section.tsx";
+import { hasRepeatedTime, sortedByTime } from "./theme-changes.ts";
+import { ThemeFields } from "./theme-fields.tsx";
 import { useSettings, useSettingsChange } from "./use-settings.ts";
 
 /** Product names, so they are the same in every language. */
@@ -19,78 +28,194 @@ const engineNames: Record<Settings["searchEngine"], string> = {
 };
 
 export function SettingsScreen() {
-  const { t } = useTranslation();
   const settings = useSettings();
+  const appearance = useAppearance();
 
+  if (settings.data && appearance.data) {
+    return <SettingsForm settings={settings.data} appearance={appearance.data} />;
+  }
+  return (
+    <SettingsLayout>
+      <QueryStatus query={settings.data ? appearance : settings} />
+    </SettingsLayout>
+  );
+}
+
+function SettingsLayout({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+  const { t } = useTranslation();
   return (
     <Screen
       name="settings"
+      isTopFixed
       top={
-        <Link to="/" className="flex min-h-11 items-center rounded-xl bg-panel px-4 font-medium">
-          {t("settings.back")}
-        </Link>
+        <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
+          <Link to="/" className="flex min-h-11 items-center rounded-xl bg-panel px-4 font-medium">
+            {t("settings.back")}
+          </Link>
+          {actions}
+        </div>
       }
     >
       <h2 className="self-start rounded-xl bg-panel px-4 py-2 font-semibold text-2xl">
         {t("settings.title")}
       </h2>
-      <IdentitySection />
-      <ThemeSection />
-      {settings.data ? <SettingsForm settings={settings.data} /> : <QueryStatus query={settings} />}
+      {children}
     </Screen>
   );
 }
 
-function SettingsForm({ settings }: { settings: Settings }) {
+const storedId = ({ id, file }: PickedImage) => (file ? uploadImage(file) : id);
+
+type FormProps = { settings: Settings; appearance: Appearance };
+
+/** One button saves everything, except the Themes the Administrator creates. */
+function SettingsForm({ settings, appearance }: FormProps) {
   const { t } = useTranslation();
-  const save = useSettingsChange();
+  const formId = useId();
+  const [draft, setDraft] = useState(() => draftOf(appearance, settings));
+  const [isChanged, setIsChanged] = useState(false);
+  const settingsChange = useSettingsChange();
+  const identityChange = useAppearanceChange(saveIdentity);
+  const choiceChange = useAppearanceChange(chooseTheme);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      await settingsChange.mutateAsync({
+        searchEngine: draft.searchEngine,
+        checkIntervalInSeconds: Number(draft.checkInterval),
+      });
+      const { identity } = await identityChange.mutateAsync({
+        name: draft.name,
+        logoId: await storedId(draft.logo),
+        faviconId: await storedId(draft.favicon),
+      });
+      const changes = sortedByTime(draft.changes);
+      const { themeId, changesWithTime } = draft;
+      await choiceChange.mutateAsync({
+        themeId,
+        changesWithTime,
+        changes: changes.map(({ startsAt, themeId }) => ({ startsAt, themeId })),
+      });
+      return { changes, logo: { id: identity.logoId }, favicon: { id: identity.faviconId } };
+    },
+    onSuccess: (saved) => {
+      setDraft((current) => ({ ...current, ...saved }));
+      setIsChanged(false);
+    },
+  });
+
+  function update(values: Partial<Draft>) {
+    setDraft((current) => ({ ...current, ...values }));
+    setIsChanged(true);
+    save.reset();
+  }
 
   return (
-    <form
-      className="flex max-w-md flex-col items-stretch gap-5 rounded-2xl bg-panel p-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const fields = new FormData(event.currentTarget);
-        save.mutate({
-          checkIntervalInSeconds: Number(fields.get("checkIntervalInSeconds")),
-          searchEngine: searchEngineSchema.parse(fields.get("searchEngine")),
-        });
-      }}
+    <SettingsLayout
+      actions={
+        <div className="flex min-w-0 items-center gap-3 rounded-xl bg-panel">
+          {save.isError && (
+            <div className="py-2 pl-4 text-sm">
+              <ErrorMessage error={save.error} />
+            </div>
+          )}
+          {isChanged && !save.isError && <p className="pl-4 text-muted">{t("settings.unsaved")}</p>}
+          {save.isSuccess && (
+            <p role="status" className="pl-4">
+              {t("settings.saved")}
+            </p>
+          )}
+          <button
+            type="submit"
+            form={formId}
+            disabled={save.isPending || (draft.changesWithTime && hasRepeatedTime(draft.changes))}
+          >
+            {t("actions.save")}
+          </button>
+        </div>
+      }
     >
-      <Field
-        id="searchEngine"
-        label={t("settings.searchEngine")}
-        help={t("settings.searchEngineHelp")}
+      <form
+        id={formId}
+        className="flex flex-col gap-6"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save.mutate();
+        }}
       >
-        <select
-          id="searchEngine"
-          name="searchEngine"
-          aria-describedby="searchEngine-help"
-          defaultValue={settings.searchEngine}
-        >
-          {searchEngineSchema.options.map((engine) => (
-            <option key={engine} value={engine}>
-              {engineNames[engine]}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field id="checkIntervalInSeconds" label={t("settings.checkInterval")}>
-        <input
-          id="checkIntervalInSeconds"
-          name="checkIntervalInSeconds"
-          type="number"
-          min={10}
-          max={3600}
-          defaultValue={settings.checkIntervalInSeconds}
-          required
-        />
-      </Field>
-      <ErrorMessage error={save.error} />
-      {save.isSuccess && <p role="status">{t("settings.saved")}</p>}
-      <button type="submit" disabled={save.isPending} className="self-start">
-        {t("actions.save")}
-      </button>
-    </form>
+        <Section title={t("identity.title")}>
+          <div className="grid gap-5 lg:grid-cols-3">
+            <Field id="installation-name" label={t("identity.name")}>
+              <input
+                id="installation-name"
+                value={draft.name}
+                onChange={(event) => update({ name: event.target.value })}
+                maxLength={40}
+                required
+              />
+            </Field>
+            <ImageField
+              id="logo"
+              label={t("identity.logo")}
+              help={t("identity.logoHelp")}
+              image={draft.logo}
+              fallback={<CobogoBlock className="size-12 flex-none" />}
+              onChange={(logo) => update({ logo })}
+            />
+            <ImageField
+              id="favicon"
+              label={t("identity.favicon")}
+              help={t("identity.faviconHelp")}
+              image={draft.favicon}
+              fallback={null}
+              onChange={(favicon) => update({ favicon })}
+            />
+          </div>
+        </Section>
+        <Section title={t("settings.general")}>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field
+              id="search-engine"
+              label={t("settings.searchEngine")}
+              help={t("settings.searchEngineHelp")}
+            >
+              <select
+                id="search-engine"
+                aria-describedby="search-engine-help"
+                value={draft.searchEngine}
+                onChange={(event) =>
+                  update({ searchEngine: searchEngineSchema.parse(event.target.value) })
+                }
+              >
+                {searchEngineSchema.options.map((engine) => (
+                  <option key={engine} value={engine}>
+                    {engineNames[engine]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field id="check-interval" label={t("settings.checkInterval")}>
+              <input
+                id="check-interval"
+                type="number"
+                min={10}
+                max={3600}
+                value={draft.checkInterval}
+                onChange={(event) => update({ checkInterval: event.target.value })}
+                required
+              />
+            </Field>
+          </div>
+        </Section>
+        <Section title={t("theme.title")}>
+          <ThemeFields draft={draft} themes={appearance.themes} onChange={update} />
+        </Section>
+      </form>
+      {/* Outside the form, because it has forms of its own. */}
+      <OwnThemes
+        themes={appearance.themes}
+        onDeleted={(id) => setDraft((current) => withoutTheme(current, id))}
+      />
+    </SettingsLayout>
   );
 }

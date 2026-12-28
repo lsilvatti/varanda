@@ -88,6 +88,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - What matters most looks strongest: Services come first, and the only strong fill belongs to a Service that is offline, so that a problem is the first thing seen. Status is always written out as well, because color alone excludes some people.
 - The top holds, in this order: logo, name, search and one menu with "Edit page", "Settings" and "Log out". The actions share a menu because showing them all made the top too heavy.
 - Search filters Services by name while typing, ignoring case and accents. Enter opens the first one, or searches the web when none matches. Google is the default, and the Settings offer others.
+- One button saves all the Settings. Several buttons on one screen made it unclear what each of them saved. Only a Theme being created or edited is saved by itself, in a dialog. Titles in the Settings stand on the left, fields fill the width, and Save is on the right of the top, which stays in sight while only the content below it scrolls. A floating button was rejected because it covered others, and a bar at the bottom because it cut the wallpaper.
 - A Service without an icon shows the first letter of its name.
 - The font, Gabarito, is part of the build. The browser never contacts a font service.
 

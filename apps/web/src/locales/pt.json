@@ -64,8 +64,10 @@
     "searchEngine": "Busca na web",
     "searchEngineHelp": "Usada pelo campo de busca quando nenhum serviço corresponde.",
     "checkInterval": "Segundos entre as verificações",
-    "saved": "Configurações salvas.",
-    "back": "Voltar para a página"
+    "saved": "Salvo",
+    "back": "Voltar para a página",
+    "general": "Geral",
+    "unsaved": "Não salvo"
   },
   "identity": {
     "title": "Nome e logo",
@@ -75,9 +77,7 @@
     "favicon": "Favicon",
     "faviconHelp": "PNG ou SVG, para a aba do navegador. Sem um, o logo é usado.",
     "remove": "Remover",
-    "removeImage": "Remover {{image}}",
-    "save": "Salvar nome e logo",
-    "saved": "Nome e logo salvos."
+    "removeImage": "Remover {{image}}"
   },
   "theme": {
     "title": "Tema",
@@ -87,8 +87,6 @@
     "removeChange": "Remover {{time}}",
     "changesHelp": "De {{minimumThemeChanges}} a {{maximumThemeChanges}} trocas por dia. Cada uma vale até a próxima. Arraste um bloco, ou use as setas do teclado, para passá-lo a outro horário do dia.",
     "repeatedTime": "Duas trocas começam no mesmo horário. Escolha outro para uma delas.",
-    "saveChanges": "Salvar trocas",
-    "changesSaved": "Trocas salvas.",
     "names": {
       "morning": "Manhã",
       "afternoon-light": "Tarde clara",
@@ -117,7 +115,8 @@
     "image": "Arquivo da imagem",
     "imageHelp": "PNG, JPEG, WebP ou SVG, com até 10 MB.",
     "blur": "Desfoque do fundo",
-    "moveChange": "Mover {{time}}"
+    "moveChange": "Mover {{time}}",
+    "save": "Salvar tema"
   },
   "errors": {
     "already-set-up": "Esta instalação já foi configurada. Recarregue a página para entrar.",
