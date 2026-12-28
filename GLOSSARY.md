@@ -69,7 +69,7 @@ A named look for the whole installation: background, colors, blur, and a light o
 _Avoid_: Skin, style, palette
 
 **Identity**:
-The name, logo and favicon an installation shows. Until the Administrator changes them, they are Varanda's own.
+The name, logo, favicon and language an installation shows. Until the Administrator changes them, the first three are Varanda's own and the language is that of the browser.
 _Avoid_: Branding, brand, profile
 
 **Custom Code**:

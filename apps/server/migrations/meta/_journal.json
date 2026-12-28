@@ -78,6 +78,13 @@
       "when": 1798490346483,
       "tag": "0010_opens_in_new_tab",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798490348758,
+      "tag": "0011_language",
+      "breakpoints": true
     }
   ]
 }

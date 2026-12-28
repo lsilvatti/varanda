@@ -1,10 +1,11 @@
-import type { Appearance, Settings, ThemeId } from "@varanda/contract";
+import type { Appearance, Language, Settings, ThemeId } from "@varanda/contract";
 import type { PickedImage } from "./image-field.tsx";
 import type { ChangeRow } from "./theme-changes.ts";
 
 /** Everything the settings form holds until it is saved. */
 export type Draft = {
   name: string;
+  language: Language | null;
   logo: PickedImage;
   favicon: PickedImage;
   searchEngine: Settings["searchEngine"];
@@ -21,6 +22,7 @@ export type Draft = {
 export function draftOf({ identity, customCss, choice }: Appearance, settings: Settings): Draft {
   return {
     name: identity.name,
+    language: identity.language,
     logo: { id: identity.logoId },
     favicon: { id: identity.faviconId },
     searchEngine: settings.searchEngine,

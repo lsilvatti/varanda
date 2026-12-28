@@ -32,6 +32,25 @@ test("the Administrator changes the settings", async ({ page }) => {
   );
 });
 
+test("the chosen language replaces the browser's, also before login", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByLabel("Language").selectOption("Português");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Salvo");
+
+  // A browser that never saw this installation before.
+  await page.context().clearCookies();
+  await page.evaluate(() => localStorage.clear());
+  await page.goto("/settings");
+  await page.getByLabel("Senha").fill(password);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByLabel("Idioma").selectOption("O mesmo do navegador");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+});
+
 test("asks before leaving the settings with changes that were not saved", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Password").fill(password);

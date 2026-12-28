@@ -1,4 +1,4 @@
-import type { ImageType, SearchEngine, ThemeId } from "@varanda/contract";
+import type { ImageType, Language, SearchEngine, ThemeId } from "@varanda/contract";
 import { sql } from "drizzle-orm";
 import { blob, check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
@@ -102,6 +102,7 @@ export const identity = sqliteTable(
   {
     id: integer().primaryKey().default(1),
     name: text().notNull(),
+    language: text().$type<Language>(),
     logoId: text("logo_id").references(() => image.id, { onDelete: "restrict" }),
     faviconId: text("favicon_id").references(() => image.id, { onDelete: "restrict" }),
   },

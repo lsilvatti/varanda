@@ -126,7 +126,11 @@ export const themeChoiceSchema = z.object({
     .refine((changes) => new Set(changes.map(({ startsAt }) => startsAt)).size === changes.length),
 });
 
+export const languageSchema = z.enum(["en", "pt"]);
+
 export const identitySchema = z.object({
+  /** Null to follow the browser. */
+  language: languageSchema.nullable(),
   name: z.string().trim().min(1).max(40),
   /** Without one, Varanda's own is shown. */
   logoId: idSchema.nullable(),
@@ -142,7 +146,12 @@ export const appearanceSchema = z.object({
   themes: z.array(themeSchema),
 });
 
-export const defaultIdentity: Identity = { name: "Varanda", logoId: null, faviconId: null };
+export const defaultIdentity: Identity = {
+  language: null,
+  name: "Varanda",
+  logoId: null,
+  faviconId: null,
+};
 
 export const imageTypes = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"] as const;
 export const maximumImageBytes = 10 * 1024 * 1024;
@@ -185,6 +194,7 @@ export type ThemeId = z.infer<typeof themeIdSchema>;
 export type BuiltInThemeId = (typeof builtInThemeIds)[number];
 export type ThemeChange = z.infer<typeof themeChangeSchema>;
 export type ThemeChoice = z.infer<typeof themeChoiceSchema>;
+export type Language = z.infer<typeof languageSchema>;
 export type Identity = z.infer<typeof identitySchema>;
 export type Appearance = z.infer<typeof appearanceSchema>;
 export type ImageType = (typeof imageTypes)[number];

@@ -1,6 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import {
   type Appearance,
+  type Language,
+  languageSchema,
   maximumCodeLength,
   type Settings,
   searchEngineSchema,
@@ -23,6 +25,9 @@ import { Section } from "./section.tsx";
 import { hasRepeatedTime, sortedByTime } from "./theme-changes.ts";
 import { ThemeFields } from "./theme-fields.tsx";
 import { useSettings, useSettingsChange } from "./use-settings.ts";
+
+/** Each in its own words, so that it can be found by those who read no other. */
+const languageNames: Record<Language, string> = { en: "English", pt: "Português" };
 
 /** Product names, so they are the same in every language. */
 const engineNames: Record<Settings["searchEngine"], string> = {
@@ -94,6 +99,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
         checkIntervalInSeconds: Number(draft.checkInterval),
       });
       const { identity } = await identityChange.mutateAsync({
+        language: draft.language,
         name: draft.name,
         logoId: await storedId(draft.logo),
         faviconId: await storedId(draft.favicon),
@@ -184,7 +190,23 @@ function SettingsForm({ settings, appearance }: FormProps) {
           </div>
         </Section>
         <Section title={t("settings.general")}>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <Field id="language" label={t("settings.language")}>
+              <select
+                id="language"
+                value={draft.language ?? ""}
+                onChange={({ target }) =>
+                  update({ language: target.value ? languageSchema.parse(target.value) : null })
+                }
+              >
+                <option value="">{t("settings.browserLanguage")}</option>
+                {languageSchema.options.map((language) => (
+                  <option key={language} value={language} lang={language}>
+                    {languageNames[language]}
+                  </option>
+                ))}
+              </select>
+            </Field>
             <Field
               id="search-engine"
               label={t("settings.searchEngine")}

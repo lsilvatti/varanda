@@ -75,7 +75,9 @@
     "back": "Back to the page",
     "general": "General",
     "unsaved": "Not saved",
-    "opensInNewTab": "Open Services in a new tab"
+    "opensInNewTab": "Open Services in a new tab",
+    "language": "Language",
+    "browserLanguage": "Same as the browser"
   },
   "identity": {
     "title": "Name and logo",

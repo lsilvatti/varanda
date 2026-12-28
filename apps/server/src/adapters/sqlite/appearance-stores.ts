@@ -45,7 +45,12 @@ export function createImageStore(database: AppDatabase): ImageStore {
 
 function readAppearance(transaction: Transaction): Appearance {
   const savedIdentity = transaction
-    .select({ name: identity.name, logoId: identity.logoId, faviconId: identity.faviconId })
+    .select({
+      language: identity.language,
+      name: identity.name,
+      logoId: identity.logoId,
+      faviconId: identity.faviconId,
+    })
     .from(identity)
     .get();
   const themes = transaction.select().from(theme).orderBy(sql`rowid`).all().map(toTheme);

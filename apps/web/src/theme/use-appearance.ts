@@ -23,7 +23,7 @@ export function useAppearanceChange<Values>(request: (values: Values) => Promise
   });
 }
 
-/** The name, logo and favicon, from the last visit until the server answers. */
+/** The name, logo, favicon and language, from the last visit until the server answers. */
 export const useIdentity = () =>
   useAppearance().data?.identity ?? remembered?.identity ?? defaultIdentity;
 

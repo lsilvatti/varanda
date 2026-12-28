@@ -75,7 +75,9 @@
     "back": "Voltar para a página",
     "general": "Geral",
     "unsaved": "Não salvo",
-    "opensInNewTab": "Abrir serviços em uma nova aba"
+    "opensInNewTab": "Abrir serviços em uma nova aba",
+    "language": "Idioma",
+    "browserLanguage": "O mesmo do navegador"
   },
   "identity": {
     "title": "Nome e logo",

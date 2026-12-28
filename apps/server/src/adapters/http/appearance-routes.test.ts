@@ -47,7 +47,7 @@ async function uploadImage() {
 
 test("starts with the morning Theme, and shows the look before login", async () => {
   expect(await getAppearance()).toEqual({
-    identity: { name: "Varanda", logoId: null, faviconId: null },
+    identity: { language: null, name: "Varanda", logoId: null, faviconId: null },
     customCss: "",
     choice: {
       themeId: "morning",
@@ -133,7 +133,7 @@ test("keeps an image only while a Theme uses it", async () => {
 test("shows the name, logo and favicon of the installation before login", async () => {
   const logoId = await uploadImage();
   const faviconId = await uploadImage();
-  const identity = { name: "Casa da praia", logoId, faviconId };
+  const identity = { language: "pt", name: "Casa da praia", logoId, faviconId };
   await send("put", "/identity", identity).expect(200);
   expect((await getAppearance()).identity).toEqual(identity);
 
