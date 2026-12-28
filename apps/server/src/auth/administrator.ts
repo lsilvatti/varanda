@@ -1,5 +1,5 @@
 import type { AppDatabase } from "../database/open-database.ts";
-import { administrator } from "../database/schema.ts";
+import { administrator, session } from "../database/schema.ts";
 import { hashPassword, verifyPassword } from "./password.ts";
 
 export function hasAdministrator(database: AppDatabase) {
@@ -20,4 +20,13 @@ export async function createAdministrator(database: AppDatabase, password: strin
 export async function isAdministratorPassword(database: AppDatabase, password: string) {
   const found = database.select().from(administrator).get();
   return found !== undefined && (await verifyPassword(password, found.passwordHash));
+}
+
+/** Replaces the password and logs out every session. Returns false without an Administrator. */
+export async function resetPassword(database: AppDatabase, password: string) {
+  const passwordHash = await hashPassword(password);
+  return database.transaction((transaction) => {
+    transaction.delete(session).run();
+    return transaction.update(administrator).set({ passwordHash }).run().changes === 1;
+  });
 }

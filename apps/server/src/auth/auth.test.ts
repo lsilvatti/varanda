@@ -1,6 +1,7 @@
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createTestApp } from "../test-app.ts";
+import { resetPassword } from "./administrator.ts";
 
 const password = "correct horse battery";
 const day = 24 * 60 * 60 * 1000;
@@ -125,6 +126,17 @@ describe("session", () => {
     vi.setSystemTime(Date.now() + 16 * day);
     expect(await accessWith(cookie)).toBe("logged-out");
   });
+});
+
+test("resetting the password replaces it and ends every session", async () => {
+  expect(await resetPassword(context.database, "a brand new password")).toBe(false);
+  const cookie = cookieOf(await setUp().expect(201));
+
+  expect(await resetPassword(context.database, "a brand new password")).toBe(true);
+
+  expect(await accessWith(cookie)).toBe("logged-out");
+  await logIn().expect(401);
+  await logIn("a brand new password").expect(200);
 });
 
 describe("protection by default", () => {
