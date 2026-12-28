@@ -1,0 +1,148 @@
+import { randomUUID } from "node:crypto";
+import type { Appearance } from "@varanda/contract";
+import request from "supertest";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { createTestApp } from "../../test-app.ts";
+
+let context: ReturnType<typeof createTestApp>;
+let cookie: string;
+
+beforeEach(async () => {
+  context = createTestApp();
+  cookie = await context.logIn();
+});
+
+afterEach(() => context.dispose());
+
+const send = (method: "post" | "put" | "delete", path: string, body?: object) =>
+  request(context.app)[method](`/api${path}`).set("Cookie", cookie).send(body);
+
+const upload = (type: string, content = "picture") =>
+  request(context.app)
+    .post("/api/images")
+    .set("Cookie", cookie)
+    .set("Content-Type", type)
+    .send(Buffer.from(content));
+
+const getAppearance = async (): Promise<Appearance> =>
+  (await request(context.app).get("/api/appearance").expect(200)).body;
+
+const ocean = {
+  name: "Ocean",
+  scheme: "dark",
+  primaryColor: "#00aaff",
+  accentColor: "#ffcc00",
+  background: { kind: "color", color: "#001122" },
+  blurInPixels: 0,
+};
+
+async function addTheme(values: object = ocean) {
+  const { themes }: Appearance = (await send("post", "/themes", values).expect(201)).body;
+  return themes.at(-1)?.id ?? "";
+}
+
+async function uploadImage() {
+  return (await upload("image/png").expect(201)).body.id as string;
+}
+
+test("starts with the morning Theme, and shows the look before login", async () => {
+  expect(await getAppearance()).toEqual({
+    choice: {
+      themeId: "morning",
+      changesWithTime: false,
+      changes: [
+        { startsAt: "06:00", themeId: "morning" },
+        { startsAt: "12:00", themeId: "afternoon-light" },
+        { startsAt: "18:00", themeId: "night" },
+      ],
+    },
+    themes: [],
+  });
+});
+
+test("Themes can be created, changed, chosen and deleted", async () => {
+  const id = await addTheme();
+  await send("put", `/themes/${id}`, { ...ocean, name: "Deep ocean" }).expect(200);
+  const { choice } = await getAppearance();
+
+  const night = { startsAt: "21:30", themeId: id };
+  const morning = { startsAt: "07:15", themeId: "morning" };
+  await send("put", "/theme-choice", { ...choice, changes: [night, morning] }).expect(200);
+  expect(await getAppearance()).toEqual({
+    choice: { ...choice, changes: [morning, night] },
+    themes: [{ ...ocean, id, name: "Deep ocean" }],
+  });
+
+  const refused = await send("delete", `/themes/${id}`).expect(409);
+  expect(refused.body).toEqual({ error: "theme-in-use" });
+
+  await send("put", "/theme-choice", choice).expect(200);
+  await send("delete", `/themes/${id}`).expect(200);
+  expect((await getAppearance()).themes).toEqual([]);
+});
+
+test("remembers each kind of background", async () => {
+  const image = { kind: "image", imageId: await uploadImage() };
+  const cobogo = { kind: "cobogo", color: "#efdfbf" };
+  for (const background of [image, cobogo]) await addTheme({ ...ocean, background });
+  expect((await getAppearance()).themes.map(({ background }) => background)).toEqual([
+    image,
+    cobogo,
+  ]);
+});
+
+test("accepts two to four changes a day, each at its own time", async () => {
+  const { choice } = await getAppearance();
+  const save = (...times: string[]) => {
+    const changes = times.map((startsAt) => ({ startsAt, themeId: "night" }));
+    return send("put", "/theme-choice", { ...choice, changes });
+  };
+  await save("06:00", "23:59").expect(200);
+  await save("00:00", "06:00", "12:00", "18:00").expect(200);
+
+  await save("06:00").expect(400);
+  await save("00:00", "05:00", "10:00", "15:00", "20:00").expect(400);
+  await save("06:00", "06:00").expect(400);
+  await save("06:00", "24:00").expect(400);
+});
+
+test("refuses what does not exist or is not valid", async () => {
+  const { choice } = await getAppearance();
+  await send("put", "/theme-choice", { ...choice, themeId: randomUUID() }).expect(404);
+  await send("put", `/themes/${randomUUID()}`, ocean).expect(404);
+  await send("delete", `/themes/${randomUUID()}`).expect(404);
+  await send("post", "/themes", { ...ocean, primaryColor: "red;}" }).expect(400);
+  const background = { kind: "image", imageId: randomUUID() };
+  await send("post", "/themes", { ...ocean, background }).expect(404);
+});
+
+test("keeps an image only while a Theme uses it", async () => {
+  const imageId = await uploadImage();
+  const id = await addTheme({ ...ocean, background: { kind: "image", imageId } });
+
+  const image = await request(context.app).get(`/api/images/${imageId}`).expect(200);
+  expect(image.type).toBe("image/png");
+  expect(image.body.toString()).toBe("picture");
+
+  await send("put", `/themes/${id}`, ocean).expect(200);
+  await request(context.app).get(`/api/images/${imageId}`).expect(404);
+});
+
+test("accepts only images, and keeps scripts inside them from running", async () => {
+  const refused = await upload("text/html").expect(400);
+  expect(refused.body).toEqual({ error: "invalid-request" });
+  const tooLarge = await upload("image/png", "x".repeat(10 * 1024 * 1024 + 1)).expect(400);
+  expect(tooLarge.body).toEqual({ error: "image-not-accepted" });
+
+  const { id } = (await upload("image/svg+xml", "<svg/>").expect(201)).body;
+  const image = await request(context.app).get(`/api/images/${id}`).expect(200);
+  expect(image.headers["content-security-policy"]).toContain("sandbox");
+  expect(image.headers["x-content-type-options"]).toBe("nosniff");
+});
+
+test("only the Administrator can change the look", async () => {
+  const { app } = context;
+  await request(app).post("/api/themes").send(ocean).expect(401);
+  await request(app).put("/api/theme-choice").send({}).expect(401);
+  await request(app).post("/api/images").set("Content-Type", "image/png").send("x").expect(401);
+});

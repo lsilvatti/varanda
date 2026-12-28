@@ -57,11 +57,11 @@ export async function startServer({ host, adaptAuth = (auth) => auth }: Options 
   };
 
   const app = createApp({
+    ...storage,
     auth,
     pages,
     settingsStore,
     monitor,
-    checkHealth: storage.checkHealth,
     webDirectory: join(import.meta.dirname, "../../web/dist"),
     logger,
   });

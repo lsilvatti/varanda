@@ -68,11 +68,13 @@
   "errors": {
     "already-set-up": "This installation is already set up. Reload the page to log in.",
     "group-not-empty": "This Group still has Services. Move or delete them first.",
+    "image-not-accepted": "This image was not accepted. Use a PNG, JPEG, WebP or SVG file of up to 10 MB.",
     "internal-error": "The server failed to answer. Check its log for details.",
     "invalid-request": "Some of the information is not valid. Check the fields and try again.",
     "not-found": "This no longer exists. Reload the page.",
     "not-logged-in": "Your session has ended. Reload the page to log in again.",
     "page-changed": "The page changed in the meantime. Reload it and try again.",
+    "theme-in-use": "This Theme is in use, perhaps at another time of day. Choose another one first.",
     "too-many-attempts": "Too many attempts. Wait a minute and try again.",
     "unreachable": "Varanda could not reach its server. Check that it is running.",
     "wrong-password": "Wrong password.",

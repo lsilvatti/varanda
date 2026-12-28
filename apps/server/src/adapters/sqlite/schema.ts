@@ -1,6 +1,6 @@
-import type { SearchEngine } from "@varanda/contract";
+import type { ImageType, SearchEngine, ThemeId } from "@varanda/contract";
 import { sql } from "drizzle-orm";
-import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { blob, check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /** An installation has exactly one Administrator, so only a row with id 1 is allowed. */
 export const administrator = sqliteTable(
@@ -58,3 +58,39 @@ export const settings = sqliteTable(
   },
   (table) => [check("settings_are_single", sql`${table.id} = 1`)],
 );
+
+export const image = sqliteTable("image", {
+  id: text().primaryKey(),
+  type: text().$type<ImageType>().notNull(),
+  content: blob({ mode: "buffer" }).notNull(),
+});
+
+export const theme = sqliteTable("theme", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  scheme: text({ enum: ["light", "dark"] }).notNull(),
+  primaryColor: text("primary_color").notNull(),
+  accentColor: text("accent_color").notNull(),
+  backgroundKind: text("background_kind", { enum: ["cobogo", "color", "image"] })
+    .notNull()
+    .default("cobogo"),
+  /** Set unless the background is an image. */
+  backgroundColor: text("background_color"),
+  imageId: text("image_id").references(() => image.id, { onDelete: "restrict" }),
+  blurInPixels: integer("blur_in_pixels").notNull(),
+});
+
+export const themeChoice = sqliteTable(
+  "theme_choice",
+  {
+    id: integer().primaryKey().default(1),
+    themeId: text("theme_id").$type<ThemeId>().notNull(),
+    changesWithTime: integer("changes_with_time", { mode: "boolean" }).notNull(),
+  },
+  (table) => [check("theme_choice_is_single", sql`${table.id} = 1`)],
+);
+
+export const themeChange = sqliteTable("theme_change", {
+  startsAt: text("starts_at").primaryKey(),
+  themeId: text("theme_id").$type<ThemeId>().notNull(),
+});
