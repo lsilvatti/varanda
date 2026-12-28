@@ -1,0 +1,53 @@
+# Varanda
+
+A self-hosted homepage for homelabs: one page that lists what runs on the network and shows whether it is up.
+
+## Language
+
+**Varanda**:
+This product, the homelab homepage. The name is Portuguese for "porch", and stays untranslated in every language.
+_Avoid_: Porch, veranda, dashboard
+
+**Administrator**:
+The single person who owns a Varanda installation and may change its Configuration.
+_Avoid_: User, owner, account
+
+**Visitor**:
+Anyone viewing the page without being logged in. Visitors exist only while the page is public, and can only look.
+_Avoid_: Guest, anonymous user
+
+**Service**:
+Something on the homelab that the Administrator lists on the page, always with a link. Whether Varanda watches its Status is optional.
+_Avoid_: App, application, bookmark, item
+
+**Group**:
+A named section of the page that holds Services. Every Service belongs to exactly one Group.
+_Avoid_: Category, folder, section, tag
+
+**Status**:
+What Varanda currently believes about a Service: online, offline, or unknown when no Check has settled it yet.
+_Avoid_: Health, state, uptime
+
+**Check**:
+One attempt by Varanda to reach a Service. Checks determine its Status.
+_Avoid_: Ping, probe, health check
+
+**Check Address**:
+Where Varanda sends Checks when that differs from the link people open, such as an internal address behind a public one.
+_Avoid_: Internal URL, ping URL
+
+**Configuration**:
+Everything the Administrator has set up in Varanda. Observed facts, such as Status, are not part of it.
+_Avoid_: Settings file, config file
+
+**Setup Code**:
+A one-time code that proves the person creating the Administrator password controls the installation.
+_Avoid_: Install token, activation key
+
+**Export**:
+A portable file holding a complete copy of the Configuration, used for backup or to move to another installation. It never contains the password or active logins.
+_Avoid_: Backup, dump
+
+**Import**:
+Replacing the entire Configuration with the contents of an Export. Nothing from the previous Configuration is merged in.
+_Avoid_: Restore, merge

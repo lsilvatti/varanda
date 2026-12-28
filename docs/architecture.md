@@ -1,0 +1,73 @@
+# Architecture
+
+Varanda ships as one Docker container. An Express process serves the JSON API and the compiled React app on a single port, and runs the periodic status checks. Data lives in one SQLite file on a mounted volume.
+
+```mermaid
+flowchart LR
+    B[Browser] -->|HTTP| E
+    subgraph C[Varanda container]
+        E[Express: API and static files]
+        K[Status checks]
+    end
+    E --> D[(SQLite volume)]
+    K --> D
+    K -->|periodic requests| S[Homelab services]
+```
+
+## Stack
+
+| Concern         | Choice                                              | Reason                                                                                                  |
+| --------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Language        | TypeScript, `strict`                                | One language across the project                                                                         |
+| Frontend        | React with Vite, as an SPA                          | A private page gains nothing from SSR or SEO                                                            |
+| Backend         | Express 5                                           | Maintainer familiarity; Fastify was considered                                                          |
+| Styling         | Tailwind CSS                                        |                                                                                                         |
+| Server state    | TanStack Query                                      | Caching and refetching without hand-written state                                                       |
+| UI text         | Translatable from the start: English and Portuguese | Retrofitting translation touches every screen                                                           |
+| Contract        | Zod schemas shared by both sides                    | API and UI cannot drift apart                                                                           |
+| Storage         | SQLite                                              | No extra service to run; backup is simple                                                               |
+| Database access | Drizzle with `better-sqlite3`                       | Node's built-in SQLite is a release candidate in Node 26, and stable Drizzle (0.45) does not support it |
+| Tests           | Vitest and Playwright                               | See [Testing](testing.md)                                                                               |
+| Lint and format | Biome                                               | One tool for both                                                                                       |
+| Runtime         | Node 26, pinned                                     | Runs the server's TypeScript directly, so the server has no build step                                  |
+| Delivery        | Docker image for `amd64` and `arm64`                | Covers x86 servers and 64-bit Raspberry Pi                                                              |
+
+## Repository
+
+A pnpm workspace, without Turborepo or Nx because three packages do not need them:
+
+- `apps/server`: Express API and status checks
+- `apps/web`: React app
+- `packages/contract`: Zod schemas and the types derived from them
+
+## Database migrations
+
+Migrations are versioned SQL files applied when the server starts. The server copies the database file before applying pending migrations, so a failed upgrade can be undone.
+
+## Authentication
+
+- On first run the server prints a Setup Code to its log. Creating the Administrator password requires that code, so nobody else on the network can claim a new installation.
+- Passwords are hashed with Node's built-in `scrypt`.
+- Sessions are rows in SQLite, referenced by an `HttpOnly` cookie. They were chosen over JWT because they can be revoked.
+- A forgotten password is reset by a command run inside the container, which also ends every session. Whoever controls the container already controls the data, and this avoids depending on email.
+- A "public page" option, off by default, lets Visitors look. See [ADR 0002](adr/0002-viewing-requires-login-by-default.md).
+
+## Status checks
+
+- Checks use HTTP or HTTPS only. Any response below 500 means online: a 401 or 404 still proves the server is answering.
+- A Service may define a Check Address. Without one, its link is checked.
+- Checks run every 60 seconds by default, adjustable for the whole installation, and time out after 10 seconds.
+- A Service goes offline after 2 consecutive failures, so one network hiccup raises no false alarm. Its Status is unknown until a Check settles it.
+- Accepting an invalid certificate is a per-Service option, off by default. Self-signed certificates are common on homelab devices such as Proxmox and routers.
+- Only the latest result and the time the current Status began are stored. History would need retention rules and constant writes, which wear out SD cards.
+- The browser polls the API every 30 seconds. With Checks a minute apart, WebSocket or SSE would add complexity without a visible gain.
+
+## Continuous integration and releases
+
+GitHub Actions runs lint, type checks and tests on every pull request. A SemVer tag publishes the image to GHCR.
+
+## First version
+
+In scope: organized links, status with latency, one Administrator, Export and import.
+
+Out of scope: container discovery ([ADR 0003](adr/0003-no-docker-socket-access.md)), integrated widgets, multiple users and SSO.
