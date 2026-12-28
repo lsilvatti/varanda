@@ -29,7 +29,7 @@ A named section of the page that holds Services. Every Service belongs to exactl
 _Avoid_: Category, folder, section, tag
 
 **Block**:
-A part of the Page that the Administrator can move and resize. It holds either a Group or the figures of one server.
+A part of the Page that the Administrator can move and resize. It holds either a Group or the figures of one server. Its width is counted in columns.
 _Avoid_: Widget, panel, section
 
 **Banner**:

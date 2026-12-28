@@ -27,6 +27,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | Named things with actions for each        | `ItemList` and `ItemRow`                                              |
 | A window                                  | `Dialog`, or `ConfirmDialog` before what cannot be undone             |
 | A deletion                                | `DeleteButton`, which asks first                                      |
+| A form in a window                        | `FormDialog` in `page`, which closes once the values are saved        |
 | A whole screen                            | `Screen` with a `Bar` or `TitleBar`, or `EntryScreen` before login    |
 
 ## Rules for a component

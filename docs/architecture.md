@@ -82,6 +82,19 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Every change answers with the whole updated Page, which is small and spares the browser a second request.
 - Reordering sends the complete arrangement in one request. It is refused if the Page changed in the meantime, for example in another tab.
 
+## Blocks
+
+- The Page is a grid of 12 columns. Each Group is a Block, and the Administrator decides its order and its width, so installations can look different from one another. Height follows the content.
+- Blocks fill each line from left to right and go on to the next when they no longer fit. Space cannot be left empty on purpose, because the same order must also work on a phone. Free positioning would need a second layout there.
+- A short Block beside a tall one leaves space below it. Pulling the next ones up would break the order, and Blocks would jump whenever content changed.
+- A Block is 3 to 12 columns wide and starts with 4, which puts three on a line.
+- The 12 columns need a window 1200 pixels wide, or names no longer fit in the Tiles. Below that a Block takes half of the width, or all of it from 9 columns on. Other widths would leave space that no Block can fill. A phone shows one Block per line. None of this can be configured.
+- Each Service is a Banner or a Tile, with or without an Integration. One Group can mix them in any order. A Banner takes at least 3 columns, so a wide Group shows several on a line, and a Tile takes about one.
+- A Tile shows its Status in words only when offline, for lack of room. Screen readers get the rest too.
+- The editor shows the Page as it is, with handles on it, so that the result is seen while editing. Dragging starts only on a handle, so that a finger anywhere else still scrolls the page. While something is dragged, a line shows where it will go and nothing else moves: Blocks of different sizes moving under the pointer would keep changing what it points at.
+- Everything that can be dragged also moves with the arrow keys. A Service at the edge of its Group goes on to the next one. The width can be chosen in the Group's dialog too, because a Block at the right edge of the window has no room to be pulled, and small screens have no handle.
+- What was moved or resized stays in place while the server saves it, and goes back if it is refused.
+
 ## Interface
 
 - Varanda's visual identity is the cobogó, the pierced block that lets light and air through the walls of Brazilian porches. One block is the symbol, and a wall of them is the default background.
@@ -141,15 +154,13 @@ GitHub Actions runs lint, type checks, all tests and the image builds on every p
 
 ## First version
 
-Done: organized links, status with latency, one Administrator, search, the visual identity, Themes and custom code.
+Done: organized links in resizable Blocks, status with latency, one Administrator, search, the visual identity, Themes and custom code.
 
 Still to build: the public page, Export and Import, and the richer Page below.
 
 Planned for the Page:
 
-- It has three kinds of content: figures about the server, Services shown as Banners, and Services shown as Tiles. The Administrator chooses Banner or Tile for each Service and can change it later, whether or not the Service has an Integration.
-- Everything on the Page is a Block, placed on a grid of 12 columns. The Administrator drags and resizes Blocks, so installations can look different from one another. Height follows the content, and on a phone Blocks stack in the same order. Free positioning was rejected because it would need a second layout for phones.
-- Server figures cover processor, memory, GPU and disks, for GPUs of any vendor. Each server has its own Block, because a homelab may have several. They come from Glances, see [ADR 0006](adr/0006-server-figures-come-from-glances.md).
+- Figures about the server join the Groups as a second kind of Block. They cover processor, memory, GPU and disks, for GPUs of any vendor. Each server has its own Block, because a homelab may have several. They come from Glances, see [ADR 0006](adr/0006-server-figures-come-from-glances.md).
 - The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
 - Keys used by Integrations are stored in the database, never sent back to the browser and left out of an Export, so that a leaked file does not open the Services. After an Import the Administrator types them again.
 - Service icons come from the Dashboard Icons collection (Apache-2.0), or from an image the Administrator uploads. Varanda stores a copy, so that browsers do not depend on an outside site.
