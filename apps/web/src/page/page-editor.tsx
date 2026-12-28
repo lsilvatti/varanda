@@ -13,7 +13,7 @@ import { Actions, Button, HelpText, Panel } from "../components/index.ts";
 import type { Offset } from "../moved.ts";
 import { DeleteButton, ErrorMessage } from "../shell/index.ts";
 import { GroupForm } from "./group-form.tsx";
-import { withGroupMoved, withServiceMoved } from "./page-order.ts";
+import { orderOf, withGroupMoved, withServiceMoved } from "./page-order.ts";
 import { ServiceForm } from "./service-form.tsx";
 import { usePageChange } from "./use-page.ts";
 
@@ -56,7 +56,7 @@ function GroupEditor({ page, group }: { page: Page; group: Group }) {
           items={page.groups}
           item={group}
           isPending={arrange.isPending}
-          onMove={(offset) => arrange.mutate(withGroupMoved(page, group.id, offset))}
+          onMove={(offset) => arrange.mutate(orderOf(withGroupMoved(page, group.id, offset)))}
         />
         <Button
           disabled={group.services.length > 0 || remove.isPending}
@@ -105,7 +105,7 @@ function ServiceEditor({ page, group, service }: { page: Page; group: Group; ser
           items={group.services}
           item={service}
           isPending={arrange.isPending}
-          onMove={(offset) => arrange.mutate(withServiceMoved(page, service.id, offset))}
+          onMove={(offset) => arrange.mutate(orderOf(withServiceMoved(page, service.id, offset)))}
         />
         <DeleteButton
           name={name}
