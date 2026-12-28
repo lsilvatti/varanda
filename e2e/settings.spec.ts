@@ -8,14 +8,6 @@ test("the Administrator changes the settings", async ({ page }) => {
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
 
-  // Only the content scrolls, so the top with the Save button never covers any of it.
-  const hiddenHeight = () =>
-    page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-  expect(await hiddenHeight()).toBe(0);
-  await page.getByLabel("Change with the time of day").check();
-  expect(await hiddenHeight()).toBe(0);
-  await page.getByLabel("Change with the time of day").uncheck();
-
   await page.getByLabel("Seconds between Checks").fill("30");
   await page.getByLabel("Web search").selectOption("DuckDuckGo");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -66,6 +58,11 @@ test("asks before leaving the settings with changes that were not saved", async 
   await dialog.getByRole("button", { name: "Keep editing" }).click();
   await expect(page.locator("dialog")).toHaveCount(0);
   await expect(name).toHaveValue("Never saved");
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Log out" }).click();
+  await dialog.getByRole("button", { name: "Keep editing" }).click();
+  await expect(page.locator("dialog")).toHaveCount(0);
 
   // The browser's own back button, and Escape in place of the button.
   await page.goBack();

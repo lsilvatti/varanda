@@ -1,39 +1,38 @@
 import { useTranslation } from "react-i18next";
-import { Icon } from "../icon.tsx";
+import { Bar, Icon } from "../components/index.ts";
 
 type Props = {
   query: string;
+  /** While the Page has not arrived, so that the box is already in its place. */
+  disabled?: boolean;
   onChange: (query: string) => void;
   onSubmit: () => void;
 };
 
-export function SearchBox({ query, onChange, onSubmit }: Props) {
+export function SearchBox({ query, disabled = false, onChange, onSubmit }: Props) {
   const { t } = useTranslation();
   return (
-    <search className="varanda-search order-last w-full sm:order-none">
+    <search className="varanda-search">
       <form
-        className="relative flex items-center"
         onSubmit={(event) => {
           event.preventDefault();
           onSubmit();
         }}
       >
-        <span className="pointer-events-none absolute left-4.5 text-muted">
-          <Icon>
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-4-4" />
-          </Icon>
-        </span>
-        <input
-          type="search"
-          aria-label={t("search.label")}
-          placeholder={t("search.placeholder")}
-          autoComplete="off"
-          enterKeyHint="go"
-          value={query}
-          onChange={(event) => onChange(event.target.value)}
-          className="h-13 rounded-2xl border-0 bg-panel pr-5 pl-13 text-lg"
-        />
+        <Bar className="relative p-0">
+          <Icon name="search" className="pointer-events-none absolute left-4.5 text-muted" />
+          <input
+            type="search"
+            aria-label={t("search.label")}
+            placeholder={t("search.placeholder")}
+            autoComplete="off"
+            enterKeyHint="go"
+            disabled={disabled}
+            value={query}
+            onChange={(event) => onChange(event.target.value)}
+            className="h-full w-full rounded-[inherit] pr-5 pl-13 text-lg"
+          />
+        </Bar>
       </form>
     </search>
   );

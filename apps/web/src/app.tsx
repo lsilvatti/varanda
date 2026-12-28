@@ -2,12 +2,10 @@ import type { Access } from "@varanda/contract";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { useAccess } from "./access.ts";
 import { NewDocument, needsNewDocument } from "./custom-code/custom-javascript.tsx";
-import { EntryPanel } from "./entry-panel.tsx";
-import { LoginScreen } from "./login-screen.tsx";
+import { LoginScreen, SetupScreen } from "./entry/index.ts";
 import { PageScreen } from "./page/page-screen.tsx";
-import { QueryStatus } from "./query-status.tsx";
 import { SettingsScreen } from "./settings/settings-screen.tsx";
-import { SetupScreen } from "./setup-screen.tsx";
+import { EntryScreen, QueryStatus } from "./shell/index.ts";
 import { useAppliedAppearance } from "./theme/use-appearance.ts";
 
 export function App() {
@@ -15,9 +13,9 @@ export function App() {
   const access = useAccess();
   if (access.data) return <Screens state={access.data.state} />;
   return (
-    <EntryPanel name="loading">
+    <EntryScreen name="loading">
       <QueryStatus query={access} />
-    </EntryPanel>
+    </EntryScreen>
   );
 }
 

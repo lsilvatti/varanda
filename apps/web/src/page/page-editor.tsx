@@ -9,16 +9,13 @@ import {
   renameGroup,
   updateService,
 } from "../api.ts";
-import { DeleteButton } from "../delete-button.tsx";
-import { ErrorMessage } from "../error-message.tsx";
+import { Actions, Button, HelpText, Panel } from "../components/index.ts";
 import type { Offset } from "../moved.ts";
+import { DeleteButton, ErrorMessage } from "../shell/index.ts";
 import { GroupForm } from "./group-form.tsx";
 import { withGroupMoved, withServiceMoved } from "./page-order.ts";
 import { ServiceForm } from "./service-form.tsx";
 import { usePageChange } from "./use-page.ts";
-
-const panelStyle = "varanda-panel flex flex-col gap-4 rounded-2xl bg-panel p-5";
-const actionsStyle = "flex flex-wrap gap-2 [&>button]:border [&>button]:border-control";
 
 export function PageEditor({ page }: { page: Page }) {
   const { t } = useTranslation();
@@ -27,14 +24,14 @@ export function PageEditor({ page }: { page: Page }) {
       {page.groups.map((group) => (
         <GroupEditor key={group.id} page={page} group={group} />
       ))}
-      <div className={panelStyle}>
+      <Panel>
         <GroupForm
           title={t("group.add")}
           submitLabel={t("group.add")}
           isFocused={page.groups.length === 0}
           request={addGroup}
         />
-      </div>
+      </Panel>
     </>
   );
 }
@@ -46,14 +43,14 @@ function GroupEditor({ page, group }: { page: Page; group: Group }) {
   const remove = usePageChange(deleteGroup);
 
   return (
-    <section aria-label={name} className={panelStyle}>
+    <Panel aria-label={name}>
       <GroupForm
         title={name}
         submitLabel={t("actions.save")}
         group={group}
         request={(values) => renameGroup(group.id, values)}
       />
-      <div className={actionsStyle}>
+      <Actions className="justify-start">
         <MoveButtons
           name={name}
           items={page.groups}
@@ -61,17 +58,14 @@ function GroupEditor({ page, group }: { page: Page; group: Group }) {
           isPending={arrange.isPending}
           onMove={(offset) => arrange.mutate(withGroupMoved(page, group.id, offset))}
         />
-        <button
-          type="button"
+        <Button
           disabled={group.services.length > 0 || remove.isPending}
           onClick={() => remove.mutate(group.id)}
         >
           {t("actions.delete", { name })}
-        </button>
-      </div>
-      {group.services.length > 0 && (
-        <small className="text-muted text-sm">{t("group.deleteHelp")}</small>
-      )}
+        </Button>
+      </Actions>
+      {group.services.length > 0 && <HelpText>{t("group.deleteHelp")}</HelpText>}
       <ErrorMessage error={arrange.error ?? remove.error} />
       {group.services.map((service) => (
         <ServiceEditor key={service.id} page={page} group={group} service={service} />
@@ -85,7 +79,7 @@ function GroupEditor({ page, group }: { page: Page; group: Group }) {
           request={addService}
         />
       </div>
-    </section>
+    </Panel>
   );
 }
 
@@ -105,7 +99,7 @@ function ServiceEditor({ page, group, service }: { page: Page; group: Group; ser
         service={service}
         request={(values) => updateService(service.id, values)}
       />
-      <div className={actionsStyle}>
+      <Actions className="justify-start">
         <MoveButtons
           name={name}
           items={group.services}
@@ -118,7 +112,7 @@ function ServiceEditor({ page, group, service }: { page: Page; group: Group; ser
           disabled={remove.isPending}
           onDelete={() => remove.mutate(service.id)}
         />
-      </div>
+      </Actions>
       <ErrorMessage error={arrange.error ?? remove.error} />
     </div>
   );
@@ -136,12 +130,12 @@ function MoveButtons<Item>({ name, items, item, isPending, onMove }: MoveButtons
   const { t } = useTranslation();
   return (
     <>
-      <button type="button" disabled={isPending || item === items.at(0)} onClick={() => onMove(-1)}>
+      <Button disabled={isPending || item === items.at(0)} onClick={() => onMove(-1)}>
         {t("actions.moveUp", { name })}
-      </button>
-      <button type="button" disabled={isPending || item === items.at(-1)} onClick={() => onMove(1)}>
+      </Button>
+      <Button disabled={isPending || item === items.at(-1)} onClick={() => onMove(1)}>
         {t("actions.moveDown", { name })}
-      </button>
+      </Button>
     </>
   );
 }

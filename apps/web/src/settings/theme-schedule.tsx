@@ -7,8 +7,7 @@ import {
 } from "@varanda/contract";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field } from "../field.tsx";
-import { Icon } from "../icon.tsx";
+import { Button, ErrorText, HelpText, Icon, InputField, SelectField } from "../components/index.ts";
 import { resolveTheme } from "../theme/current-theme.ts";
 import { addedTo, type ChangeRow, hasRepeatedTime, moved, sortedByTime } from "./theme-changes.ts";
 import type { ThemeOption } from "./theme-options.ts";
@@ -20,9 +19,6 @@ type Props = {
   themes: Theme[];
   onChange: (rows: ChangeRow[]) => void;
 };
-
-const roundButtonStyle =
-  "flex min-h-0 items-center justify-center rounded-full border border-control px-0";
 
 export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
   const { t } = useTranslation();
@@ -67,19 +63,17 @@ export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
           <li
             key={key}
             data-change={index}
-            className={`relative flex flex-col gap-3 rounded-2xl border-2 bg-panel p-3 ${key === draggedKey ? "border-primary shadow-lg" : "border-line"}`}
+            className={`relative flex flex-col gap-3 rounded-[var(--varanda-panel-radius)] border-2 bg-panel p-3 ${key === draggedKey ? "border-primary shadow-lg" : "border-line"}`}
           >
             {rows.length > minimumThemeChanges && (
-              <button
-                type="button"
-                className={`${roundButtonStyle} absolute -top-3 -right-3 z-10 size-9`}
+              <Button
+                shape="round"
+                className="absolute -top-3 -right-3 z-10 size-9 min-h-0"
                 aria-label={t("theme.removeChange", { time: startsAt })}
                 onClick={() => onChange(rows.filter((row) => row.key !== key))}
               >
-                <Icon>
-                  <path d="M5 12h14" />
-                </Icon>
-              </button>
+                <Icon name="remove" />
+              </Button>
             )}
             <button
               type="button"
@@ -96,63 +90,53 @@ export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
             >
               <ThemePreview {...resolveTheme(themeId, themes)} />
             </button>
-            <Field id={`change-${key}-time`} label={t("theme.startsAt")}>
-              <input
-                ref={(input) => {
-                  if (!input || addedKey.current !== key) return;
-                  addedKey.current = undefined;
-                  input.focus();
-                }}
-                id={`change-${key}-time`}
-                type="time"
-                required
-                value={startsAt}
-                onChange={(event) => update(key, { startsAt: event.target.value })}
-                onBlur={() => {
-                  const sorted = sortedByTime(rows);
-                  // Leaving a field without reordering anything is not a change.
-                  if (sorted.some((row, place) => row !== rows[place])) onChange(sorted);
-                }}
-              />
-            </Field>
-            <Field id={`change-${key}-theme`} label={t("theme.title")}>
-              <select
-                id={`change-${key}-theme`}
-                value={themeId}
-                onChange={(event) => update(key, { themeId: event.target.value as ThemeId })}
-              >
-                {options.map(({ id, name }) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            <InputField
+              label={t("theme.startsAt")}
+              ref={(input) => {
+                if (!input || addedKey.current !== key) return;
+                addedKey.current = undefined;
+                input.focus();
+              }}
+              type="time"
+              required
+              value={startsAt}
+              onChange={(event) => update(key, { startsAt: event.target.value })}
+              onBlur={() => {
+                const sorted = sortedByTime(rows);
+                // Leaving a field without reordering anything is not a change.
+                if (sorted.some((row, place) => row !== rows[place])) onChange(sorted);
+              }}
+            />
+            <SelectField
+              label={t("theme.title")}
+              value={themeId}
+              onChange={(event) => update(key, { themeId: event.target.value as ThemeId })}
+            >
+              {options.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </SelectField>
           </li>
         ))}
         {rows.length < maximumThemeChanges && (
           <li className="flex items-center justify-center sm:justify-start">
-            <button
-              type="button"
-              className={`${roundButtonStyle} size-14`}
+            <Button
+              shape="round"
+              className="size-14"
               aria-label={t("theme.addChange")}
               onClick={add}
             >
-              <Icon>
-                <path d="M12 5v14M5 12h14" />
-              </Icon>
-            </button>
+              <Icon name="add" />
+            </Button>
           </li>
         )}
       </ul>
-      <small id="changes-help" className="text-muted text-sm">
+      <HelpText id="changes-help">
         {t("theme.changesHelp", { minimumThemeChanges, maximumThemeChanges })}
-      </small>
-      {hasRepeatedTime(rows) && (
-        <p role="alert" className="text-error">
-          {t("theme.repeatedTime")}
-        </p>
-      )}
+      </HelpText>
+      {hasRepeatedTime(rows) && <ErrorText>{t("theme.repeatedTime")}</ErrorText>}
     </>
   );
 }

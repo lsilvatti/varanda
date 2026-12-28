@@ -1,5 +1,6 @@
 import type { Theme } from "@varanda/contract";
 import { useTranslation } from "react-i18next";
+import { CheckboxField, Columns } from "../components/index.ts";
 import { resolveTheme } from "../theme/current-theme.ts";
 import type { Draft } from "./draft.ts";
 import { useThemeOptions } from "./theme-options.ts";
@@ -18,14 +19,11 @@ export function ThemeFields({ draft, themes, onChange }: Props) {
 
   return (
     <>
-      <label className="flex min-h-11 items-center gap-2.5 self-start">
-        <input
-          type="checkbox"
-          checked={draft.changesWithTime}
-          onChange={(event) => onChange({ changesWithTime: event.target.checked })}
-        />
-        {t("theme.changesWithTime")}
-      </label>
+      <CheckboxField
+        label={t("theme.changesWithTime")}
+        checked={draft.changesWithTime}
+        onChange={(event) => onChange({ changesWithTime: event.target.checked })}
+      />
       {draft.changesWithTime ? (
         <ThemeSchedule
           rows={draft.changes}
@@ -34,13 +32,13 @@ export function ThemeFields({ draft, themes, onChange }: Props) {
           onChange={(changes) => onChange({ changes })}
         />
       ) : (
-        <fieldset>
+        <fieldset className="relative">
           <legend className="sr-only">{t("theme.title")}</legend>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Columns count={4}>
             {options.map(({ id, name }) => (
               <label
                 key={id}
-                className="flex cursor-pointer flex-col gap-2 rounded-2xl border-2 border-line p-2 has-checked:border-primary"
+                className="flex cursor-pointer flex-col gap-2 rounded-[var(--varanda-panel-radius)] border-2 border-line p-2 has-checked:border-primary"
               >
                 <ThemePreview {...resolveTheme(id, themes)} />
                 <span className="flex items-center gap-2 px-1 pb-1 font-medium">
@@ -54,7 +52,7 @@ export function ThemeFields({ draft, themes, onChange }: Props) {
                 </span>
               </label>
             ))}
-          </div>
+          </Columns>
         </fieldset>
       )}
     </>

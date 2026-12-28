@@ -1,8 +1,8 @@
 import type { Group, GroupRequest, Page } from "@varanda/contract";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorMessage } from "../error-message.tsx";
-import { Field } from "../field.tsx";
+import { Button, InputField, Title } from "../components/index.ts";
+import { ErrorMessage } from "../shell/index.ts";
 import { usePageChange } from "./use-page.ts";
 
 type Props = {
@@ -17,7 +17,6 @@ type Props = {
 
 export function GroupForm({ title, submitLabel, group, isFocused = false, request }: Props) {
   const { t } = useTranslation();
-  const id = useId();
   const change = usePageChange(request);
   const nameInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -34,23 +33,23 @@ export function GroupForm({ title, submitLabel, group, isFocused = false, reques
       }}
     >
       <fieldset>
-        <legend className="mb-3 font-semibold text-xl">{title}</legend>
+        <Title as="legend" className="mb-3">
+          {title}
+        </Title>
         <div className="flex max-w-xl flex-wrap items-end gap-3">
           <div className="min-w-0 flex-1">
-            <Field id={id} label={t("group.name")}>
-              <input
-                ref={nameInput}
-                id={id}
-                name="name"
-                defaultValue={group?.name}
-                maxLength={100}
-                required
-              />
-            </Field>
+            <InputField
+              label={t("group.name")}
+              ref={nameInput}
+              name="name"
+              defaultValue={group?.name}
+              maxLength={100}
+              required
+            />
           </div>
-          <button type="submit" disabled={change.isPending}>
+          <Button type="submit" variant="primary" disabled={change.isPending}>
             {submitLabel}
-          </button>
+          </Button>
         </div>
         <ErrorMessage error={change.error} />
       </fieldset>

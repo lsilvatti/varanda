@@ -22,7 +22,9 @@
     "logOut": "Log out",
     "menu": "Menu",
     "addFirstGroup": "Add the first Group",
-    "addFirstService": "Add the first Service"
+    "addFirstService": "Add the first Service",
+    "editing": "Editing the page",
+    "back": "Back to the page"
   },
   "search": {
     "label": "Search",
@@ -73,7 +75,6 @@
     "searchEngineHelp": "Used by the search box when no Service matches.",
     "checkInterval": "Seconds between Checks",
     "saved": "Saved",
-    "back": "Back to the page",
     "general": "General",
     "unsaved": "Not saved",
     "opensInNewTab": "Open Services in a new tab",

@@ -1,5 +1,5 @@
-import { imageUrl } from "./theme/current-theme.ts";
-import { useIdentity } from "./theme/use-appearance.ts";
+import { imageUrl } from "../theme/current-theme.ts";
+import { useIdentity } from "../theme/use-appearance.ts";
 
 export function Brand() {
   const { name, logoId } = useIdentity();

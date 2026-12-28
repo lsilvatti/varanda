@@ -75,7 +75,7 @@ test("returns to login when the session ends while the page is open", async () =
   });
 
   // Hidden, because the test environment does not open popovers.
-  fireEvent.click(await screen.findByRole("button", { name: "Edit page", hidden: true }));
+  fireEvent.click(await screen.findByRole("link", { name: "Edit page", hidden: true }));
   fireEvent.change(screen.getByLabelText("Group name"), { target: { value: "Media" } });
   fireEvent.click(screen.getByRole("button", { name: "Add Group" }));
 

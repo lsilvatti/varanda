@@ -1,13 +1,12 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field } from "../field.tsx";
+import { Button, Field } from "../components/index.ts";
 import { imageUrl } from "../theme/current-theme.ts";
 
 /** The stored image, if any, and the file chosen to replace it. */
 export type PickedImage = { id: string | null; file?: File };
 
 type Props = {
-  id: string;
   label: string;
   help: string;
   image: PickedImage;
@@ -16,7 +15,7 @@ type Props = {
   onChange: (image: PickedImage) => void;
 };
 
-export function ImageField({ id, label, help, image, fallback, onChange }: Props) {
+export function ImageField({ label, help, image, fallback, onChange }: Props) {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const [fileUrl, setFileUrl] = useState<string>();
@@ -33,32 +32,31 @@ export function ImageField({ id, label, help, image, fallback, onChange }: Props
 
   const url = fileUrl ?? (image.id && imageUrl(image.id));
   return (
-    <Field id={id} label={label} help={help}>
-      <div className="flex flex-wrap items-center gap-3">
-        {url ? <img src={url} alt="" className="size-12 flex-none object-contain" /> : fallback}
-        <input
-          ref={input}
-          id={id}
-          type="file"
-          accept="image/png,image/svg+xml"
-          aria-describedby={`${id}-help`}
-          className="min-w-0 flex-1"
-          onChange={(event) => {
-            const chosen = event.target.files?.[0];
-            onChange(chosen ? { id: image.id, file: chosen } : { id: image.id });
-          }}
-        />
-        {url && (
-          <button
-            type="button"
-            className="border border-control"
-            aria-label={t("identity.removeImage", { image: label })}
-            onClick={() => onChange({ id: null })}
-          >
-            {t("identity.remove")}
-          </button>
-        )}
-      </div>
+    <Field label={label} help={help}>
+      {(control) => (
+        <div className="flex flex-wrap items-center gap-3">
+          {url ? <img src={url} alt="" className="size-12 flex-none object-contain" /> : fallback}
+          <input
+            ref={input}
+            {...control}
+            type="file"
+            accept="image/png,image/svg+xml"
+            className="varanda-input min-w-0 flex-1"
+            onChange={(event) => {
+              const chosen = event.target.files?.[0];
+              onChange(chosen ? { id: image.id, file: chosen } : { id: image.id });
+            }}
+          />
+          {url && (
+            <Button
+              aria-label={t("identity.removeImage", { image: label })}
+              onClick={() => onChange({ id: null })}
+            >
+              {t("identity.remove")}
+            </Button>
+          )}
+        </div>
+      )}
     </Field>
   );
 }

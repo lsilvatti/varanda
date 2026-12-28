@@ -1,4 +1,5 @@
 import type { Page, Service, Status } from "@varanda/contract";
+import { Plate } from "../components/index.ts";
 import { useSettings } from "../settings/use-settings.ts";
 import { StatusText } from "./status-text.tsx";
 import { useStatuses } from "./use-statuses.ts";
@@ -16,12 +17,13 @@ export function PageView({ page }: { page: Page }) {
           data-name={group.name}
           className="varanda-group min-w-0"
         >
-          <h2
+          <Plate
+            as="h2"
             id={`group-${group.id}`}
-            className="varanda-group-name mb-3 w-fit max-w-full break-words rounded-xl bg-panel px-3.5 py-1.5 font-semibold text-xl"
+            className="varanda-group-name mb-3 font-semibold text-xl"
           >
             {group.name}
-          </h2>
+          </Plate>
           <ul className="flex flex-col gap-3">
             {group.services.map((service) => (
               <ServiceBanner
@@ -45,11 +47,11 @@ function ServiceBanner({ service, status }: { service: Service; status: Status |
       data-id={service.id}
       data-name={service.name}
       data-status={status?.state}
-      className={`varanda-service relative flex items-center gap-3.5 rounded-[1.25rem] p-4.5 ${isOffline ? "bg-offline text-on-offline" : "bg-panel"}`}
+      className={`varanda-service relative flex items-center gap-3.5 rounded-[var(--varanda-panel-radius)] p-4.5 ${isOffline ? "bg-offline text-on-offline" : "bg-panel"}`}
     >
       <span
         aria-hidden="true"
-        className="varanda-service-icon flex size-11 flex-none items-center justify-center rounded-xl bg-accent font-bold text-2xl text-on-accent uppercase"
+        className="varanda-service-icon flex size-11 flex-none items-center justify-center rounded-[var(--varanda-control-radius)] bg-accent font-bold text-2xl text-on-accent uppercase"
       >
         {Array.from(service.name)[0]}
       </span>
@@ -59,7 +61,7 @@ function ServiceBanner({ service, status }: { service: Service; status: Status |
           href={service.url}
           target={opensInNewTab ? "_blank" : undefined}
           rel="noopener"
-          className="varanda-service-name break-words font-semibold text-[1.375rem] leading-tight after:absolute after:inset-0 after:rounded-[1.25rem] hover:underline focus-visible:shadow-none focus-visible:outline-none focus-visible:after:-outline-offset-5 focus-visible:after:outline-2 focus-visible:after:outline-current"
+          className="varanda-service-name break-words font-semibold text-[1.375rem] leading-tight after:absolute after:inset-0 after:rounded-[var(--varanda-panel-radius)] hover:underline focus-visible:shadow-none focus-visible:outline-none focus-visible:after:-outline-offset-5 focus-visible:after:outline-2 focus-visible:after:outline-current"
         >
           {service.name}
         </a>

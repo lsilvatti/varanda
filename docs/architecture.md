@@ -75,7 +75,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 
 ## Page and editing
 
-- `/` shows the Page. The Administrator edits it in place, so there is no separate admin area that would repeat the same list. `/login` is the way in, and `/settings` holds what is not part of the Page.
+- `/` shows the Page. The Administrator edits it in place, and the browser's back button leaves the editor, so there is no separate admin area that would repeat the same list. `/login` is the way in, and `/settings` holds what is not part of the Page.
 - Links must use HTTP or HTTPS. Other kinds, such as `javascript:`, could run code when clicked.
 - A Group can be deleted only when empty, so Services are never lost along with it. The database enforces this too.
 - A Group without Services appears only while editing. A Page without any Service invites the Administrator to add the first Group, or the first Service.
@@ -88,9 +88,10 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Each installation can have its own name, logo and favicon, set in the Settings. They also appear on the login screen and on the browser tab, so they are public. Without a favicon the tab shows the logo, and without a logo Varanda's own symbol appears.
 - The language follows the browser until the Administrator chooses one in the Settings. The choice belongs to the Identity, because the login screen needs it too.
 - What matters most looks strongest: Services come first, and the only strong fill belongs to a Service that is offline, so that a problem is the first thing seen. Status is always written out as well, because color alone excludes some people.
-- The top holds, in this order: logo, name, search and one menu with "Edit page", "Settings" and "Log out". The actions share a menu because showing them all made the top too heavy.
+- The Page, the editor and the Settings share one frame, so that nothing jumps from one to the next: logo and name, a bar, and one menu with "Edit page", "Settings" and "Log out". The bar holds the search on the Page, and the title with the main action on the other two. The top stays in sight while the content scrolls. The actions share a menu because showing them all made the top too heavy.
+- Screens are built from shared components. See [Interface components](components.md).
 - Search filters Services by name while typing, ignoring case and accents. Enter opens the first one, or searches the web when none matches. Google is the default, and the Settings offer others.
-- One button saves all the Settings. Several buttons on one screen made it unclear what each of them saved. Only a Theme being created or edited is saved by itself, in a dialog. Titles in the Settings stand on the left, fields fill the width, and Save is on the right of the top, which stays in sight while only the content below it scrolls. A floating button was rejected because it covered others, and a bar at the bottom because it cut the wallpaper. Leaving with unsaved changes asks for confirmation first.
+- One button saves all the Settings. Several buttons on one screen made it unclear what each of them saved. Only a Theme being created or edited is saved by itself, in a dialog. Titles in the Settings stand on the left, fields fill the width, and Save is on the right of the top. A floating button was rejected because it covered others, and a bar at the bottom because it cut the wallpaper. Leaving with unsaved changes asks for confirmation first.
 - Services open in place of the Page, as links normally do, because Varanda is often the page a browser starts with. The Settings offer a new tab instead, which applies to Services opened from the search box too.
 - An offline Service says since when: only the time if it was today, and the date as well if not.
 - A Service without an icon shows the first letter of its name.

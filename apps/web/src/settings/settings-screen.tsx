@@ -6,22 +6,23 @@ import {
   type Settings,
   searchEngineSchema,
 } from "@varanda/contract";
-import { type ReactNode, useId, useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { chooseTheme, saveCustomCss, saveIdentity, uploadImage } from "../api.ts";
-import { CobogoBlock } from "../brand.tsx";
-import { ErrorMessage } from "../error-message.tsx";
-import { Field } from "../field.tsx";
-import { LeaveGuard } from "../leave-guard.tsx";
-import { QueryStatus } from "../query-status.tsx";
-import { Screen } from "../screen.tsx";
+import {
+  Button,
+  CheckboxField,
+  Columns,
+  InputField,
+  Panel,
+  SelectField,
+} from "../components/index.ts";
+import { CobogoBlock, LeaveGuard, QueryStatus, Screen, TitleBar } from "../shell/index.ts";
 import { useAppearance, useAppearanceChange } from "../theme/use-appearance.ts";
 import { CodeList, withoutKey } from "./code-list.tsx";
 import { type Draft, draftOf, withoutTheme } from "./draft.ts";
 import { ImageField, type PickedImage } from "./image-field.tsx";
 import { OwnThemes } from "./own-themes.tsx";
-import { Section } from "./section.tsx";
 import { hasRepeatedTime, sortedByTime } from "./theme-changes.ts";
 import { ThemeFields } from "./theme-fields.tsx";
 import { useSettings, useSettingsChange } from "./use-settings.ts";
@@ -39,6 +40,7 @@ const engineNames: Record<Settings["searchEngine"], string> = {
 };
 
 export function SettingsScreen() {
+  const { t } = useTranslation();
   const settings = useSettings();
   const appearance = useAppearance();
 
@@ -46,31 +48,10 @@ export function SettingsScreen() {
     return <SettingsForm settings={settings.data} appearance={appearance.data} />;
   }
   return (
-    <SettingsLayout>
-      <QueryStatus query={settings.data ? appearance : settings} />
-    </SettingsLayout>
-  );
-}
-
-function SettingsLayout({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
-  const { t } = useTranslation();
-  return (
-    <Screen
-      name="settings"
-      isTopFixed
-      top={
-        <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
-          <Link to="/" className="flex min-h-11 items-center rounded-xl bg-panel px-4 font-medium">
-            {t("settings.back")}
-          </Link>
-          {actions}
-        </div>
-      }
-    >
-      <h2 className="self-start rounded-xl bg-panel px-4 py-2 font-semibold text-2xl">
-        {t("settings.title")}
-      </h2>
-      {children}
+    <Screen name="settings" bar={<TitleBar canGoBack title={t("settings.title")} />}>
+      <Panel>
+        <QueryStatus query={settings.data ? appearance : settings} />
+      </Panel>
     </Screen>
   );
 }
@@ -127,52 +108,50 @@ function SettingsForm({ settings, appearance }: FormProps) {
   }
 
   return (
-    <SettingsLayout
-      actions={
-        <div className="flex min-w-0 items-center gap-3 rounded-xl bg-panel">
-          {save.isError && (
-            <div className="py-2 pl-4 text-sm">
-              <ErrorMessage error={save.error} />
-            </div>
+    <Screen
+      name="settings"
+      hasUnsavedChanges={isChanged}
+      error={save.error}
+      bar={
+        <TitleBar canGoBack title={t("settings.title")}>
+          {isChanged && (
+            <p className="whitespace-nowrap px-1 text-muted text-sm">{t("settings.unsaved")}</p>
           )}
-          {isChanged && !save.isError && <p className="pl-4 text-muted">{t("settings.unsaved")}</p>}
           {save.isSuccess && (
-            <p role="status" className="pl-4">
+            <p role="status" className="whitespace-nowrap px-1 text-sm">
               {t("settings.saved")}
             </p>
           )}
-          <button
+          <Button
             type="submit"
+            variant="primary"
             form={formId}
             disabled={save.isPending || (draft.changesWithTime && hasRepeatedTime(draft.changes))}
           >
             {t("actions.save")}
-          </button>
-        </div>
+          </Button>
+        </TitleBar>
       }
     >
       <LeaveGuard isChanged={isChanged} />
       <form
         id={formId}
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-[var(--varanda-gap)]"
         onSubmit={(event) => {
           event.preventDefault();
           save.mutate();
         }}
       >
-        <Section title={t("identity.title")}>
-          <div className="grid gap-5 lg:grid-cols-3">
-            <Field id="installation-name" label={t("identity.name")}>
-              <input
-                id="installation-name"
-                value={draft.name}
-                onChange={(event) => update({ name: event.target.value })}
-                maxLength={40}
-                required
-              />
-            </Field>
+        <Panel title={t("identity.title")}>
+          <Columns count={3}>
+            <InputField
+              label={t("identity.name")}
+              value={draft.name}
+              onChange={(event) => update({ name: event.target.value })}
+              maxLength={40}
+              required
+            />
             <ImageField
-              id="logo"
               label={t("identity.logo")}
               help={t("identity.logoHelp")}
               image={draft.logo}
@@ -180,84 +159,70 @@ function SettingsForm({ settings, appearance }: FormProps) {
               onChange={(logo) => update({ logo })}
             />
             <ImageField
-              id="favicon"
               label={t("identity.favicon")}
               help={t("identity.faviconHelp")}
               image={draft.favicon}
               fallback={null}
               onChange={(favicon) => update({ favicon })}
             />
-          </div>
-        </Section>
-        <Section title={t("settings.general")}>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            <Field id="language" label={t("settings.language")}>
-              <select
-                id="language"
-                value={draft.language ?? ""}
-                onChange={({ target }) =>
-                  update({ language: target.value ? languageSchema.parse(target.value) : null })
-                }
-              >
-                <option value="">{t("settings.browserLanguage")}</option>
-                {languageSchema.options.map((language) => (
-                  <option key={language} value={language} lang={language}>
-                    {languageNames[language]}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field
-              id="search-engine"
+          </Columns>
+        </Panel>
+        <Panel title={t("settings.general")}>
+          <Columns count={3}>
+            <SelectField
+              label={t("settings.language")}
+              value={draft.language ?? ""}
+              onChange={({ target }) =>
+                update({ language: target.value ? languageSchema.parse(target.value) : null })
+              }
+            >
+              <option value="">{t("settings.browserLanguage")}</option>
+              {languageSchema.options.map((language) => (
+                <option key={language} value={language} lang={language}>
+                  {languageNames[language]}
+                </option>
+              ))}
+            </SelectField>
+            <SelectField
               label={t("settings.searchEngine")}
               help={t("settings.searchEngineHelp")}
+              value={draft.searchEngine}
+              onChange={(event) =>
+                update({ searchEngine: searchEngineSchema.parse(event.target.value) })
+              }
             >
-              <select
-                id="search-engine"
-                aria-describedby="search-engine-help"
-                value={draft.searchEngine}
-                onChange={(event) =>
-                  update({ searchEngine: searchEngineSchema.parse(event.target.value) })
-                }
-              >
-                {searchEngineSchema.options.map((engine) => (
-                  <option key={engine} value={engine}>
-                    {engineNames[engine]}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field id="check-interval" label={t("settings.checkInterval")}>
-              <input
-                id="check-interval"
-                type="number"
-                min={10}
-                max={3600}
-                value={draft.checkInterval}
-                onChange={(event) => update({ checkInterval: event.target.value })}
-                required
-              />
-            </Field>
-          </div>
-          <label className="flex min-h-11 items-center gap-2.5">
-            <input
-              type="checkbox"
-              checked={draft.opensInNewTab}
-              onChange={(event) => update({ opensInNewTab: event.target.checked })}
+              {searchEngineSchema.options.map((engine) => (
+                <option key={engine} value={engine}>
+                  {engineNames[engine]}
+                </option>
+              ))}
+            </SelectField>
+            <InputField
+              label={t("settings.checkInterval")}
+              type="number"
+              min={10}
+              max={3600}
+              value={draft.checkInterval}
+              onChange={(event) => update({ checkInterval: event.target.value })}
+              required
             />
-            {t("settings.opensInNewTab")}
-          </label>
-        </Section>
-        <Section title={t("theme.title")}>
+          </Columns>
+          <CheckboxField
+            label={t("settings.opensInNewTab")}
+            checked={draft.opensInNewTab}
+            onChange={(event) => update({ opensInNewTab: event.target.checked })}
+          />
+        </Panel>
+        <Panel title={t("theme.title")}>
           <ThemeFields draft={draft} themes={appearance.themes} onChange={update} />
-        </Section>
+        </Panel>
       </form>
       {/* Outside the form, because they have forms of their own. */}
       <OwnThemes
         themes={appearance.themes}
         onDeleted={(id) => setDraft((current) => withoutTheme(current, id))}
       />
-      <Section title={t("customCode.title")}>
+      <Panel title={t("customCode.title")}>
         <CodeList
           language="css"
           codes={draft.customCss}
@@ -268,7 +233,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
           codes={draft.customJavaScript}
           onChange={(customJavaScript) => update({ customJavaScript })}
         />
-      </Section>
-    </SettingsLayout>
+      </Panel>
+    </Screen>
   );
 }

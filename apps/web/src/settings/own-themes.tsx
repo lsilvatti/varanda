@@ -2,12 +2,10 @@ import type { Theme, ThemeId } from "@varanda/contract";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { addTheme, deleteTheme, updateTheme } from "../api.ts";
-import { DeleteButton } from "../delete-button.tsx";
-import { ErrorMessage } from "../error-message.tsx";
-import { Field } from "../field.tsx";
+import { Button, ItemList, ItemRow, Panel, SelectField } from "../components/index.ts";
+import { DeleteButton, ErrorMessage } from "../shell/index.ts";
 import { resolveTheme } from "../theme/current-theme.ts";
 import { useAppearanceChange } from "../theme/use-appearance.ts";
-import { Section } from "./section.tsx";
 import { ThemeForm } from "./theme-form.tsx";
 import { useThemeOptions } from "./theme-options.ts";
 
@@ -23,52 +21,40 @@ export function OwnThemes({ themes, onDeleted }: Props) {
   const close = () => setOpenForm(undefined);
 
   return (
-    <Section title={t("theme.own")}>
+    <Panel title={t("theme.own")}>
       {themes.length > 0 && (
-        <ul className="flex flex-col gap-3">
+        <ItemList>
           {themes.map(({ id, name }) => (
-            <li
-              key={id}
-              className="flex flex-wrap items-center gap-2 [&>button]:border [&>button]:border-control"
-            >
-              <span className="mr-auto min-w-0 break-words font-medium">{name}</span>
-              <button
-                type="button"
-                aria-label={t("theme.edit", { name })}
-                onClick={() => setOpenForm(id)}
-              >
+            <ItemRow key={id} name={name}>
+              <Button aria-label={t("theme.edit", { name })} onClick={() => setOpenForm(id)}>
                 {t("actions.edit")}
-              </button>
+              </Button>
               <DeleteButton
                 name={name}
                 isShort
                 disabled={remove.isPending}
                 onDelete={() => remove.mutate(id, { onSuccess: () => onDeleted(id) })}
               />
-            </li>
+            </ItemRow>
           ))}
-        </ul>
+        </ItemList>
       )}
       <ErrorMessage error={remove.error} />
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">
-          <Field id="starting-point" label={t("theme.startFrom")}>
-            <select
-              id="starting-point"
-              value={startingPoint}
-              onChange={(event) => setStartingPoint(event.target.value as ThemeId)}
-            >
-              {options.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <SelectField
+            label={t("theme.startFrom")}
+            value={startingPoint}
+            onChange={(event) => setStartingPoint(event.target.value as ThemeId)}
+          >
+            {options.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </SelectField>
         </div>
-        <button type="button" className="border border-control" onClick={() => setOpenForm("new")}>
-          {t("theme.create")}
-        </button>
+        <Button onClick={() => setOpenForm("new")}>{t("theme.create")}</Button>
       </div>
       {edited && (
         <ThemeForm
@@ -87,6 +73,6 @@ export function OwnThemes({ themes, onDeleted }: Props) {
           onClose={close}
         />
       )}
-    </Section>
+    </Panel>
   );
 }

@@ -29,7 +29,7 @@ test("the Administrator builds the page and opens Services from it", async ({ pa
   await page.getByRole("button", { name: "Move Network up" }).click();
   await expect(page.getByRole("button", { name: "Move Network up" })).toBeDisabled();
 
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("link", { name: "Done" }).click();
   await page.reload();
   // Network has no Services, so only the editor shows it.
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Media"]);

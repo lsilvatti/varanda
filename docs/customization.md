@@ -85,36 +85,87 @@ Pieces share the same global names, as scripts of any page do. Two of them canno
 | `--varanda-offline`        | Services that are offline, and the button that confirms a deletion |
 | `--varanda-on-offline`     | Text on the offline color                                          |
 | `--varanda-font`           | Font of the whole page                                             |
+| `--varanda-width`          | Greatest width of the content                                      |
+| `--varanda-gap`            | Space between panels                                               |
+| `--varanda-bar-height`     | Height of the top: name, search and menu button                    |
+| `--varanda-panel-radius`   | Corners of panels, Services, dialogs and the menu                  |
+| `--varanda-control-height` | Height of buttons and fields                                       |
+| `--varanda-control-radius` | Corners of buttons, fields and names of Groups                     |
 
-The Theme sets all of them except the offline colors and the font, which are the same in every Theme.
+The Theme sets the colors, except the offline ones, and the wallpaper. The others are the same in every Theme.
 
 ## Parts
 
-| Class                    | Part                                        | Attributes                            |
-| ------------------------ | ------------------------------------------- | ------------------------------------- |
-| `varanda-screen`         | A whole screen                              | `data-screen`                         |
-| `varanda-header`         | Top of the page                             |                                       |
-| `varanda-brand`          | Icon and name                               |                                       |
-| `varanda-brand-icon`     | Icon                                        |                                       |
-| `varanda-brand-name`     | Name                                        |                                       |
-| `varanda-search`         | Search                                      |                                       |
-| `varanda-menu-button`    | Button that opens the menu                  |                                       |
-| `varanda-menu`           | Menu                                        |                                       |
-| `varanda-content`        | Everything below the top                    |                                       |
-| `varanda-groups`         | All the Groups                              |                                       |
-| `varanda-group`          | One Group                                   | `data-id`, `data-name`                |
-| `varanda-group-name`     | Name of the Group                           |                                       |
-| `varanda-service`        | One Service                                 | `data-id`, `data-name`, `data-status` |
-| `varanda-service-icon`   | Icon of the Service                         |                                       |
-| `varanda-service-name`   | Name of the Service, which is also its link |                                       |
-| `varanda-service-status` | Text of its Status                          |                                       |
-| `varanda-panel`          | Panel around a form                         |                                       |
-| `varanda-dialog`         | Window that asks for a confirmation         |                                       |
+| Class                     | Part                                        | Attributes                            |
+| ------------------------- | ------------------------------------------- | ------------------------------------- |
+| `varanda-screen`          | A whole screen                              | `data-screen`                         |
+| `varanda-header`          | Top of the screen, which stays in sight     |                                       |
+| `varanda-header-backdrop` | Hides what scrolls behind the top           |                                       |
+| `varanda-header-row`      | Name, bar and menu button                   |                                       |
+| `varanda-header-bar`      | Place of the search, or of a screen's title |                                       |
+| `varanda-brand`           | Icon and name                               |                                       |
+| `varanda-brand-icon`      | Icon                                        |                                       |
+| `varanda-brand-name`      | Name                                        |                                       |
+| `varanda-search`          | Search                                      |                                       |
+| `varanda-menu-button`     | Button that opens the menu                  |                                       |
+| `varanda-menu`            | Menu                                        |                                       |
+| `varanda-menu-item`       | One line of the menu                        |                                       |
+| `varanda-content`         | Everything below the top                    |                                       |
+| `varanda-groups`          | All the Groups                              |                                       |
+| `varanda-group`           | One Group                                   | `data-id`, `data-name`                |
+| `varanda-group-name`      | Name of the Group                           |                                       |
+| `varanda-service`         | One Service                                 | `data-id`, `data-name`, `data-status` |
+| `varanda-service-icon`    | Icon of the Service                         |                                       |
+| `varanda-service-name`    | Name of the Service, which is also its link |                                       |
+| `varanda-service-status`  | Text of its Status                          |                                       |
 
 - `data-screen` is `page`, `editor`, `settings`, `login`, `setup` or `loading`.
 - `data-status` is `online`, `offline` or `unknown`. It is absent when the Service is not checked.
 - `data-id` never changes, while `data-name` follows the name.
 - The `html` element has `data-scheme`, which is `light` or `dark`, and `data-theme`: `morning`, `afternoon-light`, `afternoon-dark`, `night`, or the identifier of a Theme the Administrator created.
+
+## Components
+
+The same pieces make up every screen, so changing one here changes it everywhere.
+
+| Class               | Component                                               | Attributes                   |
+| ------------------- | ------------------------------------------------------- | ---------------------------- |
+| `varanda-button`    | Button, or a link that looks like one                   | `data-variant`, `data-shape` |
+| `varanda-field`     | A label with its control and help                       |                              |
+| `varanda-label`     | The label                                               |                              |
+| `varanda-input`     | The control: text, list, color, file and so on          |                              |
+| `varanda-help`      | Text that explains something                            |                              |
+| `varanda-checkbox`  | A checkbox with its label                               |                              |
+| `varanda-panel`     | Surface around related things                           |                              |
+| `varanda-plate`     | Small surface behind a short text, as a Group's name    |                              |
+| `varanda-bar`       | Strip at the top, with the search or a screen's title   |                              |
+| `varanda-title`     | Title of a screen, panel or form                        | `data-size`                  |
+| `varanda-columns`   | Things side by side, in fewer columns on narrow screens | `data-count`                 |
+| `varanda-actions`   | Buttons side by side                                    |                              |
+| `varanda-list`      | List of named things                                    |                              |
+| `varanda-list-row`  | One of them                                             |                              |
+| `varanda-list-name` | Its name                                                |                              |
+| `varanda-dialog`    | Window above the screen                                 | `data-size`                  |
+| `varanda-icon`      | Line drawing in a button                                |                              |
+| `varanda-error`     | Error message                                           |                              |
+| `varanda-loading`   | What appears while waiting, after a moment              |                              |
+
+- `data-variant` is `primary`, `secondary`, `danger` or `quiet`. `data-shape` is `normal`, `square` or `round`.
+- `data-size` is `small` or `large` on a dialog, and `small` or `normal` on a title.
+
+```css
+/* Square corners and tighter panels, everywhere */
+:root {
+  --varanda-panel-radius: 0;
+  --varanda-control-radius: 0;
+  --varanda-gap: 0.75rem;
+}
+
+/* Main actions in capitals */
+.varanda-button[data-variant="primary"] {
+  text-transform: uppercase;
+}
+```
 
 ## Changing these names
 

@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/gabarito";
+@import "./components/components.css";
+@import "./shell/shell.css";
 
 /*
  * Colors come from the Theme, through the variables listed in docs/customization.md. `inline` makes
@@ -31,6 +33,13 @@
     /* Reserved for Services that are offline, so that a problem is the first thing seen. */
     --varanda-offline: #b93a26;
     --varanda-on-offline: #ffffff;
+
+    --varanda-width: 85rem;
+    --varanda-gap: 1.5rem;
+    --varanda-bar-height: 3.25rem;
+    --varanda-panel-radius: 1.25rem;
+    --varanda-control-height: 2.75rem;
+    --varanda-control-radius: 0.75rem;
   }
 }
 
@@ -40,10 +49,16 @@
     color: var(--varanda-ink);
     font-family: var(--varanda-font);
     line-height: 1.35;
+    /* Keeps the width when a screen is short, so that nothing moves sideways between screens. */
+    scrollbar-gutter: stable;
+    scrollbar-color: var(--varanda-control) transparent;
+    /* Room for the top, so that what receives the focus does not end up behind it. */
+    scroll-padding-top: calc(var(--varanda-bar-height) * 2 + 5rem);
   }
 
   /* A layer of its own instead of a fixed background, which phones do not support well. */
-  body::before {
+  body::before,
+  .varanda-header-backdrop::before {
     content: "";
     position: fixed;
     /* Reaches past the edges, which a blur would otherwise make transparent. */
@@ -60,47 +75,6 @@
     box-shadow: 0 0 0 2px var(--varanda-panel);
   }
 
-  button {
-    min-height: 2.75rem;
-    padding-inline: 1rem;
-    border-radius: 0.75rem;
-    background-color: var(--varanda-panel);
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  button[type="submit"] {
-    background-color: var(--varanda-primary);
-    color: var(--varanda-on-primary);
-    font-weight: 600;
-  }
-
-  button:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
-
-  input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"]),
-  select {
-    width: 100%;
-    min-height: 2.75rem;
-    padding-inline: 0.75rem;
-    border: 1px solid var(--varanda-control);
-    border-radius: 0.625rem;
-    background-color: var(--varanda-field);
-  }
-
-  textarea {
-    width: 100%;
-    padding: 0.75rem;
-    border: 1px solid var(--varanda-control);
-    border-radius: 0.625rem;
-    background-color: var(--varanda-field);
-    font-family: ui-monospace, monospace;
-    font-size: 0.875rem;
-    tab-size: 2;
-  }
-
   input[type="checkbox"],
   input[type="radio"] {
     flex: none;
@@ -109,58 +83,8 @@
     accent-color: var(--varanda-primary);
   }
 
-  input[type="color"] {
-    width: 4rem;
-    height: 2.75rem;
-    padding: 0.25rem;
-    border: 1px solid var(--varanda-control);
-    border-radius: 0.625rem;
-    background-color: var(--varanda-field);
-    cursor: pointer;
-  }
-
-  input[type="range"] {
-    min-height: 2.75rem;
-    accent-color: var(--varanda-primary);
-  }
-
-  ::file-selector-button {
-    min-height: 2.75rem;
-    margin-inline-end: 0.75rem;
-    padding-inline: 1rem;
-    border: 1px solid var(--varanda-control);
-    border-radius: 0.75rem;
-    background-color: var(--varanda-panel);
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  dialog::backdrop {
-    background-color: rgb(0 0 0 / 0.5);
-  }
-
   ::placeholder {
     color: var(--varanda-muted);
     opacity: 1;
-  }
-}
-
-@layer components {
-  .varanda-menu-button {
-    anchor-name: --menu-button;
-  }
-
-  .varanda-menu {
-    position: fixed;
-    inset: 5.5rem 1rem auto auto;
-  }
-
-  /* Browsers without anchors keep the fixed corner above. */
-  @supports (anchor-name: --a) {
-    .varanda-menu {
-      position: absolute;
-      position-anchor: --menu-button;
-      inset: calc(anchor(bottom) + 0.5rem) anchor(right) auto auto;
-    }
   }
 }
