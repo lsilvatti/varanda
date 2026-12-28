@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Varanda is a self-hosted homepage for homelabs. The foundation runs end to end; login, Services and Checks are not built yet.
+Varanda is a self-hosted homepage for homelabs. The foundation runs end to end; setup and login work, while Services and Checks are not built yet.
 
 ## Where to look
 
@@ -15,12 +15,13 @@ Varanda is a self-hosted homepage for homelabs. The foundation runs end to end; 
 - Write all code, comments, docs and commit messages in English, whatever language the conversation is in. Commits follow Conventional Commits.
 - Define each API payload once as a Zod schema, derive its types from that schema, and validate every request against it.
 - Keep all Configuration in SQLite. Environment variables cover only what the process needs in order to start.
-- Require login on every new route, and state the reason in the code when one is intentionally public.
+- Register new API routes below `requireAdministrator` in `apps/server/src/app.ts`, so they require login. State the reason in the code when one is intentionally public.
 - Treat the service URLs Varanda checks as private: keep them out of logs and error responses sent to Visitors.
 
 ## Gotchas
 
 - Node runs the server's TypeScript directly, with no build step. Use only erasable syntax and write the `.ts` extension in imports.
+- The visual design is undecided. Keep screens as plain HTML until the maintainer chooses a direction.
 - Every text shown in the UI needs an entry in both `en.json` and `pt.json`.
 - Before finishing a change, run `pnpm lint`, `pnpm typecheck`, `pnpm test` and, when a user flow changed, `pnpm test:e2e`.
 

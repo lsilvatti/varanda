@@ -9,6 +9,8 @@ pnpm dev
 
 Open http://localhost:5173. Vite serves the web app and forwards `/api` to the server on port 3000. Development data is stored in `apps/server/data`.
 
+On the first visit, copy the Setup Code from the server output.
+
 ## Checks
 
 | Command          | Runs                                                                                          |
@@ -30,6 +32,18 @@ Never edit a migration that has been released: installations that already applie
 
 ```sh
 docker compose up --build
+```
+
+The Setup Code for the first visit is in the log:
+
+```sh
+docker compose logs varanda
+```
+
+To replace a forgotten password, which also logs out every session:
+
+```sh
+docker compose exec varanda node apps/server/src/reset-password.ts
 ```
 
 ## Server configuration

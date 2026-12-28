@@ -47,8 +47,12 @@ Migrations are versioned SQL files applied when the server starts. The server co
 ## Authentication
 
 - On first run the server prints a Setup Code to its log. Creating the Administrator password requires that code, so nobody else on the network can claim a new installation.
-- Passwords are hashed with Node's built-in `scrypt`.
-- Sessions are rows in SQLite, referenced by an `HttpOnly` cookie. They were chosen over JWT because they can be revoked.
+- The Setup Code lives only in memory, so restarting the server creates a new one.
+- Passwords need at least 12 characters and are hashed with Node's built-in `scrypt`.
+- Sessions are rows in SQLite, referenced by an `HttpOnly` cookie. They were chosen over JWT because they can be revoked. Only a hash of each token is stored. A session ends after 30 days without use, and after 90 days at most.
+- The cookie is marked `Secure` when the request arrived over HTTPS, directly or through a proxy that sends `X-Forwarded-Proto`. Plain HTTP keeps working, because many homelabs use it.
+- Login allows 10 attempts per minute, counted for all callers together: there is one password to protect, and callers behind a proxy often share an address.
+- Requests that change data must send JSON. Browsers do not let other sites do that without permission, which prevents forged requests.
 - A forgotten password is reset by a command run inside the container, which also ends every session. Whoever controls the container already controls the data, and this avoids depending on email.
 - A "public page" option, off by default, lets Visitors look. See [ADR 0002](adr/0002-viewing-requires-login-by-default.md).
 
