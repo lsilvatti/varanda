@@ -6,7 +6,7 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { readMigrationFiles } from "drizzle-orm/migrator";
 import * as schema from "./schema.ts";
 
-export const migrationsDirectory = join(import.meta.dirname, "../../migrations");
+export const migrationsDirectory = join(import.meta.dirname, "../../../migrations");
 
 export type AppDatabase = ReturnType<typeof openDatabase>;
 

@@ -2,10 +2,19 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pino } from "pino";
-import { createApp } from "./app.ts";
-import { openDatabase } from "./database/open-database.ts";
+import { createApp } from "./adapters/http/app.ts";
+import { cookieName } from "./adapters/http/auth-routes.ts";
+import { openSqliteStorage } from "./adapters/sqlite/storage.ts";
+import { createAuth, resetPassword } from "./auth/auth.ts";
+import type { Passwords } from "./auth/ports.ts";
 
-/** Builds the real app on a temporary database, for tests. */
+/** Real hashing is slow on purpose, and has its own test. */
+const fastPasswords: Passwords = {
+  hash: async (password) => `hash of ${password}`,
+  verify: async (password, hash) => hash === `hash of ${password}`,
+};
+
+/** Builds the real app on a temporary database, with a clock the test controls. */
 export function createTestApp() {
   const directory = mkdtempSync(join(tmpdir(), "varanda-"));
   const webDirectory = join(directory, "web");
@@ -14,16 +23,27 @@ export function createTestApp() {
 
   const logLines: string[] = [];
   const logger = pino({}, { write: (line) => logLines.push(line) });
-  const database = openDatabase({ dataDirectory: directory });
+  let time = Date.parse("2030-01-01T00:00:00Z");
+  const storage = openSqliteStorage(directory);
+  const dependencies = { ...storage, passwords: fastPasswords, clock: () => new Date(time) };
   const setupCode = "ABCD-EFGH-JKMN";
+  const auth = createAuth({ ...dependencies, setupCode });
 
   return {
-    app: createApp({ database, webDirectory, logger, setupCode }),
-    database,
+    app: createApp({ ...storage, auth, webDirectory, logger }),
+    storage,
     setupCode,
     logs: () => logLines.join(""),
+    passTime(milliseconds: number) {
+      time += milliseconds;
+    },
+    resetPassword: (password: string) => resetPassword(dependencies, password),
+    /** Sets the installation up and returns the Administrator's cookie. */
+    async logIn() {
+      return `${cookieName}=${await auth.setUp({ setupCode, password: "any password" })}`;
+    },
     dispose() {
-      database.$client.close();
+      storage.close();
       rmSync(directory, { recursive: true, force: true });
     },
   };

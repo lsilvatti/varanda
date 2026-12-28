@@ -1,0 +1,39 @@
+import type { ErrorCode, ErrorResponse } from "@varanda/contract";
+import type { ErrorRequestHandler, Response } from "express";
+import type { z } from "zod";
+import { RefusedError } from "../../errors.ts";
+
+const statuses: Record<ErrorCode, number> = {
+  "already-set-up": 409,
+  "internal-error": 500,
+  "invalid-request": 400,
+  "not-found": 404,
+  "not-logged-in": 401,
+  "too-many-attempts": 429,
+  "wrong-password": 401,
+  "wrong-setup-code": 403,
+};
+
+export function parseBody<Schema extends z.ZodType>(schema: Schema, body: unknown) {
+  const result = schema.safeParse(body);
+  if (!result.success) throw new RefusedError("invalid-request");
+  return result.data;
+}
+
+export const handleError: ErrorRequestHandler = (error, request, response, next) => {
+  if (response.headersSent) return next(error);
+  if (error instanceof RefusedError) {
+    request.log.info({ code: error.code }, "Request refused");
+    if (error.retryAfterSeconds) response.set("Retry-After", String(error.retryAfterSeconds));
+    return sendError(response, error.code);
+  }
+  // Express's body parser fails with 4xx errors that quote the body, so they are not logged.
+  if (error.status >= 400 && error.status < 500) return sendError(response, "invalid-request");
+
+  request.log.error({ err: error }, "Request failed");
+  sendError(response, "internal-error");
+};
+
+function sendError(response: Response, error: ErrorCode) {
+  response.status(statuses[error]).json({ error } satisfies ErrorResponse);
+}

@@ -1,36 +1,13 @@
-import type { ErrorCode, ErrorResponse } from "@varanda/contract";
-import type { ErrorRequestHandler, Response } from "express";
-import type { z } from "zod";
+import type { ErrorCode } from "@varanda/contract";
 
-/** Thrown to answer a request with an error the client is meant to understand. */
-export class RequestError extends Error {
-  readonly status: number;
+/** A refusal the client is meant to understand. How it is delivered is up to the adapter. */
+export class RefusedError extends Error {
   readonly code: ErrorCode;
+  readonly retryAfterSeconds: number | undefined;
 
-  constructor(status: number, code: ErrorCode) {
+  constructor(code: ErrorCode, { retryAfterSeconds }: { retryAfterSeconds?: number } = {}) {
     super(code);
-    this.status = status;
     this.code = code;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
-}
-
-export function parseBody<Schema extends z.ZodType>(schema: Schema, body: unknown) {
-  const result = schema.safeParse(body);
-  if (!result.success) throw new RequestError(400, "invalid-request");
-  return result.data;
-}
-
-export const handleError: ErrorRequestHandler = (error, request, response, next) => {
-  if (response.headersSent) return next(error);
-  if (error instanceof RequestError) return sendError(response, error.status, error.code);
-  // Express's body parser fails with 4xx errors that quote the body, so they are not logged.
-  if (error.status >= 400 && error.status < 500) {
-    return sendError(response, error.status, "invalid-request");
-  }
-  request.log.error({ err: error }, "Request failed");
-  sendError(response, 500, "internal-error");
-};
-
-function sendError(response: Response, status: number, error: ErrorCode) {
-  response.status(status).json({ error } satisfies ErrorResponse);
 }

@@ -1,26 +1,27 @@
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { minimumPasswordLength, newPasswordSchema } from "@varanda/contract";
-import { hasAdministrator, resetPassword } from "./auth/administrator.ts";
+import { scryptPasswords } from "./adapters/scrypt-passwords.ts";
+import { openSqliteStorage } from "./adapters/sqlite/storage.ts";
+import { resetPassword } from "./auth/auth.ts";
 import { readConfig } from "./config.ts";
-import { openDatabase } from "./database/open-database.ts";
 
-const database = openDatabase({ dataDirectory: readConfig(process.env).dataDirectory });
+const storage = openSqliteStorage(readConfig(process.env).dataDirectory);
 
 try {
-  if (!hasAdministrator(database)) {
+  if (!(await storage.administrators.findPasswordHash())) {
     fail("This installation has not been set up yet. Open Varanda in the browser to set it up.");
   } else {
     const password = newPasswordSchema.safeParse(await askForPassword());
     if (!password.success) {
       fail(`The password must have between ${minimumPasswordLength} and 128 characters.`);
     } else {
-      await resetPassword(database, password.data);
+      await resetPassword({ ...storage, passwords: scryptPasswords }, password.data);
       console.log("Password changed. Every session was logged out.");
     }
   }
 } finally {
-  database.$client.close();
+  storage.close();
 }
 
 function fail(message: string) {

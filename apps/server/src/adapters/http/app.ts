@@ -1,19 +1,20 @@
-import { sql } from "drizzle-orm";
 import express, { type RequestHandler } from "express";
 import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
-import { createAuthRoutes, requireAdministrator } from "./auth/routes.ts";
-import type { AppDatabase } from "./database/open-database.ts";
-import { handleError, RequestError } from "./errors.ts";
+import type { Auth } from "../../auth/auth.ts";
+import { RefusedError } from "../../errors.ts";
+import { createAuthRoutes, requireAdministrator } from "./auth-routes.ts";
+import { handleError } from "./errors.ts";
 
 type Dependencies = {
-  database: AppDatabase;
+  auth: Auth;
+  /** Rejects when the application cannot do its work. */
+  checkHealth: () => Promise<void>;
   webDirectory: string;
   logger: Logger;
-  setupCode: string;
 };
 
-export function createApp({ database, webDirectory, logger, setupCode }: Dependencies) {
+export function createApp({ auth, checkHealth, webDirectory, logger }: Dependencies) {
   const app = express();
   app.disable("x-powered-by");
   app.use(
@@ -29,18 +30,18 @@ export function createApp({ database, webDirectory, logger, setupCode }: Depende
   );
 
   // Public: container health checks have no session.
-  app.get("/api/health", (_request, response) => {
-    database.get(sql`SELECT 1`);
+  app.get("/api/health", async (_request, response) => {
+    await checkHealth();
     response.json({ status: "ok" });
   });
 
   app.use("/api", requireJsonBody, express.json(), preventCaching);
-  app.use("/api", createAuthRoutes({ database, setupCode }));
+  app.use("/api", createAuthRoutes(auth));
 
   // Every API route registered below this line requires login.
-  app.use("/api", requireAdministrator(database));
+  app.use("/api", requireAdministrator(auth));
   app.use("/api", () => {
-    throw new RequestError(404, "not-found");
+    throw new RefusedError("not-found");
   });
 
   app.use(express.static(webDirectory));
@@ -59,7 +60,7 @@ export function createApp({ database, webDirectory, logger, setupCode }: Depende
 const requireJsonBody: RequestHandler = (request, _response, next) => {
   const mayHaveBody = ["POST", "PUT", "PATCH"].includes(request.method);
   if (mayHaveBody && !/^application\/json\b/i.test(request.get("Content-Type") ?? "")) {
-    throw new RequestError(400, "invalid-request");
+    throw new RefusedError("invalid-request");
   }
   next();
 };

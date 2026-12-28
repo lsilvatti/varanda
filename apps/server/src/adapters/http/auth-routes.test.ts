@@ -1,7 +1,6 @@
 import request from "supertest";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { createTestApp } from "../test-app.ts";
-import { resetPassword } from "./administrator.ts";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { createTestApp } from "../../test-app.ts";
 
 const password = "correct horse battery";
 const day = 24 * 60 * 60 * 1000;
@@ -9,13 +8,11 @@ const day = 24 * 60 * 60 * 1000;
 let context: ReturnType<typeof createTestApp>;
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["Date"] });
   context = createTestApp();
 });
 
 afterEach(() => {
   context.dispose();
-  vi.useRealTimers();
 });
 
 const setUp = (body: object = { setupCode: context.setupCode, password }) =>
@@ -86,7 +83,7 @@ describe("login", () => {
     expect(blocked.body).toEqual({ error: "too-many-attempts" });
     expect(Number(blocked.get("Retry-After"))).toBeGreaterThan(0);
 
-    vi.setSystemTime(Date.now() + 60_000);
+    context.passTime(60_000);
     await logIn().expect(200);
   });
 
@@ -114,25 +111,25 @@ describe("session", () => {
   });
 
   test("ends after 30 days without use", async () => {
-    vi.setSystemTime(Date.now() + 31 * day);
+    context.passTime(31 * day);
     expect(await accessWith(cookie)).toBe("logged-out");
   });
 
   test("lasts longer when used, but never more than 90 days", async () => {
     for (const _visit of [25, 50, 75]) {
-      vi.setSystemTime(Date.now() + 25 * day);
+      context.passTime(25 * day);
       expect(await accessWith(cookie)).toBe("administrator");
     }
-    vi.setSystemTime(Date.now() + 16 * day);
+    context.passTime(16 * day);
     expect(await accessWith(cookie)).toBe("logged-out");
   });
 });
 
 test("resetting the password replaces it and ends every session", async () => {
-  expect(await resetPassword(context.database, "a brand new password")).toBe(false);
+  expect(await context.resetPassword("a brand new password")).toBe(false);
   const cookie = cookieOf(await setUp().expect(201));
 
-  expect(await resetPassword(context.database, "a brand new password")).toBe(true);
+  expect(await context.resetPassword("a brand new password")).toBe(true);
 
   expect(await accessWith(cookie)).toBe("logged-out");
   await logIn().expect(401);

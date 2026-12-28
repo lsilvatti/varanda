@@ -1,6 +1,6 @@
 import request from "supertest";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { createTestApp } from "./test-app.ts";
+import { createTestApp } from "../../test-app.ts";
 
 let context: ReturnType<typeof createTestApp>;
 
@@ -13,7 +13,7 @@ afterEach(() => context.dispose());
 test("health reports failure when the database is unavailable, without leaking details", async () => {
   await request(context.app).get("/api/health").expect(200);
 
-  context.database.$client.close();
+  context.storage.close();
 
   const response = await request(context.app).get("/api/health").expect(500);
   expect(response.body).toEqual({ error: "internal-error" });
