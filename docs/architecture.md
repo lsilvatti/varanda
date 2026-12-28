@@ -108,6 +108,14 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Images, including the logo and favicon, are stored in the database, up to 10 MB each, so that a backup is still one file. An image no longer in use is deleted with the next change to the look.
 - The variables and names behind the look are a public interface, meant for people who customize their installation. See [Customization](customization.md) and [ADR 0007](adr/0007-public-names-for-customization.md).
 
+## Custom code
+
+- The Settings accept custom CSS and custom JavaScript, so that an installation can be changed as far as its owner wants. See [Customization](customization.md).
+- The CSS applies to every screen except the Settings, so that a mistake can always be undone there. Without a session, `/settings` shows the login form at that same address, also without the CSS. Otherwise CSS that hides the login form would lock the Administrator out.
+- The JavaScript runs only on the Page: never on setup or login, where the password is typed, nor in the Settings. Code that started cannot be stopped, so leaving the Page loads a new document when some has run.
+- These limits protect from mistakes, not from malice: the JavaScript can do anything the logged-in Administrator can, and the Settings say so next to the field.
+- The CSS is public, because the login screen uses it. The JavaScript is sent only after login, since it may hold keys to other services.
+
 ## Status checks
 
 - Checks use HTTP or HTTPS only. Any response below 500 means online: a 401 or 404 still proves the server is answering.
@@ -127,7 +135,7 @@ GitHub Actions runs lint, type checks, all tests and the image builds on every p
 
 ## First version
 
-Done: organized links, status with latency, one Administrator, search, the visual identity and Themes.
+Done: organized links, status with latency, one Administrator, search, the visual identity, Themes and custom code.
 
 Still to build: the public page, Export and Import, and the richer Page below.
 
@@ -139,7 +147,6 @@ Planned for the Page:
 - The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
 - Keys used by Integrations are stored in the database, never sent back to the browser and left out of an Export, so that a leaked file does not open the Services. After an Import the Administrator types them again.
 - Service icons come from the Dashboard Icons collection (Apache-2.0), or from an image the Administrator uploads. Varanda stores a copy, so that browsers do not depend on an outside site.
-- The Settings accept custom CSS and custom JavaScript, so that an installation can be changed as far as its owner wants. The CSS applies to every screen except the Settings, so that a mistake can always be undone there. The JavaScript runs only on the Page: never on setup or login, where the password is typed, nor in the Settings. It can do anything the logged-in Administrator can, and the Settings say so next to the field. New parts of the Page follow [Customization](customization.md) from the start.
 - On a public Page, a Visitor sees "Log in" in place of the menu.
 - Weather appears at the top, between search and the menu. It comes from Open-Meteo, which needs no key and is free for non-commercial use. It stays off until the Administrator chooses a city, because the location is sent to that service. Until then an invitation takes its place; once dismissed, it is offered only in the Settings.
 

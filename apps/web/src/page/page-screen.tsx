@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAccessChange } from "../access.ts";
 import { logOut } from "../api.ts";
+import { CustomJavaScript } from "../custom-code/custom-javascript.tsx";
 import { ErrorMessage } from "../error-message.tsx";
 import { QueryStatus } from "../query-status.tsx";
 import { Screen } from "../screen.tsx";
@@ -72,6 +73,7 @@ function SearchablePage({ page, onEdit }: { page: Page; onEdit: () => void }) {
         </>
       }
     >
+      <CustomJavaScript />
       <ErrorMessage error={logout.error} />
       {isSearching && !firstService && (
         <p role="status" className="self-start rounded-2xl bg-panel p-5">

@@ -2,7 +2,7 @@
 
 A homepage for your homelab: your services on one page, with their status.
 
-> **Early development.** You can organize links to your services, search them, see their status and choose or create themes. Service icons, figures from services and servers, weather and a customizable layout are planned.
+> **Early development.** You can organize links to your services, search them, see their status and choose or create themes, and add your own CSS and JavaScript. Service icons, figures from services and servers, weather and a customizable layout are planned.
 
 ## Features
 

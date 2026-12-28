@@ -1,9 +1,14 @@
 import { useMutation } from "@tanstack/react-query";
-import { type Appearance, type Settings, searchEngineSchema } from "@varanda/contract";
+import {
+  type Appearance,
+  maximumCodeLength,
+  type Settings,
+  searchEngineSchema,
+} from "@varanda/contract";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { chooseTheme, saveIdentity, uploadImage } from "../api.ts";
+import { chooseTheme, saveCustomCss, saveIdentity, uploadImage } from "../api.ts";
 import { CobogoBlock } from "../brand.tsx";
 import { ErrorMessage } from "../error-message.tsx";
 import { Field } from "../field.tsx";
@@ -77,13 +82,14 @@ function SettingsForm({ settings, appearance }: FormProps) {
   const [isChanged, setIsChanged] = useState(false);
   const settingsChange = useSettingsChange();
   const identityChange = useAppearanceChange(saveIdentity);
+  const cssChange = useAppearanceChange(saveCustomCss);
   const choiceChange = useAppearanceChange(chooseTheme);
 
   const save = useMutation({
     mutationFn: async () => {
       await settingsChange.mutateAsync({
         searchEngine: draft.searchEngine,
-        customJavaScript: settings.customJavaScript,
+        customJavaScript: draft.customJavaScript,
         checkIntervalInSeconds: Number(draft.checkInterval),
       });
       const { identity } = await identityChange.mutateAsync({
@@ -91,6 +97,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
         logoId: await storedId(draft.logo),
         faviconId: await storedId(draft.favicon),
       });
+      await cssChange.mutateAsync(draft.customCss);
       const changes = sortedByTime(draft.changes);
       const { themeId, changesWithTime } = draft;
       await choiceChange.mutateAsync({
@@ -212,6 +219,36 @@ function SettingsForm({ settings, appearance }: FormProps) {
         </Section>
         <Section title={t("theme.title")}>
           <ThemeFields draft={draft} themes={appearance.themes} onChange={update} />
+        </Section>
+        <Section title={t("customCode.title")}>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <Field id="custom-css" label={t("customCode.css")} help={t("customCode.cssHelp")}>
+              <textarea
+                id="custom-css"
+                aria-describedby="custom-css-help"
+                rows={12}
+                spellCheck={false}
+                maxLength={maximumCodeLength}
+                value={draft.customCss}
+                onChange={(event) => update({ customCss: event.target.value })}
+              />
+            </Field>
+            <Field
+              id="custom-javascript"
+              label={t("customCode.javaScript")}
+              help={t("customCode.javaScriptHelp")}
+            >
+              <textarea
+                id="custom-javascript"
+                aria-describedby="custom-javascript-help"
+                rows={12}
+                spellCheck={false}
+                maxLength={maximumCodeLength}
+                value={draft.customJavaScript}
+                onChange={(event) => update({ customJavaScript: event.target.value })}
+              />
+            </Field>
+          </div>
         </Section>
       </form>
       {/* Outside the form, because it has forms of its own. */}

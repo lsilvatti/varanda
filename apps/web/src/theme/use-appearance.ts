@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type Appearance, appearanceSchema, defaultIdentity } from "@varanda/contract";
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router";
 import { fetchAppearance } from "../api.ts";
+import { acceptsCustomCss, applyCustomCss } from "../custom-code/custom-css.ts";
 import { applyIdentity } from "./apply-identity.ts";
 import { applyTheme } from "./apply-theme.ts";
 import { currentTheme, resolveTheme } from "./current-theme.ts";
@@ -27,6 +29,7 @@ export const useIdentity = () =>
 
 /** Keeps the document in the current look, also when the time of day changes the Theme. */
 export function useAppliedAppearance() {
+  const { pathname } = useLocation();
   const { data: appearance } = useAppearance();
   const [now, setNow] = useState(() => new Date());
 
@@ -41,6 +44,11 @@ export function useAppliedAppearance() {
     applyIdentity(appearance.identity);
     remember(appearance);
   }, [appearance, now]);
+
+  const customCss = (appearance ?? remembered)?.customCss ?? "";
+  useEffect(() => {
+    applyCustomCss(acceptsCustomCss(pathname) ? customCss : "");
+  }, [customCss, pathname]);
 }
 
 const storageKey = "varanda-appearance";
@@ -50,7 +58,9 @@ const remembered = recall();
 /** Shows the last known look before the server answers, instead of flashing another one. */
 export function applyRememberedAppearance() {
   applyTheme(remembered ? currentTheme(remembered, new Date()) : resolveTheme("morning", []));
-  if (remembered) applyIdentity(remembered.identity);
+  if (!remembered) return;
+  applyIdentity(remembered.identity);
+  if (acceptsCustomCss(window.location.pathname)) applyCustomCss(remembered.customCss);
 }
 
 function recall() {

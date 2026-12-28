@@ -123,6 +123,13 @@
     "moveChange": "Move {{time}}",
     "save": "Save Theme"
   },
+  "customCode": {
+    "title": "Custom code",
+    "css": "Custom CSS",
+    "cssHelp": "Applies to every screen except the Settings. It can be seen before login, so keep secrets out of it.",
+    "javaScript": "Custom JavaScript",
+    "javaScriptHelp": "Runs only on the page. It can do anything you can do in Varanda while logged in, so use only code you trust."
+  },
   "errors": {
     "already-set-up": "This installation is already set up. Reload the page to log in.",
     "group-not-empty": "This Group still has Services. Move or delete them first.",

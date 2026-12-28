@@ -2,7 +2,20 @@
 
 Varanda's look can be changed without changing its code. The names on this page are a public interface: they stay the same between versions, so that what people build on them keeps working. Anything not listed here, such as the other classes in the HTML, can change at any time.
 
-Planned: fields in the Settings for custom CSS and custom JavaScript. Until then, a Theme is the way to change the look, and these names prepare for the rest.
+Start with a Theme, which covers colors, background and blur without any code. For anything else, the Settings have fields for custom CSS and custom JavaScript.
+
+## Where custom code applies
+
+| Screen          | CSS | JavaScript |
+| --------------- | --- | ---------- |
+| Page and editor | Yes | Yes        |
+| Login and setup | Yes | No         |
+| Settings        | No  | No         |
+
+If your code hides or breaks the page, open `/settings` directly and correct it there. That address never uses custom code, not even while it asks for the password.
+
+- The CSS can be seen by anyone who reaches the login screen, so keep secrets out of it.
+- The JavaScript can do anything you can do in Varanda while logged in. Use only code you trust.
 
 ## How the CSS is organized
 
@@ -26,6 +39,27 @@ Planned: fields in the Settings for custom CSS and custom JavaScript. Until then
   outline: 3px dashed currentColor;
 }
 ```
+
+## How the JavaScript runs
+
+It runs once, as an ordinary script, when the Groups are already in the page. Varanda redraws parts of the page afterwards, for example when a search ends or a Status changes, and new elements come without what your code added. Watch for them when that matters:
+
+```js
+function markOffline() {
+  const offline = document.querySelectorAll('.varanda-service[data-status="offline"]');
+  document.title = offline.length > 0 ? `(${offline.length}) offline` : "Home";
+}
+
+new MutationObserver(markOffline).observe(document.querySelector("#root"), {
+  subtree: true,
+  childList: true,
+  attributes: true,
+  attributeFilter: ["data-status"],
+});
+markOffline();
+```
+
+Errors appear in the browser console under the name `custom.js`.
 
 ## Variables
 

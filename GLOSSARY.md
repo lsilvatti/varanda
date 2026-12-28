@@ -72,6 +72,10 @@ _Avoid_: Skin, style, palette
 The name, logo and favicon an installation shows. Until the Administrator changes them, they are Varanda's own.
 _Avoid_: Branding, brand, profile
 
+**Custom Code**:
+CSS and JavaScript the Administrator writes to change an installation beyond what a Theme can.
+_Avoid_: Plugin, extension, script
+
 **Setup Code**:
 A temporary code that proves the person creating the Administrator password controls the installation.
 _Avoid_: Install token, activation key

@@ -123,6 +123,13 @@
     "moveChange": "Mover {{time}}",
     "save": "Salvar tema"
   },
+  "customCode": {
+    "title": "Código personalizado",
+    "css": "CSS personalizado",
+    "cssHelp": "Vale em todas as telas, menos nas configurações. Pode ser visto antes do login, então não coloque segredos nele.",
+    "javaScript": "JavaScript personalizado",
+    "javaScriptHelp": "Roda só na página. Ele pode fazer tudo o que você pode na Varanda depois de entrar, então use apenas código em que confia."
+  },
   "errors": {
     "already-set-up": "Esta instalação já foi configurada. Recarregue a página para entrar.",
     "group-not-empty": "Este grupo ainda tem serviços. Mova ou exclua-os primeiro.",

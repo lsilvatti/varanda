@@ -82,6 +82,9 @@ export const deleteTheme = (id: string) => send("DELETE", `/api/themes/${id}`, a
 export const saveIdentity = (body: Identity) =>
   send("PUT", "/api/identity", appearanceSchema, body);
 
+export const saveCustomCss = (customCss: string) =>
+  send("PUT", "/api/custom-css", appearanceSchema, { customCss });
+
 /** Answers with the identifier of the stored image. */
 export async function uploadImage(file: File) {
   if (file.size > maximumImageBytes) throw new ApiError("image-not-accepted");

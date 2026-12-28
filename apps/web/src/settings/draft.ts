@@ -10,18 +10,22 @@ export type Draft = {
   searchEngine: Settings["searchEngine"];
   /** Text, because a number being typed can be empty for a moment. */
   checkInterval: string;
+  customCss: string;
+  customJavaScript: string;
   themeId: ThemeId;
   changesWithTime: boolean;
   changes: ChangeRow[];
 };
 
-export function draftOf({ identity, choice }: Appearance, settings: Settings): Draft {
+export function draftOf({ identity, customCss, choice }: Appearance, settings: Settings): Draft {
   return {
     name: identity.name,
     logo: { id: identity.logoId },
     favicon: { id: identity.faviconId },
     searchEngine: settings.searchEngine,
     checkInterval: String(settings.checkIntervalInSeconds),
+    customCss,
+    customJavaScript: settings.customJavaScript,
     themeId: choice.themeId,
     changesWithTime: choice.changesWithTime,
     changes: choice.changes.map((change, key) => ({ ...change, key })),
