@@ -1,11 +1,8 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { serverLogPath } from "../playwright.config.ts";
 
-test("a new installation says it is waiting to be set up", async ({ page }) => {
-  await page.goto("/");
-
-  await expect(page.getByRole("heading", { name: "Varanda" })).toBeVisible();
-  await expect(page.getByText("This installation is waiting to be set up.")).toBeVisible();
-});
+const password = "correct horse battery";
 
 test.describe("in a Portuguese browser", () => {
   test.use({ locale: "pt-BR" });
@@ -13,6 +10,25 @@ test.describe("in a Portuguese browser", () => {
   test("the page is shown in Portuguese", async ({ page }) => {
     await page.goto("/");
 
-    await expect(page.getByText("Esta instalação aguarda a configuração inicial.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Configurar a Varanda" })).toBeVisible();
   });
+});
+
+test("the Administrator sets Varanda up, logs out and logs back in", async ({ page }) => {
+  const setupCode = /Setup Code: ([\w-]+)/.exec(readFileSync(serverLogPath, "utf8"))?.[1] ?? "";
+  const emptyPage = page.getByText("There are no Services on this page yet.");
+
+  await page.goto("/");
+  await page.getByLabel("Setup Code").fill(setupCode);
+  await page.getByLabel("Create a password").fill(password);
+  await page.getByRole("button", { name: "Create password" }).click();
+  await expect(emptyPage).toBeVisible();
+
+  await page.getByRole("button", { name: "Log out" }).click();
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(emptyPage).toBeVisible();
+
+  await page.reload();
+  await expect(emptyPage).toBeVisible();
 });
