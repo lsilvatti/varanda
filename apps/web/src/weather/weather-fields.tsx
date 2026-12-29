@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { searchCities } from "../api.ts";
 import { Button, CheckboxField, HelpText, InputField, LoadingText } from "../components/index.ts";
+import { ownUndo } from "../page/use-draft-page.ts";
 import { ErrorMessage } from "../shell/index.ts";
 import { useSettled } from "../use-settled.ts";
 
@@ -36,6 +37,7 @@ export function WeatherFields({ weather: { city, showsCityName }, onChange }: Pr
     <>
       <InputField
         type="search"
+        {...ownUndo}
         label={t("weather.city")}
         help={city ? t("weather.chosen", { city: fullNameOf(city) }) : t("weather.choose")}
         value={typed}

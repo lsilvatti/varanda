@@ -45,7 +45,7 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
   const navigate = useNavigate();
   const [first] = useState(() => (isAdding ? withFirstStep(saved) : undefined));
   const draft = useDraftPage(saved, first?.page);
-  const { page, before, isChanged, undo, redo } = draft;
+  const { page, before, isChanged, undo, redo, step } = draft;
   const [selection, setSelection] = useState<Selection | undefined>(first?.selection);
   const [newId, setNewId] = useState(first?.selection.id);
   const [complaints, setComplaints] = useState(0);
@@ -177,6 +177,10 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
           onClose={() => select(undefined)}
         />
       )}
+      {/* Always there, so that what appears in it is read aloud, also when it repeats. */}
+      <p role="status" className="sr-only">
+        {step && <span key={step.count}>{t(`page.step.${step.direction}`)}</span>}
+      </p>
     </Screen>
   );
 }

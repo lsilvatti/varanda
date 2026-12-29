@@ -16,6 +16,10 @@
     "submit": "Log in"
   },
   "page": {
+    "step": {
+      "undo": "Change undone",
+      "redo": "Change redone"
+    },
     "title": "Page",
     "empty": "There are no Services on this page yet.",
     "edit": "Edit page",

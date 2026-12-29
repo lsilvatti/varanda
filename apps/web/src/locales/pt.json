@@ -16,6 +16,10 @@
     "submit": "Entrar"
   },
   "page": {
+    "step": {
+      "undo": "Alteração desfeita",
+      "redo": "Alteração refeita"
+    },
     "title": "Página",
     "empty": "Ainda não há serviços nesta página.",
     "edit": "Editar página",
