@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { judge, type Origin } from "./visits.ts";
+import { judge, nameCaller, type Origin } from "./visits.ts";
 
 const lists = {
   openNetworks: ["192.168.1.0/24", "100.64.0.0/10", "172.18.0.0/16"],
@@ -71,4 +71,23 @@ test("suggests the proxy itself, and nothing for the internet", () => {
   const unknown = { ...direct, ...throughProxy("192.168.1.20"), address: "172.18.0.9" };
   expect(judge(unknown, lists).suggestion).toBe("172.18.0.9");
   expect(judge({ ...direct, address: "203.0.113.9" }, lists).suggestion).toBeNull();
+});
+
+test("callers are told apart only by addresses that cannot be made up", () => {
+  const nameOf = (values: Partial<Origin>) => nameCaller({ ...direct, ...values }, lists);
+
+  expect(nameOf({})).toBe("192.168.1.20");
+  expect(nameOf({ address: "192.168.7.7" })).toBe("192.168.7.7");
+  expect(nameOf(throughProxy("192.168.1.20"))).toBe("192.168.1.20");
+  expect(nameOf({ address: "fd00:1:2:3::5" })).toBe(nameOf({ address: "fd00:1:2:3::6" }));
+
+  const outsiders: Partial<Origin>[] = [
+    { address: "203.0.113.9" },
+    { address: "2001:db8::1" },
+    throughProxy("203.0.113.9"),
+    throughProxy("192.168.1.20", "203.0.113.9"),
+    { ...throughProxy("192.168.1.20"), address: "192.168.1.30" },
+    { ...throughProxy("192.168.1.20"), isFromInternet: true },
+  ];
+  expect(new Set(outsiders.map(nameOf))).toEqual(new Set(["internet"]));
 });
