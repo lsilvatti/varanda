@@ -105,7 +105,7 @@ A temporary code that proves the person creating the Administrator password cont
 _Avoid_: Install token, activation key
 
 **Export**:
-A portable file holding a complete copy of the Configuration, used for backup or to move to another installation. It never contains the password, active logins or the keys used by Integrations.
+A portable file holding a complete copy of the Configuration, used for backup or to move to another installation. It never contains passwords, active logins or the keys used by Integrations.
 _Avoid_: Backup, dump
 
 **Import**:
