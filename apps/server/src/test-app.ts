@@ -12,6 +12,8 @@ import type { IconSource } from "./icons/ports.ts";
 import type { ReadFigures } from "./servers/ports.ts";
 import { createServers } from "./servers/servers.ts";
 import { createMonitor } from "./status/monitor.ts";
+import type { WeatherSource } from "./weather/ports.ts";
+import { createWeather } from "./weather/weather.ts";
 
 /** Real hashing is slow on purpose, and has its own test. */
 const fastPasswords: Passwords = {
@@ -41,6 +43,16 @@ const fakeGlances: ReadFigures = async ({ password }) =>
       }
     : { isReachable: false, reason: "wrong-password" };
 
+const fakeWeatherSource: WeatherSource = {
+  findCities: async (name) => [
+    { name, region: null, country: "Brasil", latitude: -23.96, longitude: -46.33 },
+  ],
+  readForecast: async () => ({
+    now: { condition: "rain", isDay: true, temperature: 27, apparentTemperature: 33 },
+    days: [{ date: "2030-01-01", condition: "rain", highest: 31, lowest: 25, rainPercent: 80 }],
+  }),
+};
+
 /** Builds the real app on a temporary database, with a clock the test controls. */
 export function createTestApp() {
   const directory = mkdtempSync(join(tmpdir(), "varanda-"));
@@ -55,6 +67,7 @@ export function createTestApp() {
   const dependencies = { ...storage, passwords: fastPasswords, clock: () => new Date(time) };
   const icons = createIcons({ ...dependencies, iconSource: fakeIconSource });
   const servers = createServers({ ...dependencies, readFigures: fakeGlances });
+  const weather = createWeather({ ...dependencies, weatherSource: fakeWeatherSource });
   const setupCode = "ABCD-EFGH-JKMN";
   const auth = createAuth({ ...dependencies, setupCode });
   const monitor = createMonitor({
@@ -63,7 +76,7 @@ export function createTestApp() {
   });
 
   return {
-    app: createApp({ ...storage, auth, icons, monitor, servers, webDirectory, logger }),
+    app: createApp({ ...storage, auth, icons, monitor, servers, weather, webDirectory, logger }),
     monitor,
     storage,
     setupCode,

@@ -4,6 +4,7 @@ import { createDashboardIcons } from "./adapters/dashboard-icons.ts";
 import { createGlances } from "./adapters/glances.ts";
 import { createApp } from "./adapters/http/app.ts";
 import { createHttpCheck } from "./adapters/http-check.ts";
+import { createOpenMeteo } from "./adapters/open-meteo.ts";
 import { repeat } from "./adapters/repeat.ts";
 import { scryptPasswords } from "./adapters/scrypt-passwords.ts";
 import { openSqliteStorage } from "./adapters/sqlite/storage.ts";
@@ -16,6 +17,7 @@ import { createServers } from "./servers/servers.ts";
 import type { SettingsStore } from "./settings/ports.ts";
 import { readSettings } from "./settings/settings.ts";
 import { createMonitor } from "./status/monitor.ts";
+import { createWeather } from "./weather/weather.ts";
 
 type Options = {
   /** Leave out to accept connections from the whole network. */
@@ -68,6 +70,7 @@ export async function startServer({ host, adaptAuth = (auth) => auth }: Options 
     icons: createIcons({ ...storage, iconSource: createDashboardIcons(), clock }),
     monitor,
     servers: createServers({ ...storage, readFigures: createGlances(), clock }),
+    weather: createWeather({ weatherSource: createOpenMeteo(), clock }),
     webDirectory: join(import.meta.dirname, "../../web/dist"),
     logger,
   });

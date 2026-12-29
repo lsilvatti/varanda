@@ -49,6 +49,7 @@
       "shortcuts": "Atalhos",
       "search": "Pesquisa",
       "clock": "Relógio e data",
+      "weather": "Tempo",
       "menu": "Menu"
     },
     "editPart": "Aparência de {{name}}",
@@ -321,6 +322,7 @@
     "theme-in-use": "Este tema está em uso, talvez em outro horário. Escolha outro primeiro.",
     "too-many-attempts": "Muitas tentativas. Espere um minuto e tente novamente.",
     "unreachable": "A Varanda não conseguiu acessar o servidor. Verifique se ele está em execução.",
+    "weather-unreachable": "Não foi possível acessar o Open-Meteo. Verifique se o servidor tem acesso à internet e tente de novo.",
     "wrong-password": "Senha incorreta.",
     "wrong-setup-code": "Código de instalação incorreto. Um novo é criado sempre que o servidor reinicia, então use o mais recente do log."
   }

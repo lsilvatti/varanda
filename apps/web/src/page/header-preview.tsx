@@ -26,6 +26,7 @@ export function HeaderPreview({ page, selected, onSelect }: Props) {
       ),
     search: <SearchBox query="" onChange={() => {}} onSubmit={() => {}} />,
     clock: <Clock />,
+    weather: null,
     menu: <MenuButton />,
   };
   return (

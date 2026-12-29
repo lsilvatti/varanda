@@ -35,7 +35,7 @@ test("a part of the Header is changed and moved without affecting the others", (
   const shown = withHeaderPartChanged(empty, "clock", { isShown: true });
   const moved = withHeaderPartMoved(shown, "clock", 0);
 
-  expect(kinds(moved)).toEqual(["clock", "brand", "shortcuts", "search", "menu"]);
+  expect(kinds(moved)).toEqual(["clock", "brand", "shortcuts", "search", "weather", "menu"]);
   expect(moved.header.parts[0]?.isShown).toBe(true);
   expect(moved.header.parts.slice(1)).toEqual(
     empty.header.parts.filter(({ kind }) => kind !== "clock"),

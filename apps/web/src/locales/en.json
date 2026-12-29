@@ -49,6 +49,7 @@
       "shortcuts": "Shortcuts",
       "search": "Search",
       "clock": "Clock and date",
+      "weather": "Weather",
       "menu": "Menu"
     },
     "editPart": "Look of {{name}}",
@@ -321,6 +322,7 @@
     "theme-in-use": "This Theme is in use, perhaps at another time of day. Choose another one first.",
     "too-many-attempts": "Too many attempts. Wait a minute and try again.",
     "unreachable": "Varanda could not reach its server. Check that it is running.",
+    "weather-unreachable": "Open-Meteo could not be reached. Check that the server has internet access, and try again.",
     "wrong-password": "Wrong password.",
     "wrong-setup-code": "Wrong Setup Code. A new one is created whenever the server restarts, so use the latest in the log."
   }

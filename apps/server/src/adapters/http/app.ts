@@ -9,6 +9,7 @@ import type { PageStore } from "../../page/ports.ts";
 import type { Servers } from "../../servers/servers.ts";
 import type { SettingsStore } from "../../settings/ports.ts";
 import type { Monitor } from "../../status/monitor.ts";
+import type { Weather } from "../../weather/weather.ts";
 import { createAppearanceRoutes, createPublicAppearanceRoutes } from "./appearance-routes.ts";
 import { createAuthRoutes, requireAdministrator } from "./auth-routes.ts";
 import { handleError } from "./errors.ts";
@@ -17,6 +18,7 @@ import { createPageRoutes } from "./page-routes.ts";
 import { createServerRoutes } from "./server-routes.ts";
 import { createSettingsRoutes } from "./settings-routes.ts";
 import { createStatusRoutes } from "./status-routes.ts";
+import { createWeatherRoutes } from "./weather-routes.ts";
 
 type Dependencies = {
   auth: Auth;
@@ -27,6 +29,7 @@ type Dependencies = {
   icons: Icons;
   monitor: Pick<Monitor, "getStatuses">;
   servers: Servers;
+  weather: Weather;
   /** Rejects when the application cannot do its work. */
   checkHealth: () => Promise<void>;
   webDirectory: string;
@@ -35,7 +38,7 @@ type Dependencies = {
 
 export function createApp(dependencies: Dependencies) {
   const { auth, pages, settingsStore, appearances, images, icons, monitor, servers } = dependencies;
-  const { checkHealth, webDirectory, logger } = dependencies;
+  const { weather, checkHealth, webDirectory, logger } = dependencies;
   const app = express();
   app.disable("x-powered-by");
   app.use(
@@ -44,7 +47,8 @@ export function createApp(dependencies: Dependencies) {
       autoLogging: { ignore: (request) => request.url === "/api/health" },
       // Headers are left out because they carry the session cookie.
       serializers: {
-        req: ({ id, method, url }) => ({ id, method, url }),
+        // What follows the question mark may tell where the Administrator lives.
+        req: ({ id, method, url }) => ({ id, method, url: url.split("?")[0] }),
         res: ({ statusCode }) => ({ statusCode }),
       },
     }),
@@ -68,6 +72,7 @@ export function createApp(dependencies: Dependencies) {
   app.use("/api", createIconRoutes(icons));
   app.use("/api", createStatusRoutes(monitor));
   app.use("/api", createServerRoutes(servers));
+  app.use("/api", createWeatherRoutes(weather));
   app.use("/api", () => {
     throw new RefusedError("not-found");
   });
