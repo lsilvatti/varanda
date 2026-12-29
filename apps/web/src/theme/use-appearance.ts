@@ -59,9 +59,9 @@ export function useAppliedAppearance() {
   useEffect(() => {
     if (!appearance) return;
     applyTheme(currentTheme(appearance, now));
-    applyIdentity(appearance.identity);
+    applyIdentity(appearance.identity, pathname);
     remember(storageKey, appearance);
-  }, [appearance, now]);
+  }, [appearance, now, pathname]);
 
   const customCss = (appearance ?? remembered)?.customCss;
   useEffect(() => {
@@ -77,6 +77,6 @@ const remembered = recall(storageKey, appearanceSchema);
 export function applyRememberedAppearance() {
   applyTheme(remembered ? currentTheme(remembered, new Date()) : resolveTheme("morning", []));
   if (!remembered) return;
-  applyIdentity(remembered.identity);
+  applyIdentity(remembered.identity, window.location.pathname);
   if (acceptsCustomCss(window.location.pathname)) applyCustomCss(remembered.customCss);
 }
