@@ -16,6 +16,7 @@ import {
   Columns,
   Dialog,
   Disclosure,
+  FileField,
   Icon,
   InputField,
   SelectField,
@@ -330,11 +331,12 @@ export function ThemeForm({
             )}
             {background.kind === "image" && (
               <>
-                <InputField
+                <FileField
                   label={t("theme.image")}
                   help={t("theme.imageHelp")}
                   error={imageError}
-                  type="file"
+                  buttonLabel={background.url ? t("fields.replaceImage") : t("fields.chooseImage")}
+                  fileName={file?.name}
                   accept={imageTypes.join()}
                   required={background.url === ""}
                   onChange={(event) => {

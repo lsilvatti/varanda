@@ -34,9 +34,16 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
   await page.getByLabel("Color mode").selectOption("Dark");
   await page.getByLabel("Primary color").fill("#00aaff");
   await page.getByLabel("Background", { exact: true }).selectOption("Image");
+  // A required Theme image cannot be skipped.
+  const themeDialog = page.getByRole("dialog", { name: "Create a Theme" });
+  await expect(themeDialog.getByRole("button", { name: "Choose image" })).toBeVisible();
+  await themeDialog.getByRole("button", { name: "Save Theme" }).click();
+  await expect(themeDialog).toBeVisible();
   await page
     .getByLabel("Image file")
     .setInputFiles({ name: "sea.svg", mimeType: "image/svg+xml", buffer: wallpaper });
+  await expect(themeDialog.getByRole("button", { name: "Replace image" })).toBeVisible();
+  await expect(themeDialog.getByText("sea.svg")).toBeVisible();
   await page.getByLabel("Image fill").selectOption("Repeat");
   await page.getByLabel("Background blur").fill("12");
   await page.getByRole("button", { name: "Save Theme" }).click();

@@ -18,7 +18,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | An action                                 | `Button`. One `primary` per screen or dialog, `danger` for a deletion                                         |
 | A way to another screen                   | `LinkButton`                                                                                                  |
-| A form control                            | `InputField`, `SelectField`, `TextAreaField`, `CheckboxField`                                                 |
+| A form control                            | `InputField`, `SelectField`, `TextAreaField`, `CheckboxField`, `FileField`                                    |
 | A label around any other control          | `Field`, which hands the control the attributes that connect them                                             |
 | A surface around related things           | `Panel`, with a `title` when it is a section                                                                  |
 | Links to the sections of a long screen    | `SectionNav`, shown only on wide screens                                                                      |
@@ -44,7 +44,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 
 ## Field errors
 
-`Field`, `InputField`, `SelectField` and `TextAreaField` take an optional `error`, a text saying what is wrong with the value. It appears under the control, is read aloud as it appears, sets `aria-invalid`, which gives the control the error color, and joins the help in `aria-describedby`. It also makes the control invalid to its form, so the form does not submit and the browser leads to the control. Leave its submit button clickable. Put an error on the field that holds the value, not at the end of its panel, and say what is expected.
+`Field`, `InputField`, `SelectField`, `TextAreaField` and `FileField` take an optional `error`, a text saying what is wrong with the value. It appears under the control, is read aloud as it appears, sets `aria-invalid`, which gives the control the error color, and joins the help in `aria-describedby`. It also makes the control invalid to its form, so the form does not submit and the browser leads to the control. Leave its submit button clickable. Put an error on the field that holds the value, not at the end of its panel, and say what is expected.
 
 When one message is about several fields, as two Theme changes at the same time, show a single `ErrorText` with an `id` and give each of those controls `aria-invalid` and `aria-describedby`, and the message to `setCustomValidity`. The fields keep what a screen adds to them.
 

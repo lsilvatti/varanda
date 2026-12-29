@@ -47,7 +47,7 @@ import {
   withoutTheme,
 } from "./draft.ts";
 import { ExportPanel } from "./export-panel.tsx";
-import { ImageField } from "./image-field.tsx";
+import { ImageField, useImageUrl } from "./image-field.tsx";
 import { isOnlySpaces } from "./names.ts";
 import { NetworkFields } from "./network-fields.tsx";
 import { ThemeFields } from "./theme-fields.tsx";
@@ -116,6 +116,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
   const removeTheme = useAppearanceChange(deleteTheme);
   const editedTheme = appearance.themes.find(({ id }) => id === openThemeForm);
   const { save, failed } = useSave(draft, saved, setDraft);
+  const logoUrl = useImageUrl(draft.logo);
 
   // Saving takes several requests, and until the last one the changes still count as unsaved.
   const isChanged = save.isPending || !savesTheSame(draft, saved);
@@ -253,7 +254,13 @@ function SettingsForm({ settings, appearance }: FormProps) {
               label={t("identity.favicon")}
               help={t("identity.faviconHelp")}
               image={draft.favicon}
-              fallback={null}
+              fallback={
+                logoUrl ? (
+                  <img src={logoUrl} alt="" className="size-12 flex-none object-contain" />
+                ) : (
+                  <CobogoBlock className="size-12 flex-none" />
+                )
+              }
               onChange={(favicon) => update({ favicon })}
             />
           </Columns>

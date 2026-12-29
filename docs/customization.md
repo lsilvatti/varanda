@@ -186,6 +186,8 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-field`              | A label, control, help and error                        |                              |
 | `varanda-label`              | The label                                               |                              |
 | `varanda-input`              | The control: text, list, color, file and so on          | `aria-invalid`               |
+| `varanda-file`               | File picker button, preview and chosen file name        |                              |
+| `varanda-file-name`          | Name of the chosen file                                 |                              |
 | `varanda-help`               | Text that explains something                            |                              |
 | `varanda-checkbox`           | A checkbox with its label                               |                              |
 | `varanda-choice`             | A few options side by side, of which one is chosen      |                              |

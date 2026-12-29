@@ -100,6 +100,31 @@
     tab-size: 2;
   }
 
+  .varanda-file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+
+    &:has(> span > input:focus) > span > .varanda-button {
+      outline: 2px solid var(--varanda-ink);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 2px var(--varanda-panel);
+    }
+    &:has(> span > input[aria-invalid="true"]) > span > .varanda-button {
+      border-color: var(--varanda-error);
+    }
+  }
+
+  .varanda-file-name {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    color: var(--varanda-muted);
+    font-size: 0.875rem;
+  }
+
   .varanda-checkbox {
     display: flex;
     align-self: flex-start;

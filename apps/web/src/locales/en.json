@@ -309,7 +309,9 @@
     }
   },
   "fields": {
-    "onlySpaces": "Write more than spaces."
+    "onlySpaces": "Write more than spaces.",
+    "chooseImage": "Choose image",
+    "replaceImage": "Replace image"
   },
   "networks": {
     "title": "Access without login",

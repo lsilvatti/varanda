@@ -480,3 +480,40 @@ test("asks before leaving with code typed that was not applied", async () => {
   fireEvent.change(screen.getByLabelText("Code"), { target: { value: "a {}" } });
   expect(isLeaveBlocked()).toBe(true);
 });
+
+test("uses translated image pickers and shows the logo or Varanda symbol as the favicon preview", async () => {
+  await showSettings();
+  const identity = section("Name and logo");
+  const logoField = identity
+    .getByLabelText<HTMLInputElement>("Logo")
+    .closest<HTMLElement>(".varanda-field");
+  const faviconField = identity
+    .getByLabelText<HTMLInputElement>("Favicon")
+    .closest<HTMLElement>(".varanda-field");
+  if (!logoField || !faviconField) throw new Error("Expected Logo and Favicon fields");
+
+  // Without a logo or favicon, both show Varanda's symbol and "Choose image".
+  expect(within(logoField).getByRole("button", { name: "Choose image" })).toBeTruthy();
+  expect(within(faviconField).getByRole("button", { name: "Choose image" })).toBeTruthy();
+  expect(logoField.querySelector("svg")).toBeTruthy();
+  expect(faviconField.querySelector("svg")).toBeTruthy();
+  expect(faviconField.querySelector("img")).toBeNull();
+
+  // Picking a logo updates both previews, shows its file name, and switches only Logo to "Replace image".
+  const logoFile = new File(["x"], "homelab-logo.svg", { type: "image/svg+xml" });
+  fireEvent.change(identity.getByLabelText("Logo"), { target: { files: [logoFile] } });
+
+  expect(within(logoField).getByRole("button", { name: "Replace image" })).toBeTruthy();
+  expect(within(logoField).getByText("homelab-logo.svg")).toBeTruthy();
+  expect(within(faviconField).getByRole("button", { name: "Choose image" })).toBeTruthy();
+  expect(faviconField.querySelector("img")?.getAttribute("src")).toBe("blob:picked");
+  expect(within(faviconField).queryByRole("button", { name: "Remove Favicon" })).toBeNull();
+
+  // Picking a favicon replaces its preview and shows "Replace image" and Remove.
+  const faviconFile = new File(["y"], "tab-icon.png", { type: "image/png" });
+  fireEvent.change(identity.getByLabelText("Favicon"), { target: { files: [faviconFile] } });
+
+  expect(within(faviconField).getByRole("button", { name: "Replace image" })).toBeTruthy();
+  expect(within(faviconField).getByText("tab-icon.png")).toBeTruthy();
+  expect(within(faviconField).getByRole("button", { name: "Remove Favicon" })).toBeTruthy();
+});

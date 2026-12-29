@@ -191,6 +191,38 @@ test("lets image backgrounds choose fill mode and backdrop color when contained 
   });
 });
 
+test("uses a translated image picker and keeps a new image background required", () => {
+  const createObjectURL = vi.fn(() => "blob:wallpaper");
+  const revokeObjectURL = vi.fn();
+  const previousCreate = URL.createObjectURL;
+  const previousRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = createObjectURL;
+  URL.revokeObjectURL = revokeObjectURL;
+
+  try {
+    const request = vi.fn().mockResolvedValue({ themes: [] } as unknown as Appearance);
+    renderForm({ request });
+
+    fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Sea" } });
+    fireEvent.change(screen.getByLabelText("Background"), { target: { value: "image" } });
+
+    const input = screen.getByLabelText<HTMLInputElement>("Image file");
+    expect(screen.getByRole("button", { name: "Choose image" })).toBeTruthy();
+    expect(input.required).toBe(true);
+    expect(input.validity.valueMissing).toBe(true);
+
+    const file = new File(["x"], "ocean-wallpaper.png", { type: "image/png" });
+    fireEvent.change(input, { target: { files: [file] } });
+
+    expect(screen.getByRole("button", { name: "Replace image" })).toBeTruthy();
+    expect(screen.getByText("ocean-wallpaper.png")).toBeTruthy();
+    expect(input.required).toBe(false);
+  } finally {
+    URL.createObjectURL = previousCreate;
+    URL.revokeObjectURL = previousRevoke;
+  }
+});
+
 test("rejects an image over 10 MB on selection without loading it", () => {
   const createObjectURL = vi.fn(() => "blob:picked");
   const revokeObjectURL = vi.fn();
