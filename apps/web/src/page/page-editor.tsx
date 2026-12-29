@@ -1,7 +1,7 @@
 import type { Block } from "@varanda/contract";
-import { useLayoutEffect, useRef } from "react";
+import { type CSSProperties, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Icon, Plate } from "../components/index.ts";
+import { Button, classes, Icon, Plate } from "../components/index.ts";
 import { ServerBlock } from "../servers/server-block.tsx";
 import { useSurfaces } from "../surface/use-surfaces.ts";
 import { AddBlock } from "./add-block.tsx";
@@ -66,11 +66,17 @@ export function PageEditor({ draft, selectedId, onSelect, onAddBlock, onAddServi
   });
 
   /** The name of a Block, with everything that changes it. */
-  function toolsOf({ kind, id, columns }: Block, name: string) {
+  function toolsOf({ kind, id, columns }: Block, name: string, nameSurface?: CSSProperties) {
     const isGroup = kind === "group";
     const withChanged = isGroup ? withGroupChanged : withServerChanged;
     return (
-      <div className={isGroup ? "varanda-group-tools" : "varanda-server-tools"}>
+      <div
+        style={isGroup ? nameSurface : undefined}
+        className={classes(
+          isGroup ? "varanda-group-tools" : "varanda-server-tools",
+          isGroup && nameSurface && "varanda-surface",
+        )}
+      >
         <Grip
           name={name}
           onGrab={(point) => start({ kind: "block", id, name }, point)}
@@ -123,8 +129,15 @@ export function PageEditor({ draft, selectedId, onSelect, onAddBlock, onAddServi
               );
             }
             const group = block;
+            const groupSurface = surfaces.ofGroup(group);
             return (
-              <GroupBlock key={id} group={group} surface={surfaces.ofGroup(group)} {...common}>
+              <GroupBlock
+                key={id}
+                group={group}
+                surface={groupSurface}
+                {...common}
+                heading={toolsOf(block, name, groupSurface.nameSurface)}
+              >
                 {group.services.map((service) => {
                   const { id } = service;
                   const name = service.name || t("service.new");

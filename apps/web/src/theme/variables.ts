@@ -1,3 +1,4 @@
+import type { ImageFillMode } from "@varanda/contract";
 import { cobogoWallUrl } from "./cobogo-wall.ts";
 import { createPalette, type Look, type Palette } from "./palette.ts";
 
@@ -24,8 +25,24 @@ export function themeVariables(look: Look, palette: Palette = createPalette(look
   };
 }
 
+const imagePlacement: Record<ImageFillMode, string> = {
+  cover: "center / cover no-repeat",
+  contain: "center / contain no-repeat",
+  stretch: "center / 100% 100% no-repeat",
+  repeat: "top left repeat",
+  center: "center / auto no-repeat",
+};
+
 function wallpaper({ background }: Look, palette: Palette) {
   if (background.kind === "color") return "none";
-  if (background.kind === "image") return `url("${background.url}") center / cover no-repeat`;
+  if (background.kind === "gradient") {
+    const stops = background.colors.join(", ");
+    return background.style === "radial"
+      ? `radial-gradient(circle, ${stops})`
+      : `linear-gradient(${background.angleInDegrees}deg, ${stops})`;
+  }
+  if (background.kind === "image") {
+    return `url("${background.url}") ${imagePlacement[background.fill]}`;
+  }
   return `url("${cobogoWallUrl(palette)}") repeat-x top left / auto max(100lvh, 40rem)`;
 }

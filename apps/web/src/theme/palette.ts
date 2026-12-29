@@ -1,9 +1,11 @@
-import type { ThemeRequest } from "@varanda/contract";
+import type { ImageFillMode, ThemeRequest } from "@varanda/contract";
 import { mix, readable, textOn } from "./color.ts";
 
 /** What a Theme looks like, apart from its name and from where its image is stored. */
 export type Look = Omit<ThemeRequest, "name" | "background"> & {
-  background: { kind: "cobogo" | "color"; color: string } | { kind: "image"; url: string };
+  background:
+    | Exclude<ThemeRequest["background"], { kind: "image" }>
+    | { kind: "image"; url: string; fill: ImageFillMode; color?: string };
 };
 
 /** Three tones of the same color, so that the openings of the wall are not all alike. */
@@ -39,7 +41,26 @@ export function createPalette(look: Look): Palette {
     hardest,
     10,
   );
-  const background = look.background.kind === "image" ? panel : look.background.color;
+  const background =
+    look.background.kind === "image"
+      ? (look.background.color ?? panel)
+      : look.background.kind === "gradient"
+        ? (look.background.colors[0] ?? panel)
+        : look.background.color;
+
+  const openings: Palette["openings"] =
+    look.background.kind === "cobogo" && look.background.openingColors
+      ? [
+          tonesOf(look.background.openingColors[0]),
+          tonesOf(look.background.openingColors[1]),
+          tonesOf(look.background.openingColors[2]),
+        ]
+      : [
+          // By day the openings let light in. By night they stay close to the wall.
+          tonesOf(isLight ? accent : mix(accent, background, 0.65)),
+          tonesOf(isLight ? mix(primary, "#ffffff", 0.5) : mix(primary, background, 0.65)),
+          tonesOf(mix(background, textOn(background), 0.1)),
+        ];
 
   return {
     background,
@@ -54,12 +75,7 @@ export function createPalette(look: Look): Palette {
     line: mix(panel, ink, 0.16),
     control: readable(mix(panel, ink, 0.5), hardest, 3.2),
     error: readable("#b93a26", hardest, 5),
-    openings: [
-      // By day the openings let light in. By night they stay close to the wall.
-      tonesOf(isLight ? accent : mix(accent, background, 0.65)),
-      tonesOf(isLight ? mix(primary, "#ffffff", 0.5) : mix(primary, background, 0.65)),
-      tonesOf(mix(background, textOn(background), 0.1)),
-    ],
+    openings,
   };
 }
 

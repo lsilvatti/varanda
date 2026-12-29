@@ -195,12 +195,27 @@
     "blur": "Blur behind: {{value}}%",
     "blurHelp": "Appears with an opacity below 100%.",
     "border": "Border: {{value}} px",
+    "borderStyle": "Border style",
+    "borderStyles": {
+      "solid": "Solid",
+      "dashed": "Dashed",
+      "dotted": "Dotted"
+    },
     "borderColor": "Border color",
     "ownBorderColor": "Chosen border color",
+    "borderOpacity": "Border opacity: {{value}}%",
     "radius": "Rounded corners: {{value}} px",
     "shadow": "Shadow",
+    "shadowColor": "Shadow color",
+    "ownShadowColor": "Chosen shadow color",
     "colors": {
       "panel": "Panel",
+      "primary": "Primary",
+      "accent": "Accent",
+      "own": "Other"
+    },
+    "shadowColors": {
+      "black": "Black",
       "primary": "Primary",
       "accent": "Accent",
       "own": "Other"
@@ -209,7 +224,8 @@
       "none": "None",
       "soft": "Soft",
       "medium": "Medium",
-      "strong": "Strong"
+      "strong": "Strong",
+      "glow": "Glow"
     },
     "reset": "Back to the default"
   },
@@ -359,16 +375,46 @@
     "backgrounds": {
       "cobogo": "Cobogó wall",
       "color": "Plain color",
+      "gradient": "Gradient",
       "image": "Image"
     },
     "backgroundColor": "Background color",
+    "cobogoWallColor": "Wall color",
+    "cobogoOpenings": "Opening colors",
+    "cobogoTop": "Top",
+    "cobogoMiddle": "Middle",
+    "cobogoBottom": "Bottom",
+    "resetOpenings": "Match the Theme colors",
+    "gradientStyle": "Gradient style",
+    "gradientStyles": {
+      "linear": "Linear",
+      "radial": "Radial"
+    },
+    "gradientAngle": "Angle: {{value}}°",
+    "gradientColors": "Gradient colors",
+    "gradientColor": "Color {{number}}",
+    "addGradientColor": "Add color",
+    "removeGradientColor": "Remove color {{number}}",
     "image": "Image file",
     "imageHelp": "PNG, JPEG, WebP or SVG, up to 10 MB.",
+    "imageFill": "Image fill",
+    "imageFills": {
+      "cover": "Cover",
+      "contain": "Contain",
+      "stretch": "Stretch",
+      "repeat": "Repeat",
+      "center": "Center"
+    },
     "blur": "Background blur: {{value}} px",
     "save": "Save Theme",
-    "blockSurface": "Look of the Header, Groups and Services",
+    "headerSurface": "Header look",
+    "groupSurface": "Groups look",
+    "serviceSurface": "Services look",
+    "serverSurface": "Servers look",
     "preview": {
       "heading": "Media",
+      "service": "Jellyfin",
+      "server": "Server",
       "status": "Online, 12 ms",
       "description": "Movies, music and photos on the network.",
       "open": "Open"

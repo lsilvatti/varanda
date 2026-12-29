@@ -8,9 +8,17 @@ const ocean: Theme = {
   scheme: "dark",
   primaryColor: "#00aaff",
   accentColor: "#ffcc00",
-  background: { kind: "image", imageId: "0b6fd4a2-6c1e-4c39-8a53-0f4f4bb3b0aa" },
+  background: {
+    kind: "image",
+    imageId: "0b6fd4a2-6c1e-4c39-8a53-0f4f4bb3b0aa",
+    fill: "contain",
+    color: "#001122",
+  },
   blurInPixels: 8,
-  blockSurface: {},
+  headerSurface: {},
+  groupSurface: {},
+  serviceSurface: {},
+  serverSurface: {},
 };
 
 const appearance: Appearance = {
@@ -53,5 +61,7 @@ test("finds the image of a Theme", () => {
   expect(currentTheme(changing, at("13:00")).look.background).toEqual({
     kind: "image",
     url: "/api/images/0b6fd4a2-6c1e-4c39-8a53-0f4f4bb3b0aa",
+    fill: "contain",
+    color: "#001122",
   });
 });

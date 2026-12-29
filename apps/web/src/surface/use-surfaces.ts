@@ -10,13 +10,12 @@ import {
   surfaceVariables,
 } from "./surface.ts";
 
-/** Paints the Header, Groups and Services in the current Theme, each with what was chosen for it. */
+/** Paints the Header, Groups, Servers and Services in the current Theme, each with what was chosen for it. */
 export function useSurfaces() {
   const { look, palette } = useCurrentTheme();
-  const { blockSurface } = look;
-  const resolve = (...levels: Surface[]) => resolveSurface(blockSurface, ...levels);
-  const inkOnBackground = (background: Surface | null) =>
-    inkOn(resolve(background ?? { opacityInPercent: 0 }), palette);
+  const { headerSurface, groupSurface, serviceSurface, serverSurface } = look;
+  const inkOnBackground = (base: Surface, background: Surface | null) =>
+    inkOn(resolveSurface(base, background ?? { opacityInPercent: 0 }), palette);
 
   const iconSurroundings = (behind: string): IconSurroundings => ({
     isSurfaceDark: isDark(behind),
@@ -25,30 +24,45 @@ export function useSurfaces() {
 
   return {
     ofGroup: (group: Group): GroupSurface => ({
-      background: group.background && surfaceVariables(resolve(group.background), palette),
+      background:
+        group.background &&
+        surfaceVariables(resolveSurface(groupSurface, group.background), palette),
+      // Without a full Group background, the name plate takes the Theme's Group surface.
+      nameSurface:
+        group.hasNameBackground && !group.background
+          ? surfaceVariables(resolveSurface(groupSurface), palette)
+          : undefined,
       // Without anything behind it, the name stands on the wallpaper.
-      nameInk: group.hasNameBackground ? undefined : inkOnBackground(group.background).ink,
+      nameInk: group.hasNameBackground
+        ? undefined
+        : inkOnBackground(groupSurface, group.background).ink,
     }),
     ofService: (group: Group, service: Service): ServiceSurface => {
-      const surface = resolve(group.serviceSurface, service.surface);
-      const base = inkOnBackground(group.background).behind;
+      const surface = resolveSurface(serviceSurface, group.serviceSurface, service.surface);
+      const base = inkOnBackground(groupSurface, group.background).behind;
       return {
         style: surfaceVariables(surface, palette, base),
         icon: iconSurroundings(inkOn(surface, palette, base).behind),
       };
     },
     ofServer: ({ surface: own }: Server) => {
-      const surface = resolve(own);
+      const surface = resolveSurface(serverSurface, own);
       const { behind } = inkOn(surface, palette);
       return { ...surfaceVariables(surface, palette), ...meterVariables(behind, palette) };
     },
     ofHeader: ({ background, partSurface, parts }: Header) => {
-      const base = inkOnBackground(background?.surface ?? null).behind;
+      const base = inkOnBackground(headerSurface, background?.surface ?? null).behind;
       /** Also for what is not a part of the Page's own, which has only the look of them all. */
       const surfaceOf = (kind: string) =>
-        resolve(partSurface, parts.find((part) => part.kind === kind)?.surface ?? {});
+        resolveSurface(
+          headerSurface,
+          partSurface,
+          parts.find((part) => part.kind === kind)?.surface ?? {},
+        );
       return {
-        background: background && surfaceVariables(resolve(background.surface), palette),
+        background:
+          background &&
+          surfaceVariables(resolveSurface(headerSurface, background.surface), palette),
         ofPart: (kind: string) => surfaceVariables(surfaceOf(kind), palette, base),
         shortcutIcon: iconSurroundings(inkOn(surfaceOf("shortcuts"), palette, base).behind),
       };
@@ -58,6 +72,7 @@ export function useSurfaces() {
 
 export type GroupSurface = {
   background: CSSProperties | null;
+  nameSurface: CSSProperties | undefined;
   nameInk: string | undefined;
 };
 

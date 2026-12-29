@@ -195,12 +195,27 @@
     "blur": "Desfoque atrás: {{value}}%",
     "blurHelp": "Aparece com opacidade abaixo de 100%.",
     "border": "Borda: {{value}} px",
+    "borderStyle": "Estilo da borda",
+    "borderStyles": {
+      "solid": "Sólida",
+      "dashed": "Tracejada",
+      "dotted": "Pontilhada"
+    },
     "borderColor": "Cor da borda",
     "ownBorderColor": "Cor escolhida para a borda",
+    "borderOpacity": "Opacidade da borda: {{value}}%",
     "radius": "Cantos arredondados: {{value}} px",
     "shadow": "Sombra",
+    "shadowColor": "Cor da sombra",
+    "ownShadowColor": "Cor escolhida para a sombra",
     "colors": {
       "panel": "Painel",
+      "primary": "Primária",
+      "accent": "Acento",
+      "own": "Outra"
+    },
+    "shadowColors": {
+      "black": "Preta",
       "primary": "Primária",
       "accent": "Acento",
       "own": "Outra"
@@ -209,7 +224,8 @@
       "none": "Nenhuma",
       "soft": "Leve",
       "medium": "Média",
-      "strong": "Forte"
+      "strong": "Forte",
+      "glow": "Brilho"
     },
     "reset": "Voltar ao padrão"
   },
@@ -359,16 +375,46 @@
     "backgrounds": {
       "cobogo": "Parede de cobogó",
       "color": "Cor lisa",
+      "gradient": "Degradê",
       "image": "Imagem"
     },
     "backgroundColor": "Cor do fundo",
+    "cobogoWallColor": "Cor da parede",
+    "cobogoOpenings": "Cores das aberturas",
+    "cobogoTop": "Superior",
+    "cobogoMiddle": "Meio",
+    "cobogoBottom": "Inferior",
+    "resetOpenings": "Seguir as cores do tema",
+    "gradientStyle": "Estilo do degradê",
+    "gradientStyles": {
+      "linear": "Linear",
+      "radial": "Radial"
+    },
+    "gradientAngle": "Ângulo: {{value}}°",
+    "gradientColors": "Cores do degradê",
+    "gradientColor": "Cor {{number}}",
+    "addGradientColor": "Adicionar cor",
+    "removeGradientColor": "Remover cor {{number}}",
     "image": "Arquivo da imagem",
     "imageHelp": "PNG, JPEG, WebP ou SVG, com até 10 MB.",
+    "imageFill": "Preenchimento da imagem",
+    "imageFills": {
+      "cover": "Preencher",
+      "contain": "Conter",
+      "stretch": "Esticar",
+      "repeat": "Repetir",
+      "center": "Centralizar"
+    },
     "blur": "Desfoque do fundo: {{value}} px",
     "save": "Salvar tema",
-    "blockSurface": "Aparência do cabeçalho, grupos e serviços",
+    "headerSurface": "Aparência do cabeçalho",
+    "groupSurface": "Aparência dos grupos",
+    "serviceSurface": "Aparência dos serviços",
+    "serverSurface": "Aparência dos servidores",
     "preview": {
       "heading": "Mídia",
+      "service": "Jellyfin",
+      "server": "Servidor",
       "status": "Online, 12 ms",
       "description": "Filmes, música e fotos na rede.",
       "open": "Abrir"

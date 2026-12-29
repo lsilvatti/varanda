@@ -79,6 +79,10 @@
     backdrop-filter: var(--surface-blur, none);
   }
 
+  :is(.varanda-plate, .varanda-group-tools).varanda-surface {
+    border-radius: var(--surface-radius, var(--varanda-control-radius));
+  }
+
   /* Not the Group itself, or its blur would hide the wallpaper from the blur of its Services. */
   .varanda-group-background {
     position: absolute;
@@ -838,7 +842,8 @@
     }
   }
 
-  .varanda-server-tools > .varanda-button {
+  .varanda-server-tools > .varanda-button,
+  .varanda-group-tools.varanda-surface > .varanda-button {
     background-color: transparent;
     color: inherit;
   }

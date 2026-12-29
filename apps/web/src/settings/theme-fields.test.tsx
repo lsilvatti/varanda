@@ -16,7 +16,10 @@ const customTheme: Theme = {
   accentColor: "#ffee00",
   background: { kind: "color", color: "#120b1f" },
   blurInPixels: 0,
-  blockSurface: {},
+  headerSurface: {},
+  groupSurface: {},
+  serviceSurface: {},
+  serverSurface: {},
 };
 
 const baseDraft: Draft = {

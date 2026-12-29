@@ -15,7 +15,10 @@ type Props = {
 export function ThemePreview({ look, palette = createPalette(look), detailed = false }: Props) {
   const { t } = useTranslation();
   const variables = themeVariables(look, palette);
-  const surface = surfaceVariables(resolveSurface(look.blockSurface), palette);
+  const headerSurface = surfaceVariables(resolveSurface(look.headerSurface), palette);
+  const groupSurface = surfaceVariables(resolveSurface(look.groupSurface), palette);
+  const serviceSurface = surfaceVariables(resolveSurface(look.serviceSurface), palette);
+  const serverSurface = surfaceVariables(resolveSurface(look.serverSurface), palette);
 
   return (
     <span
@@ -34,7 +37,7 @@ export function ThemePreview({ look, palette = createPalette(look), detailed = f
       />
       <span
         className={`varanda-surface relative flex items-center gap-2 rounded-[var(--surface-radius,0.5rem)] p-2 ${detailed ? "sm:hidden" : ""}`}
-        style={surface}
+        style={serviceSurface}
       >
         <span className="size-6 flex-none rounded-md bg-[var(--surface-icon,var(--varanda-accent))]" />
         <span className="flex flex-1 flex-col gap-1.5">
@@ -44,10 +47,10 @@ export function ThemePreview({ look, palette = createPalette(look), detailed = f
         <span className="h-4 w-8 flex-none rounded-md bg-primary" />
       </span>
       {detailed && (
-        <span className="relative hidden flex-col gap-3.5 sm:flex">
+        <span className="relative hidden flex-col gap-3 sm:flex">
           <span
             className="varanda-surface flex items-center justify-between gap-3 px-3.5 py-2.5"
-            style={surface}
+            style={headerSurface}
           >
             <span className="flex items-center gap-2 font-bold text-sm text-[var(--surface-ink,var(--varanda-ink))]">
               <span className="size-5 flex-none rounded-md bg-primary" />
@@ -57,30 +60,51 @@ export function ThemePreview({ look, palette = createPalette(look), detailed = f
               {t("search.label")}
             </span>
           </span>
-          <span className="varanda-surface flex flex-col gap-3.5 p-4" style={surface}>
-            <span className="flex items-center gap-3">
-              <span className="flex size-10 flex-none items-center justify-center rounded-[min(var(--surface-radius,100vmax),var(--varanda-control-radius))] bg-[var(--surface-icon,var(--varanda-accent))] font-bold text-base text-[var(--surface-on-icon,var(--varanda-on-accent))]">
-                M
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-semibold text-base text-[var(--surface-ink,var(--varanda-ink))] leading-snug">
-                  {t("theme.preview.heading")}
+          <span className="flex flex-col gap-2">
+            <span
+              className="varanda-plate varanda-surface font-semibold text-sm text-[var(--surface-ink,var(--varanda-ink))]"
+              style={groupSurface}
+            >
+              {t("theme.preview.heading")}
+            </span>
+            <span className="varanda-surface flex flex-col gap-3 p-4" style={serviceSurface}>
+              <span className="flex items-center gap-3">
+                <span className="flex size-10 flex-none items-center justify-center rounded-[min(var(--surface-radius,100vmax),var(--varanda-control-radius))] bg-[var(--surface-icon,var(--varanda-accent))] font-bold text-base text-[var(--surface-on-icon,var(--varanda-on-accent))]">
+                  M
                 </span>
-                <span className="text-[var(--surface-muted,var(--varanda-muted))] text-sm">
-                  {t("theme.preview.status")}
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="font-semibold text-base text-[var(--surface-ink,var(--varanda-ink))] leading-snug">
+                    {t("theme.preview.service")}
+                  </span>
+                  <span className="text-[var(--surface-muted,var(--varanda-muted))] text-sm">
+                    {t("theme.preview.status")}
+                  </span>
+                </span>
+              </span>
+              <span className="text-[var(--surface-muted,var(--varanda-muted))] text-sm">
+                {t("theme.preview.description")}
+              </span>
+              <span className="flex flex-wrap items-center justify-end gap-2 border-[color-mix(in_srgb,currentColor_18%,transparent)] border-t pt-3">
+                <span className="inline-flex min-h-9 items-center rounded-[var(--varanda-control-radius)] border border-control bg-panel px-3.5 font-medium text-ink text-sm">
+                  {t("actions.edit")}
+                </span>
+                <span className="inline-flex min-h-9 items-center rounded-[var(--varanda-control-radius)] border border-[color-mix(in_srgb,var(--surface-ink,transparent)_45%,transparent)] bg-primary px-3.5 font-semibold text-on-primary text-sm">
+                  {t("theme.preview.open")}
                 </span>
               </span>
             </span>
-            <span className="text-[var(--surface-muted,var(--varanda-muted))] text-sm">
-              {t("theme.preview.description")}
+          </span>
+          <span className="varanda-surface flex flex-col gap-2 p-3.5" style={serverSurface}>
+            <span className="flex items-baseline justify-between gap-2 text-sm">
+              <span className="font-semibold text-[var(--surface-ink,var(--varanda-ink))]">
+                {t("theme.preview.server")}
+              </span>
+              <span className="font-semibold text-[var(--surface-ink,var(--varanda-ink))] tabular-nums">
+                42%
+              </span>
             </span>
-            <span className="flex flex-wrap items-center justify-end gap-2 border-[color-mix(in_srgb,currentColor_18%,transparent)] border-t pt-3">
-              <span className="inline-flex min-h-9 items-center rounded-[var(--varanda-control-radius)] border border-control bg-panel px-3.5 font-medium text-ink text-sm">
-                {t("actions.edit")}
-              </span>
-              <span className="inline-flex min-h-9 items-center rounded-[var(--varanda-control-radius)] border border-[color-mix(in_srgb,var(--surface-ink,transparent)_45%,transparent)] bg-primary px-3.5 font-semibold text-on-primary text-sm">
-                {t("theme.preview.open")}
-              </span>
+            <span className="h-2 overflow-hidden rounded bg-[color-mix(in_srgb,currentColor_14%,transparent)]">
+              <span className="block h-full w-2/5 rounded bg-primary" />
             </span>
           </span>
         </span>

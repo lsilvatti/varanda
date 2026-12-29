@@ -37,19 +37,27 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
   await page
     .getByLabel("Image file")
     .setInputFiles({ name: "sea.svg", mimeType: "image/svg+xml", buffer: wallpaper });
+  await page.getByLabel("Image fill").selectOption("Repeat");
   await page.getByLabel("Background blur").fill("12");
   await page.getByRole("button", { name: "Save Theme" }).click();
   await page.getByRole("radio", { name: "Ocean" }).check();
   await save(page);
   await expect(document).toHaveAttribute("data-theme", /^[0-9a-f-]{36}$/);
   await expect(document).toHaveCSS("--varanda-primary", "#00aaff");
-  await expect(document).toHaveCSS("--varanda-wallpaper", /\/api\/images\//);
+  await expect(document).toHaveCSS("--varanda-wallpaper", /\/api\/images\/.*repeat/);
 
-  // Editing from the custom Theme card updates it in place.
+  // Editing from the custom Theme card supports gradients and cobogó opening colors too.
   await page.getByRole("button", { name: "Edit Ocean" }).click();
   await page.getByLabel("Theme name").fill("Deep Ocean");
+  await page.getByLabel("Background", { exact: true }).selectOption("Gradient");
+  await page.getByLabel("Color 1").fill("#001122");
+  await page.getByLabel("Color 2").fill("#004466");
   await page.getByRole("button", { name: "Save Theme" }).click();
   await expect(page.getByRole("radio", { name: "Deep Ocean" })).toBeChecked();
+  await expect(document).toHaveCSS(
+    "--varanda-wallpaper",
+    /linear-gradient\(135deg, #001122, #004466\)/,
+  );
 
   // The login screen looks the same, although nobody is logged in.
   await page.context().clearCookies();
@@ -130,6 +138,8 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   // Custom Themes can also be created and deleted while the schedule is on.
   await page.getByRole("button", { name: "Create a Theme" }).click();
   await page.getByLabel("Theme name").fill("Twilight");
+  await page.getByLabel("Wall color").fill("#1b2838");
+  await page.getByLabel("Top").fill("#66c0f4");
   await page.getByRole("button", { name: "Save Theme" }).click();
   await expect(themes.first().getByRole("option", { name: "Twilight" })).toHaveCount(1);
   await page.getByRole("button", { name: "Delete Twilight" }).click();
@@ -187,7 +197,7 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   expect(initialMobile.overflowX).toBeLessThanOrEqual(0);
 
   // Open the Surface disclosure so the body scrolls well past the viewport height.
-  await dialog.getByText("Look of the Header, Groups and Services").click();
+  await dialog.getByText("Services look").click();
   await body.evaluate((element) => {
     element.scrollTop = element.scrollHeight;
   });
@@ -206,13 +216,14 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
     Math.abs((scrolledMobile.footer?.top ?? 0) - (initialMobile.footer?.top ?? 0)),
   ).toBeLessThanOrEqual(1);
 
+  const services = dialog.locator("details", { hasText: "Services look" });
   // Focusing fields from bottom to top and top to bottom never hides them behind the preview or footer.
   const mobileFields = [
     dialog.getByLabel("Theme name"),
     dialog.getByLabel("Color mode"),
     dialog.getByLabel("Background", { exact: true }),
-    dialog.getByLabel(/Opacity/),
-    dialog.getByLabel(/Border/),
+    services.getByLabel(/Opacity/),
+    services.getByLabel(/^Border:/),
   ];
   for (const field of mobileFields) {
     await field.focus();
@@ -237,7 +248,7 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   const previewDesktop = await preview.boundingBox();
   expect(previewDesktop?.x ?? 0).toBeGreaterThan((nameDesktop?.x ?? 0) + (nameDesktop?.width ?? 0));
 
-  await dialog.getByText("Look of the Header, Groups and Services").click();
+  await dialog.getByText("Services look").click();
   const footerDesktopBefore = await footer.boundingBox();
   const previewDesktopBefore = await preview.boundingBox();
   await body.evaluate((element) => {

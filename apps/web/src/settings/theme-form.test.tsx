@@ -86,3 +86,162 @@ test("shows a decorative desktop preview with heading, muted text and sample but
   // Decorative sample buttons must never enter the keyboard tab order.
   expect(preview?.querySelectorAll("button, a, input")).toHaveLength(0);
 });
+
+test("customizes cobogó wall and opening colors and can reset openings to Theme defaults", async () => {
+  const request = vi.fn().mockResolvedValue({ themes: [] } as unknown as Appearance);
+  renderForm({ request });
+
+  fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Beach" } });
+  fireEvent.change(screen.getByLabelText("Wall color"), { target: { value: "#223344" } });
+  fireEvent.change(screen.getByLabelText("Top"), { target: { value: "#11aaee" } });
+  fireEvent.change(screen.getByLabelText("Middle"), { target: { value: "#22ccbb" } });
+  fireEvent.change(screen.getByLabelText("Bottom"), { target: { value: "#ddbb88" } });
+
+  const reset = screen.getByRole("button", { name: "Match the Theme colors" });
+  expect(reset).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Save Theme" }));
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+  expect(request.mock.calls[0]?.[0]).toMatchObject({
+    name: "Beach",
+    background: {
+      kind: "cobogo",
+      color: "#223344",
+      openingColors: ["#11aaee", "#22ccbb", "#ddbb88"],
+    },
+  });
+
+  fireEvent.click(reset);
+  expect(screen.queryByRole("button", { name: "Match the Theme colors" })).toBeNull();
+});
+
+test("configures linear and radial gradients with two to four colors", async () => {
+  const request = vi.fn().mockResolvedValue({ themes: [] } as unknown as Appearance);
+  renderForm({ request });
+
+  fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Sunset" } });
+  fireEvent.change(screen.getByLabelText("Background"), { target: { value: "gradient" } });
+
+  expect(screen.getByLabelText("Angle: 135°")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Angle: 135°"), { target: { value: "90" } });
+  fireEvent.change(screen.getByLabelText("Color 1"), { target: { value: "#ff6600" } });
+  fireEvent.change(screen.getByLabelText("Color 2"), { target: { value: "#6600ff" } });
+
+  fireEvent.click(screen.getByRole("button", { name: "Add color" }));
+  fireEvent.change(screen.getByLabelText("Color 3"), { target: { value: "#00ccff" } });
+  fireEvent.click(screen.getByRole("button", { name: "Add color" }));
+  expect(screen.queryByRole("button", { name: "Add color" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Remove color 4" }));
+  expect(screen.getByRole("button", { name: "Add color" })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("radio", { name: "Radial" }));
+  expect(screen.queryByLabelText(/^Angle:/)).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Save Theme" }));
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+  expect(request.mock.calls[0]?.[0]).toMatchObject({
+    name: "Sunset",
+    background: {
+      kind: "gradient",
+      style: "radial",
+      angleInDegrees: 90,
+      colors: ["#ff6600", "#6600ff", "#00ccff"],
+    },
+  });
+});
+
+test("lets image backgrounds choose fill mode and backdrop color when contained or centered", async () => {
+  const request = vi.fn().mockResolvedValue({ themes: [] } as unknown as Appearance);
+  renderForm({
+    request,
+    initialLook: {
+      scheme: "dark",
+      primaryColor: "#00aaff",
+      accentColor: "#ffee00",
+      background: {
+        kind: "image",
+        url: "/api/images/3f2b8c1e-5d4a-4f6b-8a7c-000000000014",
+        fill: "cover",
+      },
+      blurInPixels: 0,
+      headerSurface: {},
+      groupSurface: {},
+      serviceSurface: {},
+      serverSurface: {},
+    },
+  });
+
+  fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Poster" } });
+  expect(screen.queryByLabelText("Background color")).toBeNull();
+
+  fireEvent.change(screen.getByLabelText("Image fill"), { target: { value: "contain" } });
+  fireEvent.change(screen.getByLabelText("Background color"), { target: { value: "#101010" } });
+
+  fireEvent.click(screen.getByRole("button", { name: "Save Theme" }));
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+  expect(request.mock.calls[0]?.[0]).toMatchObject({
+    name: "Poster",
+    background: {
+      kind: "image",
+      imageId: "3f2b8c1e-5d4a-4f6b-8a7c-000000000014",
+      fill: "contain",
+      color: "#101010",
+    },
+  });
+});
+
+test("customizes Header, Groups, Services and Servers independently, including glow and border style", async () => {
+  const request = vi.fn().mockResolvedValue({ themes: [] } as unknown as Appearance);
+  renderForm({ request });
+
+  fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Neon" } });
+
+  const headerDisclosure = screen.getByText("Header look").closest("details");
+  const groupsDisclosure = screen.getByText("Groups look").closest("details");
+  const servicesDisclosure = screen.getByText("Services look").closest("details");
+  const serversDisclosure = screen.getByText("Servers look").closest("details");
+  if (!headerDisclosure || !groupsDisclosure || !servicesDisclosure || !serversDisclosure) {
+    throw new Error("Expected surface disclosures");
+  }
+
+  fireEvent.change(within(headerDisclosure).getByLabelText("Shadow"), {
+    target: { value: "medium" },
+  });
+  fireEvent.change(within(groupsDisclosure).getByLabelText(/^Opacity:/), {
+    target: { value: "65" },
+  });
+  fireEvent.change(within(servicesDisclosure).getByLabelText(/^Border:/), {
+    target: { value: "2" },
+  });
+  fireEvent.click(within(servicesDisclosure).getByRole("radio", { name: "Dashed" }));
+  fireEvent.change(within(servicesDisclosure).getByLabelText(/^Border opacity:/), {
+    target: { value: "80" },
+  });
+  fireEvent.change(within(servicesDisclosure).getByLabelText("Shadow"), {
+    target: { value: "glow" },
+  });
+  const shadowColor = within(servicesDisclosure).getByRole("group", { name: "Shadow color" });
+  expect(
+    within(shadowColor).getByRole<HTMLInputElement>("radio", { name: "Primary" }).checked,
+  ).toBe(true);
+  fireEvent.change(within(serversDisclosure).getByLabelText("Shadow"), {
+    target: { value: "soft" },
+  });
+
+  fireEvent.click(screen.getByRole("button", { name: "Save Theme" }));
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+  expect(request.mock.calls[0]?.[0]).toMatchObject({
+    name: "Neon",
+    headerSurface: { shadow: "medium" },
+    groupSurface: { opacityInPercent: 65 },
+    serviceSurface: {
+      borderInPixels: 2,
+      borderStyle: "dashed",
+      borderOpacityInPercent: 80,
+      shadow: "glow",
+      shadowColor: "primary",
+    },
+    serverSurface: { shadow: "soft" },
+  });
+});
