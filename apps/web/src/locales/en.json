@@ -122,9 +122,14 @@
     "login": "Glances password",
     "username": "User",
     "password": "Password",
-    "passwordHelp": "Only if Glances asks for one.",
-    "passwordStored": "One is stored. Type to replace it.",
+    "passwordHelp": {
+      "none": "Only if Glances asks for one.",
+      "stored": "One is stored. Type to replace it.",
+      "missing": "It does not come with an import. Type it again."
+    },
+    "passwordMissing": "Glances needs its password again. Type it in “Edit page”.",
     "removePassword": "Remove the password",
+    "noPassword": "It has no password",
     "test": "Test the connection",
     "testing": "Testing…",
     "connected": "Connected.",
@@ -365,6 +370,25 @@
     "content": "Code",
     "saveHelp": "It takes effect when you save the settings.",
     "done": "Done"
+  },
+  "export": {
+    "title": "Copy of everything",
+    "help": "Exporting saves the page, settings, themes, custom code and images in one file, to keep or to take to another installation. It has your addresses, your city and your JavaScript, so keep it private. Passwords are never in it.",
+    "export": "Export",
+    "import": "Import",
+    "saveFirst": "Save your changes first."
+  },
+  "import": {
+    "title": "Replace everything with this file?",
+    "exportedAt": "Exported on {{exportedAt}}.",
+    "content": "Groups: {{groups}}. Services: {{services}}. Servers: {{servers}}.",
+    "replaces": "The page, settings, themes, custom code and images you have now are replaced. The password you log in with stays the same.",
+    "withoutPassword": "The Glances password has to be typed again for: {{servers}}.",
+    "javaScript": "This file has JavaScript that runs while you are logged in. Import it only if you trust where it came from.",
+    "takesNetworks": "Use the networks in the file",
+    "networksHelp": "Unchecked, access without login stays as it is now.",
+    "exportCurrent": "Export the current one first",
+    "replace": "Replace everything"
   },
   "errors": {
     "already-set-up": "This installation is already set up. Reload the page to log in.",

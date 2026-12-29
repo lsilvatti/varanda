@@ -21,6 +21,7 @@ type Props = ComponentProps<"section"> & {
 export function ServerBlock(props: Props) {
   const { server, surface, isSaved, heading, className, style, ...others } = props;
   const { id, name, columns, figuresShownAs, hiddenFigures } = server;
+  const isPasswordMissing = server.password.kind === "missing";
   const { t } = useTranslation();
   const measures = useMeasures();
   const momentOf = useMoment();
@@ -56,12 +57,13 @@ export function ServerBlock(props: Props) {
           {t("server.uptime", { duration: measures.duration(uptime) })}
         </p>
       )}
-      {state === "offline" && (
+      {isPasswordMissing && <p className="varanda-server-note">{t("server.passwordMissing")}</p>}
+      {state === "offline" && !isPasswordMissing && (
         <p className="varanda-server-note">
           {t("server.offline", { since: offlineSince && momentOf(offlineSince) })}
         </p>
       )}
-      {state === "unknown" && (
+      {state === "unknown" && !isPasswordMissing && (
         <LoadingText className="varanda-server-note">
           {t(isSaved === false ? "server.untested" : "server.waiting")}
         </LoadingText>
