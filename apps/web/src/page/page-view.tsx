@@ -1,4 +1,4 @@
-import type { Page } from "@varanda/contract";
+import { groupsOf, type Page } from "@varanda/contract";
 import { Plate } from "../components/index.ts";
 import { useSettings } from "../settings/use-settings.ts";
 import { useSurfaces } from "../surface/use-surfaces.ts";
@@ -14,7 +14,7 @@ export function PageView({ page }: { page: Page }) {
   return (
     <div className="@container/groups">
       <div className="varanda-groups">
-        {page.groups.map((group) => (
+        {groupsOf(page).map((group) => (
           <GroupBlock
             key={group.id}
             group={group}

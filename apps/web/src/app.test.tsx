@@ -66,7 +66,7 @@ test("returns to login when the session ends while the page is open", async () =
   renderWithFetch(async (path, { method } = {}) => {
     if (path === "/api/access") return Response.json({ state: "administrator" });
     if (path === "/api/page" && method !== "PUT") {
-      return Response.json({ width: "normal", header: defaultHeader, groups: [] });
+      return Response.json({ width: "normal", header: defaultHeader, blocks: [] });
     }
     if (path === "/api/statuses") return Response.json({ statuses: [] });
     if (path === "/api/settings") {

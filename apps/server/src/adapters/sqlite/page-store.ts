@@ -1,4 +1,4 @@
-import { defaultHeader, type Page, type Service } from "@varanda/contract";
+import { defaultHeader, groupsOf, type Page, type Service } from "@varanda/contract";
 import { asc, notInArray } from "drizzle-orm";
 import type { PageStore } from "../../page/ports.ts";
 import { deletingReplacedImages } from "./image-store.ts";
@@ -32,7 +32,8 @@ function readPage(transaction: Transaction): Page {
   return {
     width: whole?.width ?? "normal",
     header: whole?.header ?? defaultHeader,
-    groups: groups.map(({ position: _position, ...group }) => ({
+    blocks: groups.map(({ position: _position, ...group }) => ({
+      kind: "group",
       ...group,
       services: services.filter(({ groupId }) => groupId === group.id).map(toService),
     })),
@@ -46,13 +47,15 @@ function toService(row: typeof service.$inferSelect): Service {
 }
 
 /** Updates rows instead of recreating them, so data that refers to a Service survives an edit. */
-function writePage(transaction: Transaction, { width, header, groups }: Page) {
+function writePage(transaction: Transaction, changed: Page) {
+  const { width, header } = changed;
+  const groups = groupsOf(changed);
   transaction
     .insert(page)
     .values({ width, header })
     .onConflictDoUpdate({ target: page.id, set: { width, header } })
     .run();
-  for (const [position, { id, services: _services, ...details }] of groups.entries()) {
+  for (const [position, { kind: _kind, id, services: _services, ...details }] of groups.entries()) {
     const values = { ...details, position };
     transaction
       .insert(group)

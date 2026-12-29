@@ -1,4 +1,4 @@
-import type { Icon, Page, Service } from "@varanda/contract";
+import { groupsOf, type Icon, type Page, type Service } from "@varanda/contract";
 import { useEffect, useRef } from "react";
 import { searchIcons } from "../api.ts";
 import { withServiceChanged } from "../page/page-changes.ts";
@@ -60,4 +60,4 @@ async function findIcon(name: string) {
   }
 }
 
-const servicesOf = ({ groups }: Page) => groups.flatMap(({ services }) => services);
+const servicesOf = (page: Page) => groupsOf(page).flatMap(({ services }) => services);

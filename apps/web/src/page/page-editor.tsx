@@ -1,3 +1,4 @@
+import { groupsOf } from "@varanda/contract";
 import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Icon, Plate } from "../components/index.ts";
@@ -5,14 +6,14 @@ import { useSurfaces } from "../surface/use-surfaces.ts";
 import { Grip } from "./grip.tsx";
 import { GroupBlock, headingId } from "./group-block.tsx";
 import {
-  isGroupIncomplete,
+  isBlockIncomplete,
   isIncomplete,
   type Selection,
   withGroupChanged,
 } from "./page-changes.ts";
 import {
-  withGroupMoved,
-  withGroupPlaced,
+  withBlockMoved,
+  withBlockPlaced,
   withServiceMoved,
   withServicePlaced,
 } from "./page-order.ts";
@@ -52,7 +53,7 @@ export function PageEditor({ draft, selectedId, onSelect, onAddGroup, onAddServi
     change(moved);
   }
   const { drag, start } = useDrag(({ kind, id }, place) => {
-    const withPlaced = kind === "group" ? withGroupPlaced : withServicePlaced;
+    const withPlaced = kind === "group" ? withBlockPlaced : withServicePlaced;
     move(id, (page) => withPlaced(page, id, place));
   });
   const stateOf = (id: string) => ({
@@ -64,7 +65,7 @@ export function PageEditor({ draft, selectedId, onSelect, onAddGroup, onAddServi
     <>
       <div className="@container/groups">
         <div className="varanda-groups" data-dragging={drag?.dragged.kind}>
-          {page.groups.map((group) => {
+          {groupsOf(page).map((group) => {
             const { id } = group;
             const name = group.name || t("group.new");
             return (
@@ -73,13 +74,13 @@ export function PageEditor({ draft, selectedId, onSelect, onAddGroup, onAddServi
                 group={group}
                 surface={surfaces.ofGroup(group)}
                 {...stateOf(id)}
-                data-incomplete={isGroupIncomplete(group) || undefined}
+                data-incomplete={isBlockIncomplete(group) || undefined}
                 heading={
                   <div className="varanda-group-tools">
                     <Grip
                       name={name}
                       onGrab={(point) => start({ kind: "group", id, name }, point)}
-                      onMove={(offset) => move(id, (page) => withGroupMoved(page, id, offset))}
+                      onMove={(offset) => move(id, (page) => withBlockMoved(page, id, offset))}
                     />
                     <h2 id={headingId(id)} className="varanda-group-name">
                       {name}

@@ -1,4 +1,4 @@
-import type { Page, SearchEngine } from "@varanda/contract";
+import { groupsOf, type Page, type SearchEngine } from "@varanda/contract";
 
 const engineAddresses: Record<SearchEngine, string> = {
   google: "https://www.google.com/search",
@@ -13,7 +13,7 @@ export function withServicesMatching(page: Page, query: string): Page {
   const wanted = simplified(query);
   return {
     ...page,
-    groups: page.groups
+    blocks: groupsOf(page)
       .map((group) => ({
         ...group,
         services: group.services.filter(({ name }) => simplified(name).includes(wanted)),

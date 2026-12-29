@@ -1,4 +1,4 @@
-import { defaultHeader, type Page } from "@varanda/contract";
+import { defaultHeader, groupsOf, type Page } from "@varanda/contract";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
@@ -29,7 +29,7 @@ const PageStatus = () => (
   </Panel>
 );
 
-const emptyPage: Page = { width: "normal", header: defaultHeader, groups: [] };
+const emptyPage: Page = { width: "normal", header: defaultHeader, blocks: [] };
 
 function SearchablePage({ page }: { page: Page | undefined }) {
   const { t } = useTranslation();
@@ -37,7 +37,7 @@ function SearchablePage({ page }: { page: Page | undefined }) {
   const settings = useSettings();
 
   const found = withServicesMatching(page ?? emptyPage, query);
-  const firstService = found.groups[0]?.services[0];
+  const firstService = groupsOf(found)[0]?.services[0];
   const isSearching = query.trim() !== "";
   const webUrl = isSearching && settings.data && webSearchUrl(settings.data.searchEngine, query);
 
@@ -94,7 +94,7 @@ function Invitation({ page }: { page: Page }) {
         className="self-start"
         onClick={() => navigate("/", { state: { isEditing: true, isAdding: true } })}
       >
-        {t(page.groups.length === 0 ? "page.addFirstGroup" : "page.addFirstService")}
+        {t(groupsOf(page).length === 0 ? "page.addFirstGroup" : "page.addFirstService")}
       </Button>
     </Panel>
   );

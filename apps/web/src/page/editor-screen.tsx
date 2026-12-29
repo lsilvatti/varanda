@@ -1,4 +1,4 @@
-import type { HeaderPartKind, Page } from "@varanda/contract";
+import { groupsOf, type HeaderPartKind, type Page } from "@varanda/contract";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -14,12 +14,12 @@ import {
   newGroup,
   newService,
   type Selection,
-  withGroupAdded,
+  withBlockAdded,
   withGroupChanged,
   withHeaderChanged,
   withHeaderPartChanged,
   withHeaderPartMoved,
-  withoutGroup,
+  withoutBlock,
   withoutService,
   withServiceAdded,
   withServiceChanged,
@@ -145,7 +145,7 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
         onSelect={select}
         onAddGroup={() => {
           const group = newGroup();
-          add(group.id, "group", (page) => withGroupAdded(page, group));
+          add(group.id, "group", (page) => withBlockAdded(page, group));
         }}
         onAddService={(groupId) => {
           const service = newService();
@@ -239,7 +239,7 @@ function SelectionPanel(props: PanelProps) {
 
   const { id } = selection;
   if (selection.kind === "group") {
-    const group = page.groups.find((group) => group.id === id);
+    const group = groupsOf(page).find((group) => group.id === id);
     if (!group) return null;
     return (
       <EditorPanel {...panel} subjectId={id} title={group.name || t("group.new")}>
@@ -249,7 +249,7 @@ function SelectionPanel(props: PanelProps) {
             change((page) => withGroupChanged(page, id, values), `${id} ${action}`)
           }
           onDelete={() => {
-            change((page) => withoutGroup(page, id));
+            change((page) => withoutBlock(page, id));
             onClose();
           }}
         />
@@ -257,14 +257,16 @@ function SelectionPanel(props: PanelProps) {
     );
   }
 
-  const group = page.groups.find(({ services }) => services.some((service) => service.id === id));
+  const group = groupsOf(page).find(({ services }) =>
+    services.some((service) => service.id === id),
+  );
   const service = group?.services.find((service) => service.id === id);
   if (!group || !service) return null;
   return (
     <EditorPanel {...panel} subjectId={id} title={service.name || t("service.new")}>
       <ServiceFields
         service={service}
-        groups={page.groups}
+        groups={groupsOf(page)}
         group={group}
         onChange={(values, action) =>
           change((page) => withServiceChanged(page, id, values), `${id} ${action}`)
@@ -283,15 +285,16 @@ function SelectionPanel(props: PanelProps) {
 
 /** The first Group, or the first Service when there is already a Group for it. */
 function withFirstStep(page: Page) {
-  const [firstGroup] = page.groups;
+  const groups = groupsOf(page);
+  const [firstGroup] = groups;
   if (!firstGroup) {
     const group = newGroup();
     return {
-      page: withGroupAdded(page, group),
+      page: withBlockAdded(page, group),
       selection: { kind: "group", id: group.id },
     } as const;
   }
-  if (page.groups.some(({ services }) => services.length > 0)) return undefined;
+  if (groups.some(({ services }) => services.length > 0)) return undefined;
   const service = newService();
   return {
     page: withServiceAdded(page, firstGroup.id, service),

@@ -1,19 +1,19 @@
-import type { Page } from "@varanda/contract";
+import { groupsOf, type Page } from "@varanda/contract";
 import { type Offset, withItemMoved } from "../moved.ts";
 
 /** Next to another of the same kind, or at the end of a Group. */
 export type Place = { id: string; side: "before" | "after" | "end" };
 
-export function withGroupMoved(page: Page, groupId: string, offset: Offset): Page {
-  const { groups } = page;
-  const index = groups.findIndex(({ id }) => id === groupId);
-  if (!groups[index + offset]) return page;
-  return { ...page, groups: withItemMoved(groups, index, offset) };
+export function withBlockMoved(page: Page, blockId: string, offset: Offset): Page {
+  const { blocks } = page;
+  const index = blocks.findIndex(hasId(blockId));
+  if (!blocks[index + offset]) return page;
+  return { ...page, blocks: withItemMoved(blocks, index, offset) };
 }
 
-/** Past the edge of its Group, a Service goes on to the Group beside it. */
+/** Past the edge of its Group, a Service goes on to the next or the previous one. */
 export function withServiceMoved(page: Page, serviceId: string, offset: Offset): Page {
-  const { groups } = page;
+  const groups = groupsOf(page);
   const groupIndex = groups.findIndex(({ services }) => services.some(hasId(serviceId)));
   const services = groups[groupIndex]?.services ?? [];
   const beside = services[services.findIndex(hasId(serviceId)) + offset];
@@ -30,23 +30,25 @@ export function withServiceMoved(page: Page, serviceId: string, offset: Offset):
   );
 }
 
-export function withGroupPlaced(page: Page, groupId: string, place: Place): Page {
-  const { groups } = page;
-  const group = groups.find(hasId(groupId));
-  if (!group || place.id === groupId) return page;
-  return { ...page, groups: withItemPlaced(groups.filter(isNot(groupId)), group, place) };
+export function withBlockPlaced(page: Page, blockId: string, place: Place): Page {
+  const { blocks } = page;
+  const block = blocks.find(hasId(blockId));
+  if (!block || place.id === blockId) return page;
+  return { ...page, blocks: withItemPlaced(blocks.filter(isNot(blockId)), block, place) };
 }
 
 export function withServicePlaced(page: Page, serviceId: string, place: Place): Page {
-  const { groups } = page;
-  const service = groups.flatMap(({ services }) => services).find(hasId(serviceId));
+  const service = groupsOf(page)
+    .flatMap(({ services }) => services)
+    .find(hasId(serviceId));
   if (!service || place.id === serviceId) return page;
   return {
     ...page,
-    groups: groups.map((group) => {
-      const services = group.services.filter(isNot(serviceId));
-      if (place.side === "end" && place.id === group.id) services.push(service);
-      return { ...group, services: withItemPlaced(services, service, place) };
+    blocks: page.blocks.map((block) => {
+      if (block.kind !== "group") return block;
+      const services = block.services.filter(isNot(serviceId));
+      if (place.side === "end" && place.id === block.id) services.push(service);
+      return { ...block, services: withItemPlaced(services, service, place) };
     }),
   };
 }

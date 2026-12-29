@@ -78,12 +78,13 @@ export const serviceSchema = z.object({
 
 /** The Page is divided into this many columns, on screens wide enough for them. */
 export const pageColumns = 12;
-export const minimumGroupColumns = 3;
+export const minimumBlockColumns = 3;
 
 export const groupSchema = z.object({
+  kind: z.literal("group"),
   id: idSchema,
   name: nameSchema,
-  columns: z.int().min(minimumGroupColumns).max(pageColumns),
+  columns: z.int().min(minimumBlockColumns).max(pageColumns),
   /** Null for a Group without one, whose Services stand directly on the wallpaper. */
   background: surfaceSchema.nullable(),
   hasNameBackground: z.boolean(),
@@ -119,13 +120,21 @@ export const headerSchema = z.object({
 /** How much of a large screen Varanda takes. */
 export const pageWidthSchema = z.enum(["normal", "wide", "full"]);
 
-/** Groups and Services come in the order they are shown. */
+/** Something with a place and a width of its own on the Page. */
+export const blockSchema = z.discriminatedUnion("kind", [groupSchema]);
+
+/** Blocks and Services come in the order they are shown. */
 export const pageSchema = z
-  .object({ width: pageWidthSchema, header: headerSchema, groups: z.array(groupSchema) })
-  .refine(({ groups }) => {
-    const ids = groups.flatMap(({ id, services }) => [id, ...services.map(({ id }) => id)]);
+  .object({ width: pageWidthSchema, header: headerSchema, blocks: z.array(blockSchema) })
+  .refine(({ blocks }) => {
+    const ids = blocks.flatMap((block) => [
+      block.id,
+      ...(block.kind === "group" ? block.services.map(({ id }) => id) : []),
+    ]);
     return new Set(ids).size === ids.length;
   });
+
+export const groupsOf = ({ blocks }: Page) => blocks.filter((block) => block.kind === "group");
 
 export const defaultHeader: Header = {
   staysAtTop: true,
@@ -291,6 +300,7 @@ export type Icon = z.infer<typeof iconSchema>;
 export type IconSearch = z.infer<typeof iconSearchSchema>;
 export type Service = z.infer<typeof serviceSchema>;
 export type Group = z.infer<typeof groupSchema>;
+export type Block = z.infer<typeof blockSchema>;
 export type Page = z.infer<typeof pageSchema>;
 export type Surface = z.infer<typeof surfaceSchema>;
 export type Header = z.infer<typeof headerSchema>;
