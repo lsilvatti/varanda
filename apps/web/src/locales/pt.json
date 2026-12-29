@@ -459,7 +459,8 @@
     "javaScript": "Este arquivo tem JavaScript, que roda com o seu login. Importe só se confiar na origem dele.",
     "takesNetworks": "Usar as redes do arquivo",
     "networksHelp": "Desmarcado, o acesso sem login fica como está agora.",
-    "exportCurrent": "Exportar a atual antes",
+    "exportCurrent": "Exportar a configuração atual antes",
+    "exported": "Configuração atual exportada.",
     "replace": "Substituir tudo"
   },
   "notSaved": {

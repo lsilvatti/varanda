@@ -3,6 +3,7 @@
 @import "./components/components.css";
 @import "./shell/shell.css";
 @import "./page/page.css";
+@import "./settings/settings.css";
 
 /*
  * Colors come from the Theme, through the variables listed in docs/customization.md. `inline` makes

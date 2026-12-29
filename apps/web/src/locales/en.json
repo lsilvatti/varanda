@@ -459,7 +459,8 @@
     "javaScript": "This file has JavaScript that runs while you are logged in. Import it only if you trust where it came from.",
     "takesNetworks": "Use the networks in the file",
     "networksHelp": "Unchecked, access without login stays as it is now.",
-    "exportCurrent": "Export the current one first",
+    "exportCurrent": "Export current configuration first",
+    "exported": "Current configuration exported.",
     "replace": "Replace everything"
   },
   "notSaved": {

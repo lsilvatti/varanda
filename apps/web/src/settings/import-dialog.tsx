@@ -25,20 +25,24 @@ export function ImportDialog({ file, settings, onClose }: Props) {
     dateStyle: "long",
     timeStyle: "short",
   });
+  const hasWarnings = withoutPassword.length > 0 || hasJavaScript;
   const isBusy = replace.isPending || replace.isSuccess;
   return (
     <Dialog title={t("import.title")} onClose={onClose}>
       <form method="dialog" className="flex flex-col gap-4">
-        <p>
-          {t("import.exportedAt", { exportedAt })}
-          <br />
-          {t("import.content", { groups, services, servers })}
-        </p>
+        <div className="varanda-import-summary">
+          <p>{t("import.exportedAt", { exportedAt })}</p>
+          <p>{t("import.content", { groups, services, servers })}</p>
+        </div>
         <p>{t("import.replaces")}</p>
-        {withoutPassword.length > 0 && (
-          <p>{t("import.withoutPassword", { servers: withoutPassword.join(", ") })}</p>
+        {hasWarnings && (
+          <div className="varanda-import-warnings">
+            {withoutPassword.length > 0 && (
+              <p>{t("import.withoutPassword", { servers: withoutPassword.join(", ") })}</p>
+            )}
+            {hasJavaScript && <p>{t("import.javaScript")}</p>}
+          </div>
         )}
-        {hasJavaScript && <p>{t("import.javaScript")}</p>}
         {openNetworks.length + trustedProxies.length > 0 && (
           <div className="flex flex-col gap-1">
             <CheckboxField
@@ -59,13 +63,20 @@ export function ImportDialog({ file, settings, onClose }: Props) {
             <HelpText>{t("import.networksHelp")}</HelpText>
           </div>
         )}
-        <Button
-          className="self-start"
-          disabled={download.isPending}
-          onClick={() => download.mutate()}
-        >
-          {t("import.exportCurrent")}
-        </Button>
+        <div className="flex flex-col gap-2">
+          <Button
+            className="self-start"
+            disabled={download.isPending}
+            onClick={() => download.mutate()}
+          >
+            {t("import.exportCurrent")}
+          </Button>
+          {download.isSuccess && (
+            <p role="status" className="varanda-help">
+              {t("import.exported")}
+            </p>
+          )}
+        </div>
         <ErrorMessage error={download.error ?? replace.error} />
         <Actions>
           <Button type="submit" disabled={isBusy}>
