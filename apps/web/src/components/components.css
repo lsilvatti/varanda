@@ -150,7 +150,7 @@
     flex: 1;
     align-items: center;
     justify-content: center;
-    min-height: calc(var(--varanda-control-height) - 0.625rem);
+    min-height: calc(var(--varanda-control-height) - 0.25rem);
     padding-inline: 0.25rem;
     border-radius: calc(var(--varanda-control-radius) - 0.25rem);
     font-weight: 500;

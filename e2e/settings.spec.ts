@@ -298,3 +298,51 @@ test("on wide screens, section jump links scroll away, move focus, and clear the
   await page.setViewportSize({ width: 1024, height: 720 });
   await expect(nav).toBeVisible();
 });
+
+test("keeps heading hierarchy, choice option height and Create a Theme layout across viewports", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByLabel("Installation name")).toHaveValue("Varanda");
+
+  for (const viewport of [
+    { width: 375, height: 812 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const sizes = await page.evaluate(() => {
+      const sizeOf = (selector: string) => {
+        const element = document.querySelector(selector);
+        if (!element) throw new Error(`Missing ${selector}`);
+        return Number.parseFloat(getComputedStyle(element).fontSize);
+      };
+      return {
+        h1: sizeOf("h1"),
+        h2: sizeOf("h2"),
+        h3: sizeOf("h3"),
+        h4: sizeOf("h4"),
+      };
+    });
+    expect(sizes.h1).toBeGreaterThan(sizes.h2);
+    expect(sizes.h2).toBeGreaterThanOrEqual(sizes.h3);
+    expect(sizes.h3).toBeGreaterThan(sizes.h4);
+  }
+
+  const choiceHeights = await page
+    .locator(".varanda-choice-option")
+    .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
+  expect(choiceHeights.length).toBeGreaterThan(0);
+  for (const height of choiceHeights) {
+    expect(height).toBeGreaterThanOrEqual(40);
+  }
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  const createTheme = page.getByRole("button", { name: "Create a Theme" });
+  await createTheme.scrollIntoViewIfNeeded();
+  await expect(createTheme).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    await page.evaluate(() => document.documentElement.clientWidth),
+  );
+});
