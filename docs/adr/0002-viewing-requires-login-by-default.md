@@ -1,5 +1,7 @@
 # Viewing requires login by default
 
+Superseded by [ADR 0008](0008-open-networks-skip-the-login.md).
+
 Varanda's page maps the services on a private network, and homelab owners often publish such pages through a reverse proxy. Viewing therefore requires the Administrator to be logged in unless they explicitly make the page public, which lets Visitors look but change nothing. There is one Administrator with a password; multiple users and SSO are out of scope for the first version.
 
 ## Considered Options

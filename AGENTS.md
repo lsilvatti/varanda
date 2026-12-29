@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Varanda is a self-hosted homepage for homelabs. Login, Groups, Services, their icons, Servers, Blocks, the Header, Checks, search, the weather, Themes and settings work. `docs/architecture.md` lists what is planned next.
+Varanda is a self-hosted homepage for homelabs. Login, Groups, Services, their icons, Servers, Blocks, the Header, Checks, search, the weather, Open Networks, Themes and settings work. `docs/architecture.md` lists what is planned next.
 
 ## Where to look
 
@@ -25,6 +25,7 @@ Varanda is a self-hosted homepage for homelabs. Login, Groups, Services, their i
 - Give each new part of the page a `varanda-` class, keep all CSS inside a layer, and list the class in `docs/customization.md`. See ADR 0007.
 - Register new API routes below `requireAdministrator` in `apps/server/src/adapters/http/app.ts`, so they require login. State the reason in the code when one is intentionally public.
 - Treat the service URLs Varanda checks as private: keep them out of logs and error responses sent to Visitors.
+- A Visitor receives only what `visitors/visitor-view.ts` builds. When a Block, the Header or the Settings gain a private value, empty it there and in `visitorPageSchema`.
 
 ## Gotchas
 

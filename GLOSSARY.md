@@ -13,8 +13,12 @@ The single person who owns a Varanda installation and may change its Configurati
 _Avoid_: User, owner, account
 
 **Visitor**:
-Anyone viewing the page without being logged in. Visitors exist only while the page is public, and can only look.
+Anyone viewing the Page without being logged in, which only works on an Open Network. Visitors can only look.
 _Avoid_: Guest, anonymous user
+
+**Open Network**:
+A network, such as the one at home, from which the Page can be seen without logging in. The Administrator lists them.
+_Avoid_: Trusted network, whitelist, LAN
 
 **Page**:
 The arrangement of the Header, Groups and Services that people see when they open Varanda. An installation has one.

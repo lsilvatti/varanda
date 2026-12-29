@@ -1,10 +1,12 @@
 import { settingsSchema } from "@varanda/contract";
 import { Router } from "express";
+import { requirePrivateNetworks, type Visits } from "../../network/visits.ts";
 import type { SettingsStore } from "../../settings/ports.ts";
 import { readSettings } from "../../settings/settings.ts";
 import { parseBody } from "./errors.ts";
+import { originOf } from "./origin.ts";
 
-export function createSettingsRoutes(store: SettingsStore) {
+export function createSettingsRoutes(store: SettingsStore, visits: Visits) {
   const router = Router();
 
   router.get("/settings", async (_request, response) => {
@@ -12,8 +14,14 @@ export function createSettingsRoutes(store: SettingsStore) {
   });
 
   router.put("/settings", async (request, response) => {
-    await store.save(parseBody(settingsSchema, request.body));
+    const settings = parseBody(settingsSchema, request.body);
+    requirePrivateNetworks(settings);
+    await store.save(settings);
     response.json(await readSettings(store));
+  });
+
+  router.get("/visit", async (request, response) => {
+    response.json(await visits.judge(originOf(request)));
   });
 
   return router;

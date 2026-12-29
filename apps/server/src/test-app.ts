@@ -9,6 +9,7 @@ import { createAuth, resetPassword } from "./auth/auth.ts";
 import type { Passwords } from "./auth/ports.ts";
 import { createIcons } from "./icons/icons.ts";
 import type { IconSource } from "./icons/ports.ts";
+import { createVisits } from "./network/visits.ts";
 import type { ReadFigures } from "./servers/ports.ts";
 import { createServers } from "./servers/servers.ts";
 import { createMonitor } from "./status/monitor.ts";
@@ -39,7 +40,16 @@ const fakeGlances: ReadFigures = async ({ password }) =>
   password === "secret"
     ? {
         isReachable: true,
-        figures: { processor: null, memory: null, gpus: [], disks: [], uptimeInSeconds: 60 },
+        figures: {
+          processor: { usedPercent: 12, temperatureInCelsius: 51 },
+          memory: { usedPercent: 40, usedBytes: 4, totalBytes: 10 },
+          gpus: [],
+          disks: [
+            { id: "/rootfs", name: null, usedPercent: 1, usedBytes: 1, totalBytes: 100 },
+            { id: "/mnt/films", name: "films", usedPercent: 2, usedBytes: 2, totalBytes: 100 },
+          ],
+          uptimeInSeconds: 60,
+        },
       }
     : { isReachable: false, reason: "wrong-password" };
 
@@ -70,13 +80,24 @@ export function createTestApp() {
   const weather = createWeather({ ...dependencies, weatherSource: fakeWeatherSource });
   const setupCode = "ABCD-EFGH-JKMN";
   const auth = createAuth({ ...dependencies, setupCode });
+  const visits = createVisits({ ...storage, readGateways: async () => [] });
   const monitor = createMonitor({
     ...dependencies,
     runCheck: async () => ({ isReachable: true, latencyInMilliseconds: 12 }),
   });
 
   return {
-    app: createApp({ ...storage, auth, icons, monitor, servers, weather, webDirectory, logger }),
+    app: createApp({
+      ...storage,
+      auth,
+      visits,
+      icons,
+      monitor,
+      servers,
+      weather,
+      webDirectory,
+      logger,
+    }),
     monitor,
     storage,
     setupCode,

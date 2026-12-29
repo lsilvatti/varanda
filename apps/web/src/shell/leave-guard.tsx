@@ -5,7 +5,10 @@ import { ConfirmDialog } from "../components/index.ts";
 
 /** Asks before leaving a screen with changes that were not saved. */
 export function LeaveGuard({ isChanged }: { isChanged: boolean }) {
-  const blocker = useBlocker(isChanged);
+  const blocker = useBlocker(
+    // Logging out has already asked.
+    ({ nextLocation }) => isChanged && !nextLocation.state?.hasLoggedOut,
+  );
 
   // Closing or reloading the tab. Browsers show their own words here and accept no others.
   useBeforeUnload(useCallback((event) => isChanged && event.preventDefault(), [isChanged]));

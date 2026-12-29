@@ -11,7 +11,7 @@ pnpm dev
 
 Open http://localhost:5173. Vite serves the web app and forwards `/api` to the server on port 3000. Development data is stored in `apps/server/data`.
 
-In development the page opens without a Setup Code or password, so that screens are quick to reach. For that reason this server only answers your own machine. To work on setup, login or logging out, run `pnpm dev:login` instead and copy the Setup Code from the server output on the first visit.
+In development the page opens without a Setup Code or password, so that screens are quick to reach. For that reason this server only answers your own machine. Logging out leads to the login screen, or to what a Visitor sees when `127.0.0.0/8` is an Open Network, and any password logs in again. To work on setup or login itself, run `pnpm dev:login` instead and copy the Setup Code from the server output on the first visit.
 
 The bypass lives in `apps/server/src/dev.ts`, an entry point of its own. Keep it out of the environment variables and Settings, so that no installation can be opened by mistake.
 
@@ -58,7 +58,8 @@ Stop it with `docker stop varanda-browser`.
 ## Adding to the server
 
 - **A core module**: declare what it needs in its own `ports.ts`, and add its folder to the `noRestrictedImports` override in `biome.json`. Without that, nothing stops it from importing an adapter.
-- **A route**: define its payloads in `packages/contract`, and register it below `requireAdministrator` in `adapters/http/app.ts`.
+- **A route**: define its payloads in `packages/contract`, and register it below `requireAdministrator` in `adapters/http/app.ts`. If the Page needs it in order to be seen, Visitors need an answer of their own in `visitor-routes.ts`, without anything private.
+- **A private value on the Page**: empty it in `visitorPageSchema` and in `visitors/visitor-view.ts`, or Visitors receive it.
 - **A refusal**: add its code to `errorResponseSchema`. The type checker then asks for its HTTP status, but not for its text, so add it under `errors` in `en.json`. A text missing only from `pt.json` is caught.
 
 ## Trying Servers

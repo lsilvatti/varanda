@@ -1,7 +1,7 @@
 import { type ComponentProps, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { Button, Icon } from "../components/index.ts";
+import { Button, Icon, LinkButton } from "../components/index.ts";
 import { LeaveDialog } from "./leave-guard.tsx";
 import type { ScreenName } from "./screen.tsx";
 
@@ -51,6 +51,16 @@ export function MainMenu({ screen, hasUnsavedChanges, onLogOut }: Props) {
         />
       )}
     </>
+  );
+}
+
+/** What a Visitor finds in place of the menu, which leads only to what they cannot do. */
+export function LoginLink() {
+  const { t } = useTranslation();
+  return (
+    <LinkButton to="/login" variant="quiet" className="varanda-login-link">
+      {t("login.submit")}
+    </LinkButton>
   );
 }
 

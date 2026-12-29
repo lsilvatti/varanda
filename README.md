@@ -11,11 +11,12 @@ A homepage for your homelab: your services on one page, with their status.
 - Icons found by name in [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons), or your own
 - Processor, memory, GPU and disks of each server, through [Glances](https://glances.readthedocs.io)
 - Weather of your city, from [Open-Meteo](https://open-meteo.com), without a key
+- Private by default: the page opens without a password only on the networks you list, such as home or Tailscale
 - Setup entirely in the browser
 - Private, behind an administrator password
 - One Docker container for `amd64` and `arm64`
 
-Planned for the first version: an optional public page, and JSON export and import.
+Planned for the first version: JSON export and import.
 
 ## Documentation
 

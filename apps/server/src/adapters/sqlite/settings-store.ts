@@ -13,6 +13,8 @@ export function createSettingsStore(database: AppDatabase): SettingsStore {
             searchEngine: settings.searchEngine,
             opensInNewTab: settings.opensInNewTab,
             temperatureUnit: settings.temperatureUnit,
+            openNetworks: settings.openNetworks,
+            trustedProxies: settings.trustedProxies,
           })
           .from(settings)
           .get();

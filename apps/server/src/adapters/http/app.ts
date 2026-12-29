@@ -5,6 +5,7 @@ import type { AppearanceStore, ImageStore } from "../../appearance/ports.ts";
 import type { Auth } from "../../auth/auth.ts";
 import { RefusedError } from "../../errors.ts";
 import type { Icons } from "../../icons/icons.ts";
+import type { Visits } from "../../network/visits.ts";
 import type { PageStore } from "../../page/ports.ts";
 import type { Servers } from "../../servers/servers.ts";
 import type { SettingsStore } from "../../settings/ports.ts";
@@ -18,10 +19,12 @@ import { createPageRoutes } from "./page-routes.ts";
 import { createServerRoutes } from "./server-routes.ts";
 import { createSettingsRoutes } from "./settings-routes.ts";
 import { createStatusRoutes } from "./status-routes.ts";
+import { createVisitorRoutes } from "./visitor-routes.ts";
 import { createWeatherRoutes } from "./weather-routes.ts";
 
 type Dependencies = {
   auth: Auth;
+  visits: Visits;
   pages: PageStore;
   settingsStore: SettingsStore;
   appearances: AppearanceStore;
@@ -37,7 +40,8 @@ type Dependencies = {
 };
 
 export function createApp(dependencies: Dependencies) {
-  const { auth, pages, settingsStore, appearances, images, icons, monitor, servers } = dependencies;
+  const { auth, visits, pages, settingsStore, appearances, images, icons, monitor, servers } =
+    dependencies;
   const { weather, checkHealth, webDirectory, logger } = dependencies;
   const app = express();
   app.disable("x-powered-by");
@@ -60,14 +64,26 @@ export function createApp(dependencies: Dependencies) {
     response.json({ status: "ok" });
   });
 
+  // Asks search engines to leave Varanda out, when it can be reached from the internet.
+  app.use((_request, response, next) => {
+    response.set("X-Robots-Tag", "noindex");
+    next();
+  });
+
   app.use("/api", requireSafeBody, express.json({ limit: "1mb" }), preventCaching);
-  app.use("/api", createAuthRoutes(auth));
+  app.use("/api", createAuthRoutes(auth, visits));
   app.use("/api", createPublicAppearanceRoutes(appearances, images));
+
+  // Public only on the Open Networks. From anywhere else, login is required below.
+  app.use(
+    "/api",
+    createVisitorRoutes({ auth, visits, pages, settingsStore, monitor, servers, weather }),
+  );
 
   // Every API route registered below this line requires login.
   app.use("/api", requireAdministrator(auth));
   app.use("/api", createPageRoutes(pages, images));
-  app.use("/api", createSettingsRoutes(settingsStore));
+  app.use("/api", createSettingsRoutes(settingsStore, visits));
   app.use("/api", createAppearanceRoutes(appearances, images));
   app.use("/api", createIconRoutes(icons));
   app.use("/api", createStatusRoutes(monitor));

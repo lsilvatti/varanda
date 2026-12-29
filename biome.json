@@ -23,10 +23,12 @@
         "apps/server/src/appearance/**",
         "apps/server/src/auth/**",
         "apps/server/src/icons/**",
+        "apps/server/src/network/**",
         "apps/server/src/page/**",
         "apps/server/src/servers/**",
         "apps/server/src/settings/**",
         "apps/server/src/status/**",
+        "apps/server/src/visitors/**",
         "apps/server/src/weather/**"
       ],
       "linter": {

@@ -27,6 +27,32 @@ Everything else is set in the browser.
 
 Varanda answers plain HTTP, which leaves the password readable on the network. To use HTTPS, put a reverse proxy in front of it. The proxy must send the `X-Forwarded-Proto: https` header, so that the session cookie is restricted to HTTPS.
 
+## Access without login
+
+Everybody logs in until you list networks under "Access without login" in the Settings. People on those networks then see the page without the password, and still need it to change anything. That panel shows the address Varanda sees you at and offers to add its network.
+
+| Network            | What to list                                                  |
+| ------------------ | ------------------------------------------------------------- |
+| Home               | Usually `192.168.1.0/24`, with the numbers your router gives  |
+| Tailscale          | `100.64.0.0/10`, or the addresses of your devices, one by one |
+| VPN on your router | The range it gives its clients                                |
+
+Open Varanda by its IP address or by a name without dots or ending in `.local`, `.lan`, `.home`, `.internal`, `.home.arpa` or `.ts.net`. By any other name it requires login, unless it comes through a trusted proxy.
+
+If the panel says that the gateway hides who is behind it, Docker is not passing on the real address. That is normal when you open Varanda on the machine that runs it. If it happens from other devices too, as with Docker Desktop or rootless Docker, Varanda cannot tell them apart and everybody logs in.
+
+### Cloudflare and Nginx Proxy Manager
+
+To reach Varanda from the internet, point a proxy host of Nginx Proxy Manager at it, and Cloudflare at Nginx Proxy Manager. Nothing else is needed: whatever comes through Cloudflare always requires login.
+
+To also skip the login at home when using that same name:
+
+1. Make the name lead to Nginx Proxy Manager inside your network, with a DNS server of your own such as Pi-hole. Otherwise even visits from home go through Cloudflare.
+2. Add the address of Nginx Proxy Manager to "Trusted proxies". On a shared Docker network, give its container a fixed address.
+
+- Keep port 3000 closed on the router. Only the proxy should be reachable from the internet.
+- A proxy inside an allowed network that does not send `X-Forwarded-For` opens the page to everyone it serves, because Varanda cannot tell it from a person. Nginx Proxy Manager, Traefik and Caddy send it. Plain Nginx only does with `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
+
 ## Checking Services from the container
 
 Checks leave from inside the container, where `localhost` is the container itself. To reach a Service on the same machine, use the machine's network address or, on a shared Docker network, the name of the Service's container. When people open the Service at another address, enter the internal one as its Check Address.

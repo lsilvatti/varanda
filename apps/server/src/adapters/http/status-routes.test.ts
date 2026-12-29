@@ -38,6 +38,7 @@ test("reports the status of a Service, and remembers it", async () => {
     columns: 4,
     background: null,
     hasNameBackground: true,
+
     serviceSurface: {},
     services: [plex],
   };
@@ -67,6 +68,8 @@ test("settings have defaults, can be changed, and have limits", async () => {
     searchEngine: "google",
     opensInNewTab: false,
     temperatureUnit: "celsius",
+    openNetworks: [],
+    trustedProxies: [],
     customJavaScript: [],
   });
 
@@ -75,6 +78,8 @@ test("settings have defaults, can be changed, and have limits", async () => {
     searchEngine: "duckduckgo",
     opensInNewTab: true,
     temperatureUnit: "celsius",
+    openNetworks: [],
+    trustedProxies: [],
     customJavaScript: [],
   };
   await send("put", "/settings", { ...changed, checkIntervalInSeconds: 120 }).expect(200);
@@ -85,6 +90,8 @@ test("settings have defaults, can be changed, and have limits", async () => {
     searchEngine: "unknown",
     opensInNewTab: true,
     temperatureUnit: "celsius",
+    openNetworks: [],
+    trustedProxies: [],
     customJavaScript: [],
   }).expect(400);
 

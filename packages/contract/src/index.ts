@@ -5,8 +5,11 @@ export const minimumPasswordLength = 12;
 export const newPasswordSchema = z.string().min(minimumPasswordLength).max(128);
 
 export const accessSchema = z.object({
-  /** "needs-setup" until the Administrator password has been created. */
-  state: z.enum(["needs-setup", "logged-out", "administrator"]),
+  /**
+   * "needs-setup" until the Administrator password has been created. Without a login, someone is a
+   * "visitor" on an Open Network, and only "logged-out" anywhere else.
+   */
+  state: z.enum(["needs-setup", "logged-out", "visitor", "administrator"]),
 });
 
 export const setupRequestSchema = z.object({
@@ -129,7 +132,10 @@ export const headerSchema = z.object({
   /** For all of its parts, unless one has its own. */
   partSurface: surfaceSchema,
   /** Nothing is requested until there is a city. */
-  weather: z.object({ city: citySchema.nullable(), showsCityName: z.boolean() }),
+  weather: z.object({
+    city: citySchema.nullable(),
+    showsCityName: z.boolean(),
+  }),
   /** All of them, in the order they are shown. Those that are hidden keep their place and look. */
   parts: z
     .array(headerPartSchema)
@@ -216,6 +222,35 @@ export const defaultHeader: Header = {
   })),
 };
 
+/**
+ * The Page as a Visitor receives it, with nothing in place of what stays private. Whatever is private in a new field of the Page must be emptied here too.
+ */
+export const visitorPageSchema = z.object({
+  width: pageWidthSchema,
+  header: headerSchema,
+  blocks: z.array(
+    z.discriminatedUnion("kind", [
+      groupSchema.extend({
+        services: z.array(
+          serviceSchema.extend({
+            checkAddress: z.null(),
+            acceptsInvalidCertificate: z.literal(false),
+          }),
+        ),
+      }),
+      serverSchema.extend({
+        address: z.literal(""),
+        username: z.literal(""),
+        password: z.object({ kind: z.literal("none") }),
+        acceptsInvalidCertificate: z.literal(false),
+        // Already applied to the figures they receive.
+        hiddenFigures: z.tuple([]),
+        disks: z.tuple([]),
+      }),
+    ]),
+  ),
+});
+
 /** The Page as it was when editing began tells whether it changed elsewhere in the meantime. */
 export const pageRequestSchema = z.object({ before: pageSchema, after: pageSchema });
 
@@ -297,13 +332,7 @@ export const serverTestSchema = z.discriminatedUnion("isReachable", [
   z.object({ isReachable: z.literal(true), figures: figuresSchema }),
   z.object({
     isReachable: z.literal(false),
-    reason: z.enum([
-      "unreachable",
-      "invalid-certificate",
-      "weather-unreachable",
-      "wrong-password",
-      "not-glances",
-    ]),
+    reason: z.enum(["unreachable", "invalid-certificate", "wrong-password", "not-glances"]),
   }),
 ]);
 
@@ -375,6 +404,10 @@ export const weatherSchema = z.object({ forecast: forecastSchema.nullable() });
 
 export const temperatureUnits = ["celsius", "fahrenheit"] as const;
 
+/** One address, or a range such as 192.168.1.0/24. */
+export const networkSchema = z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]);
+const networksSchema = z.array(networkSchema).max(50);
+
 export const settingsSchema = z.object({
   /** Runs on the Page alone. Not public, unlike the custom CSS, because it may hold secrets. */
   customJavaScript: customCodeSchema,
@@ -385,6 +418,10 @@ export const settingsSchema = z.object({
   opensInNewTab: z.boolean(),
   /** For every temperature Varanda shows. */
   temperatureUnit: z.enum(temperatureUnits),
+  /** From where Visitors see the Page without logging in. */
+  openNetworks: networksSchema,
+  /** Those that may tell on behalf of whom they ask. Anyone else who does so has to log in. */
+  trustedProxies: networksSchema,
 });
 
 export const builtInThemeIds = ["morning", "afternoon-light", "afternoon-dark", "night"] as const;
@@ -473,6 +510,27 @@ export const iconRequestSchema = z.object({ name: z.string().min(1).max(200) });
 /** Two when there is one for light surfaces and one for dark ones, in no particular order. */
 export const storedIconSchema = z.object({ imageIds: z.array(idSchema).min(1).max(2) });
 
+/** How Varanda sees whoever asks, so that the Administrator can tell why a login is required. */
+export const visitSchema = z.object({
+  /** From where the connection comes, which is the proxy when there is one. */
+  address: z.string(),
+  verdict: z.enum([
+    "open",
+    /** From a network that is not on the list. */
+    "not-listed",
+    /** Through a proxy that is not on the list. */
+    "unknown-proxy",
+    /** Through a service that brings visits from the internet, such as Cloudflare. */
+    "from-internet",
+    /** The gateway stands in for whoever is behind it. */
+    "hidden-by-gateway",
+    /** By a name that anyone could point at this address. */
+    "unknown-name",
+  ]),
+  /** What to add to the list, when that makes sense. */
+  suggestion: networkSchema.nullable(),
+});
+
 export const errorResponseSchema = z.object({
   error: z.enum([
     "already-set-up",
@@ -480,6 +538,7 @@ export const errorResponseSchema = z.object({
     "image-not-accepted",
     "internal-error",
     "invalid-request",
+    "network-not-private",
     "not-found",
     "not-logged-in",
     "page-changed",
@@ -491,6 +550,8 @@ export const errorResponseSchema = z.object({
   ]),
 });
 
+export type Visit = z.infer<typeof visitSchema>;
+export type VisitorPage = z.infer<typeof visitorPageSchema>;
 export type Access = z.infer<typeof accessSchema>;
 export type SetupRequest = z.infer<typeof setupRequestSchema>;
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
