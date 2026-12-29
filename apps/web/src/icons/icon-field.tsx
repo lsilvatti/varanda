@@ -7,6 +7,7 @@ import {
   Button,
   CheckboxField,
   Disclosure,
+  FileField,
   HelpText,
   InputField,
   LoadingText,
@@ -72,10 +73,10 @@ export function IconField({ service, onChange }: Props) {
         {search.data && text.trim() !== "" && (
           <IconNames names={search.data.names} disabled={isBusy} onChoose={choose.mutate} />
         )}
-        <InputField
-          type="file"
+        <FileField
           label={t("icon.upload")}
           help={t("icon.uploadHelp")}
+          buttonLabel={t("fields.chooseImage")}
           accept={imageTypes.join()}
           disabled={isBusy}
           onChange={({ target }) => {
