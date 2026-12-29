@@ -4,6 +4,7 @@ import type {
   Language,
   PageWidth,
   SearchEngine,
+  Server,
   Surface,
   ThemeId,
 } from "@varanda/contract";
@@ -51,6 +52,27 @@ export const group = sqliteTable("group", {
   background: surface("background"),
   hasNameBackground: integer("has_name_background", { mode: "boolean" }).notNull().default(true),
   serviceSurface: surface("service_surface").notNull().default({}),
+  position: integer().notNull(),
+});
+
+/** Its position is among the Groups too: together they are the Blocks of the Page. */
+export const server = sqliteTable("server", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  columns: integer().notNull(),
+  surface: surface("surface").notNull(),
+  address: text().notNull(),
+  username: text().notNull(),
+  password: text(),
+  acceptsInvalidCertificate: integer("accepts_invalid_certificate", { mode: "boolean" }).notNull(),
+  figuresShownAs: text("figures_shown_as")
+    .$type<Server["figuresShownAs"]>()
+    .notNull()
+    .default("meter"),
+  hiddenFigures: text("hidden_figures", { mode: "json" })
+    .$type<Server["hiddenFigures"]>()
+    .notNull(),
+  disks: text({ mode: "json" }).$type<Server["disks"]>().notNull(),
   position: integer().notNull(),
 });
 

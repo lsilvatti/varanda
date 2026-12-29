@@ -1,6 +1,5 @@
-import * as http from "node:http";
-import * as https from "node:https";
 import type { CheckTarget, RunCheck } from "../status/ports.ts";
+import { request } from "./http-client.ts";
 
 /** Any answer below 500 counts: even a 401 or 404 proves that the server is working. */
 export function createHttpCheck({ timeoutInMilliseconds = 10_000 } = {}): RunCheck {
@@ -16,21 +15,9 @@ export function createHttpCheck({ timeoutInMilliseconds = 10_000 } = {}): RunChe
   };
 }
 
-// Node's fetch cannot accept an invalid certificate for a single request, unlike this API.
-function requestStatus({ address, acceptsInvalidCertificate }: CheckTarget, timeout: number) {
-  return new Promise<number>((resolve, reject) => {
-    const url = new URL(address);
-    const options = {
-      agent: false,
-      headers: { "User-Agent": "Varanda" },
-      rejectUnauthorized: !acceptsInvalidCertificate,
-      signal: AbortSignal.timeout(timeout),
-    };
-    const request = (url.protocol === "https:" ? https : http).get(url, options, (response) => {
-      resolve(response.statusCode ?? 0);
-      // The status is enough, so the body is not downloaded.
-      response.destroy();
-    });
-    request.on("error", reject);
-  });
+async function requestStatus({ address, ...options }: CheckTarget, timeoutInMilliseconds: number) {
+  const response = await request(address, { ...options, timeoutInMilliseconds });
+  // The status is enough, so the body is not downloaded.
+  response.destroy();
+  return response.statusCode ?? 0;
 }

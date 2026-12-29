@@ -134,6 +134,20 @@
       "when": 1798509701382,
       "tag": "0018_service_icons",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1798511035505,
+      "tag": "0019_servers",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1798512569355,
+      "tag": "0020_figure_styles",
+      "breakpoints": true
     }
   ]
 }

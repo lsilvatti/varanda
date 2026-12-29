@@ -12,7 +12,7 @@ import {
 
 /** The Group or Service being edited, the Header or a part of it, or what concerns the whole Page. */
 export type Selection =
-  | { kind: "group" | "service"; id: string }
+  | { kind: Block["kind"] | "service"; id: string }
   | { kind: "page" }
   | { kind: "header"; part?: HeaderPartKind };
 

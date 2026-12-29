@@ -5,6 +5,7 @@ import { createIconListStore } from "./icon-list-store.ts";
 import { createImageStore, deleteUnusedImages } from "./image-store.ts";
 import { openDatabase } from "./open-database.ts";
 import { createPageStore } from "./page-store.ts";
+import { createServerStore } from "./server-store.ts";
 import { createSettingsStore } from "./settings-store.ts";
 import { createStatusStore } from "./status-store.ts";
 
@@ -16,6 +17,7 @@ export function openSqliteStorage(dataDirectory: string) {
     administrators: createAdministratorStore(database),
     sessionStore: createSessionStore(database),
     pages: createPageStore(database),
+    serverStore: createServerStore(database),
     settingsStore: createSettingsStore(database),
     statusStore: createStatusStore(database),
     appearances: createAppearanceStore(database),

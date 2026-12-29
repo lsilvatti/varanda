@@ -1,4 +1,4 @@
-import { groupsOf, type HeaderPartKind, type Page } from "@varanda/contract";
+import { type Block, groupsOf, type HeaderPartKind, type Page } from "@varanda/contract";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -60,7 +60,7 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
     setNewId(undefined);
     setComplaints(0);
   }
-  function add(id: string, kind: "group" | "service", change: (page: Page) => Page) {
+  function add(id: string, kind: Block["kind"] | "service", change: (page: Page) => Page) {
     draft.change(change);
     select({ kind, id });
     setNewId(id);
