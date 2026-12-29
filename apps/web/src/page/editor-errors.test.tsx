@@ -150,7 +150,7 @@ test("the connection test says why it is not available until there is an address
   expect(button.disabled).toBe(true);
   expect(button.getAttribute("aria-describedby")).toBe(panel().getByText(hint).id);
 
-  type("Address of Glances", "http://192.168.1.10:61208");
+  type("Glances address", "http://192.168.1.10:61208");
   expect(button.disabled).toBe(false);
   expect(button.getAttribute("aria-describedby")).toBeNull();
   expect(panel().queryByText(hint)).toBeNull();

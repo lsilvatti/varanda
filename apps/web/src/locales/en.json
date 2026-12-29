@@ -59,15 +59,15 @@
       "weather": "Weather",
       "menu": "Menu"
     },
-    "editPart": "Look of {{name}}",
-    "allParts": "Whole Header",
+    "editPart": "Edit {{name}}",
+    "allParts": "All Header parts",
     "isShown": "Show on the page",
     "orderHelp": "Drag a part by its dots, or select the dots and use the arrow keys. The two arrow buttons of each part move it too.",
     "menuHelp": "The menu cannot be hidden, because it leads back here and to the Settings.",
-    "brandHelp": "The logo and the name are chosen in the Settings.",
+    "brandHelp": "Change the logo and the name in <settings>Settings</settings>.",
     "shortcutsHelp": "The Services chosen here also stay in their Groups.",
     "noShortcuts": "No Shortcuts chosen",
-    "staysAtTop": "Keep in sight while scrolling",
+    "staysAtTop": "Stick to top while scrolling",
     "staysAtTopHelp": "In the editor and the Settings it always stays in sight.",
     "background": "Header background",
     "hasBackground": "Background behind the whole Header",
@@ -114,7 +114,7 @@
     "group": "Group",
     "isChecked": "Show whether it is online",
     "checkAddress": "Check Address",
-    "checkAddressHelp": "Optional. Use it when the server must reach this at a different address, such as an internal one.",
+    "checkAddressHelp": "Optional. Use an internal URL if Varanda reaches this Service at a different address.",
     "acceptsInvalidCertificate": "Accept an invalid certificate, such as a self-signed one",
     "shownAs": "Show as",
     "banner": "Banner",
@@ -125,9 +125,9 @@
   },
   "server": {
     "name": "Name",
-    "address": "Address of Glances",
-    "addressHelp": "Glances must be running on that server. Varanda reaches it from where Varanda itself runs, where “localhost” may be another place.",
-    "login": "Glances password",
+    "address": "Glances address",
+    "addressHelp": "Glances must be running on that server. Use an address reachable from Varanda (avoid localhost unless on the same host).",
+    "login": "Glances authentication",
     "username": "User",
     "password": "Password",
     "passwordHelp": {
@@ -148,7 +148,7 @@
       "wrong-password": "Glances refused the user or the password.",
       "not-glances": "Something answered, but it is not Glances 4 or 5."
     },
-    "shownAs": "Show use as",
+    "shownAs": "Display style",
     "styles": {
       "meter": "Bar",
       "history": "History",
@@ -298,9 +298,9 @@
     "chosen": "Chosen: {{city}}. Search to change it.",
     "results": "Cities found",
     "noMatch": "No city with this name.",
-    "privacy": "What you type here goes to Open-Meteo, on the internet, and so does the position of the chosen city. Only the Varanda server contacts it, so it does not learn who is looking at the page.",
+    "privacy": "What you type here and the position of the chosen city go to Open-Meteo, on the internet, from the Varanda server only. Open-Meteo does not learn who is looking at the page.",
     "showsCityName": "Show the name of the city",
-    "unitHelp": "Celsius or Fahrenheit is chosen in the Settings."
+    "unitHelp": "Change Celsius or Fahrenheit in <settings>Settings</settings>."
   },
   "settings": {
     "title": "Settings",

@@ -54,20 +54,20 @@
     "parts": {
       "brand": "Logo e nome",
       "shortcuts": "Atalhos",
-      "search": "Pesquisa",
+      "search": "Busca",
       "clock": "Relógio e data",
       "weather": "Tempo",
       "menu": "Menu"
     },
-    "editPart": "Aparência de {{name}}",
-    "allParts": "Cabeçalho todo",
+    "editPart": "Editar {{name}}",
+    "allParts": "Voltar ao cabeçalho",
     "isShown": "Mostrar na página",
     "orderHelp": "Arraste uma peça pelos pontos, ou selecione os pontos e use as setas do teclado. Os dois botões de seta de cada peça também a movem.",
     "menuHelp": "O menu não pode ser escondido, porque é ele que leva até aqui e às configurações.",
-    "brandHelp": "O logo e o nome são escolhidos nas configurações.",
+    "brandHelp": "Troque o logo e o nome em <settings>Configurações</settings>.",
     "shortcutsHelp": "Os serviços escolhidos aqui continuam também nos seus grupos.",
     "noShortcuts": "Nenhum atalho escolhido",
-    "staysAtTop": "Manter à vista ao rolar",
+    "staysAtTop": "Fixar no topo ao rolar",
     "staysAtTopHelp": "No editor e nas configurações ele sempre fica à vista.",
     "background": "Fundo do cabeçalho",
     "hasBackground": "Fundo atrás do cabeçalho todo",
@@ -114,11 +114,11 @@
     "group": "Grupo",
     "isChecked": "Mostrar se está online",
     "checkAddress": "Endereço de verificação",
-    "checkAddressHelp": "Opcional. Use quando o servidor precisar de um endereço diferente, como um interno.",
+    "checkAddressHelp": "Opcional. Use um endereço interno se a Varanda acessar este serviço por outro endereço.",
     "acceptsInvalidCertificate": "Aceitar certificado inválido, como um autoassinado",
     "shownAs": "Mostrar como",
     "banner": "Banner",
-    "tile": "Ícone",
+    "tile": "Mosaico",
     "new": "Novo serviço",
     "delete": "Excluir serviço",
     "surface": "Aparência"
@@ -126,8 +126,8 @@
   "server": {
     "name": "Nome",
     "address": "Endereço do Glances",
-    "addressHelp": "O Glances precisa estar rodando nesse servidor. O Varanda o acessa de onde ele mesmo roda, onde “localhost” pode ser outro lugar.",
-    "login": "Senha do Glances",
+    "addressHelp": "O Glances precisa estar rodando nesse servidor. Use um endereço que a Varanda alcance (evite localhost, a menos que seja o mesmo computador).",
+    "login": "Autenticação do Glances",
     "username": "Usuário",
     "password": "Senha",
     "passwordHelp": {
@@ -148,7 +148,7 @@
       "wrong-password": "O Glances recusou o usuário ou a senha.",
       "not-glances": "Algo respondeu, mas não é o Glances 4 nem o 5."
     },
-    "shownAs": "Mostrar o uso como",
+    "shownAs": "Estilo de exibição",
     "styles": {
       "meter": "Barra",
       "history": "Histórico",
@@ -294,13 +294,13 @@
     "source": "Dados do tempo por Open-Meteo.com",
     "noCity": "Nenhuma cidade escolhida",
     "city": "Cidade",
-    "choose": "Pesquise e escolha na lista.",
-    "chosen": "Escolhida: {{city}}. Pesquise para trocar.",
+    "choose": "Busque e escolha na lista.",
+    "chosen": "Escolhida: {{city}}. Busque para trocar.",
     "results": "Cidades encontradas",
     "noMatch": "Nenhuma cidade com este nome.",
-    "privacy": "O que você digita aqui vai para o Open-Meteo, na internet, assim como a posição da cidade escolhida. Só o servidor do Varanda entra em contato com ele, que não fica sabendo quem está vendo a página.",
+    "privacy": "O que você digita aqui e a posição da cidade escolhida vão para o Open-Meteo, na internet, só pelo servidor da Varanda. O Open-Meteo não fica sabendo quem está vendo a página.",
     "showsCityName": "Mostrar o nome da cidade",
-    "unitHelp": "Celsius ou Fahrenheit é escolhido nas Configurações."
+    "unitHelp": "Troque entre Celsius e Fahrenheit em <settings>Configurações</settings>."
   },
   "settings": {
     "title": "Configurações",

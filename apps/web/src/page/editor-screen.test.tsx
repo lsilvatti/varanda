@@ -1,6 +1,6 @@
 import "../i18n.ts";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { defaultHeader, type Page } from "@varanda/contract";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
@@ -64,4 +64,27 @@ test("editor toolbar keeps the title visible, labels icon buttons with tooltips,
   fireEvent.click(pageWidth);
   expect(screen.getByRole("form", { name: "Page" })).toBeTruthy();
   expect(screen.getByRole("radio", { name: "Wide" })).toBeTruthy();
+});
+
+test("each Header part is named by what it edits, and its Settings link asks before leaving unsaved changes", () => {
+  // jsdom has no dialogs.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  showEditor();
+  fireEvent.click(screen.getByRole("button", { name: "Header" }));
+  const panel = () => within(screen.getByRole("form"));
+  expect(panel().getByRole("button", { name: "Edit Weather" })).toBeTruthy();
+
+  fireEvent.click(panel().getByRole("button", { name: "Edit Logo and name" }));
+  const settings = () => panel().getByRole("link", { name: "Settings" });
+  expect(settings().getAttribute("href")).toBe("/settings");
+
+  fireEvent.click(panel().getByRole("button", { name: "All Header parts" }));
+  fireEvent.click(panel().getByRole("button", { name: "Edit Weather" }));
+  expect(settings().getAttribute("href")).toBe("/settings");
+
+  fireEvent.click(panel().getByRole("checkbox", { name: "Show on the page" }));
+  fireEvent.click(settings());
+  expect(screen.getByText("Leave without saving the changes?")).toBeTruthy();
 });

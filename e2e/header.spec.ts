@@ -54,7 +54,7 @@ test("the Administrator arranges the Header and gives it a look", async ({ page 
   await panel.getByText("Header background").click();
   await panel.getByLabel("Background behind the whole Header").check();
   await panel.getByRole("radio", { name: "Edge to edge" }).check();
-  await panel.getByLabel("Keep in sight while scrolling").uncheck();
+  await panel.getByLabel("Stick to top while scrolling").uncheck();
 
   await preview.getByRole("button", { name: "Edit Shortcuts" }).click();
   await panel.getByLabel("Plex").check();

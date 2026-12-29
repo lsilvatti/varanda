@@ -6,7 +6,8 @@ import {
   type Page,
 } from "@varanda/contract";
 import { type ComponentProps, useId } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import {
   Button,
   CheckboxField,
@@ -181,7 +182,14 @@ export function HeaderPartFields(props: PartProps) {
           onChange={(event) => onChange({ isShown: event.target.checked }, "isShown")}
         />
       )}
-      {kind === "brand" && <HelpText>{t("header.brandHelp")}</HelpText>}
+      {kind === "brand" && (
+        <HelpText>
+          <Trans
+            i18nKey="header.brandHelp"
+            components={{ settings: <Link to="/settings" className="underline" /> }}
+          />
+        </HelpText>
+      )}
       {kind === "shortcuts" && <ShortcutFields page={page} onChoose={onChooseShortcut} />}
       {kind === "weather" && (
         <WeatherFields weather={page.header.weather} onChange={onChangeWeather} />

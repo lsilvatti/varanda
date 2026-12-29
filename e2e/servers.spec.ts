@@ -19,10 +19,10 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   const server = page.getByRole("region", { name: "NAS" });
   await expect(panel.getByLabel("Name")).toBeFocused();
   await page.keyboard.type("NAS");
-  await panel.getByLabel("Address of Glances").fill(glances.address);
+  await panel.getByLabel("Glances address").fill(glances.address);
   await panel.getByRole("button", { name: "Test the connection" }).click();
   await expect(panel.getByRole("alert")).toHaveText("Glances refused the user or the password.");
-  await panel.getByText("Glances password").click();
+  await panel.getByText("Glances authentication").click();
   await panel.getByLabel("Password", { exact: true }).fill("secret");
   await panel.getByRole("button", { name: "Test the connection" }).click();
   await expect(panel.getByRole("status")).toHaveText("Connected.");
