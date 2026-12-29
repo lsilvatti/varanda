@@ -10,6 +10,7 @@ import { GroupFields, PageFields, ServiceFields } from "./editor-fields.tsx";
 import { EditorPanel } from "./editor-panel.tsx";
 import { HeaderFields, HeaderPartFields } from "./header-fields.tsx";
 import { HeaderPreview } from "./header-preview.tsx";
+import type { Moves } from "./move-buttons.tsx";
 import {
   firstIncomplete,
   newGroup,
@@ -28,7 +29,7 @@ import {
   withServiceChanged,
 } from "./page-changes.ts";
 import { PageEditor } from "./page-editor.tsx";
-import { withServicePlaced } from "./page-order.ts";
+import { withBlockMoved, withServiceMoved, withServicePlaced } from "./page-order.ts";
 import { usePageWidthPreview } from "./page-width.ts";
 import { type DraftPage, useDraftPage } from "./use-draft-page.ts";
 import { usePageSave } from "./use-page.ts";
@@ -248,7 +249,9 @@ function SelectionPanel(props: PanelProps) {
             change((page) => withHeaderChanged(page, values), `header ${action}`)
           }
           onChangePart={changePart}
-          onMovePart={(kind, to) =>
+          // Without an action, so that each move is undone by itself.
+          onMovePart={(kind, to) => change((page) => withHeaderPartMoved(page, kind, to))}
+          onDragPart={(kind, to) =>
             change((page) => withHeaderPartMoved(page, kind, to), `move ${kind}`)
           }
           onSelectPart={(part) => onSelect({ kind: "header", part })}
@@ -258,6 +261,10 @@ function SelectionPanel(props: PanelProps) {
   }
 
   const { id } = selection;
+  const movesWith = (withMoved: typeof withBlockMoved): Moves => ({
+    canMove: (offset) => withMoved(page, id, offset) !== page,
+    onMove: (offset) => change((page) => withMoved(page, id, offset)),
+  });
   if (selection.kind === "group") {
     const group = groupsOf(page).find((group) => group.id === id);
     if (!group) return null;
@@ -268,6 +275,7 @@ function SelectionPanel(props: PanelProps) {
           onChange={(values, action) =>
             change((page) => withGroupChanged(page, id, values), `${id} ${action}`)
           }
+          moves={movesWith(withBlockMoved)}
           onDelete={() => {
             change((page) => withoutBlock(page, id));
             onClose();
@@ -287,6 +295,7 @@ function SelectionPanel(props: PanelProps) {
           onChange={(values, action) =>
             change((page) => withServerChanged(page, id, values), `${id} ${action}`)
           }
+          moves={movesWith(withBlockMoved)}
           onDelete={() => {
             change((page) => withoutBlock(page, id));
             onClose();
@@ -310,7 +319,8 @@ function SelectionPanel(props: PanelProps) {
         onChange={(values, action) =>
           change((page) => withServiceChanged(page, id, values), `${id} ${action}`)
         }
-        onMove={(groupId) =>
+        moves={movesWith(withServiceMoved)}
+        onChooseGroup={(groupId) =>
           change((page) => withServicePlaced(page, id, { id: groupId, side: "end" }))
         }
         onDelete={() => {

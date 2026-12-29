@@ -243,6 +243,10 @@
     "edit": "Edit",
     "editNamed": "Edit {{name}}",
     "move": "Move {{name}}",
+    "moveEarlier": "Move earlier",
+    "moveLater": "Move later",
+    "moveNamedEarlier": "Move {{name}} earlier",
+    "moveNamedLater": "Move {{name}} later",
     "undo": "Undo",
     "redo": "Redo",
     "close": "Close"

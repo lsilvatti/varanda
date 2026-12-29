@@ -243,6 +243,10 @@
     "edit": "Editar",
     "editNamed": "Editar {{name}}",
     "move": "Mover {{name}}",
+    "moveEarlier": "Mover para antes",
+    "moveLater": "Mover para depois",
+    "moveNamedEarlier": "Mover {{name}} para antes",
+    "moveNamedLater": "Mover {{name}} para depois",
     "undo": "Desfazer",
     "redo": "Refazer",
     "close": "Fechar"

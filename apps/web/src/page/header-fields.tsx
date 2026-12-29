@@ -21,22 +21,26 @@ import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
 import { useReorder } from "../use-reorder.ts";
 import { WeatherFields } from "../weather/weather-fields.tsx";
+import { MoveButtons } from "./move-buttons.tsx";
 
 type HeaderProps = {
   header: Header;
   /** The action tells which changes are undone together. */
   onChange: (values: Partial<Header>, action: string) => void;
   onChangePart: (kind: HeaderPartKind, values: Partial<HeaderPart>, action: string) => void;
+  /** Called for every place passed on the way. */
+  onDragPart: (kind: HeaderPartKind, to: number) => void;
+  /** With the arrow keys or the buttons. */
   onMovePart: (kind: HeaderPartKind, to: number) => void;
   onSelectPart: (kind: HeaderPartKind) => void;
 };
 
 export function HeaderFields(props: HeaderProps) {
-  const { header, onChange, onChangePart, onMovePart, onSelectPart } = props;
+  const { header, onChange, onChangePart, onDragPart, onMovePart, onSelectPart } = props;
   const { background } = header;
   const { t } = useTranslation();
   const { look, palette } = useCurrentTheme();
-  const { draggedKey, handleOf } = useReorder(onMovePart);
+  const { draggedKey, handleOf } = useReorder(onDragPart, onMovePart);
   return (
     <>
       <ItemList aria-label={t("header.partList")}>
@@ -47,7 +51,7 @@ export function HeaderFields(props: HeaderProps) {
               key={kind}
               data-place={index}
               data-dragged={kind === draggedKey || undefined}
-              className="varanda-list-row flex-nowrap"
+              className="varanda-list-row flex-nowrap gap-0"
             >
               <Button
                 shape="square"
@@ -69,6 +73,11 @@ export function HeaderFields(props: HeaderProps) {
                   // It shows nothing until there is a city.
                   if (kind === "weather" && checked && !header.weather.city) onSelectPart(kind);
                 }}
+              />
+              <MoveButtons
+                name={name}
+                canMove={(offset) => header.parts[index + offset] !== undefined}
+                onMove={(offset) => onMovePart(kind, index + offset)}
               />
               <Button
                 shape="square"

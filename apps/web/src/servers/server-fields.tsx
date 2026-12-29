@@ -19,6 +19,7 @@ import {
   HelpText,
   InputField,
 } from "../components/index.ts";
+import { MoveButtons, type Moves } from "../page/move-buttons.tsx";
 import { hasText, webAddress } from "../page/patterns.ts";
 import { WidthSlider } from "../page/width-slider.tsx";
 import { ErrorMessage } from "../shell/index.ts";
@@ -31,10 +32,11 @@ type Props = {
   server: Server;
   /** The action tells which changes are undone together. */
   onChange: (values: Partial<Server>, action: string) => void;
+  moves: Moves;
   onDelete: () => void;
 };
 
-export function ServerFields({ server, onChange, onDelete }: Props) {
+export function ServerFields({ server, onChange, moves, onDelete }: Props) {
   const {
     name,
     address,
@@ -107,6 +109,7 @@ export function ServerFields({ server, onChange, onDelete }: Props) {
       />
       <ConnectionTest server={server} />
       <WidthSlider columns={columns} onChange={(columns) => onChange({ columns }, "columns")} />
+      <MoveButtons {...moves} />
       <ChoiceField
         label={t("server.shownAs")}
         help={

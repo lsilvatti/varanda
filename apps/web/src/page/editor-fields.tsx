@@ -13,6 +13,7 @@ import { IconField } from "../icons/icon-field.tsx";
 import { initialBackground } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
+import { MoveButtons, type Moves } from "./move-buttons.tsx";
 import { hasText, webAddress } from "./patterns.ts";
 import { WidthSlider } from "./width-slider.tsx";
 
@@ -39,10 +40,11 @@ type GroupProps = {
   group: Group;
   /** The action tells which changes are undone together. */
   onChange: (values: Partial<Group>, action: string) => void;
+  moves: Moves;
   onDelete: () => void;
 };
 
-export function GroupFields({ group, onChange, onDelete }: GroupProps) {
+export function GroupFields({ group, onChange, moves, onDelete }: GroupProps) {
   const { t } = useTranslation();
   const hasServices = group.services.length > 0;
   const { look, palette } = useCurrentTheme();
@@ -60,6 +62,7 @@ export function GroupFields({ group, onChange, onDelete }: GroupProps) {
         columns={group.columns}
         onChange={(columns) => onChange({ columns }, "columns")}
       />
+      <MoveButtons {...moves} />
       <Disclosure label={t("group.background")}>
         <CheckboxField
           label={t("group.hasNameBackground")}
@@ -109,12 +112,13 @@ type ServiceProps = {
   groups: Group[];
   group: Group;
   onChange: (values: Partial<Service>, action: string) => void;
-  onMove: (groupId: string) => void;
+  moves: Moves;
+  onChooseGroup: (groupId: string) => void;
   onDelete: () => void;
 };
 
 export function ServiceFields(props: ServiceProps) {
-  const { service, groups, group, onChange, onMove, onDelete } = props;
+  const { service, groups, group, onChange, moves, onChooseGroup, onDelete } = props;
   const { t } = useTranslation();
   const { look, palette } = useCurrentTheme();
   return (
@@ -149,7 +153,7 @@ export function ServiceFields(props: ServiceProps) {
       <SelectField
         label={t("service.group")}
         value={group.id}
-        onChange={(event) => onMove(event.target.value)}
+        onChange={(event) => onChooseGroup(event.target.value)}
       >
         {groups.map(({ id, name }) => (
           <option key={id} value={id}>
@@ -157,6 +161,7 @@ export function ServiceFields(props: ServiceProps) {
           </option>
         ))}
       </SelectField>
+      <MoveButtons {...moves} />
       <CheckboxField
         label={t("service.isChecked")}
         checked={service.isChecked}

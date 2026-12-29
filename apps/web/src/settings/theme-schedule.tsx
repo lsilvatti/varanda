@@ -6,12 +6,10 @@ import {
   type ThemeId,
 } from "@varanda/contract";
 import { useId, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Button, ErrorText, HelpText, Icon, InputField, SelectField } from "../components/index.ts";
-import type { Offset } from "../moved.ts";
 import { resolveTheme } from "../theme/current-theme.ts";
-import { useReorder } from "../use-reorder.ts";
+import { moveWithButton, useReorder } from "../use-reorder.ts";
 import {
   addedTo,
   type ChangeRow,
@@ -66,14 +64,6 @@ export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
     setAnnouncement(t("theme.changeMoved", { name, place: to + 1 }));
   }
 
-  function moveWithButton(button: HTMLButtonElement, key: number, index: number, offset: Offset) {
-    flushSync(() => moveAndAnnounce(key, index + offset));
-    // At either end the button is disabled, and the one beside it takes the focus.
-    const other = offset === -1 ? button.nextElementSibling : button.previousElementSibling;
-    if (!button.disabled) button.focus();
-    else if (other instanceof HTMLElement) other.focus();
-  }
-
   const { draggedKey, handleOf } = useReorder(move, moveAndAnnounce);
 
   return (
@@ -106,7 +96,9 @@ export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
                     shape="square"
                     aria-label={t("theme.moveEarlier", { name })}
                     disabled={index === 0}
-                    onClick={(event) => moveWithButton(event.currentTarget, key, index, -1)}
+                    onClick={({ currentTarget }) =>
+                      moveWithButton(currentTarget, -1, () => moveAndAnnounce(key, index - 1))
+                    }
                   >
                     <Icon name="left" />
                   </Button>
@@ -114,7 +106,9 @@ export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
                     shape="square"
                     aria-label={t("theme.moveLater", { name })}
                     disabled={index === rows.length - 1}
-                    onClick={(event) => moveWithButton(event.currentTarget, key, index, 1)}
+                    onClick={({ currentTarget }) =>
+                      moveWithButton(currentTarget, 1, () => moveAndAnnounce(key, index + 1))
+                    }
                   >
                     <Icon name="right" />
                   </Button>

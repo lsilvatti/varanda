@@ -28,6 +28,9 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   await expect(panel.getByRole("status")).toHaveText("Connected.");
   await expect(server.getByText("23%")).toBeVisible();
 
+  // Just added, so it is the last Block.
+  await expect(panel.getByRole("button", { name: "Move earlier" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Move later" })).toBeDisabled();
   await panel.getByRole("radio", { name: "History" }).check();
   await panel.getByText("What to show").click();
   await panel.getByRole("textbox", { name: "Name of /mnt/films" }).fill("Films");

@@ -37,7 +37,7 @@ test("the Administrator builds the page and opens Services from it", async ({ pa
     .getByRole("button", { name: "Move Router" })
     .dragTo(page.getByRole("button", { name: "Add Service to Network" }));
   await expect(services("Network")).toHaveText(["Router"]);
-  const groups = page.getByRole("main").getByRole("heading", { level: 2 });
+  const groups = page.locator(".varanda-group-name");
   await page
     .getByRole("button", { name: "Move Network" })
     .dragTo(page.getByRole("region", { name: "Media" }), { targetPosition: { x: 20, y: 150 } });
@@ -49,6 +49,36 @@ test("the Administrator builds the page and opens Services from it", async ({ pa
   await expect(page.getByRole("button", { name: "Move Router" })).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await expect(services("Network")).toHaveText(["Router"]);
+
+  // The same with the buttons of the panel, one undo step for each move.
+  const earlier = panel.getByRole("button", { name: "Move earlier" });
+  const later = panel.getByRole("button", { name: "Move later" });
+  await page.getByRole("button", { name: "Edit Router" }).click();
+  await expect(earlier).toBeDisabled();
+  await later.click();
+  await expect(services("Media")).toHaveText(["Router", "Jellyfin", "Plex"]);
+  await expect(later).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(services("Media")).toHaveText(["Jellyfin", "Plex", "Router"]);
+  await expect(later).toBeDisabled();
+  await expect(earlier).toBeFocused();
+  for (const names of [
+    ["Jellyfin", "Router", "Plex"],
+    ["Router", "Jellyfin", "Plex"],
+    ["Jellyfin", "Plex"],
+  ]) {
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(services("Media")).toHaveText(names);
+  }
+  await page.getByRole("button", { name: "Edit Network" }).click();
+  await expect(earlier).toBeDisabled();
+  await later.click();
+  await expect(groups).toHaveText(["Media", "Network"]);
+  await expect(earlier).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(groups).toHaveText(["Network", "Media"]);
+  await page.keyboard.press("Escape");
 
   // Its right edge makes a Group wider, by hand and with the keyboard.
   const media = page.getByRole("region", { name: "Media" });
