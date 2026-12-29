@@ -61,7 +61,9 @@ Varanda stores that password in its database as it is, because it has to send it
 
 ## Internet access
 
-Varanda works without internet access. The server uses it only for Service icons, connecting to `cdn.jsdelivr.net` over HTTPS when someone edits the Page. Without it, icons already chosen are still shown, and an image can be uploaded instead.
+Varanda works without internet access. The server uses it only for Service icons and the weather, always over HTTPS. For icons it connects to `cdn.jsdelivr.net` when someone edits the Page. Without it, icons already chosen are still shown, and an image can be uploaded instead.
+
+The weather is off until a city is chosen. From then on the server connects to `api.open-meteo.com` at most every 15 minutes, and only while someone has the Page open. Searching for a city connects to `geocoding-api.open-meteo.com`. Without internet access the last forecast stays for 2 hours.
 
 ## Forgotten password
 
