@@ -3,13 +3,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { useIsVisitor } from "../access.ts";
-import { Button, Panel, Plate } from "../components/index.ts";
+import { Actions, Button, Panel, Plate } from "../components/index.ts";
 import { CustomJavaScript } from "../custom-code/custom-javascript.tsx";
 import { useSettings } from "../settings/use-settings.ts";
 import { QueryStatus, Screen, useHeader } from "../shell/index.ts";
 import { Weather } from "../weather/weather.tsx";
 import { Clock } from "./clock.tsx";
-import { EditorScreen } from "./editor-screen.tsx";
+import { EditorScreen, type FirstStep } from "./editor-screen.tsx";
 import { PageView } from "./page-view.tsx";
 import { webSearchUrl, withServicesMatching } from "./search.ts";
 import { SearchBox } from "./search-box.tsx";
@@ -18,12 +18,12 @@ import { usePage } from "./use-page.ts";
 
 export function PageScreen() {
   // In the history, so that the browser's back button leaves the editor and the menu can open it.
-  const { isEditing = false, isAdding = false } = useLocation().state ?? {};
+  const { isEditing = false, adding } = useLocation().state ?? {};
   const page = usePage().data;
   const isVisitor = useIsVisitor();
 
   // It stays in the history when a session ends.
-  if (isEditing && page && !isVisitor) return <EditorScreen page={page} isAdding={isAdding} />;
+  if (isEditing && page && !isVisitor) return <EditorScreen page={page} adding={adding} />;
   return <SearchablePage page={page} />;
 }
 
@@ -94,16 +94,19 @@ function Invitation({ page }: { page: Page }) {
   const navigate = useNavigate();
   const isVisitor = useIsVisitor();
   if (isVisitor) return <Panel>{t("page.empty")}</Panel>;
+
+  const add = (adding: FirstStep) => navigate("/", { state: { isEditing: true, adding } });
+  // Empty Groups are not shown, so a Page without anything to show can still have Blocks.
+  const hasNoBlocks = page.blocks.length === 0;
   return (
     <Panel>
-      <p>{t("page.empty")}</p>
-      <Button
-        variant="primary"
-        className="self-start"
-        onClick={() => navigate("/", { state: { isEditing: true, isAdding: true } })}
-      >
-        {t(groupsOf(page).length === 0 ? "page.addFirstGroup" : "page.addFirstService")}
-      </Button>
+      <p>{t(hasNoBlocks ? "page.emptyForAdministrator" : "page.empty")}</p>
+      <Actions>
+        {hasNoBlocks && <Button onClick={() => add("server")}>{t("page.addServer")}</Button>}
+        <Button variant="primary" onClick={() => add("service")}>
+          {t(groupsOf(page).length === 0 ? "page.addFirstGroup" : "page.addFirstService")}
+        </Button>
+      </Actions>
     </Panel>
   );
 }

@@ -2,6 +2,29 @@ import { expect, type Locator } from "@playwright/test";
 import { password } from "./administrator.ts";
 import { serveIcons, test } from "./test.ts";
 
+test("the Administrator starts an empty page with a Server", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByText("Add Groups with your Services, or Servers")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add the first Group" })).toBeVisible();
+  const before = await (await page.request.get("/api/page")).json();
+
+  await page.getByRole("button", { name: "Add a Server" }).click();
+  const panel = page.locator(".varanda-editor-panel");
+  await expect(panel.getByLabel("Name")).toBeFocused();
+  await page.keyboard.type("NAS");
+  await panel.getByLabel("Glances address").fill("http://localhost:9");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("region", { name: "NAS" })).toBeVisible();
+  await expect(page.locator(".varanda-group-name")).toHaveCount(0);
+
+  // The next test starts from an empty Page.
+  const after = await (await page.request.get("/api/page")).json();
+  const restored = await page.request.put("/api/page", { data: { before: after, after: before } });
+  expect(restored.ok()).toBe(true);
+});
+
 test("the Administrator builds the page and opens Services from it", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL("/login");

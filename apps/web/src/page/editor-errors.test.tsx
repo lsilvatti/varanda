@@ -25,7 +25,7 @@ function showEditor(page: Page) {
       ? Promise.resolve(Response.json({ state: "administrator" }))
       : new Promise<Response>(() => {}),
   );
-  const element = <EditorScreen page={page} isAdding={false} />;
+  const element = <EditorScreen page={page} />;
   render(
     <QueryClientProvider client={createQueryClient()}>
       <RouterProvider router={createMemoryRouter([{ path: "*", element }])} />

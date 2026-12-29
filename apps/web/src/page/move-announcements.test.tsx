@@ -29,7 +29,7 @@ function showEditor(page: Page = samplePage) {
   vi.stubGlobal("fetch", (path: string) =>
     path in read ? Promise.resolve(Response.json(read[path])) : new Promise<Response>(() => {}),
   );
-  const element = <EditorScreen page={page} isAdding={false} />;
+  const element = <EditorScreen page={page} />;
   render(
     <QueryClientProvider client={createQueryClient()}>
       <RouterProvider router={createMemoryRouter([{ path: "*", element }])} />

@@ -41,14 +41,17 @@ import { usePageSave } from "./use-page.ts";
 
 type Props = {
   page: Page;
-  /** Whether to start by adding what an empty Page needs first. */
-  isAdding: boolean;
+  /** What to start by adding to an empty Page. */
+  adding?: FirstStep;
 };
 
-export function EditorScreen({ page: saved, isAdding }: Props) {
+/** A Server, or whatever a first Service needs next. */
+export type FirstStep = "server" | "service";
+
+export function EditorScreen({ page: saved, adding }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [first] = useState(() => (isAdding ? withFirstStep(saved) : undefined));
+  const [first] = useState(() => adding && withFirstStep(saved, adding));
   const draft = useDraftPage(saved, first?.page);
   const { page, before, isChanged, undo, redo, step } = draft;
   const [selection, setSelection] = useState<Selection | undefined>(first?.selection);
@@ -405,8 +408,15 @@ function SelectionPanel(props: PanelProps) {
   );
 }
 
-/** The first Group, or the first Service when there is already a Group for it. */
-function withFirstStep(page: Page) {
+/** A Server, the first Group, or the first Service when there is already a Group for it. */
+function withFirstStep(page: Page, adding: FirstStep) {
+  if (adding === "server") {
+    const server = newServer();
+    return {
+      page: withBlockAdded(page, server),
+      selection: { kind: "server", id: server.id },
+    } as const;
+  }
   const groups = groupsOf(page);
   const [firstGroup] = groups;
   if (!firstGroup) {

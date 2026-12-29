@@ -210,7 +210,7 @@ type ShortcutProps = { page: Page; onChoose: PartProps["onChooseShortcut"] };
 function ShortcutFields({ page, onChoose }: ShortcutProps) {
   const { t } = useTranslation();
   const groups = groupsOf(page).filter(({ services }) => services.length > 0);
-  if (groups.length === 0) return <HelpText>{t("page.empty")}</HelpText>;
+  if (groups.length === 0) return <HelpText>{t("header.noShortcutServices")}</HelpText>;
   return (
     <>
       <HelpText>{t("header.shortcutsHelp")}</HelpText>
