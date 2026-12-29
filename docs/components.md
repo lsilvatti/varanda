@@ -52,7 +52,7 @@ An action that saves several sections, one request after the other, passes `unsa
 
 ## The frame
 
-`Screen` gives the Page, the editor and the Settings the same frame, with everything at the top as tall as `--varanda-bar-height`. Its `top` is one of two things: `parts`, which the Page passes and which go where the Administrator put them, or a `bar`, which always stands between the name and the menu, so that Save never moves. Both take the look of the Header. On a phone, a screen with a `bar` lets the name and the menu scroll away while the bar stays at the top, and `TitleBar` moves its `note` to a strip below the title and main action on narrow screens so that long titles stay whole. `e2e/layout.spec.ts` compares the positions between screens, on a computer and on a phone, with real scrollbars.
+`Screen` gives the Page, the editor and the Settings the same frame, with everything at the top as tall as `--varanda-bar-height`. Its `top` is one of two things: `parts`, which the Page passes and which go where the Administrator put them, or a `bar`, which always stands between the name and the menu, so that Save never moves. Both take the look of the Header. On a phone, a screen with a `bar` lets the name and the menu scroll away while the bar stays at the top, and `TitleBar` moves its `note` or `tools` to a strip below the title and main action on narrow screens so that long titles and actions stay whole. `e2e/layout.spec.ts` compares the positions between screens, on a computer and on a phone, with real scrollbars.
 
 A new part of the Header needs its kind in `headerPartKinds`, its content in `page-screen.tsx` and `header-preview.tsx`, its name in both languages, and a migration that adds it to the saved Header, which must list every part.
 

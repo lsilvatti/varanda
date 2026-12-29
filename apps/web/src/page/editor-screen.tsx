@@ -83,45 +83,55 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
       error={save.error}
       top={{
         bar: (
-          <TitleBar isTitleOptional title={t("page.editing")}>
-            <Button
-              shape="square"
-              variant="quiet"
-              aria-label={t("actions.undo")}
-              disabled={!undo}
-              onClick={undo}
-            >
-              <Icon name="undo" />
-            </Button>
-            <Button
-              shape="square"
-              variant="quiet"
-              aria-label={t("actions.redo")}
-              disabled={!redo}
-              onClick={redo}
-            >
-              <Icon name="redo" />
-            </Button>
-            <Button
-              variant="quiet"
-              className="max-lg:w-11 max-lg:p-0"
-              aria-label={t("header.title")}
-              aria-pressed={selection?.kind === "header"}
-              onClick={() => select(selection?.kind === "header" ? undefined : { kind: "header" })}
-            >
-              <Icon name="header" />
-              <span className="max-lg:hidden">{t("header.title")}</span>
-            </Button>
-            <Button
-              variant="quiet"
-              className="max-lg:w-11 max-lg:p-0 max-sm:hidden"
-              aria-label={t("page.width")}
-              aria-pressed={selection?.kind === "page"}
-              onClick={() => select(selection?.kind === "page" ? undefined : { kind: "page" })}
-            >
-              <Icon name="width" />
-              <span className="max-lg:hidden">{t("page.width")}</span>
-            </Button>
+          <TitleBar
+            title={t("page.editing")}
+            tools={
+              <>
+                <Button
+                  shape="square"
+                  variant="quiet"
+                  aria-label={t("actions.undo")}
+                  title={t("actions.undo")}
+                  disabled={!undo}
+                  onClick={undo}
+                >
+                  <Icon name="undo" />
+                </Button>
+                <Button
+                  shape="square"
+                  variant="quiet"
+                  aria-label={t("actions.redo")}
+                  title={t("actions.redo")}
+                  disabled={!redo}
+                  onClick={redo}
+                >
+                  <Icon name="redo" />
+                </Button>
+                <Button
+                  variant="quiet"
+                  aria-label={t("header.title")}
+                  title={t("header.title")}
+                  aria-pressed={selection?.kind === "header"}
+                  onClick={() =>
+                    select(selection?.kind === "header" ? undefined : { kind: "header" })
+                  }
+                >
+                  <Icon name="header" />
+                  <span>{t("header.title")}</span>
+                </Button>
+                <Button
+                  variant="quiet"
+                  aria-label={t("page.width")}
+                  title={t("page.width")}
+                  aria-pressed={selection?.kind === "page"}
+                  onClick={() => select(selection?.kind === "page" ? undefined : { kind: "page" })}
+                >
+                  <Icon name="width" />
+                  <span>{t("page.width")}</span>
+                </Button>
+              </>
+            }
+          >
             <LinkButton to="/" replace>
               {t("actions.cancel")}
             </LinkButton>

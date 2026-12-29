@@ -1,17 +1,17 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Bar, classes, Icon, LinkButton, Title } from "../components/index.ts";
+import { Bar, Icon, LinkButton, Title } from "../components/index.ts";
 
 type Props = {
   title: string;
   /** Leave out where the main action already leads back. */
   canGoBack?: boolean;
-  /** Leaves the title out on a phone or tablet, where the actions need its room. */
-  isTitleOptional?: boolean;
   /** Secondary status and action that stay inline on wide screens and drop to a strip on narrow ones. */
   note?: ReactNode;
   /** Keeps the note mounted for live announcements while hiding its strip until it has text. */
   isNoteEmpty?: boolean;
+  /** Tools that sit beside the main actions on wide screens and drop to a row below on narrow ones. */
+  tools?: ReactNode;
   /** The main action of the screen, and what there is to say about it. */
   children?: ReactNode;
 };
@@ -20,9 +20,9 @@ type Props = {
 export function TitleBar({
   title,
   canGoBack = false,
-  isTitleOptional = false,
   note,
   isNoteEmpty = false,
+  tools,
   children,
 }: Props) {
   const { t } = useTranslation();
@@ -34,21 +34,13 @@ export function TitleBar({
           <Icon name="back" />
         </LinkButton>
       )}
-      <Title
-        as="h2"
-        className={classes(
-          "mr-auto min-w-0 truncate",
-          !canGoBack && "pl-4",
-          isTitleOptional && "max-lg:sr-only",
-        )}
-      >
-        {title}
-      </Title>
+      <Title as="h2">{title}</Title>
       {note !== undefined && (
         <div className="varanda-bar-note" data-empty={isNoteEmpty || undefined}>
           {note}
         </div>
       )}
+      {tools !== undefined && <div className="varanda-bar-tools">{tools}</div>}
       {children}
     </Bar>
   );

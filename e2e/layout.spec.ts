@@ -12,9 +12,10 @@ const frame = (page: Page) =>
         document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
       return { x, y, width, height };
     };
-    const firstVisible = [...document.querySelectorAll("main > *")].find(
-      (element) => element.getBoundingClientRect().height > 0,
-    );
+    const firstVisible = [...document.querySelectorAll("main > *")].find((element) => {
+      const { width, height } = element.getBoundingClientRect();
+      return width > 1 && height > 1;
+    });
     const { x, y, width } = firstVisible?.getBoundingClientRect() ?? new DOMRect();
     return {
       brand: box(".varanda-brand"),
@@ -41,7 +42,24 @@ for (const [device, viewport] of [
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Edit page" }).click();
     await expect(page.getByRole("heading", { name: "Editing the page" })).toBeVisible();
-    expect(await frame(page)).toEqual(onPage);
+    const onEditor = await frame(page);
+    if (device === "computer") {
+      expect(onEditor).toEqual(onPage);
+    } else {
+      // On a phone, the editor bar wraps its tools to a second row without shifting anything sideways.
+      expect(onEditor.brand).toEqual(onPage.brand);
+      expect(onEditor.menu).toEqual(onPage.menu);
+      expect({ x: onEditor.bar.x, y: onEditor.bar.y, width: onEditor.bar.width }).toEqual({
+        x: onPage.bar.x,
+        y: onPage.bar.y,
+        width: onPage.bar.width,
+      });
+      expect(onEditor.bar.height).toBeGreaterThan(onPage.bar.height);
+      expect({ x: onEditor.content.x, width: onEditor.content.width }).toEqual({
+        x: onPage.content.x,
+        width: onPage.content.width,
+      });
+    }
 
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Settings" }).click();

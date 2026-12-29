@@ -209,3 +209,106 @@ test("Services open in a new tab when the Administrator prefers it", async ({ pa
   await expect(await fromSearch).toHaveURL("/api/health?Jellyfin");
   await expect(page).toHaveURL("/");
 });
+
+test("on a 320px phone, every editor toolbar action is visible and clickable in English and Portuguese", async ({
+  browser,
+}) => {
+  for (const [locale, labels] of [
+    [
+      "en-US",
+      {
+        password: "Password",
+        logIn: "Log in",
+        menu: "Menu",
+        editPage: "Edit page",
+        editing: "Editing the page",
+        undo: "Undo",
+        redo: "Redo",
+        header: "Header",
+        pageWidth: "Page width",
+        cancel: "Cancel",
+        save: "Save",
+        pagePanel: "Page",
+        headerPanel: "Header",
+      },
+    ],
+    [
+      "pt-BR",
+      {
+        password: "Senha",
+        logIn: "Entrar",
+        menu: "Menu",
+        editPage: "Editar página",
+        editing: "Editando a página",
+        undo: "Desfazer",
+        redo: "Refazer",
+        header: "Cabeçalho",
+        pageWidth: "Largura da página",
+        cancel: "Cancelar",
+        save: "Salvar",
+        pagePanel: "Página",
+        headerPanel: "Cabeçalho",
+      },
+    ],
+  ] as const) {
+    const context = await browser.newContext({ locale });
+    const page = await context.newPage();
+    try {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto("/");
+      await page.getByLabel(labels.password).fill(password);
+      await page.getByRole("button", { name: labels.logIn }).click();
+      await page.getByRole("button", { name: labels.menu }).click();
+      await page.getByRole("link", { name: labels.editPage }).click();
+
+      const bar = page.locator(".varanda-bar");
+      const title = bar.getByRole("heading", { name: labels.editing });
+      await expect(title).toBeInViewport({ ratio: 1 });
+      const titleBox = await title.boundingBox();
+      expect(titleBox?.width ?? 0).toBeGreaterThan(50);
+      expect(titleBox?.height ?? 0).toBeGreaterThan(14);
+      expect(await title.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+
+      const undo = bar.getByRole("button", { name: labels.undo });
+      const redo = bar.getByRole("button", { name: labels.redo });
+      const header = bar.getByRole("button", { name: labels.header, exact: true });
+      const pageWidth = bar.getByRole("button", { name: labels.pageWidth, exact: true });
+      const cancel = bar.getByRole("link", { name: labels.cancel });
+      const save = bar.getByRole("button", { name: labels.save });
+
+      for (const control of [undo, redo, header, pageWidth, cancel, save]) {
+        await expect(control).toBeInViewport({ ratio: 1 });
+      }
+      for (const [button, tooltip] of [
+        [undo, labels.undo],
+        [redo, labels.redo],
+        [header, labels.header],
+        [pageWidth, labels.pageWidth],
+      ] as const) {
+        await expect(button).toHaveAttribute("title", tooltip);
+      }
+
+      expect(await bar.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+      const pageOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(pageOverflow).toBeLessThanOrEqual(0);
+
+      // Header and Page width are reachable and clickable on a small phone.
+      await header.click();
+      await expect(page.getByRole("form", { name: labels.headerPanel })).toBeVisible();
+      await pageWidth.click();
+      await expect(page.getByRole("form", { name: labels.pagePanel })).toBeVisible();
+
+      // On a tablet too, edit mode stays visible and the panel clears the two-row bar.
+      await page.setViewportSize({ width: 768, height: 900 });
+      await expect(title).toBeInViewport({ ratio: 1 });
+      expect(await bar.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+      const barBox = await bar.boundingBox();
+      const panelBox = await page.locator(".varanda-editor-panel").boundingBox();
+      expect(panelBox?.y ?? 0).toBeGreaterThanOrEqual((barBox?.y ?? 0) + (barBox?.height ?? 0));
+    } finally {
+      await context.close();
+    }
+  }
+});
