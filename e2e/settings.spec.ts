@@ -136,7 +136,7 @@ test("when Save fails halfway, leads to the section that failed and keeps the re
 
   await interval.fill("45");
   await name.fill("Beach house");
-  await page.getByLabel("Logo", { exact: true }).setInputFiles({
+  await page.getByLabel("Logo (optional)", { exact: true }).setInputFiles({
     name: "notes.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("Not an image"),
@@ -154,7 +154,7 @@ test("when Save fails halfway, leads to the section that failed and keeps the re
   await expect(name).toHaveValue("Beach house");
   await save.click();
   await expect(page.getByRole("status")).toHaveText("Saved");
-  await expect(page).toHaveTitle("Beach house");
+  await expect(page).toHaveTitle("Settings — Beach house");
 
   await name.fill("Varanda");
   await interval.fill(intervalBefore);

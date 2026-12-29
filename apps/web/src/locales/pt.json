@@ -296,6 +296,7 @@
     "searchEngine": "Busca na web",
     "searchEngineHelp": "Usada pelo campo de busca quando nenhum serviço corresponde.",
     "checkInterval": "Segundos entre as verificações",
+    "checkIntervalHelp": "Entre 10 e 3600 segundos.",
     "saved": "Salvo",
     "general": "Geral",
     "unsaved": "Alterações não salvas",
@@ -310,6 +311,7 @@
   },
   "fields": {
     "onlySpaces": "Escreva algo além de espaços.",
+    "optional": "{{label}} (opcional)",
     "chooseImage": "Escolher imagem",
     "replaceImage": "Trocar imagem"
   },

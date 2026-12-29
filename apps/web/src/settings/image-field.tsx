@@ -24,13 +24,14 @@ export function useImageUrl({ id, file }: PickedImage) {
 type Props = {
   label: string;
   help: string;
+  optional?: boolean;
   image: PickedImage;
   /** Shown while there is no image. */
   fallback: ReactNode;
   onChange: (image: PickedImage) => void;
 };
 
-export function ImageField({ label, help, image, fallback, onChange }: Props) {
+export function ImageField({ label, help, optional, image, fallback, onChange }: Props) {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string>();
@@ -45,7 +46,7 @@ export function ImageField({ label, help, image, fallback, onChange }: Props) {
   return (
     <FileField
       ref={input}
-      label={label}
+      label={optional ? t("fields.optional", { label }) : label}
       help={help}
       error={error}
       buttonLabel={url ? t("fields.replaceImage") : t("fields.chooseImage")}

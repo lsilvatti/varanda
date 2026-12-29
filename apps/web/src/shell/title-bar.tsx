@@ -37,7 +37,7 @@ export function TitleBar({
       <Title
         as="h2"
         className={classes(
-          "mr-auto min-w-0 truncate max-sm:text-lg",
+          "mr-auto min-w-0 truncate max-sm:text-lg/tight",
           !canGoBack && "pl-4",
           isTitleOptional && "max-lg:sr-only",
         )}

@@ -45,7 +45,7 @@ test("the Administrator gives the installation its own name, logo and favicon", 
   const faviconBox = await faviconButton.boundingBox();
   expect(Math.abs((logoBox?.x ?? 0) - (faviconBox?.x ?? 0))).toBeLessThanOrEqual(1);
 
-  await page.getByLabel("Logo", { exact: true }).setInputFiles({
+  await page.getByLabel("Logo (optional)", { exact: true }).setInputFiles({
     ...picture("teal"),
     name: "very-long-homelab-logo-filename-for-narrow-screen.svg",
   });
@@ -67,7 +67,7 @@ test("the Administrator gives the installation its own name, logo and favicon", 
   await expect(icon).toHaveAttribute("href", logoUrl);
   await expect(faviconField.locator("img")).toHaveAttribute("src", logoUrl);
 
-  await page.getByLabel("Favicon", { exact: true }).setInputFiles(picture("coral"));
+  await page.getByLabel("Favicon (optional)", { exact: true }).setInputFiles(picture("coral"));
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(icon).not.toHaveAttribute("href", logoUrl);
 

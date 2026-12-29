@@ -257,7 +257,7 @@ test("a failure at a middle request keeps what came before it as saved", async (
   const { save } = await showSettings(server);
   changeEverySection();
   const file = new File(["x"], "logo.png", { type: "image/png" });
-  fireEvent.change(screen.getByLabelText("Logo"), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText("Logo (optional)"), { target: { files: [file] } });
 
   fireEvent.click(save);
 
@@ -287,7 +287,7 @@ test("a failure at the last request leaves only that part, also after picking an
   const { name, save, discard } = await showSettings(server);
   changeEverySection();
   const file = new File(["x"], "logo.png", { type: "image/png" });
-  fireEvent.change(screen.getByLabelText("Logo"), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText("Logo (optional)"), { target: { files: [file] } });
 
   fireEvent.click(save);
 
@@ -485,10 +485,10 @@ test("uses translated image pickers and shows the logo or Varanda symbol as the 
   await showSettings();
   const identity = section("Name and logo");
   const logoField = identity
-    .getByLabelText<HTMLInputElement>("Logo")
+    .getByLabelText<HTMLInputElement>("Logo (optional)")
     .closest<HTMLElement>(".varanda-field");
   const faviconField = identity
-    .getByLabelText<HTMLInputElement>("Favicon")
+    .getByLabelText<HTMLInputElement>("Favicon (optional)")
     .closest<HTMLElement>(".varanda-field");
   if (!logoField || !faviconField) throw new Error("Expected Logo and Favicon fields");
 
@@ -501,7 +501,7 @@ test("uses translated image pickers and shows the logo or Varanda symbol as the 
 
   // Picking a logo updates both previews, shows its file name, and switches only Logo to "Replace image".
   const logoFile = new File(["x"], "homelab-logo.svg", { type: "image/svg+xml" });
-  fireEvent.change(identity.getByLabelText("Logo"), { target: { files: [logoFile] } });
+  fireEvent.change(identity.getByLabelText("Logo (optional)"), { target: { files: [logoFile] } });
 
   expect(within(logoField).getByRole("button", { name: "Replace image" })).toBeTruthy();
   expect(within(logoField).getByText("homelab-logo.svg")).toBeTruthy();
@@ -511,9 +511,24 @@ test("uses translated image pickers and shows the logo or Varanda symbol as the 
 
   // Picking a favicon replaces its preview and shows "Replace image" and Remove.
   const faviconFile = new File(["y"], "tab-icon.png", { type: "image/png" });
-  fireEvent.change(identity.getByLabelText("Favicon"), { target: { files: [faviconFile] } });
+  fireEvent.change(identity.getByLabelText("Favicon (optional)"), {
+    target: { files: [faviconFile] },
+  });
 
   expect(within(faviconField).getByRole("button", { name: "Replace image" })).toBeTruthy();
   expect(within(faviconField).getByText("tab-icon.png")).toBeTruthy();
   expect(within(faviconField).getByRole("button", { name: "Remove Favicon" })).toBeTruthy();
+});
+
+test("labels optional fields and shows the check interval range", async () => {
+  await showSettings();
+  const interval = screen.getByLabelText<HTMLInputElement>("Seconds between Checks");
+  expect(interval.className).toContain("max-w-36");
+  const helpId = interval.getAttribute("aria-describedby");
+  expect(helpId && document.getElementById(helpId)?.textContent).toBe(
+    "Between 10 and 3600 seconds.",
+  );
+  expect(screen.getByLabelText("Logo (optional)")).toBeTruthy();
+  expect(screen.getByLabelText("Favicon (optional)")).toBeTruthy();
+  expect(screen.getByLabelText("Trusted proxies (optional)")).toBeTruthy();
 });

@@ -64,6 +64,7 @@
   .varanda-group-name {
     font-weight: 600;
     font-size: 1.25rem;
+    line-height: 1.25;
   }
 
   /*
@@ -111,6 +112,7 @@
   .varanda-server-name {
     font-weight: 600;
     font-size: 1.25rem;
+    line-height: 1.25;
     overflow-wrap: anywhere;
 
     /* As tall as in the editor. */
@@ -492,6 +494,7 @@
   .varanda-weather-place {
     font-weight: 600;
     font-size: 1.125rem;
+    line-height: 1.25;
   }
 
   .varanda-weather-days {

@@ -185,6 +185,10 @@
     padding: 1.25rem;
     border-radius: var(--varanda-panel-radius);
     background-color: var(--varanda-panel);
+
+    & p {
+      max-width: 65ch;
+    }
   }
 
   .varanda-plate {
@@ -245,6 +249,7 @@
     overflow-wrap: anywhere;
     font-weight: 600;
     font-size: 1.25rem;
+    line-height: 1.25;
 
     &[data-size="small"] {
       font-size: 1.125rem;
@@ -252,6 +257,8 @@
   }
 
   .varanda-help {
+    display: block;
+    max-width: 65ch;
     color: var(--varanda-muted);
     font-size: 0.875rem;
   }

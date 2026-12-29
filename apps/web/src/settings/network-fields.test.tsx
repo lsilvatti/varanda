@@ -16,7 +16,7 @@ function show(openNetworks: string, trustedProxies: string) {
   );
   return {
     open: screen.getByLabelText("Networks without login"),
-    proxies: screen.getByLabelText("Trusted proxies"),
+    proxies: screen.getByLabelText("Trusted proxies (optional)"),
   };
 }
 

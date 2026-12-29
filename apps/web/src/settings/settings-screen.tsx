@@ -246,6 +246,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
             <ImageField
               label={t("identity.logo")}
               help={t("identity.logoHelp")}
+              optional
               image={draft.logo}
               fallback={<CobogoBlock className="size-12 flex-none" />}
               onChange={(logo) => update({ logo })}
@@ -253,6 +254,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
             <ImageField
               label={t("identity.favicon")}
               help={t("identity.faviconHelp")}
+              optional
               image={draft.favicon}
               fallback={
                 logoUrl ? (
@@ -298,9 +300,11 @@ function SettingsForm({ settings, appearance }: FormProps) {
             </SelectField>
             <InputField
               label={t("settings.checkInterval")}
+              help={t("settings.checkIntervalHelp")}
               type="number"
               min={10}
               max={3600}
+              className="max-w-36"
               value={draft.checkInterval}
               onChange={(event) => update({ checkInterval: event.target.value })}
               required

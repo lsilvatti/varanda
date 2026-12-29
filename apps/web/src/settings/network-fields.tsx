@@ -38,7 +38,7 @@ export function NetworkFields({
           onChange={(event) => onChange({ openNetworks: event.target.value })}
         />
         <TextAreaField
-          label={t("networks.proxies")}
+          label={t("fields.optional", { label: t("networks.proxies") })}
           help={t("networks.proxiesHelp")}
           error={errorOf(draft.trustedProxies)}
           rows={4}
