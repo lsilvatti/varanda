@@ -119,6 +119,10 @@ export function withHeaderPartMoved(page: Page, kind: HeaderPartKind, to: number
   return withHeaderChanged(page, { parts: parts.toSpliced(from, 1).toSpliced(to, 0, part) });
 }
 
+/** What the server accepts, checked on its own so that the field itself can say what is wrong. */
+export const isName = (name: string) => serviceSchema.shape.name.safeParse(name).success;
+export const isWebAddress = (address: string) => serviceSchema.shape.url.safeParse(address).success;
+
 /** Whether it still lacks something, or has something the server would refuse. */
 export const isIncomplete = (service: Service) => !serviceSchema.safeParse(service).success;
 export const isBlockIncomplete = (block: Block) =>

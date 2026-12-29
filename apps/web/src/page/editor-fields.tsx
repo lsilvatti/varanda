@@ -6,15 +6,14 @@ import {
   ChoiceField,
   Disclosure,
   HelpText,
-  InputField,
   SelectField,
 } from "../components/index.ts";
 import { IconField } from "../icons/icon-field.tsx";
 import { initialBackground } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
+import { AddressField, NameField } from "./checked-fields.tsx";
 import { MoveButtons, type Moves } from "./move-buttons.tsx";
-import { hasText, webAddress } from "./patterns.ts";
 import { WidthSlider } from "./width-slider.tsx";
 
 type PageProps = { page: Page; onChange: (width: PageWidth) => void };
@@ -50,12 +49,9 @@ export function GroupFields({ group, onChange, moves, onDelete }: GroupProps) {
   const { look, palette } = useCurrentTheme();
   return (
     <>
-      <InputField
+      <NameField
         label={t("group.name")}
         value={group.name}
-        maxLength={100}
-        pattern={hasText}
-        required
         onChange={(event) => onChange({ name: event.target.value }, "name")}
       />
       <WidthSlider
@@ -107,6 +103,8 @@ export function GroupFields({ group, onChange, moves, onDelete }: GroupProps) {
   );
 }
 
+const exampleAddress = "http://192.168.1.20:8096";
+
 type ServiceProps = {
   service: Service;
   groups: Group[];
@@ -123,21 +121,15 @@ export function ServiceFields(props: ServiceProps) {
   const { look, palette } = useCurrentTheme();
   return (
     <>
-      <InputField
+      <NameField
         label={t("service.name")}
         value={service.name}
-        maxLength={100}
-        pattern={hasText}
-        required
         onChange={(event) => onChange({ name: event.target.value }, "name")}
       />
-      <InputField
+      <AddressField
         label={t("service.link")}
-        type="url"
-        placeholder="http://"
+        example={exampleAddress}
         value={service.url}
-        maxLength={2048}
-        pattern={webAddress}
         required
         onChange={(event) => onChange({ url: event.target.value }, "url")}
       />
@@ -167,14 +159,11 @@ export function ServiceFields(props: ServiceProps) {
         checked={service.isChecked}
         onChange={(event) => onChange({ isChecked: event.target.checked }, "isChecked")}
       />
-      <InputField
+      <AddressField
         label={t("service.checkAddress")}
         help={t("service.checkAddressHelp")}
-        type="url"
-        placeholder="http://"
+        example={exampleAddress}
         value={service.checkAddress ?? ""}
-        maxLength={2048}
-        pattern={webAddress}
         onChange={(event) => onChange({ checkAddress: event.target.value || null }, "checkAddress")}
       />
       <CheckboxField

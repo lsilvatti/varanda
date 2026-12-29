@@ -1,0 +1,157 @@
+import "../i18n.ts";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { defaultHeader, type Page, type Service } from "@varanda/contract";
+import { createMemoryRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
+import { afterEach, expect, test, vi } from "vitest";
+import { createQueryClient } from "../query-client.ts";
+import { EditorScreen } from "./editor-screen.tsx";
+import { newGroup, newServer, newService } from "./page-changes.ts";
+
+window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
+Element.prototype.scrollIntoView ??= () => {};
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const samplePage: Page = { width: "normal", header: defaultHeader, blocks: [] };
+
+function showEditor(page: Page) {
+  vi.stubGlobal("fetch", (path: string) =>
+    path === "/api/access"
+      ? Promise.resolve(Response.json({ state: "administrator" }))
+      : new Promise<Response>(() => {}),
+  );
+  const element = <EditorScreen page={page} isAdding={false} />;
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <RouterProvider router={createMemoryRouter([{ path: "*", element }])} />
+    </QueryClientProvider>,
+  );
+}
+
+const mediaWith = (service: Partial<Service>): Page => ({
+  ...samplePage,
+  blocks: [{ ...newGroup(), name: "Media", services: [{ ...newService(), ...service }] }],
+});
+
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const panel = () => within(screen.getByRole("form"));
+const errors = () => panel().queryAllByRole("alert");
+const errorOf = (label: string) => {
+  const field = panel().getByLabelText(label);
+  if (field.getAttribute("aria-invalid") !== "true") return undefined;
+  const ids = field.getAttribute("aria-describedby")?.split(" ") ?? [];
+  return errors().find(({ id }) => ids.includes(id))?.textContent;
+};
+const type = (label: string, value: string) =>
+  fireEvent.change(panel().getByLabelText(label), { target: { value } });
+const leave = (label: string) =>
+  act(() => {
+    panel().getByLabelText(label).focus();
+    panel().getByLabelText(label).blur();
+  });
+
+const nameError = "Enter a name.";
+const addressError =
+  "Enter an address that starts with http:// or https://, such as http://192.168.1.20:8096.";
+
+test("a new Service shows what is missing only in a field that was left", () => {
+  showEditor(mediaWith({ name: "Plex", url: "http://plex" }));
+  press("Add Service to Media");
+  expect(errors()).toEqual([]);
+
+  leave("Name");
+  expect(errorOf("Name")).toBe(nameError);
+  expect(errorOf("Link")).toBeUndefined();
+
+  type("Name", "Jellyfin");
+  expect(errors()).toEqual([]);
+});
+
+test("switching to another window does not count as leaving the field", () => {
+  showEditor(mediaWith({ name: "Plex", url: "http://plex" }));
+  press("Add Service to Media");
+
+  // The field keeps the focus inside its document.
+  fireEvent.blur(panel().getByLabelText("Name"));
+  expect(errors()).toEqual([]);
+});
+
+test("the error of an address stays until it is corrected", () => {
+  showEditor(mediaWith({ name: "Plex", url: "http://plex" }));
+  press("Edit Plex");
+
+  type("Link", "plex");
+  expect(errors()).toEqual([]);
+  leave("Link");
+  expect(errorOf("Link")).toBe(addressError);
+  type("Link", "plex:32400");
+  expect(errorOf("Link")).toBe(addressError);
+  type("Link", "https://plex:32400");
+  expect(errorOf("Link")).toBeUndefined();
+
+  leave("Check Address");
+  expect(errors()).toEqual([]);
+  type("Check Address", "plex");
+  expect(errorOf("Check Address")).toBe(
+    "Enter an address that starts with http:// or https://, such as http://192.168.1.20:8096, or leave it empty.",
+  );
+});
+
+test("Save opens the first incomplete item, with its errors, and focuses the first invalid field", () => {
+  showEditor(mediaWith({ name: "Plex", url: "" }));
+  press("Add Block");
+  press("Server");
+  press("Close");
+  press("Save");
+
+  expect(screen.getByRole("form", { name: "Plex" })).toBeTruthy();
+  expect(errorOf("Name")).toBeUndefined();
+  expect(errorOf("Link")).toBe(addressError);
+  expect(document.activeElement).toBe(panel().getByLabelText("Link"));
+});
+
+test("Enter in an incomplete panel shows its errors instead of closing it", () => {
+  showEditor(mediaWith({ name: "Plex", url: "http://plex" }));
+  press("Add Service to Media");
+
+  const form = screen.getByRole<HTMLFormElement>("form");
+  // Or the browser would show its own message.
+  expect(form.noValidate).toBe(true);
+  fireEvent.submit(form);
+  expect(errorOf("Name")).toBe(nameError);
+  expect(errorOf("Link")).toBe(addressError);
+  expect(document.activeElement).toBe(panel().getByLabelText("Name"));
+
+  type("Name", "Jellyfin");
+  type("Link", "http://jellyfin");
+  fireEvent.submit(form);
+  expect(screen.queryByRole("form")).toBeNull();
+});
+
+test("a Group without a name says so", () => {
+  showEditor(mediaWith({ name: "Plex", url: "http://plex" }));
+  press("Edit Media");
+  type("Group name", "  ");
+  press("Save");
+  expect(errorOf("Group name")).toBe(nameError);
+});
+
+test("the connection test says why it is not available until there is an address", () => {
+  showEditor({ ...samplePage, blocks: [{ ...newServer(), name: "NAS" }] });
+  press("Edit NAS");
+  const hint = "Fill in the address of Glances to test the connection.";
+  const button = panel().getByRole<HTMLButtonElement>("button", { name: "Test the connection" });
+
+  expect(button.disabled).toBe(true);
+  expect(button.getAttribute("aria-describedby")).toBe(panel().getByText(hint).id);
+
+  type("Address of Glances", "http://192.168.1.10:61208");
+  expect(button.disabled).toBe(false);
+  expect(button.getAttribute("aria-describedby")).toBeNull();
+  expect(panel().queryByText(hint)).toBeNull();
+});

@@ -13,6 +13,8 @@ import { HeaderPreview } from "./header-preview.tsx";
 import type { Moves } from "./move-buttons.tsx";
 import {
   firstIncomplete,
+  isBlockIncomplete,
+  isIncomplete,
   newGroup,
   newServer,
   newService,
@@ -88,12 +90,13 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
     select({ kind, id });
     setNewId(id);
   }
+  const complain = () => setComplaints((count) => count + 1);
   function submit() {
     if (!isChanged) return navigate("/", { replace: true });
     const incomplete = firstIncomplete(page);
     if (!incomplete) return save.mutate({ before, after: page });
     if (keyOf(incomplete) !== keyOf(selection)) select(incomplete);
-    setComplaints((count) => count + 1);
+    complain();
   }
 
   return (
@@ -193,6 +196,7 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
           selection={selection}
           isNew={"id" in selection && selection.id === newId}
           complaints={complaints}
+          onComplain={complain}
           onSelect={select}
           onClose={() => select(undefined)}
           onMoved={announceMove}
@@ -225,6 +229,7 @@ type PanelProps = {
   selection: Selection;
   isNew: boolean;
   complaints: number;
+  onComplain: () => void;
   onSelect: (selection: Selection) => void;
   onClose: () => void;
   onMoved: (moved: Page, id: string) => void;
@@ -233,10 +238,11 @@ type PanelProps = {
 
 /** Nothing when what was selected no longer exists, as after undoing its creation. */
 function SelectionPanel(props: PanelProps) {
-  const { draft, selection, isNew, complaints, onSelect, onClose, onMoved, onPartMoved } = props;
+  const { draft, selection, isNew, complaints } = props;
+  const { onComplain, onSelect, onClose, onMoved, onPartMoved } = props;
   const { t } = useTranslation();
   const { page, change, settle } = draft;
-  const panel = { complaints, startsInField: isNew, onSettle: settle, onClose };
+  const panel = { complaints, onComplain, startsInField: isNew, onSettle: settle, onClose };
 
   if (selection.kind === "page") {
     return (
@@ -312,7 +318,12 @@ function SelectionPanel(props: PanelProps) {
     const group = groupsOf(page).find((group) => group.id === id);
     if (!group) return null;
     return (
-      <EditorPanel {...panel} subjectId={id} title={group.name || t("group.new")}>
+      <EditorPanel
+        {...panel}
+        subjectId={id}
+        isIncomplete={isBlockIncomplete(group)}
+        title={group.name || t("group.new")}
+      >
         <GroupFields
           group={group}
           onChange={(values, action) =>
@@ -332,7 +343,12 @@ function SelectionPanel(props: PanelProps) {
     const server = page.blocks.find((block) => block.id === id);
     if (server?.kind !== "server") return null;
     return (
-      <EditorPanel {...panel} subjectId={id} title={server.name || t("server.new")}>
+      <EditorPanel
+        {...panel}
+        subjectId={id}
+        isIncomplete={isBlockIncomplete(server)}
+        title={server.name || t("server.new")}
+      >
         <ServerFields
           server={server}
           onChange={(values, action) =>
@@ -354,7 +370,12 @@ function SelectionPanel(props: PanelProps) {
   const service = group?.services.find((service) => service.id === id);
   if (!group || !service) return null;
   return (
-    <EditorPanel {...panel} subjectId={id} title={service.name || t("service.new")}>
+    <EditorPanel
+      {...panel}
+      subjectId={id}
+      isIncomplete={isIncomplete(service)}
+      title={service.name || t("service.new")}
+    >
       <ServiceFields
         service={service}
         groups={groupsOf(page)}

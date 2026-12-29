@@ -139,6 +139,7 @@
     "removePassword": "Remove the password",
     "noPassword": "It has no password",
     "test": "Test the connection",
+    "testHelp": "Fill in the address of Glances to test the connection.",
     "testing": "Testing…",
     "connected": "Connected.",
     "failures": {
@@ -322,6 +323,9 @@
   },
   "fields": {
     "onlySpaces": "Write more than spaces.",
+    "nameNeeded": "Enter a name.",
+    "addressNeeded": "Enter an address that starts with http:// or https://, such as {{example}}.",
+    "addressOrNothing": "Enter an address that starts with http:// or https://, such as {{example}}, or leave it empty.",
     "optional": "{{label}} (optional)",
     "chooseImage": "Choose image",
     "replaceImage": "Replace image"

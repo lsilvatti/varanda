@@ -139,6 +139,7 @@
     "removePassword": "Remover a senha",
     "noPassword": "Não tem senha",
     "test": "Testar a conexão",
+    "testHelp": "Preencha o endereço do Glances para testar a conexão.",
     "testing": "Testando…",
     "connected": "Conectado.",
     "failures": {
@@ -322,6 +323,9 @@
   },
   "fields": {
     "onlySpaces": "Escreva algo além de espaços.",
+    "nameNeeded": "Digite um nome.",
+    "addressNeeded": "Digite um endereço que comece com http:// ou https://, como {{example}}.",
+    "addressOrNothing": "Digite um endereço que comece com http:// ou https://, como {{example}}, ou deixe em branco.",
     "optional": "{{label}} (opcional)",
     "chooseImage": "Escolher imagem",
     "replaceImage": "Trocar imagem"

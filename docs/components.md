@@ -33,6 +33,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`                                                             |
 | Fields most people never need             | `Disclosure`, closed at first                                                                                 |
 | Fields for a Surface                      | `SurfaceFields` in `surface`, for the editor and the Theme form                                               |
+| A name or an address in the editor        | `NameField` and `AddressField` in `page`, which say what is missing                                           |
 | Fields for what is selected on the Page   | `EditorPanel` in `page`, which leaves the Page in sight                                                       |
 | A whole screen                            | `Screen` with a `Bar` or `TitleBar`, or `EntryScreen` before login                                            |
 
@@ -46,6 +47,8 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 ## Field errors
 
 `Field`, `InputField`, `SelectField`, `TextAreaField` and `FileField` take an optional `error`, a text saying what is wrong with the value. It appears under the control, is read aloud as it appears, sets `aria-invalid`, which gives the control the error color, and joins the help in `aria-describedby`. It also makes the control invalid to its form, so the form does not submit and the browser leads to the control. Leave its submit button clickable. Put an error on the field that holds the value, not at the end of its panel, and say what is expected.
+
+In the editor, use `NameField` and `AddressField` from `page/checked-fields.tsx`, which know what the server accepts. They show their error once the field was left or `EditorPanel` complains, and only after a press ends: an error pushes what is below it, and a button that moves while pressed is not clicked. The panel has `noValidate`, so another kind of field that can be wrong needs an `error` of its own.
 
 When one message is about several fields, as two Theme changes at the same time, show a single `ErrorText` with an `id` and give each of those controls `aria-invalid` and `aria-describedby`, and the message to `setCustomValidity`. The fields keep what a screen adds to them.
 
