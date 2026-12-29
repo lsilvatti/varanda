@@ -1,4 +1,4 @@
-import type { Page } from "@varanda/contract";
+import { defaultHeader, type Page } from "@varanda/contract";
 import { expect, test } from "vitest";
 import { webSearchUrl, withServicesMatching } from "./search.ts";
 
@@ -6,14 +6,35 @@ const service = (name: string) => ({
   id: name,
   name,
   url: "http://service",
+  shownAs: "banner" as const,
+  surface: {},
   isChecked: true,
+  isShortcut: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
 });
 const page: Page = {
+  width: "normal",
+  header: defaultHeader,
   groups: [
-    { id: "1", name: "Media", services: [service("Jellyfin"), service("Rádio Sonarr")] },
-    { id: "2", name: "Network", services: [service("Pi-hole")] },
+    {
+      id: "1",
+      name: "Media",
+      columns: 4,
+      background: null,
+      hasNameBackground: true,
+      serviceSurface: {},
+      services: [service("Jellyfin"), service("Rádio Sonarr")],
+    },
+    {
+      id: "2",
+      name: "Network",
+      columns: 4,
+      background: null,
+      hasNameBackground: true,
+      serviceSurface: {},
+      services: [service("Pi-hole")],
+    },
   ],
 };
 const namesFor = (query: string) =>
@@ -30,7 +51,21 @@ test.each([
 });
 
 test("shows every Service, but no empty Group, while nothing is typed", () => {
-  const withEmptyGroup = { groups: [...page.groups, { id: "3", name: "New", services: [] }] };
+  const withEmptyGroup: Page = {
+    ...page,
+    groups: [
+      ...page.groups,
+      {
+        id: "3",
+        name: "New",
+        columns: 4,
+        background: null,
+        hasNameBackground: true,
+        serviceSurface: {},
+        services: [],
+      },
+    ],
+  };
   expect(withServicesMatching(withEmptyGroup, " ")).toEqual(page);
 });
 

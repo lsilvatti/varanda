@@ -2,6 +2,7 @@
 @import "@fontsource-variable/gabarito";
 @import "./components/components.css";
 @import "./shell/shell.css";
+@import "./page/page.css";
 
 /*
  * Colors come from the Theme, through the variables listed in docs/customization.md. `inline` makes
@@ -40,6 +41,13 @@
     --varanda-panel-radius: 1.25rem;
     --varanda-control-height: 2.75rem;
     --varanda-control-radius: 0.75rem;
+  }
+
+  :root[data-width="wide"] {
+    --varanda-width: 110rem;
+  }
+  :root[data-width="full"] {
+    --varanda-width: 100%;
   }
 }
 

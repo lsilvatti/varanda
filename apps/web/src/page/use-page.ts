@@ -1,17 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Page } from "@varanda/contract";
-import { fetchPage } from "../api.ts";
+import { fetchPage, savePage } from "../api.ts";
 import { statusesQueryKey } from "./use-statuses.ts";
 
 const queryKey = ["page"];
 
-export const usePage = () => useQuery({ queryKey, queryFn: fetchPage });
+export const usePage = (enabled = true) => useQuery({ queryKey, queryFn: fetchPage, enabled });
 
-/** For requests that change the page: the server answers with the updated one. */
-export function usePageChange<Input>(request: (input: Input) => Promise<Page>) {
+export function usePageSave() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: request,
+    mutationFn: savePage,
     onSuccess: (page) => {
       queryClient.setQueryData(queryKey, page);
       queryClient.invalidateQueries({ queryKey: statusesQueryKey });

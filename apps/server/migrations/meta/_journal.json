@@ -99,6 +99,34 @@
       "when": 1798490594514,
       "tag": "0013_drop_single_custom_code",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798498629422,
+      "tag": "0014_block_layout",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1798499985326,
+      "tag": "0015_page_width",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1798501078432,
+      "tag": "0016_surfaces",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1798507170579,
+      "tag": "0017_header",
+      "breakpoints": true
     }
   ]
 }

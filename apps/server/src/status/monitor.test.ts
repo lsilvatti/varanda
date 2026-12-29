@@ -1,4 +1,4 @@
-import type { Page, Service } from "@varanda/contract";
+import { defaultHeader, type Page, type Service } from "@varanda/contract";
 import { beforeEach, expect, test } from "vitest";
 import { createMonitor } from "./monitor.ts";
 import type { CheckResult, CheckTarget, SettledStatus } from "./ports.ts";
@@ -21,7 +21,10 @@ const service = (values: Partial<Service> = {}): Service => ({
   id: "plex",
   name: "Plex",
   url: "https://plex.example.com",
+  shownAs: "banner",
+  surface: {},
   isChecked: true,
+  isShortcut: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
   ...values,
@@ -31,7 +34,21 @@ const service = (values: Partial<Service> = {}): Service => ({
 const startMonitor = () =>
   createMonitor({
     pages: {
-      read: async (): Promise<Page> => ({ groups: [{ id: "media", name: "Media", services }] }),
+      read: async (): Promise<Page> => ({
+        width: "normal",
+        header: defaultHeader,
+        groups: [
+          {
+            id: "media",
+            name: "Media",
+            columns: 4,
+            background: null,
+            hasNameBackground: true,
+            serviceSurface: {},
+            services,
+          },
+        ],
+      }),
     },
     statusStore: {
       readAll: async () => [...saved.values()],

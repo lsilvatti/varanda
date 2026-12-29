@@ -1,0 +1,62 @@
+import { expect, test } from "vitest";
+import { builtInThemes } from "../theme/built-in-themes.ts";
+import { contrast, mix } from "../theme/color.ts";
+import { inkOn, resolveSurface, surfaceVariables } from "./surface.ts";
+
+const { palette } = builtInThemes.morning;
+const variablesOf = (...levels: Parameters<typeof resolveSurface>) =>
+  surfaceVariables(resolveSurface(...levels), palette);
+
+test("each level changes only what it sets, and leaves the rest to the one above", () => {
+  const theme = { opacityInPercent: 60, blurInPercent: 50 };
+  const group = { opacityInPercent: 80, shadow: "soft" } as const;
+  expect(resolveSurface(theme, group, { color: "accent" })).toMatchObject({
+    color: "accent",
+    opacityInPercent: 80,
+    blurInPercent: 50,
+    shadow: "soft",
+  });
+});
+
+test("sets nothing when nothing was chosen, so that custom CSS keeps deciding", () => {
+  expect(variablesOf({}, {}, {})).toEqual({});
+});
+
+test("corners follow the page until a radius is chosen, and none at all is a choice too", () => {
+  expect(variablesOf({ radiusInPixels: 12 }, { radiusInPixels: 0 })).toEqual({
+    "--surface-radius": "0px",
+  });
+});
+
+test("blurs only what can be seen through", () => {
+  expect(variablesOf({ blurInPercent: 50 })).toEqual({});
+  expect(variablesOf({ blurInPercent: 50, opacityInPercent: 90 })).toMatchObject({
+    "--surface-blur": "blur(20px)",
+  });
+});
+
+test.each(["#000000", "#ffffff", "#777777", "#ffee00", "panel", "primary", "accent"] as const)(
+  "text can be read on %s, also when the background of the Theme shows through",
+  (color) => {
+    for (const opacityInPercent of [100, 70, 40, 10, 0]) {
+      const { ink, muted, behind } = inkOn(resolveSurface({ color, opacityInPercent }), palette);
+      expect(contrast(ink, behind)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(muted, behind)).toBeGreaterThanOrEqual(4.5);
+    }
+  },
+);
+
+test("text on a Service that is seen through is measured on the background of its Group", () => {
+  const group = inkOn(resolveSurface({ color: "#102a43" }), palette).behind;
+  const service = resolveSurface({ color: "#ffffff", opacityInPercent: 15 });
+  expect(inkOn(service, palette, group).ink).toBe("#ffffff");
+  expect(surfaceVariables(service, palette, group)).toMatchObject({ "--surface-ink": "#ffffff" });
+});
+
+test("keeps the text color of the Theme where it can be read", () => {
+  expect(inkOn(resolveSurface({ opacityInPercent: 50 }), palette)).toEqual({
+    ink: palette.ink,
+    muted: palette.muted,
+    behind: mix(palette.background, palette.panel, 0.5),
+  });
+});

@@ -1,11 +1,12 @@
 import type { CSSProperties } from "react";
-import type { Look, Palette } from "../theme/palette.ts";
+import { resolveSurface, surfaceVariables } from "../surface/surface.ts";
+import { createPalette, type Look, type Palette } from "../theme/palette.ts";
 import { themeVariables } from "../theme/variables.ts";
 
 type Props = { look: Look; palette?: Palette | undefined };
 
 /** A small drawing of the page. It sets the variables of the Theme for itself alone. */
-export function ThemePreview({ look, palette }: Props) {
+export function ThemePreview({ look, palette = createPalette(look) }: Props) {
   const variables = themeVariables(look, palette);
   return (
     <span
@@ -22,11 +23,14 @@ export function ThemePreview({ look, palette }: Props) {
           ...(look.background.kind === "cobogo" && { backgroundSize: "auto 100%" }),
         }}
       />
-      <span className="relative flex items-center gap-2 rounded-lg bg-panel p-2">
-        <span className="size-6 flex-none rounded-md bg-accent" />
+      <span
+        className="varanda-surface relative flex items-center gap-2 rounded-[var(--surface-radius,0.5rem)] p-2"
+        style={surfaceVariables(resolveSurface(look.blockSurface), palette)}
+      >
+        <span className="size-6 flex-none rounded-md bg-[var(--surface-icon,var(--varanda-accent))]" />
         <span className="flex flex-1 flex-col gap-1.5">
-          <span className="h-1.5 w-3/5 rounded-full bg-ink" />
-          <span className="h-1 w-2/5 rounded-full bg-muted" />
+          <span className="h-1.5 w-3/5 rounded-full bg-[var(--surface-ink,var(--varanda-ink))]" />
+          <span className="h-1 w-2/5 rounded-full bg-[var(--surface-muted,var(--varanda-muted))]" />
         </span>
         <span className="h-4 w-8 flex-none rounded-md bg-primary" />
       </span>

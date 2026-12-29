@@ -17,7 +17,7 @@ Anyone viewing the page without being logged in. Visitors exist only while the p
 _Avoid_: Guest, anonymous user
 
 **Page**:
-The arrangement of Groups and Services that people see when they open Varanda. An installation has one.
+The arrangement of the Header, Groups and Services that people see when they open Varanda. An installation has one.
 _Avoid_: Dashboard, board, home
 
 **Service**:
@@ -29,8 +29,20 @@ A named section of the page that holds Services. Every Service belongs to exactl
 _Avoid_: Category, folder, section, tag
 
 **Block**:
-A part of the Page that the Administrator can move and resize. It holds either a Group or the figures of one server.
+A part of the Page that the Administrator can move and resize. It holds either a Group or the figures of one server. Its width is counted in columns.
 _Avoid_: Widget, panel, section
+
+**Header**:
+The top of the Page. Its parts are the logo and name, Shortcuts, search, clock and menu, and the Administrator decides which are shown, in which order and how they look.
+_Avoid_: Toolbar, navbar, top bar
+
+**Shortcut**:
+A small link in the Header to a Service that is also in its Group.
+_Avoid_: Favorite, bookmark, pin
+
+**Surface**:
+What a Group, a Service or a part of the Header stands on: its color, opacity, blur, border, corners and shadow. A Service takes what it does not set from its Group, a part of the Header from the Header, and those two from the Theme.
+_Avoid_: Style, card, skin
 
 **Banner**:
 The larger of the two ways a Service can appear on the Page: its icon, name and Status, plus the figures from its Integration when it has one.
@@ -38,7 +50,7 @@ _Avoid_: Widget, card
 
 **Tile**:
 The smaller of the two ways a Service can appear on the Page: a square with its icon, and its name below.
-_Avoid_: Shortcut, cube, bookmark
+_Avoid_: Cube, bookmark
 
 **Integration**:
 Varanda's knowledge of how to read figures from one kind of Service, such as the number of films in Jellyfin.
@@ -65,7 +77,7 @@ The part of the Configuration that is not on the Page, such as the time between 
 _Avoid_: Preferences, options
 
 **Theme**:
-A named look for the whole installation: background, colors, blur, and a light or dark scheme. Some come with Varanda, and the Administrator can create others.
+A named look for the whole installation: background, colors, blur, a light or dark scheme, and the Surface of the Header, Groups and Services. Some come with Varanda, and the Administrator can create others.
 _Avoid_: Skin, style, palette
 
 **Identity**:

@@ -1,6 +1,17 @@
-import type { ImageType, Language, SearchEngine, ThemeId } from "@varanda/contract";
+import type {
+  Header,
+  ImageType,
+  Language,
+  PageWidth,
+  SearchEngine,
+  Surface,
+  ThemeId,
+} from "@varanda/contract";
 import { sql } from "drizzle-orm";
 import { blob, check, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+/** As JSON, because it is always read and written whole, and most of it is usually left out. */
+const surface = (name: string) => text(name, { mode: "json" }).$type<Surface>();
 
 /** An installation has exactly one Administrator, so only a row with id 1 is allowed. */
 export const administrator = sqliteTable(
@@ -20,9 +31,25 @@ export const session = sqliteTable("session", {
   expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
 });
 
+/** What concerns the Page as a whole. */
+export const page = sqliteTable(
+  "page",
+  {
+    id: integer().primaryKey().default(1),
+    width: text().$type<PageWidth>().notNull(),
+    /** As JSON, like a Surface. Null until the Page is first saved with one. */
+    header: text({ mode: "json" }).$type<Header>(),
+  },
+  (table) => [check("page_is_single", sql`${table.id} = 1`)],
+);
+
 export const group = sqliteTable("group", {
   id: text().primaryKey(),
   name: text().notNull(),
+  columns: integer().notNull().default(4),
+  background: surface("background"),
+  hasNameBackground: integer("has_name_background", { mode: "boolean" }).notNull().default(true),
+  serviceSurface: surface("service_surface").notNull().default({}),
   position: integer().notNull(),
 });
 
@@ -33,6 +60,11 @@ export const service = sqliteTable("service", {
     .references(() => group.id, { onDelete: "restrict" }),
   name: text().notNull(),
   url: text().notNull(),
+  shownAs: text("shown_as", { enum: ["banner", "tile"] })
+    .notNull()
+    .default("banner"),
+  surface: surface("surface").notNull().default({}),
+  isShortcut: integer("is_shortcut", { mode: "boolean" }).notNull().default(false),
   isChecked: integer("is_checked", { mode: "boolean" }).notNull().default(true),
   checkAddress: text("check_address"),
   acceptsInvalidCertificate: integer("accepts_invalid_certificate", { mode: "boolean" })
@@ -79,6 +111,7 @@ export const theme = sqliteTable("theme", {
   backgroundColor: text("background_color"),
   imageId: text("image_id").references(() => image.id, { onDelete: "restrict" }),
   blurInPixels: integer("blur_in_pixels").notNull(),
+  blockSurface: surface("block_surface").notNull().default({}),
 });
 
 export const themeChoice = sqliteTable(

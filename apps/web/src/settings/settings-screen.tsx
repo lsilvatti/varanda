@@ -48,7 +48,7 @@ export function SettingsScreen() {
     return <SettingsForm settings={settings.data} appearance={appearance.data} />;
   }
   return (
-    <Screen name="settings" bar={<TitleBar canGoBack title={t("settings.title")} />}>
+    <Screen name="settings" top={{ bar: <TitleBar canGoBack title={t("settings.title")} /> }}>
       <Panel>
         <QueryStatus query={settings.data ? appearance : settings} />
       </Panel>
@@ -112,26 +112,28 @@ function SettingsForm({ settings, appearance }: FormProps) {
       name="settings"
       hasUnsavedChanges={isChanged}
       error={save.error}
-      bar={
-        <TitleBar canGoBack title={t("settings.title")}>
-          {isChanged && (
-            <p className="whitespace-nowrap px-1 text-muted text-sm">{t("settings.unsaved")}</p>
-          )}
-          {save.isSuccess && (
-            <p role="status" className="whitespace-nowrap px-1 text-sm">
-              {t("settings.saved")}
-            </p>
-          )}
-          <Button
-            type="submit"
-            variant="primary"
-            form={formId}
-            disabled={save.isPending || (draft.changesWithTime && hasRepeatedTime(draft.changes))}
-          >
-            {t("actions.save")}
-          </Button>
-        </TitleBar>
-      }
+      top={{
+        bar: (
+          <TitleBar canGoBack title={t("settings.title")}>
+            {isChanged && (
+              <p className="whitespace-nowrap px-1 text-muted text-sm">{t("settings.unsaved")}</p>
+            )}
+            {save.isSuccess && (
+              <p role="status" className="whitespace-nowrap px-1 text-sm">
+                {t("settings.saved")}
+              </p>
+            )}
+            <Button
+              type="submit"
+              variant="primary"
+              form={formId}
+              disabled={save.isPending || (draft.changesWithTime && hasRepeatedTime(draft.changes))}
+            >
+              {t("actions.save")}
+            </Button>
+          </TitleBar>
+        ),
+      }}
     >
       <LeaveGuard isChanged={isChanged} />
       <form

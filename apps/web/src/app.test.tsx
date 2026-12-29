@@ -1,10 +1,16 @@
+import { defaultHeader } from "@varanda/contract";
 import "./i18n.ts";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { createMemoryRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "./app.tsx";
 import { createQueryClient } from "./query-client.ts";
+
+// Missing from the test environment.
+Element.prototype.scrollIntoView = () => {};
+window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
 
 afterEach(() => {
   cleanup();
@@ -17,20 +23,18 @@ function renderWithResponses(...responses: Response[]) {
   renderWithFetch(fetch);
 }
 
-function renderWithFetch(fetch: (path: string) => Promise<Response>) {
+function renderWithFetch(fetch: (path: string, init?: RequestInit) => Promise<Response>) {
   // The look has its own tests, so every other request here is about something else.
-  vi.stubGlobal("fetch", async (path: string) =>
+  vi.stubGlobal("fetch", async (path: string, init?: RequestInit) =>
     path === "/api/appearance"
       ? Response.json({ error: "internal-error" }, { status: 500 })
-      : fetch(path),
+      : fetch(path, init),
   );
   const client = createQueryClient();
   client.setDefaultOptions({ queries: { retry: false } });
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <App />
-      </MemoryRouter>
+      <RouterProvider router={createMemoryRouter([{ path: "*", element: <App /> }])} />
     </QueryClientProvider>,
   );
 }
@@ -59,9 +63,11 @@ test("explains why a login was refused", async () => {
 });
 
 test("returns to login when the session ends while the page is open", async () => {
-  renderWithFetch(async (path) => {
+  renderWithFetch(async (path, { method } = {}) => {
     if (path === "/api/access") return Response.json({ state: "administrator" });
-    if (path === "/api/page") return Response.json({ groups: [] });
+    if (path === "/api/page" && method !== "PUT") {
+      return Response.json({ width: "normal", header: defaultHeader, groups: [] });
+    }
     if (path === "/api/statuses") return Response.json({ statuses: [] });
     if (path === "/api/settings") {
       return Response.json({
@@ -76,8 +82,9 @@ test("returns to login when the session ends while the page is open", async () =
 
   // Hidden, because the test environment does not open popovers.
   fireEvent.click(await screen.findByRole("link", { name: "Edit page", hidden: true }));
-  fireEvent.change(screen.getByLabelText("Group name"), { target: { value: "Media" } });
   fireEvent.click(screen.getByRole("button", { name: "Add Group" }));
+  fireEvent.change(screen.getByLabelText("Group name"), { target: { value: "Media" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
   expect(await screen.findByLabelText("Password")).toBeTruthy();
 });

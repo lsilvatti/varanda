@@ -6,10 +6,12 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { App } from "./app.tsx";
+import { applyRememberedPageWidth } from "./page/page-width.ts";
 import { createQueryClient } from "./query-client.ts";
 import { applyRememberedAppearance } from "./theme/use-appearance.ts";
 
 applyRememberedAppearance();
+applyRememberedPageWidth();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");

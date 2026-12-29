@@ -8,12 +8,17 @@ const intervalWhileUnknown = 5_000;
 
 export const statusesQueryKey = ["statuses"];
 
-export const useStatuses = () =>
+const useStatuses = () =>
   useQuery({
     queryKey: statusesQueryKey,
     queryFn: fetchStatuses,
     refetchInterval: ({ state }) => (hasUnknown(state.data) ? intervalWhileUnknown : usualInterval),
   });
+
+export function useStatusOf() {
+  const statuses = useStatuses().data?.statuses;
+  return (serviceId: string) => statuses?.find((status) => status.serviceId === serviceId);
+}
 
 const hasUnknown = (data: Statuses | undefined) =>
   data?.statuses.some(({ state }) => state === "unknown") ?? false;

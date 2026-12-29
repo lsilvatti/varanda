@@ -1,38 +1,26 @@
-import type { Page } from "@varanda/contract";
+import { defaultHeader, type Page } from "@varanda/contract";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
-import { Button, LinkButton, Panel, Plate } from "../components/index.ts";
+import { Button, Panel, Plate } from "../components/index.ts";
 import { CustomJavaScript } from "../custom-code/custom-javascript.tsx";
 import { useSettings } from "../settings/use-settings.ts";
-import { QueryStatus, Screen, TitleBar } from "../shell/index.ts";
-import { PageEditor } from "./page-editor.tsx";
+import { QueryStatus, Screen } from "../shell/index.ts";
+import { Clock } from "./clock.tsx";
+import { EditorScreen } from "./editor-screen.tsx";
 import { PageView } from "./page-view.tsx";
 import { webSearchUrl, withServicesMatching } from "./search.ts";
 import { SearchBox } from "./search-box.tsx";
+import { Shortcuts, shortcutsOf } from "./shortcuts.tsx";
 import { usePage } from "./use-page.ts";
 
 export function PageScreen() {
-  const { t } = useTranslation();
   // In the history, so that the browser's back button leaves the editor and the menu can open it.
-  const isEditing = useLocation().state?.isEditing === true;
-  const page = usePage();
+  const { isEditing = false, isAdding = false } = useLocation().state ?? {};
+  const page = usePage().data;
 
-  if (!isEditing) return <SearchablePage page={page.data} />;
-  return (
-    <Screen
-      name="editor"
-      bar={
-        <TitleBar title={t("page.editing")}>
-          <LinkButton to="/" replace variant="primary">
-            {t("page.stopEditing")}
-          </LinkButton>
-        </TitleBar>
-      }
-    >
-      {page.data ? <PageEditor page={page.data} /> : <PageStatus />}
-    </Screen>
-  );
+  if (isEditing && page) return <EditorScreen page={page} isAdding={isAdding} />;
+  return <SearchablePage page={page} />;
 }
 
 const PageStatus = () => (
@@ -41,7 +29,7 @@ const PageStatus = () => (
   </Panel>
 );
 
-const emptyPage: Page = { groups: [] };
+const emptyPage: Page = { width: "normal", header: defaultHeader, groups: [] };
 
 function SearchablePage({ page }: { page: Page | undefined }) {
   const { t } = useTranslation();
@@ -65,9 +53,20 @@ function SearchablePage({ page }: { page: Page | undefined }) {
   return (
     <Screen
       name="page"
-      bar={
-        <SearchBox query={query} disabled={!page} onChange={setQuery} onSubmit={openFirstResult} />
-      }
+      top={{
+        parts: {
+          search: (
+            <SearchBox
+              query={query}
+              disabled={!page}
+              onChange={setQuery}
+              onSubmit={openFirstResult}
+            />
+          ),
+          clock: <Clock />,
+          shortcuts: page && shortcutsOf(page).length > 0 && <Shortcuts page={page} />,
+        },
+      }}
     >
       {page ? <CustomJavaScript /> : <PageStatus />}
       {isSearching && !firstService && <Plate role="status">{t("search.noMatch")}</Plate>}
@@ -93,7 +92,7 @@ function Invitation({ page }: { page: Page }) {
       <Button
         variant="primary"
         className="self-start"
-        onClick={() => navigate("/", { state: { isEditing: true } })}
+        onClick={() => navigate("/", { state: { isEditing: true, isAdding: true } })}
       >
         {t(page.groups.length === 0 ? "page.addFirstGroup" : "page.addFirstService")}
       </Button>

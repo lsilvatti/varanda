@@ -40,13 +40,30 @@ test("custom code changes the Page and stays out of where it could do harm", asy
   await logIn(page);
   await expect(page.getByRole("button", { name: "Add CSS" })).toBeVisible();
   await expect(page).toHaveURL("/settings");
-  const created = await page.request.post("/api/groups", { data: { name: "Touched" } });
-  const groupId = (await created.json()).groups.at(-1).id;
-  const service = { name: "Touched", url: "http://localhost:3100/api/health", groupId };
-  const added = await page.request.post("/api/services", {
-    data: { ...service, isChecked: false, checkAddress: null, acceptsInvalidCertificate: false },
-  });
-  const serviceId = (await added.json()).groups.at(-1).services[0].id;
+  const before = await (await page.request.get("/api/page")).json();
+  const service = {
+    id: crypto.randomUUID(),
+    name: "Touched",
+    url: "http://localhost:3100/api/health",
+    shownAs: "banner",
+    surface: {},
+    isChecked: false,
+    isShortcut: false,
+    checkAddress: null,
+    acceptsInvalidCertificate: false,
+  };
+  const group = {
+    id: crypto.randomUUID(),
+    name: "Touched",
+    columns: 4,
+    background: null,
+    hasNameBackground: true,
+    serviceSurface: {},
+    services: [service],
+  };
+  const after = { ...before, groups: [...before.groups, group] };
+  await page.request.put("/api/page", { data: { before, after } });
+  await page.reload();
   await add(page, "CSS", "Final", code.css);
   await add(page, "CSS", "Draft", ".varanda-brand-name { color: black; } .unclosed {");
   await page.getByRole("button", { name: "Move Final down" }).click();
@@ -76,8 +93,7 @@ test("custom code changes the Page and stays out of where it could do harm", asy
 
   await page.goto("/");
   await expect.poll(runs).toBe(1);
-  await page.request.delete(`/api/services/${serviceId}`);
-  await page.request.delete(`/api/groups/${groupId}`);
+  await page.request.put("/api/page", { data: { before: after, after: before } });
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.getByLabel("Password")).toBeVisible();

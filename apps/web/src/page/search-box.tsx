@@ -20,7 +20,7 @@ export function SearchBox({ query, disabled = false, onChange, onSubmit }: Props
         }}
       >
         <Bar className="relative p-0">
-          <Icon name="search" className="pointer-events-none absolute left-4.5 text-muted" />
+          <Icon name="search" className="pointer-events-none absolute left-4.5" />
           <input
             type="search"
             aria-label={t("search.label")}

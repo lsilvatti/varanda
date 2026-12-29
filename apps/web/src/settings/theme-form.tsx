@@ -2,8 +2,17 @@ import { type Appearance, imageTypes, type ThemeRequest } from "@varanda/contrac
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { uploadImage } from "../api.ts";
-import { Actions, Button, Columns, Dialog, InputField, SelectField } from "../components/index.ts";
+import {
+  Actions,
+  Button,
+  Columns,
+  Dialog,
+  Disclosure,
+  InputField,
+  SelectField,
+} from "../components/index.ts";
 import { ErrorMessage } from "../shell/index.ts";
+import { SurfaceFields } from "../surface/surface-fields.tsx";
 import type { ResolvedTheme } from "../theme/current-theme.ts";
 import { createPalette, type Look } from "../theme/palette.ts";
 import { useAppearanceChange } from "../theme/use-appearance.ts";
@@ -126,8 +135,18 @@ export function ThemeForm({ title, name = "", startingPoint, request, onClose }:
                 onChange={(event) => update({ blurInPixels: Number(event.target.value) })}
               />
             )}
+            <Disclosure label={t("theme.blockSurface")}>
+              <SurfaceFields
+                surface={look.blockSurface}
+                inherited={[]}
+                palette={createPalette(look)}
+                onChange={(blockSurface) => update({ blockSurface })}
+              />
+            </Disclosure>
           </div>
-          <ThemePreview look={look} />
+          <div className="self-start sm:sticky sm:top-0">
+            <ThemePreview look={look} />
+          </div>
         </Columns>
         <ErrorMessage error={save.error} />
         <Actions>

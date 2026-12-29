@@ -5,10 +5,11 @@ import {
   type ThemeChange,
   type ThemeId,
 } from "@varanda/contract";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, ErrorText, HelpText, Icon, InputField, SelectField } from "../components/index.ts";
 import { resolveTheme } from "../theme/current-theme.ts";
+import { useReorder } from "../use-reorder.ts";
 import { addedTo, type ChangeRow, hasRepeatedTime, moved, sortedByTime } from "./theme-changes.ts";
 import type { ThemeOption } from "./theme-options.ts";
 import { ThemePreview } from "./theme-preview.tsx";
@@ -23,7 +24,6 @@ type Props = {
 export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
   const { t } = useTranslation();
   const addedKey = useRef<number>(undefined);
-  const [draggedKey, setDraggedKey] = useState<number>();
 
   function add() {
     const key = Math.max(...rows.map((row) => row.key)) + 1;
@@ -38,23 +38,7 @@ export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
     if (to !== from && to >= 0 && to < rows.length) onChange(moved(rows, from, to));
   }
 
-  useEffect(() => {
-    if (draggedKey === undefined) return;
-    // On the window, because the block under the pointer changes place in the document.
-    const onMove = ({ clientX, clientY }: PointerEvent) => {
-      const block = document.elementFromPoint(clientX, clientY)?.closest("[data-change]");
-      if (block) move(draggedKey, Number(block.getAttribute("data-change")));
-    };
-    const onEnd = () => setDraggedKey(undefined);
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onEnd);
-    window.addEventListener("pointercancel", onEnd);
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onEnd);
-      window.removeEventListener("pointercancel", onEnd);
-    };
-  });
+  const { draggedKey, handleOf } = useReorder(move);
 
   return (
     <>
@@ -62,7 +46,7 @@ export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
         {rows.map(({ key, startsAt, themeId }, index) => (
           <li
             key={key}
-            data-change={index}
+            data-place={index}
             className={`relative flex flex-col gap-3 rounded-[var(--varanda-panel-radius)] border-2 bg-panel p-3 ${key === draggedKey ? "border-primary shadow-lg" : "border-line"}`}
           >
             {rows.length > minimumThemeChanges && (
@@ -80,13 +64,7 @@ export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
               className={`touch-none rounded-xl p-0 text-left ${key === draggedKey ? "cursor-grabbing" : "cursor-grab"}`}
               aria-label={t("theme.moveChange", { time: startsAt })}
               aria-describedby="changes-help"
-              onPointerDown={(event) => event.button === 0 && setDraggedKey(key)}
-              onKeyDown={(event) => {
-                const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
-                if (!step) return;
-                event.preventDefault();
-                move(key, index + step);
-              }}
+              {...handleOf(key, index)}
             >
               <ThemePreview {...resolveTheme(themeId, themes)} />
             </button>

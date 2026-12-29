@@ -14,6 +14,7 @@ const looks = (["light", "dark"] as const).flatMap((scheme) =>
         accentColor,
         background: { kind: "color", color: accentColor },
         blurInPixels: 0,
+        blockSurface: {},
       }),
     ),
   ),

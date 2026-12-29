@@ -1,36 +1,78 @@
-import type { Page } from "@varanda/contract";
+import { defaultHeader, type Page } from "@varanda/contract";
 import { expect, test } from "vitest";
-import { withGroupMoved, withServiceMoved } from "./page-order.ts";
+import {
+  type Place,
+  withGroupMoved,
+  withGroupPlaced,
+  withServiceMoved,
+  withServicePlaced,
+} from "./page-order.ts";
 
 const service = (id: string) => ({
   id,
   name: `Service ${id}`,
   url: "http://service",
+  shownAs: "banner" as const,
+  surface: {},
   isChecked: true,
+  isShortcut: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
 });
+const group = (id: string, ...services: string[]) => ({
+  id,
+  name: `Group ${id}`,
+  columns: 4,
+  background: null,
+  hasNameBackground: true,
+  serviceSurface: {},
+  services: services.map(service),
+});
 const page: Page = {
-  groups: [
-    { id: "1", name: "Media", services: [service("11"), service("12"), service("13")] },
-    { id: "2", name: "Network", services: [service("21")] },
-  ],
+  width: "normal",
+  header: defaultHeader,
+  groups: [group("media", "plex", "jellyfin", "sonarr"), group("network", "router"), group("new")],
 };
+const outline = ({ groups }: Page) =>
+  groups.map(({ id, services }) => [id, ...services.map(({ id }) => id)].join(" "));
 
-test("moves a Group together with its Services", () => {
-  expect(withGroupMoved(page, "2", -1)).toEqual({
-    groups: [
-      { id: "2", services: ["21"] },
-      { id: "1", services: ["11", "12", "13"] },
-    ],
-  });
+test("moves a Group one place, together with its Services", () => {
+  expect(outline(withGroupMoved(page, "network", -1))).toEqual([
+    "network router",
+    "media plex jellyfin sonarr",
+    "new",
+  ]);
 });
 
-test("moves a Service within its Group only", () => {
-  expect(withServiceMoved(page, "11", 1)).toEqual({
-    groups: [
-      { id: "1", services: ["12", "11", "13"] },
-      { id: "2", services: ["21"] },
-    ],
-  });
+test("places a Group next to another", () => {
+  const place: Place = { id: "new", side: "after" };
+  expect(outline(withGroupPlaced(page, "media", place))).toEqual([
+    "network router",
+    "new",
+    "media plex jellyfin sonarr",
+  ]);
+});
+
+test.each<[string, -1 | 1, string[]]>([
+  ["plex", 1, ["media jellyfin plex sonarr", "network router", "new"]],
+  ["sonarr", 1, ["media plex jellyfin", "network sonarr router", "new"]],
+  ["router", -1, ["media plex jellyfin sonarr router", "network", "new"]],
+  ["router", 1, ["media plex jellyfin sonarr", "network", "new router"]],
+])("moves %s by %s, going on to the next Group at the edge of its own", (id, offset, expected) => {
+  expect(outline(withServiceMoved(page, id, offset))).toEqual(expected);
+});
+
+test("leaves the first and the last where they are", () => {
+  expect(withGroupMoved(page, "media", -1)).toEqual(page);
+  expect(withGroupMoved(page, "new", 1)).toEqual(page);
+  expect(withServiceMoved(page, "plex", -1)).toEqual(page);
+});
+
+test.each<[Place, string[]]>([
+  [{ id: "plex", side: "before" }, ["media sonarr plex jellyfin", "network router", "new"]],
+  [{ id: "router", side: "after" }, ["media plex jellyfin", "network router sonarr", "new"]],
+  [{ id: "new", side: "end" }, ["media plex jellyfin", "network router", "new sonarr"]],
+  [{ id: "media", side: "end" }, ["media plex jellyfin sonarr", "network router", "new"]],
+])("places a Service at %j", (place, expected) => {
+  expect(outline(withServicePlaced(page, "sonarr", place))).toEqual(expected);
 });

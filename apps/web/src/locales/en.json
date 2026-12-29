@@ -16,15 +16,23 @@
     "submit": "Log in"
   },
   "page": {
+    "title": "Page",
     "empty": "There are no Services on this page yet.",
     "edit": "Edit page",
-    "stopEditing": "Done",
     "logOut": "Log out",
     "menu": "Menu",
     "addFirstGroup": "Add the first Group",
     "addFirstService": "Add the first Service",
     "editing": "Editing the page",
-    "back": "Back to the page"
+    "back": "Back to the page",
+    "editorHelp": "Click a Service, or the pencil of a Group, to change it. Drag them by the dots, or select the dots and use the arrow keys. On a wide screen, pull the right edge of a Group to change its width.",
+    "width": "Page width",
+    "widthHelp": "How much of a large screen every part of Varanda takes. A smaller screen is always filled.",
+    "widths": {
+      "normal": "Normal",
+      "wide": "Wide",
+      "full": "Full"
+    }
   },
   "search": {
     "label": "Search",
@@ -32,21 +40,99 @@
     "noMatch": "No Service has this name. Press Enter to search the web.",
     "web": "Search the web for “{{query}}”"
   },
+  "header": {
+    "title": "Header",
+    "partList": "Parts of the Header, in order",
+    "preview": "The Header on the page",
+    "parts": {
+      "brand": "Logo and name",
+      "shortcuts": "Shortcuts",
+      "search": "Search",
+      "clock": "Clock and date",
+      "menu": "Menu"
+    },
+    "editPart": "Look of {{name}}",
+    "allParts": "Whole Header",
+    "isShown": "Show on the page",
+    "menuHelp": "The menu cannot be hidden, because it leads back here and to the Settings.",
+    "brandHelp": "The logo and the name are chosen in the Settings.",
+    "shortcutsHelp": "The Services chosen here also stay in their Groups.",
+    "noShortcuts": "No Shortcuts chosen",
+    "staysAtTop": "Keep in sight while scrolling",
+    "staysAtTopHelp": "In the editor and the Settings it always stays in sight.",
+    "background": "Header background",
+    "hasBackground": "Background behind the whole Header",
+    "shape": "Shape",
+    "shapes": {
+      "panel": "Panel",
+      "band": "Edge to edge"
+    },
+    "partSurface": "Look of its parts"
+  },
   "group": {
     "add": "Add Group",
     "name": "Group name",
-    "deleteHelp": "Only an empty Group can be deleted."
+    "deleteHelp": "Only an empty Group can be deleted.",
+    "width": "Width",
+    "widthOf": "Width of {{name}}",
+    "columns": "{{columns}} of the {{pageColumns}} columns",
+    "new": "New Group",
+    "delete": "Delete Group",
+    "widths": {
+      "3": "A quarter of the page",
+      "4": "A third of the page",
+      "6": "Half of the page",
+      "8": "Two thirds of the page",
+      "9": "Three quarters of the page",
+      "12": "The whole page"
+    },
+    "background": "Group background",
+    "hasNameBackground": "Background behind the name",
+    "hasBackground": "Background behind the whole Group",
+    "serviceSurface": "Look of its Services"
   },
   "service": {
     "add": "Add Service",
-    "addTo": "Add a Service to {{group}}",
+    "addTo": "Add Service to {{group}}",
     "name": "Name",
     "link": "Link",
     "group": "Group",
     "isChecked": "Show whether it is online",
     "checkAddress": "Check Address",
     "checkAddressHelp": "Optional. Use it when the server must reach this at a different address, such as an internal one.",
-    "acceptsInvalidCertificate": "Accept an invalid certificate, such as a self-signed one"
+    "acceptsInvalidCertificate": "Accept an invalid certificate, such as a self-signed one",
+    "shownAs": "Show as",
+    "banner": "Banner",
+    "tile": "Tile",
+    "new": "New Service",
+    "delete": "Delete Service",
+    "surface": "Look"
+  },
+  "surface": {
+    "color": "Color",
+    "ownColor": "Chosen color",
+    "opacity": "Opacity: {{value}}%",
+    "opacityHelp": "Text may be hard to read on some parts of the background.",
+    "blur": "Blur behind: {{value}}%",
+    "blurHelp": "Appears with an opacity below 100%.",
+    "border": "Border: {{value}} px",
+    "borderColor": "Border color",
+    "ownBorderColor": "Chosen border color",
+    "radius": "Rounded corners: {{value}} px",
+    "shadow": "Shadow",
+    "colors": {
+      "panel": "Panel",
+      "primary": "Primary",
+      "accent": "Accent",
+      "own": "Other"
+    },
+    "shadows": {
+      "none": "None",
+      "soft": "Soft",
+      "medium": "Medium",
+      "strong": "Strong"
+    },
+    "reset": "Back to the default"
   },
   "actions": {
     "save": "Save",
@@ -56,7 +142,12 @@
     "confirmDelete": "Delete {{name}}?",
     "cancel": "Cancel",
     "confirm": "Delete",
-    "edit": "Edit"
+    "edit": "Edit",
+    "editNamed": "Edit {{name}}",
+    "move": "Move {{name}}",
+    "undo": "Undo",
+    "redo": "Redo",
+    "close": "Close"
   },
   "leave": {
     "title": "Leave without saving the changes?",
@@ -67,7 +158,8 @@
     "unknown": "Checking…",
     "online": "Online",
     "onlineWithLatency": "Online, {{latency}} ms",
-    "offline": "Offline since {{since}}"
+    "offline": "Offline since {{since}}",
+    "offlineShort": "Offline"
   },
   "settings": {
     "title": "Settings",
@@ -128,7 +220,8 @@
     "imageHelp": "PNG, JPEG, WebP or SVG, up to 10 MB.",
     "blur": "Background blur",
     "moveChange": "Move {{time}}",
-    "save": "Save Theme"
+    "save": "Save Theme",
+    "blockSurface": "Look of the Header, Groups and Services"
   },
   "customCode": {
     "title": "Custom code",
@@ -145,7 +238,6 @@
   },
   "errors": {
     "already-set-up": "This installation is already set up. Reload the page to log in.",
-    "group-not-empty": "This Group still has Services. Move or delete them first.",
     "image-not-accepted": "This image was not accepted. Use a PNG, JPEG, WebP or SVG file of up to 10 MB.",
     "internal-error": "The server failed to answer. Check its log for details.",
     "invalid-request": "Some of the information is not valid. Check the fields and try again.",

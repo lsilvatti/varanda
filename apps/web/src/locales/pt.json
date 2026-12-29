@@ -16,15 +16,23 @@
     "submit": "Entrar"
   },
   "page": {
+    "title": "Página",
     "empty": "Ainda não há serviços nesta página.",
     "edit": "Editar página",
-    "stopEditing": "Concluir",
     "logOut": "Sair",
     "menu": "Menu",
     "addFirstGroup": "Adicionar primeiro grupo",
     "addFirstService": "Adicionar primeiro serviço",
     "editing": "Editando a página",
-    "back": "Voltar para a página"
+    "back": "Voltar para a página",
+    "editorHelp": "Clique em um serviço, ou no lápis de um grupo, para mudá-lo. Arraste pelos pontos, ou selecione os pontos e use as setas do teclado. Em uma tela larga, puxe a borda direita de um grupo para mudar a largura.",
+    "width": "Largura da página",
+    "widthHelp": "Quanto de uma tela grande a Varanda ocupa, em todas as partes. Uma tela menor é sempre preenchida.",
+    "widths": {
+      "normal": "Normal",
+      "wide": "Larga",
+      "full": "Tela cheia"
+    }
   },
   "search": {
     "label": "Buscar",
@@ -32,21 +40,99 @@
     "noMatch": "Nenhum serviço tem esse nome. Pressione Enter para buscar na web.",
     "web": "Buscar “{{query}}” na web"
   },
+  "header": {
+    "title": "Cabeçalho",
+    "partList": "Peças do cabeçalho, em ordem",
+    "preview": "O cabeçalho na página",
+    "parts": {
+      "brand": "Logo e nome",
+      "shortcuts": "Atalhos",
+      "search": "Pesquisa",
+      "clock": "Relógio e data",
+      "menu": "Menu"
+    },
+    "editPart": "Aparência de {{name}}",
+    "allParts": "Cabeçalho todo",
+    "isShown": "Mostrar na página",
+    "menuHelp": "O menu não pode ser escondido, porque é ele que leva até aqui e às configurações.",
+    "brandHelp": "O logo e o nome são escolhidos nas configurações.",
+    "shortcutsHelp": "Os serviços escolhidos aqui continuam também nos seus grupos.",
+    "noShortcuts": "Nenhum atalho escolhido",
+    "staysAtTop": "Manter à vista ao rolar",
+    "staysAtTopHelp": "No editor e nas configurações ele sempre fica à vista.",
+    "background": "Fundo do cabeçalho",
+    "hasBackground": "Fundo atrás do cabeçalho todo",
+    "shape": "Formato",
+    "shapes": {
+      "panel": "Painel",
+      "band": "De ponta a ponta"
+    },
+    "partSurface": "Aparência das peças"
+  },
   "group": {
     "add": "Adicionar grupo",
     "name": "Nome do grupo",
-    "deleteHelp": "Só é possível excluir um grupo vazio."
+    "deleteHelp": "Só é possível excluir um grupo vazio.",
+    "width": "Largura",
+    "widthOf": "Largura de {{name}}",
+    "columns": "{{columns}} das {{pageColumns}} colunas",
+    "new": "Novo grupo",
+    "delete": "Excluir grupo",
+    "widths": {
+      "3": "Um quarto da página",
+      "4": "Um terço da página",
+      "6": "Metade da página",
+      "8": "Dois terços da página",
+      "9": "Três quartos da página",
+      "12": "A página toda"
+    },
+    "background": "Fundo do grupo",
+    "hasNameBackground": "Fundo atrás do nome",
+    "hasBackground": "Fundo atrás do grupo todo",
+    "serviceSurface": "Aparência dos serviços"
   },
   "service": {
     "add": "Adicionar serviço",
-    "addTo": "Adicionar um serviço a {{group}}",
+    "addTo": "Adicionar serviço a {{group}}",
     "name": "Nome",
     "link": "Link",
     "group": "Grupo",
     "isChecked": "Mostrar se está online",
     "checkAddress": "Endereço de verificação",
     "checkAddressHelp": "Opcional. Use quando o servidor precisar de um endereço diferente, como um interno.",
-    "acceptsInvalidCertificate": "Aceitar certificado inválido, como um autoassinado"
+    "acceptsInvalidCertificate": "Aceitar certificado inválido, como um autoassinado",
+    "shownAs": "Mostrar como",
+    "banner": "Banner",
+    "tile": "Ícone",
+    "new": "Novo serviço",
+    "delete": "Excluir serviço",
+    "surface": "Aparência"
+  },
+  "surface": {
+    "color": "Cor",
+    "ownColor": "Cor escolhida",
+    "opacity": "Opacidade: {{value}}%",
+    "opacityHelp": "O texto pode ficar difícil de ler sobre algumas partes do fundo.",
+    "blur": "Desfoque atrás: {{value}}%",
+    "blurHelp": "Aparece com opacidade abaixo de 100%.",
+    "border": "Borda: {{value}} px",
+    "borderColor": "Cor da borda",
+    "ownBorderColor": "Cor escolhida para a borda",
+    "radius": "Cantos arredondados: {{value}} px",
+    "shadow": "Sombra",
+    "colors": {
+      "panel": "Painel",
+      "primary": "Primária",
+      "accent": "Acento",
+      "own": "Outra"
+    },
+    "shadows": {
+      "none": "Nenhuma",
+      "soft": "Leve",
+      "medium": "Média",
+      "strong": "Forte"
+    },
+    "reset": "Voltar ao padrão"
   },
   "actions": {
     "save": "Salvar",
@@ -56,7 +142,12 @@
     "confirmDelete": "Excluir {{name}}?",
     "cancel": "Cancelar",
     "confirm": "Excluir",
-    "edit": "Editar"
+    "edit": "Editar",
+    "editNamed": "Editar {{name}}",
+    "move": "Mover {{name}}",
+    "undo": "Desfazer",
+    "redo": "Refazer",
+    "close": "Fechar"
   },
   "leave": {
     "title": "Sair sem salvar as mudanças?",
@@ -67,7 +158,8 @@
     "unknown": "Verificando…",
     "online": "Online",
     "onlineWithLatency": "Online, {{latency}} ms",
-    "offline": "Offline desde {{since}}"
+    "offline": "Offline desde {{since}}",
+    "offlineShort": "Offline"
   },
   "settings": {
     "title": "Configurações",
@@ -128,7 +220,8 @@
     "imageHelp": "PNG, JPEG, WebP ou SVG, com até 10 MB.",
     "blur": "Desfoque do fundo",
     "moveChange": "Mover {{time}}",
-    "save": "Salvar tema"
+    "save": "Salvar tema",
+    "blockSurface": "Aparência do cabeçalho, grupos e serviços"
   },
   "customCode": {
     "title": "Código personalizado",
@@ -145,7 +238,6 @@
   },
   "errors": {
     "already-set-up": "Esta instalação já foi configurada. Recarregue a página para entrar.",
-    "group-not-empty": "Este grupo ainda tem serviços. Mova ou exclua-os primeiro.",
     "image-not-accepted": "Esta imagem não foi aceita. Use um arquivo PNG, JPEG, WebP ou SVG de até 10 MB.",
     "internal-error": "O servidor não conseguiu responder. Consulte o log para ver os detalhes.",
     "invalid-request": "Alguma informação não é válida. Confira os campos e tente novamente.",

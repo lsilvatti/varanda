@@ -77,10 +77,45 @@ Migrations are versioned SQL files applied when the server starts. The server co
 
 - `/` shows the Page. The Administrator edits it in place, and the browser's back button leaves the editor, so there is no separate admin area that would repeat the same list. `/login` is the way in, and `/settings` holds what is not part of the Page.
 - Links must use HTTP or HTTPS. Other kinds, such as `javascript:`, could run code when clicked.
-- A Group can be deleted only when empty, so Services are never lost along with it. The database enforces this too.
+- A Group can be deleted only when empty, so Services are never lost along with it.
 - A Group without Services appears only while editing. A Page without any Service invites the Administrator to add the first Group, or the first Service.
-- Every change answers with the whole updated Page, which is small and spares the browser a second request.
-- Reordering sends the complete arrangement in one request. It is refused if the Page changed in the meantime, for example in another tab.
+- Editing works on a draft. Nothing reaches the server until the Administrator saves, Cancel discards everything, and each step can be undone and redone, also with Ctrl+Z. Saving each change at once was tried first and replaced, because there was no way back from a mistake. For the same reason, deleting while editing does not ask first.
+- Typing in one field, or one pull at an edge, is a single step to undo, because nobody wants to go back letter by letter.
+- Saving sends the whole Page in one request, together with the Page the draft started from. It is refused if the Page changed in the meantime, for example in another tab, because one of the two versions would be lost without notice. The browser creates the identifiers of new Groups and Services.
+
+## Blocks
+
+- The Page is a grid of 12 columns. Each Group is a Block, and the Administrator decides its order and its width, so installations can look different from one another. Height follows the content.
+- Blocks fill each line from left to right and go on to the next when they no longer fit. Space cannot be left empty on purpose, because the same order must also work on a phone. Free positioning would need a second layout there.
+- A short Block beside a tall one leaves space below it. Pulling the next ones up would break the order, and Blocks would jump whenever content changed.
+- A Block is 3 to 12 columns wide and starts with 4, which puts three on a line.
+- The 12 columns need about 1100 pixels of content, which a window 1200 pixels wide has, or names no longer fit in the Tiles. Below that a Block takes half of the width, or all of it from 9 columns on. Other widths would leave space that no Block can fill. A phone shows one Block per line. These limits cannot be configured.
+- Each Service is a Banner or a Tile, with or without an Integration. One Group can mix them in any order. A Banner takes at least 3 columns, so a wide Group shows several on a line, and a Tile takes about one.
+- A Tile shows its Status in words only when offline, for lack of room. Screen readers get the rest too.
+- The editor shows the Page as it is, with handles on it, so that the result is seen while editing. Dragging starts only on a handle, so that a finger anywhere else still scrolls the page. While something is dragged, a line shows where it will go and nothing else moves: Blocks of different sizes moving under the pointer would keep changing what it points at.
+- Everything that can be dragged also moves with the arrow keys. A Service at the edge of its Group goes on to the next one.
+- What is selected is edited in a panel that floats over the Page, and the Page changes with every key. Dialogs were tried first and replaced, because they hid the result. The panel opens on the side opposite the Block and takes no room from the Page, which would otherwise move just when it is being arranged. It can cover other Blocks until it is closed. On a phone it takes the lower half of the screen.
+- Adding creates the Group or Service in its place at once, to be filled in the panel. What still lacks a name or a valid link is marked, and Save leads to it instead of saving.
+- Widths are shown, not counted: the 12 columns appear behind the Page while editing, an edge that is pulled snaps to them, and the panel has a slider with marks at a quarter, a third, half, two thirds, three quarters and the whole. The slider is there also because a Block at the right edge of the window has no room to be pulled, and small screens have no handle.
+- Groups and Services normally look as the Theme says, and any of them can have a color, opacity, blur, border, corners and shadow of its own. Together these are its Surface. Each level keeps only what was changed in it and takes the rest from the one above: Theme, Group, Service. A change to a Group therefore reaches all of its Services, and a Service can still stand out.
+- The panel, primary and accent colors follow the Theme, also when it changes with the time. Any other color stays the same all day.
+- A Group has no background until the Administrator adds one, which then replaces the one behind its name. The background of the name can also be removed by itself.
+- Text on a Surface takes whichever color can be read on it, calculated with what shows through. Opacity has no lower limit, because the Administrator sees the result, so with an image or a strong wallpaper this cannot be guaranteed. The panel says so below 50%.
+- Corners range from square to 40 pixels, which rounds the ends of a Banner completely. What stands in a corner, such as the icon of a Service or a button in the Header, follows it. A Header that reaches both edges of the window has no corners to round. Until a radius is chosen, corners come from the variables in [Customization](customization.md).
+- A Service that is offline ignores its own color and opacity, so that a problem still stands out.
+- The Page can be Normal (1360 pixels), Wide (1760) or Full, for large monitors. The top and the Settings follow it, so that nothing jumps between screens. The browser remembers the width, so that it does not change while a screen opens.
+- On a wider Page the 12 columns grow, so that the order and the lines of Blocks stay the same. Tiles keep their size, and more of them fit on a line.
+
+## Header
+
+- The Header is edited like the rest of the Page, in the same draft. It is made of parts: logo and name, Shortcuts, search, clock and menu. The Administrator chooses which are shown and in which order. Shortcuts and the clock start hidden. The menu can move but not be hidden, because nothing else leads to the editor and the Settings.
+- Shortcuts are links to Services that are already on the Page, in the order of the Page. A Service is marked as one instead of being entered twice, and it stays in its Group. The icon has no room for the Status in words, so its tooltip and screen readers have it, and an offline one turns red with an exclamation mark.
+- Its look has the same levels as a Group: the Theme, all of its parts, one part. The background is off at first, and is either a panel as wide as the content or a band that reaches both edges of the window.
+- It stays in sight while the Page scrolls, unless the Administrator turns that off.
+- The editor and the Settings take only its look. Their own title and Save, with the name and the menu, always stay in the same places and in sight.
+- The top of the editor holds the title and Save, so the Header being edited appears just below it, with the panel beside it. The Page moves down only for as long as that lasts. Clicking a part there selects it, and the panel has the list to drag them in.
+- On a phone, the search and the Shortcuts take lines of their own, the date is left out, and Shortcuts that do not fit scroll sideways. On a tablet only the Shortcuts have their own line.
+- The browser remembers the Header, so that it does not change while a screen opens.
 
 ## Interface
 
@@ -88,7 +123,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Each installation can have its own name, logo and favicon, set in the Settings. They also appear on the login screen and on the browser tab, so they are public. Without a favicon the tab shows the logo, and without a logo Varanda's own symbol appears.
 - The language follows the browser until the Administrator chooses one in the Settings. The choice belongs to the Identity, because the login screen needs it too.
 - What matters most looks strongest: Services come first, and the only strong fill belongs to a Service that is offline, so that a problem is the first thing seen. Status is always written out as well, because color alone excludes some people.
-- The Page, the editor and the Settings share one frame, so that nothing jumps from one to the next: logo and name, a bar, and one menu with "Edit page", "Settings" and "Log out". The bar holds the search on the Page, and the title with the main action on the other two. The top stays in sight while the content scrolls. The actions share a menu because showing them all made the top too heavy.
+- The Page, the editor and the Settings share one frame, so that nothing jumps from one to the next. Until the Administrator rearranges the [Header](#header), it holds logo and name, a bar, and one menu with "Edit page", "Settings" and "Log out". The bar holds the search on the Page, and the title with the main action on the other two. The actions share a menu because showing them all made the top too heavy.
 - Screens are built from shared components. See [Interface components](components.md).
 - Search filters Services by name while typing, ignoring case and accents. Enter opens the first one, or searches the web when none matches. Google is the default, and the Settings offer others.
 - One button saves all the Settings. Several buttons on one screen made it unclear what each of them saved. Only a Theme being created or edited is saved by itself, in a dialog. Titles in the Settings stand on the left, fields fill the width, and Save is on the right of the top. A floating button was rejected because it covered others, and a bar at the bottom because it cut the wallpaper. Leaving with unsaved changes asks for confirmation first.
@@ -98,13 +133,14 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - The font, Gabarito, is part of the build. The browser never contacts a font service.
 
 - Names of Groups, and other text outside a panel, get a panel of their own, because the background may be any image.
-- Deleting asks for confirmation in a dialog of Varanda, and errors appear next to the action that caused them.
+- Deleting asks for confirmation in a dialog of Varanda, except where it can be undone, and errors appear next to the action that caused them.
 
 ## Themes
 
 - Varanda brings four Themes: Morning (light), Afternoon in a light and a dark version, and Night (dark). They cannot be changed. The Administrator creates others, starting from any existing one.
 - Morning is a beach seen from the porch: the wall is sand, and its openings show sky at the top, sea in the middle and sand below. Afternoon is its sunset, and Night its moonlight.
 - Every Theme has the same parts: a scheme (light or dark), a primary color, an accent color, a background and its blur. The background is the cobogó wall, a plain color or an uploaded image.
+- A Theme the Administrator creates also has a Surface for the parts of the Header and for all Groups and Services. It does not reach dialogs or the fields of the Settings, where reading matters more. The built-in Themes keep theirs opaque.
 - The remaining colors are calculated from those, so that text can be read whatever colors are chosen. The colors of the built-in Themes were chosen by eye instead. Red for offline is the same in every Theme.
 - One Theme can be used all day, or the Theme can change with the time, which is off by default. A day has from two to four changes, and the Administrator edits the time and the Theme of each. It starts with three: Morning at 06:00, Afternoon (light) at 12:00 and Night at 18:00. They always stand in the order of the day: a new time moves a change to its place, and dragging a change gives it the time of the place it is moved to. Each lasts until the next, also through midnight. It follows the browser's clock.
 - The choice belongs to the installation, not to the browser, and it also applies to the login screen. For that reason the look and its images are public.
@@ -141,19 +177,17 @@ GitHub Actions runs lint, type checks, all tests and the image builds on every p
 
 ## First version
 
-Done: organized links, status with latency, one Administrator, search, the visual identity, Themes and custom code.
+Done: organized links in resizable Blocks, a Header to arrange, status with latency, one Administrator, search, the visual identity, Themes and custom code.
 
 Still to build: the public page, Export and Import, and the richer Page below.
 
 Planned for the Page:
 
-- It has three kinds of content: figures about the server, Services shown as Banners, and Services shown as Tiles. The Administrator chooses Banner or Tile for each Service and can change it later, whether or not the Service has an Integration.
-- Everything on the Page is a Block, placed on a grid of 12 columns. The Administrator drags and resizes Blocks, so installations can look different from one another. Height follows the content, and on a phone Blocks stack in the same order. Free positioning was rejected because it would need a second layout for phones.
-- Server figures cover processor, memory, GPU and disks, for GPUs of any vendor. Each server has its own Block, because a homelab may have several. They come from Glances, see [ADR 0006](adr/0006-server-figures-come-from-glances.md).
+- Figures about the server join the Groups as a second kind of Block. They cover processor, memory, GPU and disks, for GPUs of any vendor. Each server has its own Block, because a homelab may have several. They come from Glances, see [ADR 0006](adr/0006-server-figures-come-from-glances.md).
 - The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
 - Keys used by Integrations are stored in the database, never sent back to the browser and left out of an Export, so that a leaked file does not open the Services. After an Import the Administrator types them again.
 - Service icons come from the Dashboard Icons collection (Apache-2.0), or from an image the Administrator uploads. Varanda stores a copy, so that browsers do not depend on an outside site.
 - On a public Page, a Visitor sees "Log in" in place of the menu.
-- Weather appears at the top, between search and the menu. It comes from Open-Meteo, which needs no key and is free for non-commercial use. It stays off until the Administrator chooses a city, because the location is sent to that service. Until then an invitation takes its place; once dismissed, it is offered only in the Settings.
+- Weather becomes another part of the Header, between search and the menu at first. It comes from Open-Meteo, which needs no key and is free for non-commercial use. It stays off until the Administrator chooses a city, because the location is sent to that service. Until then an invitation takes its place; once dismissed, it is offered only in the Settings.
 
 Out of scope: container discovery ([ADR 0003](adr/0003-no-docker-socket-access.md)), multiple users and SSO.

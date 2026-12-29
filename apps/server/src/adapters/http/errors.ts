@@ -5,7 +5,6 @@ import { RefusedError } from "../../errors.ts";
 
 const statuses: Record<ErrorCode, number> = {
   "already-set-up": 409,
-  "group-not-empty": 409,
   "image-not-accepted": 400,
   "internal-error": 500,
   "invalid-request": 400,

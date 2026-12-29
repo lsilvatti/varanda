@@ -1,20 +1,22 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Bar, Icon, LinkButton, Title } from "../components/index.ts";
+import { Bar, classes, Icon, LinkButton, Title } from "../components/index.ts";
 
 type Props = {
   title: string;
   /** Leave out where the main action already leads back. */
   canGoBack?: boolean;
+  /** Leaves the title out on a phone or tablet, where the actions need its room. */
+  isTitleOptional?: boolean;
   /** The main action of the screen, and what there is to say about it. */
   children?: ReactNode;
 };
 
 /** For a screen the Page leads to. It takes the place of the search. */
-export function TitleBar({ title, canGoBack = false, children }: Props) {
+export function TitleBar({ title, canGoBack = false, isTitleOptional = false, children }: Props) {
   const { t } = useTranslation();
   return (
-    <Bar>
+    <Bar className="justify-end">
       {canGoBack && (
         <LinkButton to="/" replace variant="quiet" shape="square" aria-label={t("page.back")}>
           <Icon name="back" />
@@ -22,7 +24,11 @@ export function TitleBar({ title, canGoBack = false, children }: Props) {
       )}
       <Title
         as="h2"
-        className={`mr-auto min-w-0 truncate max-sm:text-lg ${canGoBack ? "" : "pl-4"}`}
+        className={classes(
+          "mr-auto min-w-0 truncate max-sm:text-lg",
+          !canGoBack && "pl-4",
+          isTitleOptional && "max-lg:sr-only",
+        )}
       >
         {title}
       </Title>

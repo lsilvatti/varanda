@@ -1,0 +1,198 @@
+import type { Header, HeaderPart, HeaderPartKind, Page } from "@varanda/contract";
+import { useTranslation } from "react-i18next";
+import {
+  Button,
+  CheckboxField,
+  ChoiceField,
+  Disclosure,
+  HelpText,
+  Icon,
+  ItemList,
+} from "../components/index.ts";
+import { initialBackground, usualRadiusInPixels } from "../surface/surface.ts";
+import { SurfaceFields } from "../surface/surface-fields.tsx";
+import { useCurrentTheme } from "../theme/use-appearance.ts";
+import { useReorder } from "../use-reorder.ts";
+
+type HeaderProps = {
+  header: Header;
+  /** The action tells which changes are undone together. */
+  onChange: (values: Partial<Header>, action: string) => void;
+  onChangePart: (kind: HeaderPartKind, values: Partial<HeaderPart>, action: string) => void;
+  onMovePart: (kind: HeaderPartKind, to: number) => void;
+  onSelectPart: (kind: HeaderPartKind) => void;
+};
+
+export function HeaderFields(props: HeaderProps) {
+  const { header, onChange, onChangePart, onMovePart, onSelectPart } = props;
+  const { background } = header;
+  const { t } = useTranslation();
+  const { look, palette } = useCurrentTheme();
+  const { draggedKey, handleOf } = useReorder(onMovePart);
+  return (
+    <>
+      <ItemList aria-label={t("header.partList")}>
+        {header.parts.map(({ kind, isShown }, index) => {
+          const name = t(`header.parts.${kind}`);
+          return (
+            <li
+              key={kind}
+              data-place={index}
+              data-dragged={kind === draggedKey || undefined}
+              className="varanda-list-row flex-nowrap"
+            >
+              <Button
+                shape="square"
+                variant="quiet"
+                className="varanda-grip"
+                aria-label={t("actions.move", { name })}
+                aria-describedby="editor-help"
+                {...handleOf(kind, index)}
+              >
+                <Icon name="grip" />
+              </Button>
+              <CheckboxField
+                label={name}
+                className="flex-1"
+                checked={isShown}
+                disabled={kind === "menu"}
+                onChange={(event) =>
+                  onChangePart(kind, { isShown: event.target.checked }, "isShown")
+                }
+              />
+              <Button
+                shape="square"
+                variant="quiet"
+                aria-label={t("header.editPart", { name })}
+                onClick={() => onSelectPart(kind)}
+              >
+                <Icon name="edit" />
+              </Button>
+            </li>
+          );
+        })}
+      </ItemList>
+      <HelpText>{t("header.menuHelp")}</HelpText>
+      <div>
+        <CheckboxField
+          label={t("header.staysAtTop")}
+          checked={header.staysAtTop}
+          onChange={(event) => onChange({ staysAtTop: event.target.checked }, "staysAtTop")}
+        />
+        <HelpText>{t("header.staysAtTopHelp")}</HelpText>
+      </div>
+      <Disclosure label={t("header.background")}>
+        <CheckboxField
+          label={t("header.hasBackground")}
+          checked={background !== null}
+          onChange={(event) =>
+            onChange(
+              {
+                background: event.target.checked
+                  ? { shape: "panel", surface: initialBackground }
+                  : null,
+              },
+              "hasBackground",
+            )
+          }
+        />
+        {background && (
+          <>
+            <ChoiceField
+              label={t("header.shape")}
+              options={(["panel", "band"] as const).map((value) => ({
+                value,
+                label: t(`header.shapes.${value}`),
+              }))}
+              value={background.shape}
+              onChange={(shape) => onChange({ background: { ...background, shape } }, "shape")}
+            />
+            <SurfaceFields
+              surface={background.surface}
+              inherited={[look.blockSurface]}
+              palette={palette}
+              // A band has no corners.
+              usualRadius={background.shape === "band" ? null : usualRadiusInPixels.block}
+              onChange={(surface, field) =>
+                onChange({ background: { ...background, surface } }, `background ${field}`)
+              }
+            />
+          </>
+        )}
+      </Disclosure>
+      <Disclosure label={t("header.partSurface")}>
+        <SurfaceFields
+          surface={header.partSurface}
+          inherited={[look.blockSurface]}
+          palette={palette}
+          usualRadius={usualRadiusInPixels.headerPart}
+          onChange={(partSurface, field) => onChange({ partSurface }, `parts ${field}`)}
+        />
+      </Disclosure>
+    </>
+  );
+}
+
+type PartProps = {
+  page: Page;
+  part: HeaderPart;
+  onChange: (values: Partial<HeaderPart>, action: string) => void;
+  onChooseShortcut: (serviceId: string, isShortcut: boolean) => void;
+  onBack: () => void;
+};
+
+export function HeaderPartFields({ page, part, onChange, onChooseShortcut, onBack }: PartProps) {
+  const { t } = useTranslation();
+  const { look, palette } = useCurrentTheme();
+  const { kind, isShown, surface } = part;
+  return (
+    <>
+      <Button className="self-start" onClick={onBack}>
+        <Icon name="back" />
+        {t("header.allParts")}
+      </Button>
+      {kind !== "menu" && (
+        <CheckboxField
+          label={t("header.isShown")}
+          checked={isShown}
+          onChange={(event) => onChange({ isShown: event.target.checked }, "isShown")}
+        />
+      )}
+      {kind === "brand" && <HelpText>{t("header.brandHelp")}</HelpText>}
+      {kind === "shortcuts" && <ShortcutFields page={page} onChoose={onChooseShortcut} />}
+      <SurfaceFields
+        surface={surface}
+        inherited={[look.blockSurface, page.header.partSurface]}
+        palette={palette}
+        usualRadius={usualRadiusInPixels.headerPart}
+        onChange={(surface, field) => onChange({ surface }, `surface ${field}`)}
+      />
+    </>
+  );
+}
+
+type ShortcutProps = { page: Page; onChoose: PartProps["onChooseShortcut"] };
+
+function ShortcutFields({ page, onChoose }: ShortcutProps) {
+  const { t } = useTranslation();
+  const groups = page.groups.filter(({ services }) => services.length > 0);
+  if (groups.length === 0) return <HelpText>{t("page.empty")}</HelpText>;
+  return (
+    <>
+      <HelpText>{t("header.shortcutsHelp")}</HelpText>
+      {groups.map(({ id, name, services }) => (
+        <fieldset key={id}>
+          <legend className="varanda-label">{name || t("group.new")}</legend>
+          {services.map(({ id, name, isShortcut }) => (
+            <CheckboxField
+              key={id}
+              label={name || t("service.new")}
+              checked={isShortcut}
+              onChange={(event) => onChoose(id, event.target.checked)}
+            />
+          ))}
+        </fieldset>
+      ))}
+    </>
+  );
+}

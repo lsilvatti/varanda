@@ -24,33 +24,112 @@ const nameSchema = z.string().trim().min(1).max(100);
 /** Limited to web addresses, because a "javascript:" link would run code when clicked. */
 const webAddressSchema = z.url({ protocol: /^https?$/ }).max(2048);
 
+const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
+const percentSchema = z.int().min(0).max(100);
+
+/** The first three follow the Theme. A color of one's own stays the same in all of them. */
+const surfaceColorSchema = z.union([z.enum(["panel", "primary", "accent"]), colorSchema]);
+
+export const maximumBorderInPixels = 8;
+/** Half of the height of a Banner, which makes its ends round. */
+export const maximumRadiusInPixels = 40;
+
+/**
+ * What a Group or a Service stands on. Whatever is left out comes from the level above: a Service
+ * follows its Group, and a Group follows the Theme.
+ */
+export const surfaceSchema = z
+  .object({
+    color: surfaceColorSchema,
+    opacityInPercent: percentSchema,
+    /** Of what lies behind, so it shows only through a surface that is not opaque. */
+    blurInPercent: percentSchema,
+    borderInPixels: z.int().min(0).max(maximumBorderInPixels),
+    borderColor: surfaceColorSchema,
+    /** Of the corners. */
+    radiusInPixels: z.int().min(0).max(maximumRadiusInPixels),
+    shadow: z.enum(["none", "soft", "medium", "strong"]),
+  })
+  .partial();
+
 export const serviceSchema = z.object({
   id: idSchema,
   name: nameSchema,
   url: webAddressSchema,
+  shownAs: z.enum(["banner", "tile"]),
   isChecked: z.boolean(),
   /** Where Checks go when that differs from the link. */
   checkAddress: webAddressSchema.nullable(),
   acceptsInvalidCertificate: z.boolean(),
+  surface: surfaceSchema,
+  /** Whether the Header links to it too, where Shortcuts are shown. */
+  isShortcut: z.boolean(),
 });
+
+/** The Page is divided into this many columns, on screens wide enough for them. */
+export const pageColumns = 12;
+export const minimumGroupColumns = 3;
 
 export const groupSchema = z.object({
   id: idSchema,
   name: nameSchema,
+  columns: z.int().min(minimumGroupColumns).max(pageColumns),
+  /** Null for a Group without one, whose Services stand directly on the wallpaper. */
+  background: surfaceSchema.nullable(),
+  hasNameBackground: z.boolean(),
+  /** For all of its Services, unless one has its own. */
+  serviceSurface: surfaceSchema,
   services: z.array(serviceSchema),
 });
 
-/** Groups and Services come in the order they are shown. */
-export const pageSchema = z.object({ groups: z.array(groupSchema) });
+export const headerPartKinds = ["brand", "shortcuts", "search", "clock", "menu"] as const;
 
-export const groupRequestSchema = groupSchema.pick({ name: true });
-
-export const serviceRequestSchema = serviceSchema.omit({ id: true }).extend({ groupId: idSchema });
-
-/** The whole arrangement: every Group and Service must appear exactly once. */
-export const pageOrderSchema = z.object({
-  groups: z.array(z.object({ id: idSchema, services: z.array(idSchema) })),
+const headerPartSchema = z.object({
+  kind: z.enum(headerPartKinds),
+  isShown: z.boolean(),
+  surface: surfaceSchema,
 });
+
+export const headerSchema = z.object({
+  /** While the Page scrolls. In the editor and the Settings it always does, for their Save. */
+  staysAtTop: z.boolean(),
+  /** Null when its parts stand directly on the wallpaper. A band reaches both edges of the window. */
+  background: z.object({ shape: z.enum(["panel", "band"]), surface: surfaceSchema }).nullable(),
+  /** For all of its parts, unless one has its own. */
+  partSurface: surfaceSchema,
+  /** All of them, in the order they are shown. Those that are hidden keep their place and look. */
+  parts: z
+    .array(headerPartSchema)
+    .length(headerPartKinds.length)
+    .refine((parts) => new Set(parts.map(({ kind }) => kind)).size === parts.length)
+    // Nothing else leads to the editor and the Settings.
+    .refine((parts) => parts.some(({ kind, isShown }) => kind === "menu" && isShown)),
+});
+
+/** How much of a large screen Varanda takes. */
+export const pageWidthSchema = z.enum(["normal", "wide", "full"]);
+
+/** Groups and Services come in the order they are shown. */
+export const pageSchema = z
+  .object({ width: pageWidthSchema, header: headerSchema, groups: z.array(groupSchema) })
+  .refine(({ groups }) => {
+    const ids = groups.flatMap(({ id, services }) => [id, ...services.map(({ id }) => id)]);
+    return new Set(ids).size === ids.length;
+  });
+
+export const defaultHeader: Header = {
+  staysAtTop: true,
+  background: null,
+  partSurface: {},
+  parts: headerPartKinds.map((kind) => ({
+    kind,
+    isShown: kind !== "shortcuts" && kind !== "clock",
+    surface: {},
+  })),
+};
+
+/** The Page as it was when editing began tells whether it changed elsewhere in the meantime. */
+export const pageRequestSchema = z.object({ before: pageSchema, after: pageSchema });
 
 /** Has one entry for each Service that is checked. */
 export const statusesSchema = z.object({
@@ -93,7 +172,6 @@ export const settingsSchema = z.object({
 export const builtInThemeIds = ["morning", "afternoon-light", "afternoon-dark", "night"] as const;
 
 const themeIdSchema = z.union([z.enum(builtInThemeIds), idSchema]);
-const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
 
 /** What the Administrator decides in a Theme. The remaining colors are calculated from it. */
 export const themeRequestSchema = z.object({
@@ -108,6 +186,8 @@ export const themeRequestSchema = z.object({
     z.object({ kind: z.literal("image"), imageId: idSchema }),
   ]),
   blurInPixels: z.int().min(0).max(40),
+  /** For the backgrounds of Groups and Services. */
+  blockSurface: surfaceSchema,
 });
 
 export const themeSchema = themeRequestSchema.extend({ id: idSchema });
@@ -168,7 +248,6 @@ export const storedImageSchema = z.object({ id: idSchema });
 export const errorResponseSchema = z.object({
   error: z.enum([
     "already-set-up",
-    "group-not-empty",
     "image-not-accepted",
     "internal-error",
     "invalid-request",
@@ -188,9 +267,12 @@ export type LoginRequest = z.infer<typeof loginRequestSchema>;
 export type Service = z.infer<typeof serviceSchema>;
 export type Group = z.infer<typeof groupSchema>;
 export type Page = z.infer<typeof pageSchema>;
-export type GroupRequest = z.infer<typeof groupRequestSchema>;
-export type ServiceRequest = z.infer<typeof serviceRequestSchema>;
-export type PageOrder = z.infer<typeof pageOrderSchema>;
+export type Surface = z.infer<typeof surfaceSchema>;
+export type Header = z.infer<typeof headerSchema>;
+export type HeaderPart = Header["parts"][number];
+export type HeaderPartKind = HeaderPart["kind"];
+export type PageWidth = z.infer<typeof pageWidthSchema>;
+export type PageRequest = z.infer<typeof pageRequestSchema>;
 export type Statuses = z.infer<typeof statusesSchema>;
 export type Status = Statuses["statuses"][number];
 export type SearchEngine = z.infer<typeof searchEngineSchema>;

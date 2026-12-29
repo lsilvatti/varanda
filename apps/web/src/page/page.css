@@ -1,0 +1,544 @@
+/*
+ * The Page and its editor. One column on a phone, two on a medium screen, twelve on a wide one. How
+ * many columns a Group takes, and how many Tiles fit in it, come from group-block.tsx.
+ */
+@layer components {
+  .varanda-groups {
+    display: grid;
+    align-items: start;
+    gap: var(--varanda-gap);
+
+    @container groups (width >= 35rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @container groups (width >= 69rem) {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+  }
+
+  .varanda-group {
+    --tiles: 4;
+    --banner: 4;
+    --space-beside: var(--varanda-gap);
+    position: relative;
+    min-width: 0;
+
+    &[data-has-background] {
+      isolation: isolate;
+      padding: 0.875rem;
+    }
+
+    @container groups (width >= 35rem) {
+      --tiles: var(--medium-tiles);
+      --banner: var(--medium-banner);
+      grid-column: span var(--medium-span);
+    }
+    @container groups (width >= 69rem) {
+      --tiles: var(--wide-tiles);
+      --banner: var(--wide-banner);
+      grid-column: span var(--wide-span);
+    }
+    /* On larger screens the same twelve columns are wider, and more Tiles fit in each. */
+    @container groups (width >= 98rem) {
+      --tiles: var(--wide-tiles-1);
+      --banner: var(--wide-banner-1);
+    }
+    @container groups (width >= 136.5rem) {
+      --tiles: var(--wide-tiles-2);
+      --banner: var(--wide-banner-2);
+    }
+    @container groups (width >= 196.5rem) {
+      --tiles: var(--wide-tiles-3);
+      --banner: var(--wide-banner-3);
+    }
+  }
+
+  .varanda-group-name {
+    font-weight: 600;
+    font-size: 1.25rem;
+  }
+
+  /*
+   * What a Group or a Service stands on. The variables come from surface.ts, and only for what was
+   * chosen.
+   */
+  .varanda-surface {
+    border: var(--surface-border, 0 solid transparent);
+    border-radius: var(--surface-radius, var(--varanda-panel-radius));
+    background-color: var(--surface-color, var(--varanda-panel));
+    box-shadow: var(--surface-shadow, none);
+    color: var(--surface-ink, inherit);
+    backdrop-filter: var(--surface-blur, none);
+  }
+
+  /* Not the Group itself, or its blur would hide the wallpaper from the blur of its Services. */
+  .varanda-group-background {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
+  /* As tall as in the editor, so that the Services below stay in the same place. */
+  .varanda-group > .varanda-group-name {
+    display: flex;
+    align-items: center;
+    min-height: var(--varanda-control-height);
+    margin-bottom: 0.75rem;
+  }
+
+  .varanda-services {
+    display: grid;
+    grid-template-columns: repeat(var(--tiles), minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+
+  .varanda-service {
+    --space-beside: 0.625rem;
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+
+    &[data-shown-as="banner"] {
+      grid-column: span var(--banner);
+      gap: 0.875rem;
+      padding: 1.125rem;
+    }
+    &[data-shown-as="tile"] {
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 0.75rem 0.25rem;
+      text-align: center;
+    }
+    &[data-status="offline"] {
+      background-color: var(--varanda-offline);
+      color: var(--varanda-on-offline);
+      backdrop-filter: none;
+    }
+  }
+
+  .varanda-service-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    /* Never rounder than usual, nor than what it stands on. */
+    border-radius: min(var(--surface-radius, 100vmax), var(--varanda-control-radius));
+    background-color: var(--surface-icon, var(--varanda-accent));
+    color: var(--surface-on-icon, var(--varanda-on-accent));
+    font-weight: 700;
+    font-size: 1.5rem;
+    text-transform: uppercase;
+  }
+
+  .varanda-service-name {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+    font-size: 1.375rem;
+    line-height: 1.25;
+    text-align: inherit;
+    cursor: pointer;
+
+    [data-shown-as="tile"] & {
+      font-weight: 500;
+      font-size: 0.8125rem;
+    }
+    /* What is clicked is the whole Service, while the text stays just the name. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: var(--surface-radius, var(--varanda-panel-radius));
+    }
+    &:hover {
+      text-decoration: underline;
+    }
+    &:focus-visible {
+      outline: none;
+      box-shadow: none;
+    }
+    &:focus-visible::after {
+      outline: 2px solid currentColor;
+      outline-offset: -5px;
+    }
+  }
+
+  .varanda-service-status {
+    color: var(--surface-muted, var(--varanda-muted));
+    font-size: 0.875rem;
+
+    [data-status="offline"] & {
+      color: inherit;
+    }
+    [data-shown-as="tile"] & {
+      font-size: 0.75rem;
+    }
+    /* A Tile has room for a problem only. Screen readers still get the rest. */
+    [data-shown-as="tile"]:not([data-status="offline"]) & {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  .varanda-clock {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+    padding-inline: 1rem;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .varanda-clock-time {
+    font-weight: 600;
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .varanda-clock-date {
+    color: var(--surface-muted, var(--varanda-muted));
+    font-size: 0.8125rem;
+
+    @media (width < 40rem) {
+      display: none;
+    }
+  }
+
+  /* When they do not all fit, they scroll sideways. */
+  .varanda-shortcuts {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 100%;
+    padding-inline: 0.375rem;
+    border-radius: inherit;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    & > li {
+      flex: none;
+    }
+  }
+
+  .varanda-shortcut {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    /* Follows the corner of the part around it. */
+    border-radius: calc(
+      var(--surface-radius, calc(var(--varanda-control-radius) + 0.375rem)) -
+      0.375rem
+    );
+    background-color: var(--surface-icon, var(--varanda-accent));
+    color: var(--surface-on-icon, var(--varanda-on-accent));
+    font-weight: 700;
+    font-size: 1.25rem;
+    text-transform: uppercase;
+
+    &:focus-visible {
+      box-shadow: none;
+      outline-offset: -3px;
+      outline-color: currentColor;
+    }
+    &[data-status="offline"] {
+      background-color: var(--varanda-offline);
+      color: var(--varanda-on-offline);
+    }
+    /* Not everyone can tell the color apart. */
+    &[data-status="offline"]::after {
+      content: "!";
+      margin-left: 0.125rem;
+    }
+  }
+
+  /* From here on, only the editor. */
+  .varanda-header-preview {
+    margin-top: 1rem;
+    border-block: 2px dashed var(--varanda-control);
+    padding-block: 0.5rem;
+
+    & .varanda-header-frame:not([data-background="band"]) {
+      padding-top: 0;
+    }
+  }
+
+  /* The panel opens below the top, however tall that is. */
+  .varanda-screen:has(.varanda-header-preview) {
+    --preview-height: calc(var(--varanda-bar-height) + 2.25rem);
+  }
+  .varanda-screen:has(> .varanda-header > [data-background="panel"]) {
+    --header-extra: 1.5rem;
+  }
+  .varanda-screen:has(> .varanda-header > [data-background="band"]) {
+    --header-extra: 0.5rem;
+  }
+  .varanda-screen:has(.varanda-header-preview [data-background]) {
+    --preview-height: calc(var(--varanda-bar-height) + 4.25rem);
+  }
+  .varanda-screen:has(.varanda-header-preview [data-part="shortcuts"]) {
+    @media (width < 64rem) {
+      --preview-height: calc(var(--varanda-bar-height) * 2 + 5.25rem);
+    }
+  }
+
+  .varanda-header-target {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    cursor: pointer;
+
+    &:hover {
+      outline: 2px dashed currentColor;
+      outline-offset: 2px;
+    }
+    &[data-selected] {
+      outline: 3px solid currentColor;
+      outline-offset: 2px;
+    }
+  }
+
+  /* The columns that widths snap to. */
+  [data-screen="editor"] .varanda-groups {
+    position: relative;
+    isolation: isolate;
+
+    @container groups (width >= 69rem) {
+      &::before {
+        --column: calc((100% - 11 * var(--varanda-gap)) / 12);
+        content: "";
+        position: absolute;
+        inset: -0.75rem 0;
+        z-index: -1;
+        background: repeating-linear-gradient(
+          to right,
+          color-mix(in srgb, var(--varanda-panel) 45%, transparent) 0 var(--column),
+          transparent var(--column) calc(var(--column) + var(--varanda-gap))
+        );
+      }
+    }
+  }
+
+  [data-screen="editor"] .varanda-group::before {
+    content: "";
+    position: absolute;
+    inset: -0.375rem;
+    border: 2px dashed var(--varanda-control);
+    border-radius: calc(var(--varanda-panel-radius) + 0.375rem);
+    pointer-events: none;
+  }
+
+  [data-screen="editor"] .varanda-group[data-selected]::before {
+    border: 3px solid var(--varanda-primary);
+  }
+
+  .varanda-service[data-selected] {
+    outline: 3px solid var(--varanda-primary);
+    outline-offset: 1px;
+  }
+
+  [data-screen="editor"] .varanda-group[data-incomplete]::before {
+    border-color: var(--varanda-error);
+  }
+
+  .varanda-service[data-incomplete] {
+    outline: 2px dashed var(--varanda-error);
+    outline-offset: 1px;
+  }
+
+  .varanda-service[data-incomplete][data-selected] {
+    outline: 3px solid var(--varanda-error);
+  }
+
+  /* Over the Page instead of beside it, so that opening it moves nothing. */
+  .varanda-editor-panel {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-height: 50dvh;
+    padding: 1rem 1.25rem 1.25rem;
+    overflow-y: auto;
+    border: 1px solid var(--varanda-line);
+    border-radius: var(--varanda-panel-radius) var(--varanda-panel-radius) 0 0;
+    background-color: var(--varanda-panel);
+    box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 0.25);
+
+    @media (width >= 40rem) {
+      --top: calc(
+        var(--varanda-bar-height) +
+        2.5rem +
+        var(--header-extra, 0rem) +
+        var(--preview-height, 0rem)
+      );
+      inset: var(--top) 1rem auto auto;
+      width: 21rem;
+      max-height: calc(100dvh - var(--top) - 1rem);
+      border-radius: var(--varanda-panel-radius);
+
+      &[data-side="left"] {
+        inset-inline: 1rem auto;
+      }
+    }
+    &:focus {
+      outline: none;
+    }
+  }
+
+  /* So that the last Block can still be scrolled above the panel on a phone. */
+  .varanda-content:has(.varanda-editor-panel) {
+    @media (width < 40rem) {
+      padding-bottom: 55dvh;
+    }
+  }
+
+  .varanda-group-tools {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    border-radius: var(--varanda-control-radius);
+    background-color: var(--varanda-panel);
+
+    & .varanda-group-name {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .varanda-grip.varanda-button {
+    cursor: grab;
+    touch-action: none;
+
+    .varanda-service & {
+      position: absolute;
+      z-index: 1;
+      background-color: transparent;
+      color: inherit;
+    }
+    [data-shown-as="banner"] & {
+      inset-block: 0;
+      right: 0.375rem;
+      margin-block: auto;
+    }
+    [data-shown-as="tile"] & {
+      top: 0;
+      right: 0;
+      width: 1.75rem;
+      min-height: 2rem;
+    }
+  }
+
+  [data-screen="editor"] .varanda-service[data-shown-as="banner"] {
+    padding-right: 3.25rem;
+  }
+
+  .varanda-width-handle {
+    display: none;
+
+    /* The width counts only there. */
+    @container groups (width >= 69rem) {
+      position: absolute;
+      inset-block: 0;
+      right: calc(var(--varanda-gap) / -2 - 0.375rem);
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.5rem;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+    &::before {
+      content: "";
+      width: 0.5rem;
+      height: 2.5rem;
+      border: 1px solid var(--varanda-panel);
+      border-radius: 0.25rem;
+      background-color: var(--varanda-primary);
+    }
+  }
+
+  .varanda-add {
+    grid-column: 1 / -1;
+
+    .varanda-groups > & {
+      @container groups (width >= 35rem) {
+        grid-column: span 1;
+      }
+      @container groups (width >= 69rem) {
+        grid-column: span 4;
+      }
+    }
+    & > .varanda-button {
+      width: 100%;
+      border-style: dashed;
+    }
+  }
+
+  .varanda-group[data-has-bare-name] {
+    & > .varanda-group-name {
+      padding-inline: 0;
+    }
+    & > :is(.varanda-group-name, .varanda-group-tools),
+    & > .varanda-group-tools > .varanda-button {
+      background-color: transparent;
+      color: var(--group-ink);
+    }
+  }
+
+  [data-dragging] {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  [data-dragged] {
+    opacity: 0.45;
+  }
+
+  /* A line where the dragged one will go: beside, or above and below when nothing fits beside. */
+  [data-drop]::after {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    border-radius: 0.25rem;
+    background-color: var(--varanda-primary);
+    outline: 1px solid var(--varanda-panel);
+  }
+  :is([data-drop="left"], [data-drop="right"])::after {
+    inset-block: 0;
+    width: 0.375rem;
+  }
+  :is([data-drop="above"], [data-drop="below"])::after {
+    inset-inline: 0;
+    height: 0.375rem;
+  }
+  [data-drop="left"]::after {
+    left: calc(var(--space-beside) / -2 - 0.1875rem);
+  }
+  [data-drop="right"]::after {
+    right: calc(var(--space-beside) / -2 - 0.1875rem);
+  }
+  [data-drop="above"]::after {
+    top: calc(var(--space-beside) / -2 - 0.1875rem);
+  }
+  [data-drop="below"]::after {
+    bottom: calc(var(--space-beside) / -2 - 0.1875rem);
+  }
+  [data-drop="inside"]::after {
+    inset: auto 0 -0.5rem;
+    height: 0.375rem;
+  }
+}

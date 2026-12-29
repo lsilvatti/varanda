@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { defaultHeader } from "@varanda/contract";
 import request from "supertest";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createTestApp } from "../../test-app.ts";
@@ -12,26 +14,41 @@ beforeEach(async () => {
 
 afterEach(() => context.dispose());
 
-const send = (method: "get" | "post" | "put", path: string, body?: object) =>
+const send = (method: "get" | "put", path: string, body?: object) =>
   request(context.app)[method](`/api${path}`).set("Cookie", cookie).send(body);
 
 test("reports the status of a Service, and remembers it", async () => {
-  const { body: page } = await send("post", "/groups", { name: "Media" });
-  await send("post", "/services", {
-    groupId: page.groups[0].id,
+  const plex = {
+    id: randomUUID(),
     name: "Plex",
     url: "http://plex",
+    shownAs: "banner",
+    surface: {},
     isChecked: true,
+    isShortcut: false,
     checkAddress: null,
     acceptsInvalidCertificate: false,
-  }).expect(201);
+  };
+  const media = {
+    id: randomUUID(),
+    name: "Media",
+    columns: 4,
+    background: null,
+    hasNameBackground: true,
+    serviceSurface: {},
+    services: [plex],
+  };
+  await send("put", "/page", {
+    before: { width: "normal", header: defaultHeader, groups: [] },
+    after: { width: "normal", header: defaultHeader, groups: [media] },
+  }).expect(200);
   await context.monitor.checkAll();
 
   const { body } = await send("get", "/statuses").expect(200);
 
   expect(body.statuses).toEqual([
     {
-      serviceId: expect.any(String),
+      serviceId: plex.id,
       state: "online",
       since: "2030-01-01T00:00:00.000Z",
       latencyInMilliseconds: 12,

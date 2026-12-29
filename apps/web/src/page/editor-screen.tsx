@@ -1,0 +1,298 @@
+import type { HeaderPartKind, Page } from "@varanda/contract";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
+import { Button, Icon, LinkButton } from "../components/index.ts";
+import { LeaveGuard, Screen, TitleBar } from "../shell/index.ts";
+import { GroupFields, PageFields, ServiceFields } from "./editor-fields.tsx";
+import { EditorPanel } from "./editor-panel.tsx";
+import { HeaderFields, HeaderPartFields } from "./header-fields.tsx";
+import { HeaderPreview } from "./header-preview.tsx";
+import {
+  firstIncomplete,
+  newGroup,
+  newService,
+  type Selection,
+  withGroupAdded,
+  withGroupChanged,
+  withHeaderChanged,
+  withHeaderPartChanged,
+  withHeaderPartMoved,
+  withoutGroup,
+  withoutService,
+  withServiceAdded,
+  withServiceChanged,
+} from "./page-changes.ts";
+import { PageEditor } from "./page-editor.tsx";
+import { withServicePlaced } from "./page-order.ts";
+import { usePageWidthPreview } from "./page-width.ts";
+import { type DraftPage, useDraftPage } from "./use-draft-page.ts";
+import { usePageSave } from "./use-page.ts";
+
+type Props = {
+  page: Page;
+  /** Whether to start by adding what an empty Page needs first. */
+  isAdding: boolean;
+};
+
+export function EditorScreen({ page: saved, isAdding }: Props) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [first] = useState(() => (isAdding ? withFirstStep(saved) : undefined));
+  const draft = useDraftPage(saved, first?.page);
+  const { page, before, isChanged, undo, redo } = draft;
+  const [selection, setSelection] = useState<Selection | undefined>(first?.selection);
+  const [newId, setNewId] = useState(first?.selection.id);
+  const [complaints, setComplaints] = useState(0);
+  const save = usePageSave();
+  usePageWidthPreview(page.width);
+
+  const { isSuccess } = save;
+  // Afterwards, when the changes no longer count as unsaved.
+  useEffect(() => {
+    if (isSuccess) navigate("/", { replace: true });
+  }, [isSuccess, navigate]);
+
+  function select(next: Selection | undefined) {
+    setSelection(next);
+    setNewId(undefined);
+    setComplaints(0);
+  }
+  function add(id: string, kind: "group" | "service", change: (page: Page) => Page) {
+    draft.change(change);
+    select({ kind, id });
+    setNewId(id);
+  }
+  function submit() {
+    if (!isChanged) return navigate("/", { replace: true });
+    const incomplete = firstIncomplete(page);
+    if (!incomplete) return save.mutate({ before, after: page });
+    if (keyOf(incomplete) !== keyOf(selection)) select(incomplete);
+    setComplaints((count) => count + 1);
+  }
+
+  return (
+    <Screen
+      name="editor"
+      hasUnsavedChanges={isChanged}
+      error={save.error}
+      top={{
+        bar: (
+          <TitleBar isTitleOptional title={t("page.editing")}>
+            <Button
+              shape="square"
+              variant="quiet"
+              aria-label={t("actions.undo")}
+              disabled={!undo}
+              onClick={undo}
+            >
+              <Icon name="undo" />
+            </Button>
+            <Button
+              shape="square"
+              variant="quiet"
+              aria-label={t("actions.redo")}
+              disabled={!redo}
+              onClick={redo}
+            >
+              <Icon name="redo" />
+            </Button>
+            <Button
+              variant="quiet"
+              className="max-lg:w-11 max-lg:p-0"
+              aria-label={t("header.title")}
+              aria-pressed={selection?.kind === "header"}
+              onClick={() => select(selection?.kind === "header" ? undefined : { kind: "header" })}
+            >
+              <Icon name="header" />
+              <span className="max-lg:hidden">{t("header.title")}</span>
+            </Button>
+            <Button
+              variant="quiet"
+              className="max-lg:w-11 max-lg:p-0 max-sm:hidden"
+              aria-label={t("page.width")}
+              aria-pressed={selection?.kind === "page"}
+              onClick={() => select(selection?.kind === "page" ? undefined : { kind: "page" })}
+            >
+              <Icon name="width" />
+              <span className="max-lg:hidden">{t("page.width")}</span>
+            </Button>
+            <LinkButton to="/" replace>
+              {t("actions.cancel")}
+            </LinkButton>
+            <Button variant="primary" disabled={save.isPending} onClick={submit}>
+              {t("actions.save")}
+            </Button>
+          </TitleBar>
+        ),
+      }}
+      belowTop={
+        selection?.kind === "header" && (
+          <HeaderPreview
+            page={page}
+            selected={selection.part}
+            onSelect={(part) => select({ kind: "header", part })}
+          />
+        )
+      }
+    >
+      <LeaveGuard isChanged={isChanged && !isSuccess} />
+      <PageEditor
+        draft={draft}
+        selectedId={selection && "id" in selection ? selection.id : undefined}
+        onSelect={select}
+        onAddGroup={() => {
+          const group = newGroup();
+          add(group.id, "group", (page) => withGroupAdded(page, group));
+        }}
+        onAddService={(groupId) => {
+          const service = newService();
+          add(service.id, "service", (page) => withServiceAdded(page, groupId, service));
+        }}
+      />
+      {selection && (
+        <SelectionPanel
+          key={keyOf(selection)}
+          draft={draft}
+          selection={selection}
+          isNew={"id" in selection && selection.id === newId}
+          complaints={complaints}
+          onSelect={select}
+          onClose={() => select(undefined)}
+        />
+      )}
+    </Screen>
+  );
+}
+
+const keyOf = (selection: Selection | undefined) =>
+  selection &&
+  ("id" in selection
+    ? selection.id
+    : [selection.kind, "part" in selection && selection.part].join());
+
+type PanelProps = {
+  draft: DraftPage;
+  selection: Selection;
+  isNew: boolean;
+  complaints: number;
+  onSelect: (selection: Selection) => void;
+  onClose: () => void;
+};
+
+/** Nothing when what was selected no longer exists, as after undoing its creation. */
+function SelectionPanel(props: PanelProps) {
+  const { draft, selection, isNew, complaints, onSelect, onClose } = props;
+  const { t } = useTranslation();
+  const { page, change, settle } = draft;
+  const panel = { complaints, startsInField: isNew, onSettle: settle, onClose };
+
+  if (selection.kind === "page") {
+    return (
+      <EditorPanel {...panel} title={t("page.title")}>
+        <PageFields page={page} onChange={(width) => change((page) => ({ ...page, width }))} />
+      </EditorPanel>
+    );
+  }
+
+  if (selection.kind === "header") {
+    const part = page.header.parts.find(({ kind }) => kind === selection.part);
+    const changePart = (
+      kind: HeaderPartKind,
+      values: Parameters<typeof withHeaderPartChanged>[2],
+      action: string,
+    ) => change((page) => withHeaderPartChanged(page, kind, values), `${kind} ${action}`);
+    if (part) {
+      const { kind } = part;
+      return (
+        <EditorPanel {...panel} title={t(`header.parts.${kind}`)}>
+          <HeaderPartFields
+            page={page}
+            part={part}
+            onChange={(values, action) => changePart(kind, values, action)}
+            onChooseShortcut={(id, isShortcut) =>
+              change((page) => withServiceChanged(page, id, { isShortcut }))
+            }
+            onBack={() => onSelect({ kind: "header" })}
+          />
+        </EditorPanel>
+      );
+    }
+    return (
+      <EditorPanel {...panel} title={t("header.title")}>
+        <HeaderFields
+          header={page.header}
+          onChange={(values, action) =>
+            change((page) => withHeaderChanged(page, values), `header ${action}`)
+          }
+          onChangePart={changePart}
+          onMovePart={(kind, to) =>
+            change((page) => withHeaderPartMoved(page, kind, to), `move ${kind}`)
+          }
+          onSelectPart={(part) => onSelect({ kind: "header", part })}
+        />
+      </EditorPanel>
+    );
+  }
+
+  const { id } = selection;
+  if (selection.kind === "group") {
+    const group = page.groups.find((group) => group.id === id);
+    if (!group) return null;
+    return (
+      <EditorPanel {...panel} subjectId={id} title={group.name || t("group.new")}>
+        <GroupFields
+          group={group}
+          onChange={(values, action) =>
+            change((page) => withGroupChanged(page, id, values), `${id} ${action}`)
+          }
+          onDelete={() => {
+            change((page) => withoutGroup(page, id));
+            onClose();
+          }}
+        />
+      </EditorPanel>
+    );
+  }
+
+  const group = page.groups.find(({ services }) => services.some((service) => service.id === id));
+  const service = group?.services.find((service) => service.id === id);
+  if (!group || !service) return null;
+  return (
+    <EditorPanel {...panel} subjectId={id} title={service.name || t("service.new")}>
+      <ServiceFields
+        service={service}
+        groups={page.groups}
+        group={group}
+        onChange={(values, action) =>
+          change((page) => withServiceChanged(page, id, values), `${id} ${action}`)
+        }
+        onMove={(groupId) =>
+          change((page) => withServicePlaced(page, id, { id: groupId, side: "end" }))
+        }
+        onDelete={() => {
+          change((page) => withoutService(page, id));
+          onClose();
+        }}
+      />
+    </EditorPanel>
+  );
+}
+
+/** The first Group, or the first Service when there is already a Group for it. */
+function withFirstStep(page: Page) {
+  const [firstGroup] = page.groups;
+  if (!firstGroup) {
+    const group = newGroup();
+    return {
+      page: withGroupAdded(page, group),
+      selection: { kind: "group", id: group.id },
+    } as const;
+  }
+  if (page.groups.some(({ services }) => services.length > 0)) return undefined;
+  const service = newService();
+  return {
+    page: withServiceAdded(page, firstGroup.id, service),
+    selection: { kind: "service", id: service.id },
+  } as const;
+}

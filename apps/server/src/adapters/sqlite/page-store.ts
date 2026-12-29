@@ -1,8 +1,8 @@
-import type { Page } from "@varanda/contract";
+import { defaultHeader, type Page } from "@varanda/contract";
 import { asc, notInArray } from "drizzle-orm";
 import type { PageStore } from "../../page/ports.ts";
 import type { AppDatabase } from "./open-database.ts";
-import { group, service } from "./schema.ts";
+import { group, page, service } from "./schema.ts";
 
 type Transaction = Parameters<Parameters<AppDatabase["transaction"]>[0]>[0];
 
@@ -14,9 +14,9 @@ export function createPageStore(database: AppDatabase): PageStore {
     async update(change) {
       return database.transaction(
         (transaction) => {
-          const page = change(readPage(transaction));
-          writePage(transaction, page);
-          return page;
+          const changed = change(readPage(transaction));
+          writePage(transaction, changed);
+          return changed;
         },
         { behavior: "immediate" },
       );
@@ -27,21 +27,28 @@ export function createPageStore(database: AppDatabase): PageStore {
 function readPage(transaction: Transaction): Page {
   const groups = transaction.select().from(group).orderBy(asc(group.position)).all();
   const services = transaction.select().from(service).orderBy(asc(service.position)).all();
+  const whole = transaction.select().from(page).get();
   return {
-    groups: groups.map(({ id, name }) => ({
-      id,
-      name,
+    width: whole?.width ?? "normal",
+    header: whole?.header ?? defaultHeader,
+    groups: groups.map(({ position: _position, ...group }) => ({
+      ...group,
       services: services
-        .filter(({ groupId }) => groupId === id)
+        .filter(({ groupId }) => groupId === group.id)
         .map(({ groupId: _groupId, position: _position, ...service }) => service),
     })),
   };
 }
 
 /** Updates rows instead of recreating them, so data that refers to a Service survives an edit. */
-function writePage(transaction: Transaction, { groups }: Page) {
-  for (const [position, { id, name }] of groups.entries()) {
-    const values = { name, position };
+function writePage(transaction: Transaction, { width, header, groups }: Page) {
+  transaction
+    .insert(page)
+    .values({ width, header })
+    .onConflictDoUpdate({ target: page.id, set: { width, header } })
+    .run();
+  for (const [position, { id, services: _services, ...details }] of groups.entries()) {
+    const values = { ...details, position };
     transaction
       .insert(group)
       .values({ id, ...values })
