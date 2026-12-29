@@ -124,8 +124,18 @@ export function withHeaderPartMoved(page: Page, kind: HeaderPartKind, to: number
 export const isName = (name: string) => serviceSchema.shape.name.safeParse(name).success;
 export const isWebAddress = (address: string) => serviceSchema.shape.url.safeParse(address).success;
 
+/**
+ * A hidden Check Address that the server would refuse is cleared when saving, so that it cannot block
+ * Save without a visible field. The draft keeps it, and checking the Service again brings it back.
+ */
+const withoutHiddenCheck = (service: Service): Service =>
+  !service.isChecked && service.checkAddress !== null && !isWebAddress(service.checkAddress)
+    ? { ...service, checkAddress: null }
+    : service;
+
 /** Whether it still lacks something, or has something the server would refuse. */
-export const isIncomplete = (service: Service) => !serviceSchema.safeParse(service).success;
+export const isIncomplete = (service: Service) =>
+  !serviceSchema.safeParse(withoutHiddenCheck(service)).success;
 export const isBlockIncomplete = (block: Block) =>
   !blockSchema.safeParse(block.kind === "group" ? { ...block, services: [] } : block).success;
 
@@ -135,6 +145,14 @@ export const isBlockIncomplete = (block: Block) =>
  */
 const asSaved = (page: Page) => JSON.stringify(pageSchema.safeParse(page).data ?? page);
 export const savesTheSame = (one: Page, other: Page) => asSaved(one) === asSaved(other);
+
+/** The Page as Save sends it: what is hidden does not block it. */
+export const pageForSaving = (page: Page): Page => ({
+  ...page,
+  blocks: page.blocks.map((block) =>
+    block.kind === "group" ? { ...block, services: block.services.map(withoutHiddenCheck) } : block,
+  ),
+});
 
 export function firstIncomplete({ blocks }: Page): Selection | undefined {
   for (const block of blocks) {

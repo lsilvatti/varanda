@@ -20,6 +20,7 @@ import {
   newGroup,
   newServer,
   newService,
+  pageForSaving,
   type Selection,
   withBlockAdded,
   withGroupChanged,
@@ -111,7 +112,7 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
   }
   function submit() {
     const incomplete = firstIncomplete(page);
-    if (!incomplete) return save.mutate({ before, after: page });
+    if (!incomplete) return save.mutate({ before, after: pageForSaving(page) });
     if (keyOf(incomplete) !== keyOf(selection)) select(incomplete);
     complain();
   }

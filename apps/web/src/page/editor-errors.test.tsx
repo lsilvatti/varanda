@@ -47,6 +47,7 @@ const errorOf = (label: string) => {
   const ids = field.getAttribute("aria-describedby")?.split(" ") ?? [];
   return errors().find(({ id }) => ids.includes(id))?.textContent;
 };
+const toggle = (label: string) => fireEvent.click(panel().getByLabelText(label));
 const type = (label: string, value: string) =>
   fireEvent.change(panel().getByLabelText(label), { target: { value } });
 const leave = (label: string) =>
@@ -154,4 +155,38 @@ test("the connection test says why it is not available until there is an address
   expect(button.disabled).toBe(false);
   expect(button.getAttribute("aria-describedby")).toBeNull();
   expect(panel().queryByText(hint)).toBeNull();
+});
+
+test("hides the check fields of a Service that is not checked, and brings them back", () => {
+  showEditor(mediaWith({ name: "Plex", url: "http://plex", checkAddress: "http://plex.internal" }));
+  press("Edit Plex");
+  expect(panel().getByLabelText("Check Address")).toBeTruthy();
+  expect(
+    panel().getByLabelText("Accept an invalid certificate, such as a self-signed one"),
+  ).toBeTruthy();
+
+  toggle("Show whether it is online");
+  expect(panel().queryByLabelText("Check Address")).toBeNull();
+  expect(
+    panel().queryByLabelText("Accept an invalid certificate, such as a self-signed one"),
+  ).toBeNull();
+
+  toggle("Show whether it is online");
+  expect(panel().getByLabelText<HTMLInputElement>("Check Address").value).toBe(
+    "http://plex.internal",
+  );
+});
+
+test("an invalid Check Address hidden by an unchecked Service does not block Save", () => {
+  showEditor(
+    mediaWith({ name: "Plex", url: "http://plex", isChecked: true, checkAddress: "plex" }),
+  );
+  press("Edit Plex");
+  type("Name", "Jellyfin");
+  toggle("Show whether it is online");
+  expect(panel().queryByLabelText("Check Address")).toBeNull();
+
+  press("Save");
+  expect(errors()).toEqual([]);
+  expect(screen.queryByRole("form", { name: "Jellyfin" })).toBeTruthy();
 });

@@ -164,20 +164,29 @@ export function ServiceFields(props: ServiceProps) {
         checked={service.isChecked}
         onChange={(event) => onChange({ isChecked: event.target.checked }, "isChecked")}
       />
-      <AddressField
-        label={t("service.checkAddress")}
-        help={t("service.checkAddressHelp")}
-        example={exampleAddress}
-        value={service.checkAddress ?? ""}
-        onChange={(event) => onChange({ checkAddress: event.target.value || null }, "checkAddress")}
-      />
-      <CheckboxField
-        label={t("service.acceptsInvalidCertificate")}
-        checked={service.acceptsInvalidCertificate}
-        onChange={(event) =>
-          onChange({ acceptsInvalidCertificate: event.target.checked }, "acceptsInvalidCertificate")
-        }
-      />
+      {service.isChecked && (
+        <>
+          <AddressField
+            label={t("service.checkAddress")}
+            help={t("service.checkAddressHelp")}
+            example={exampleAddress}
+            value={service.checkAddress ?? ""}
+            onChange={(event) =>
+              onChange({ checkAddress: event.target.value || null }, "checkAddress")
+            }
+          />
+          <CheckboxField
+            label={t("service.acceptsInvalidCertificate")}
+            checked={service.acceptsInvalidCertificate}
+            onChange={(event) =>
+              onChange(
+                { acceptsInvalidCertificate: event.target.checked },
+                "acceptsInvalidCertificate",
+              )
+            }
+          />
+        </>
+      )}
       <IconField service={service} onChange={onChange} />
       <Disclosure label={t("service.surface")}>
         <SurfaceFields
