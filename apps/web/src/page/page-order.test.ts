@@ -1,4 +1,4 @@
-import type { Page } from "@varanda/contract";
+import { defaultHeader, type Page } from "@varanda/contract";
 import { expect, test } from "vitest";
 import {
   type Place,
@@ -15,6 +15,7 @@ const service = (id: string) => ({
   shownAs: "banner" as const,
   surface: {},
   isChecked: true,
+  isShortcut: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
 });
@@ -29,6 +30,7 @@ const group = (id: string, ...services: string[]) => ({
 });
 const page: Page = {
   width: "normal",
+  header: defaultHeader,
   groups: [group("media", "plex", "jellyfin", "sonarr"), group("network", "router"), group("new")],
 };
 const outline = ({ groups }: Page) =>

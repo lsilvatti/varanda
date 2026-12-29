@@ -1,4 +1,5 @@
 import type {
+  Header,
   ImageType,
   Language,
   PageWidth,
@@ -36,6 +37,8 @@ export const page = sqliteTable(
   {
     id: integer().primaryKey().default(1),
     width: text().$type<PageWidth>().notNull(),
+    /** As JSON, like a Surface. Null until the Page is first saved with one. */
+    header: text({ mode: "json" }).$type<Header>(),
   },
   (table) => [check("page_is_single", sql`${table.id} = 1`)],
 );
@@ -61,6 +64,7 @@ export const service = sqliteTable("service", {
     .notNull()
     .default("banner"),
   surface: surface("surface").notNull().default({}),
+  isShortcut: integer("is_shortcut", { mode: "boolean" }).notNull().default(false),
   isChecked: integer("is_checked", { mode: "boolean" }).notNull().default(true),
   checkAddress: text("check_address"),
   acceptsInvalidCertificate: integer("accepts_invalid_certificate", { mode: "boolean" })

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Group, Page, Service } from "@varanda/contract";
+import { defaultHeader, type Group, type Page, type Service } from "@varanda/contract";
 import request from "supertest";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createTestApp } from "../../test-app.ts";
@@ -21,6 +21,7 @@ const service = (name: string, values: Partial<Service> = {}): Service => ({
   shownAs: "banner",
   surface: {},
   isChecked: true,
+  isShortcut: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
   ...values,
@@ -34,7 +35,7 @@ const group = (name: string, services: Service[] = [], columns = 4): Group => ({
   serviceSurface: {},
   services,
 });
-const empty: Page = { width: "normal", groups: [] };
+const empty: Page = { width: "normal", header: defaultHeader, groups: [] };
 
 const getPage = async (): Promise<Page> =>
   (await request(context.app).get("/api/page").set("Cookie", cookie).expect(200)).body;
@@ -50,12 +51,19 @@ test("keeps everything about the page, in the same order", async () => {
   const jellyfin = service("Jellyfin", {
     shownAs: "tile",
     isChecked: false,
+    isShortcut: true,
     checkAddress: "http://jellyfin:8096",
     acceptsInvalidCertificate: true,
     surface: { color: "#112233", opacityInPercent: 40, blurInPercent: 100 },
   });
   const page: Page = {
     width: "wide",
+    header: {
+      staysAtTop: false,
+      background: { shape: "band", surface: { opacityInPercent: 30 } },
+      partSurface: { color: "accent" },
+      parts: defaultHeader.parts.toReversed().map((part) => ({ ...part, isShown: true })),
+    },
     groups: [
       {
         ...group("Media", [service("Plex"), jellyfin], 6),
@@ -112,6 +120,16 @@ test.each([
   ["the same Service twice", [group("Media", [plex]), group("Network", [plex])]],
 ] as [string, object[]][])("refuses %s", async (_, groups) => {
   await save(empty, { ...empty, groups }).expect(400);
+  expect(await getPage()).toEqual(empty);
+});
+
+const { parts } = defaultHeader;
+test.each([
+  ["without a menu", parts.map((part) => ({ ...part, isShown: part.kind !== "menu" }))],
+  ["with a part missing", parts.slice(1)],
+  ["with the same part twice", [...parts.slice(1), ...parts.slice(-1)]],
+])("refuses a Header %s", async (_, parts) => {
+  await save(empty, { ...empty, header: { ...defaultHeader, parts } }).expect(400);
   expect(await getPage()).toEqual(empty);
 });
 

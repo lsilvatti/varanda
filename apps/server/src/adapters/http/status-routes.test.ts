@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { defaultHeader } from "@varanda/contract";
 import request from "supertest";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createTestApp } from "../../test-app.ts";
@@ -24,6 +25,7 @@ test("reports the status of a Service, and remembers it", async () => {
     shownAs: "banner",
     surface: {},
     isChecked: true,
+    isShortcut: false,
     checkAddress: null,
     acceptsInvalidCertificate: false,
   };
@@ -37,8 +39,8 @@ test("reports the status of a Service, and remembers it", async () => {
     services: [plex],
   };
   await send("put", "/page", {
-    before: { width: "normal", groups: [] },
-    after: { width: "normal", groups: [media] },
+    before: { width: "normal", header: defaultHeader, groups: [] },
+    after: { width: "normal", header: defaultHeader, groups: [media] },
   }).expect(200);
   await context.monitor.checkAll();
 

@@ -1,4 +1,4 @@
-import type { Page } from "@varanda/contract";
+import { defaultHeader, type Page } from "@varanda/contract";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
@@ -27,7 +27,7 @@ const PageStatus = () => (
   </Panel>
 );
 
-const emptyPage: Page = { width: "normal", groups: [] };
+const emptyPage: Page = { width: "normal", header: defaultHeader, groups: [] };
 
 function SearchablePage({ page }: { page: Page | undefined }) {
   const { t } = useTranslation();

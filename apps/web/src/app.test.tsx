@@ -1,3 +1,4 @@
+import { defaultHeader } from "@varanda/contract";
 import "./i18n.ts";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -65,7 +66,7 @@ test("returns to login when the session ends while the page is open", async () =
   renderWithFetch(async (path, { method } = {}) => {
     if (path === "/api/access") return Response.json({ state: "administrator" });
     if (path === "/api/page" && method !== "PUT") {
-      return Response.json({ width: "normal", groups: [] });
+      return Response.json({ width: "normal", header: defaultHeader, groups: [] });
     }
     if (path === "/api/statuses") return Response.json({ statuses: [] });
     if (path === "/api/settings") {

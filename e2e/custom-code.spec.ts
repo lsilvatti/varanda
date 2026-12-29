@@ -48,6 +48,7 @@ test("custom code changes the Page and stays out of where it could do harm", asy
     shownAs: "banner",
     surface: {},
     isChecked: false,
+    isShortcut: false,
     checkAddress: null,
     acceptsInvalidCertificate: false,
   };

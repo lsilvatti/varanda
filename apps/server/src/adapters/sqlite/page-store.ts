@@ -1,4 +1,4 @@
-import type { Page } from "@varanda/contract";
+import { defaultHeader, type Page } from "@varanda/contract";
 import { asc, notInArray } from "drizzle-orm";
 import type { PageStore } from "../../page/ports.ts";
 import type { AppDatabase } from "./open-database.ts";
@@ -27,8 +27,10 @@ export function createPageStore(database: AppDatabase): PageStore {
 function readPage(transaction: Transaction): Page {
   const groups = transaction.select().from(group).orderBy(asc(group.position)).all();
   const services = transaction.select().from(service).orderBy(asc(service.position)).all();
+  const whole = transaction.select().from(page).get();
   return {
-    width: transaction.select().from(page).get()?.width ?? "normal",
+    width: whole?.width ?? "normal",
+    header: whole?.header ?? defaultHeader,
     groups: groups.map(({ position: _position, ...group }) => ({
       ...group,
       services: services
@@ -39,11 +41,11 @@ function readPage(transaction: Transaction): Page {
 }
 
 /** Updates rows instead of recreating them, so data that refers to a Service survives an edit. */
-function writePage(transaction: Transaction, { width, groups }: Page) {
+function writePage(transaction: Transaction, { width, header, groups }: Page) {
   transaction
     .insert(page)
-    .values({ width })
-    .onConflictDoUpdate({ target: page.id, set: { width } })
+    .values({ width, header })
+    .onConflictDoUpdate({ target: page.id, set: { width, header } })
     .run();
   for (const [position, { id, services: _services, ...details }] of groups.entries()) {
     const values = { ...details, position };

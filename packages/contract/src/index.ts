@@ -58,6 +58,8 @@ export const serviceSchema = z.object({
   checkAddress: webAddressSchema.nullable(),
   acceptsInvalidCertificate: z.boolean(),
   surface: surfaceSchema,
+  /** Whether the Header links to it too, where Shortcuts are shown. */
+  isShortcut: z.boolean(),
 });
 
 /** The Page is divided into this many columns, on screens wide enough for them. */
@@ -76,16 +78,51 @@ export const groupSchema = z.object({
   services: z.array(serviceSchema),
 });
 
+export const headerPartKinds = ["brand", "shortcuts", "search", "clock", "menu"] as const;
+
+const headerPartSchema = z.object({
+  kind: z.enum(headerPartKinds),
+  isShown: z.boolean(),
+  surface: surfaceSchema,
+});
+
+export const headerSchema = z.object({
+  /** While the Page scrolls. In the editor and the Settings it always does, for their Save. */
+  staysAtTop: z.boolean(),
+  /** Null when its parts stand directly on the wallpaper. A band reaches both edges of the window. */
+  background: z.object({ shape: z.enum(["panel", "band"]), surface: surfaceSchema }).nullable(),
+  /** For all of its parts, unless one has its own. */
+  partSurface: surfaceSchema,
+  /** All of them, in the order they are shown. Those that are hidden keep their place and look. */
+  parts: z
+    .array(headerPartSchema)
+    .length(headerPartKinds.length)
+    .refine((parts) => new Set(parts.map(({ kind }) => kind)).size === parts.length)
+    // Nothing else leads to the editor and the Settings.
+    .refine((parts) => parts.some(({ kind, isShown }) => kind === "menu" && isShown)),
+});
+
 /** How much of a large screen Varanda takes. */
 export const pageWidthSchema = z.enum(["normal", "wide", "full"]);
 
 /** Groups and Services come in the order they are shown. */
 export const pageSchema = z
-  .object({ width: pageWidthSchema, groups: z.array(groupSchema) })
+  .object({ width: pageWidthSchema, header: headerSchema, groups: z.array(groupSchema) })
   .refine(({ groups }) => {
     const ids = groups.flatMap(({ id, services }) => [id, ...services.map(({ id }) => id)]);
     return new Set(ids).size === ids.length;
   });
+
+export const defaultHeader: Header = {
+  staysAtTop: true,
+  background: null,
+  partSurface: {},
+  parts: headerPartKinds.map((kind) => ({
+    kind,
+    isShown: kind !== "shortcuts" && kind !== "clock",
+    surface: {},
+  })),
+};
 
 /** The Page as it was when editing began tells whether it changed elsewhere in the meantime. */
 export const pageRequestSchema = z.object({ before: pageSchema, after: pageSchema });
@@ -227,6 +264,9 @@ export type Service = z.infer<typeof serviceSchema>;
 export type Group = z.infer<typeof groupSchema>;
 export type Page = z.infer<typeof pageSchema>;
 export type Surface = z.infer<typeof surfaceSchema>;
+export type Header = z.infer<typeof headerSchema>;
+export type HeaderPart = Header["parts"][number];
+export type HeaderPartKind = HeaderPart["kind"];
 export type PageWidth = z.infer<typeof pageWidthSchema>;
 export type PageRequest = z.infer<typeof pageRequestSchema>;
 export type Statuses = z.infer<typeof statusesSchema>;

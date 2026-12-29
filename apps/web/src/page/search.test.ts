@@ -1,4 +1,4 @@
-import type { Page } from "@varanda/contract";
+import { defaultHeader, type Page } from "@varanda/contract";
 import { expect, test } from "vitest";
 import { webSearchUrl, withServicesMatching } from "./search.ts";
 
@@ -9,11 +9,13 @@ const service = (name: string) => ({
   shownAs: "banner" as const,
   surface: {},
   isChecked: true,
+  isShortcut: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
 });
 const page: Page = {
   width: "normal",
+  header: defaultHeader,
   groups: [
     {
       id: "1",

@@ -1,4 +1,4 @@
-import type { Page, Service } from "@varanda/contract";
+import { defaultHeader, type Page, type Service } from "@varanda/contract";
 import { beforeEach, expect, test } from "vitest";
 import { createMonitor } from "./monitor.ts";
 import type { CheckResult, CheckTarget, SettledStatus } from "./ports.ts";
@@ -24,6 +24,7 @@ const service = (values: Partial<Service> = {}): Service => ({
   shownAs: "banner",
   surface: {},
   isChecked: true,
+  isShortcut: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
   ...values,
@@ -35,6 +36,7 @@ const startMonitor = () =>
     pages: {
       read: async (): Promise<Page> => ({
         width: "normal",
+        header: defaultHeader,
         groups: [
           {
             id: "media",

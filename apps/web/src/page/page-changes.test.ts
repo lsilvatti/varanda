@@ -1,4 +1,4 @@
-import type { Page } from "@varanda/contract";
+import { defaultHeader, type Page } from "@varanda/contract";
 import { expect, test } from "vitest";
 import {
   firstIncomplete,
@@ -9,7 +9,7 @@ import {
   withServiceChanged,
 } from "./page-changes.ts";
 
-const empty: Page = { width: "normal", groups: [] };
+const empty: Page = { width: "normal", header: defaultHeader, groups: [] };
 const group = { ...newGroup(), name: "Media" };
 const service = { ...newService(), name: "Plex", url: "http://plex:32400" };
 const page = withServiceAdded(withGroupAdded(empty, group), group.id, service);

@@ -23,6 +23,7 @@ export const newService = (): Service => ({
   shownAs: "banner",
   surface: {},
   isChecked: true,
+  isShortcut: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
 });
