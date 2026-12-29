@@ -31,6 +31,10 @@
       color: var(--varanda-on-offline);
       font-weight: 600;
     }
+    &[data-variant="subtle-danger"] {
+      border-color: color-mix(in srgb, var(--varanda-error) 60%, transparent);
+      color: var(--varanda-error);
+    }
     &[data-variant="quiet"] {
       border-color: transparent;
     }

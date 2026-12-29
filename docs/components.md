@@ -16,7 +16,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 
 | Need                                      | Use                                                                                                           |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| An action                                 | `Button`. One `primary` per screen or dialog, `danger` for a deletion                                         |
+| An action                                 | `Button`. One `primary` per screen or dialog, `danger` to confirm what cannot be undone                       |
 | A way to another screen                   | `LinkButton`                                                                                                  |
 | A form control                            | `InputField`, `SelectField`, `TextAreaField`, `CheckboxField`, `FileField`                                    |
 | A label around any other control          | `Field`, which hands the control the attributes that connect them                                             |
@@ -30,6 +30,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | Buttons that move what the editor shows   | `MoveButtons` in `page`: words in a panel, icons with a `name` in a list                                      |
 | A window                                  | `Dialog` (with `footer` when its actions must stay in sight), or `ConfirmDialog` before what cannot be undone |
 | A deletion                                | `DeleteButton`, which asks first                                                                              |
+| A deletion that can be undone             | A `subtle-danger` `Button` that does not ask, followed by a way back, as `DeletedStatus` in `page`            |
 | One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`                                                             |
 | Fields most people never need             | `Disclosure`, closed at first                                                                                 |
 | Fields for a Surface                      | `SurfaceFields` in `surface`, for the editor and the Theme form                                               |

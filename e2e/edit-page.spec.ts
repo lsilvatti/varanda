@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 import { password } from "./administrator.ts";
 import { serveIcons, test } from "./test.ts";
 
@@ -113,6 +113,27 @@ test("the Administrator builds the page and opens Services from it", async ({ pa
   await page.getByRole("button", { name: "Edit Router" }).click();
   await panel.getByRole("button", { name: "Delete Service" }).click();
   await expect(services("Network")).toHaveCount(0);
+
+  // It does not ask first: it says what went, with the way back one press away.
+  const deleted = page.locator(".varanda-deleted");
+  await expect(deleted.getByRole("status")).toHaveText("Deleted Router");
+  await expect(deleted.getByRole("button", { name: "Undo" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(services("Network")).toHaveText(["Router"]);
+  await page.getByRole("button", { name: "Edit Router" }).click();
+  await panel.getByRole("button", { name: "Delete Service" }).click();
+
+  // And it covers neither Save nor a panel, also on a phone.
+  const computer = page.viewportSize() ?? { width: 1280, height: 720 };
+  await page.getByRole("button", { name: "Edit Plex" }).click();
+  for (const size of [computer, { width: 640, height: 720 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    for (const other of [panel, page.getByRole("button", { name: "Save" })]) {
+      await expect.poll(async () => overlap(await deleted.boundingBox(), other)).toBe(false);
+    }
+  }
+  await page.setViewportSize(computer);
+  await page.keyboard.press("Escape");
 
   // Something unfinished is pointed out instead of saved.
   await page.getByRole("button", { name: "Add Service to Network" }).click();
@@ -414,3 +435,16 @@ test("in the editor, the Tile grip stays clear of the icon and touch targets are
   expect(narrowGrip.y + narrowGrip.height).toBeLessThanOrEqual(narrowIcon.y);
   expect(narrowGrip.y + narrowGrip.height).toBeLessThanOrEqual(narrowName.y);
 });
+
+type Box = { x: number; y: number; width: number; height: number } | null;
+
+async function overlap(box: Box, other: Locator) {
+  const otherBox = await other.boundingBox();
+  if (!box || !otherBox) throw new Error("Both must be in sight.");
+  return (
+    box.x < otherBox.x + otherBox.width &&
+    otherBox.x < box.x + box.width &&
+    box.y < otherBox.y + otherBox.height &&
+    otherBox.y < box.y + box.height
+  );
+}

@@ -4,6 +4,7 @@ import {
   firstIncomplete,
   newGroup,
   newService,
+  savesTheSame,
   withBlockAdded,
   withHeaderPartChanged,
   withHeaderPartMoved,
@@ -46,4 +47,19 @@ test("a part of the Header does not move past its ends", () => {
   expect(withHeaderPartMoved(empty, "menu", 5)).toBe(empty);
   expect(withHeaderPartMoved(empty, "brand", -1)).toBe(empty);
   expect(withHeaderPartMoved(empty, "brand", 0)).toBe(empty);
+});
+
+test("tells apart what would be saved differently from what only looks changed", () => {
+  const { id } = service;
+  // The server trims names and keeps no order among the values of a Surface.
+  expect(savesTheSame(withServiceChanged(page, id, { name: "Plex " }), page)).toBe(true);
+  const [one, other] = [
+    { color: "panel", opacityInPercent: 50 } as const,
+    { opacityInPercent: 50, color: "panel" } as const,
+  ].map((surface) => withServiceChanged(page, id, { surface }));
+  expect(savesTheSame(one as Page, other as Page)).toBe(true);
+
+  expect(savesTheSame(withServiceChanged(page, id, { name: "Jellyfin" }), page)).toBe(false);
+  // What the server would refuse still counts, so that Save can lead to it.
+  expect(savesTheSame(withServiceChanged(page, id, { url: "plex" }), page)).toBe(false);
 });

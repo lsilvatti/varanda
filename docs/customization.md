@@ -160,6 +160,7 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 | `varanda-width-handle`        | Editor: right edge of a Block                                                                         |                                                                                     |
 | `varanda-add`                 | Editor: button that adds something                                                                    |                                                                                     |
 | `varanda-editor-panel`        | Editor: panel with the fields of what is selected                                                     | `data-side`                                                                         |
+| `varanda-deleted`             | Editor: what was just deleted, with its Undo                                                          |                                                                                     |
 | `varanda-header-preview`      | Editor: the top as the page will show it                                                              |                                                                                     |
 | `varanda-header-target`       | Editor: what selects one of its parts                                                                 | `data-selected`                                                                     |
 | `varanda-city-names`          | Editor: cities found                                                                                  |                                                                                     |
@@ -216,7 +217,7 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-error`              | Error message                                           |                              |
 | `varanda-loading`            | What appears while waiting, after a moment              |                              |
 
-- `data-variant` is `primary`, `secondary`, `danger` or `quiet`. `data-shape` is `normal`, `square` or `round`.
+- `data-variant` is `primary`, `secondary`, `danger`, `subtle-danger`, for a deletion that can be undone, or `quiet`. `data-shape` is `normal`, `square` or `round`.
 - `data-size` is `small` or `large` on a dialog, and `small` or `normal` on a title.
 - `data-empty` marks a `varanda-bar-note` that has nothing to show yet.
 - `aria-invalid` is `true` on a control whose value is wrong, and absent otherwise.

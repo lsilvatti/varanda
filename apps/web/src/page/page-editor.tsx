@@ -6,7 +6,7 @@ import { ServerBlock } from "../servers/server-block.tsx";
 import { useSurfaces } from "../surface/use-surfaces.ts";
 import { AddBlock } from "./add-block.tsx";
 import { headingId } from "./block-layout.ts";
-import { Grip } from "./grip.tsx";
+import { focusGrip, Grip } from "./grip.tsx";
 import { GroupBlock } from "./group-block.tsx";
 import {
   isBlockIncomplete,
@@ -51,7 +51,7 @@ export function PageEditor(props: Props) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: a changed Page is what draws it anew.
   useLayoutEffect(() => {
     if (!movedId.current) return;
-    document.querySelector<HTMLElement>(`[data-id="${movedId.current}"] .varanda-grip`)?.focus();
+    focusGrip(movedId.current);
     movedId.current = undefined;
   }, [page]);
 

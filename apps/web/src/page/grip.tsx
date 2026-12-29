@@ -8,6 +8,10 @@ type Props = {
   onMove: (offset: Offset) => void;
 };
 
+/** For what was drawn in another place, or drawn again, and lost the focus on the way. */
+export const focusGrip = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-id="${id}"] .varanda-grip`)?.focus();
+
 /** Moves a Group or a Service, by dragging it or with the arrow keys. */
 export function Grip({ name, onGrab, onMove }: Props) {
   const { t } = useTranslation();

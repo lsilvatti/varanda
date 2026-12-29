@@ -158,6 +158,7 @@ const notEmptySpace = [
   ".varanda-editor-panel",
   ".varanda-block",
   ".varanda-header-preview",
+  ".varanda-deleted",
   "a, button, input, select, textarea, label, summary, dialog, [popover], [role=slider]",
 ].join();
 

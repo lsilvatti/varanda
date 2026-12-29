@@ -1,6 +1,7 @@
 import type { Page } from "@varanda/contract";
 import { useEffect, useState } from "react";
 import { changed, type History, redone, settled, startHistory, undone } from "./history.ts";
+import { savesTheSame } from "./page-changes.ts";
 
 /** Marks a field that is not part of the draft, so that the browser undoes what is typed there. */
 export const ownUndo = { "data-own-undo": true };
@@ -69,7 +70,7 @@ export function useDraftPage(saved: Page, firstChange?: Page) {
   return {
     before,
     page: present,
-    isChanged: past.length > 0 && JSON.stringify(present) !== JSON.stringify(before),
+    isChanged: present !== before && !savesTheSame(present, before),
     /** Changes with the same action in a row are undone together. */
     change: (change: (page: Page) => Page, action?: string) =>
       update((history) => changed(history, change(history.present), action)),

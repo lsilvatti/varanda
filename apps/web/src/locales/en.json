@@ -16,6 +16,7 @@
     "submit": "Log in"
   },
   "page": {
+    "deleted": "Deleted {{name}}",
     "moved": "{{name}} is now at position {{place}}.",
     "movedInGroup": "{{name}} is now at position {{place}} in {{group}}.",
     "step": {

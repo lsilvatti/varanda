@@ -16,6 +16,7 @@
     "submit": "Entrar"
   },
   "page": {
+    "deleted": "Excluído: {{name}}",
     "moved": "{{name}} agora está na posição {{place}}.",
     "movedInGroup": "{{name}} agora está na posição {{place}} em {{group}}.",
     "step": {

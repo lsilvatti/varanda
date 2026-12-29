@@ -6,6 +6,7 @@ import {
   type HeaderPart,
   type HeaderPartKind,
   type Page,
+  pageSchema,
   type Server,
   type Service,
   serviceSchema,
@@ -127,6 +128,13 @@ export const isWebAddress = (address: string) => serviceSchema.shape.url.safePar
 export const isIncomplete = (service: Service) => !serviceSchema.safeParse(service).success;
 export const isBlockIncomplete = (block: Block) =>
   !blockSchema.safeParse(block.kind === "group" ? { ...block, services: [] } : block).success;
+
+/**
+ * What saving would send, in the form the server keeps it. A Page it would refuse is compared as it
+ * is, so that Save stays available and can lead to what is wrong.
+ */
+const asSaved = (page: Page) => JSON.stringify(pageSchema.safeParse(page).data ?? page);
+export const savesTheSame = (one: Page, other: Page) => asSaved(one) === asSaved(other);
 
 export function firstIncomplete({ blocks }: Page): Selection | undefined {
   for (const block of blocks) {

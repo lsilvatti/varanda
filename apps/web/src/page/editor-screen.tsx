@@ -1,13 +1,15 @@
 import { type Block, groupsOf, type HeaderPartKind, type Page } from "@varanda/contract";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { Button, Icon, LinkButton } from "../components/index.ts";
 import { useAutomaticIcons } from "../icons/use-automatic-icons.ts";
 import { ServerFields } from "../servers/server-fields.tsx";
 import { LeaveGuard, Screen, TitleBar } from "../shell/index.ts";
+import { DeletedStatus, type Deletion } from "./deleted-status.tsx";
 import { GroupFields, PageFields, ServiceFields } from "./editor-fields.tsx";
 import { EditorPanel } from "./editor-panel.tsx";
+import { focusGrip } from "./grip.tsx";
 import { HeaderFields, HeaderPartFields } from "./header-fields.tsx";
 import { HeaderPreview } from "./header-preview.tsx";
 import type { Moves } from "./move-buttons.tsx";
@@ -53,6 +55,8 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
   const [complaints, setComplaints] = useState(0);
   const save = usePageSave();
   const [announcement, setAnnouncement] = useState({ text: "", count: 0 });
+  /** With the Page as it left it. Only while that is current does Undo take back the deletion. */
+  const [deletion, setDeletion] = useState<Deletion & { page: Page }>();
   usePageWidthPreview(page.width);
   useAutomaticIcons(draft);
 
@@ -61,6 +65,14 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
   useEffect(() => {
     if (isSuccess) navigate("/", { replace: true });
   }, [isSuccess, navigate]);
+
+  // Drawn again means taken back. After any other change there is nothing to find.
+  useLayoutEffect(() => {
+    if (!deletion || page === deletion.page) return;
+    setDeletion(undefined);
+    // Only when the focus was on what offered that, which is now gone.
+    if (document.activeElement?.matches("body, main")) focusGrip(deletion.id);
+  }, [page, deletion]);
 
   // Counted, so that the same words are read again after an undone move.
   const announce = (text: string) => setAnnouncement(({ count }) => ({ text, count: count + 1 }));
@@ -91,8 +103,13 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
     setNewId(id);
   }
   const complain = () => setComplaints((count) => count + 1);
+  function remove({ id, name }: Deletion, without: (page: Page, id: string) => Page) {
+    const next = without(page, id);
+    draft.change(() => next);
+    select(undefined);
+    setDeletion({ id, name, page: next });
+  }
   function submit() {
-    if (!isChanged) return navigate("/", { replace: true });
     const incomplete = firstIncomplete(page);
     if (!incomplete) return save.mutate({ before, after: page });
     if (keyOf(incomplete) !== keyOf(selection)) select(incomplete);
@@ -158,8 +175,13 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
             <LinkButton to="/" replace>
               {t("actions.cancel")}
             </LinkButton>
-            <Button variant="primary" disabled={save.isPending} onClick={submit}>
-              {t("actions.save")}
+            <Button
+              variant="primary"
+              disabled={save.isPending || !isChanged}
+              aria-busy={save.isPending || undefined}
+              onClick={submit}
+            >
+              {save.isPending ? t("actions.saving") : t("actions.save")}
             </Button>
           </TitleBar>
         ),
@@ -201,8 +223,14 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
           onClose={() => select(undefined)}
           onMoved={announceMove}
           onPartMoved={announcePartMove}
+          onDelete={remove}
         />
       )}
+      <DeletedStatus
+        deletion={deletion?.page === page ? deletion : undefined}
+        onUndo={() => undo?.()}
+        onExpire={() => setDeletion(undefined)}
+      />
       {/* Always there, so that what appears in it is read aloud, also when it repeats. */}
       <p role="status" className="sr-only">
         {step && <span key={step.count}>{t(`page.step.${step.direction}`)}</span>}
@@ -234,12 +262,13 @@ type PanelProps = {
   onClose: () => void;
   onMoved: (moved: Page, id: string) => void;
   onPartMoved: (moved: Page, kind: HeaderPartKind) => void;
+  onDelete: (deletion: Deletion, without: (page: Page, id: string) => Page) => void;
 };
 
 /** Nothing when what was selected no longer exists, as after undoing its creation. */
 function SelectionPanel(props: PanelProps) {
   const { draft, selection, isNew, complaints } = props;
-  const { onComplain, onSelect, onClose, onMoved, onPartMoved } = props;
+  const { onComplain, onSelect, onClose, onMoved, onPartMoved, onDelete } = props;
   const { t } = useTranslation();
   const { page, change, settle } = draft;
   const panel = { complaints, onComplain, startsInField: isNew, onSettle: settle, onClose };
@@ -317,23 +346,16 @@ function SelectionPanel(props: PanelProps) {
   if (selection.kind === "group") {
     const group = groupsOf(page).find((group) => group.id === id);
     if (!group) return null;
+    const name = group.name || t("group.new");
     return (
-      <EditorPanel
-        {...panel}
-        subjectId={id}
-        isIncomplete={isBlockIncomplete(group)}
-        title={group.name || t("group.new")}
-      >
+      <EditorPanel {...panel} subjectId={id} isIncomplete={isBlockIncomplete(group)} title={name}>
         <GroupFields
           group={group}
           onChange={(values, action) =>
             change((page) => withGroupChanged(page, id, values), `${id} ${action}`)
           }
           moves={movesWith(withBlockMoved)}
-          onDelete={() => {
-            change((page) => withoutBlock(page, id));
-            onClose();
-          }}
+          onDelete={() => onDelete({ id, name }, withoutBlock)}
         />
       </EditorPanel>
     );
@@ -342,23 +364,16 @@ function SelectionPanel(props: PanelProps) {
   if (selection.kind === "server") {
     const server = page.blocks.find((block) => block.id === id);
     if (server?.kind !== "server") return null;
+    const name = server.name || t("server.new");
     return (
-      <EditorPanel
-        {...panel}
-        subjectId={id}
-        isIncomplete={isBlockIncomplete(server)}
-        title={server.name || t("server.new")}
-      >
+      <EditorPanel {...panel} subjectId={id} isIncomplete={isBlockIncomplete(server)} title={name}>
         <ServerFields
           server={server}
           onChange={(values, action) =>
             change((page) => withServerChanged(page, id, values), `${id} ${action}`)
           }
           moves={movesWith(withBlockMoved)}
-          onDelete={() => {
-            change((page) => withoutBlock(page, id));
-            onClose();
-          }}
+          onDelete={() => onDelete({ id, name }, withoutBlock)}
         />
       </EditorPanel>
     );
@@ -369,13 +384,9 @@ function SelectionPanel(props: PanelProps) {
   );
   const service = group?.services.find((service) => service.id === id);
   if (!group || !service) return null;
+  const name = service.name || t("service.new");
   return (
-    <EditorPanel
-      {...panel}
-      subjectId={id}
-      isIncomplete={isIncomplete(service)}
-      title={service.name || t("service.new")}
-    >
+    <EditorPanel {...panel} subjectId={id} isIncomplete={isIncomplete(service)} title={name}>
       <ServiceFields
         service={service}
         groups={groupsOf(page)}
@@ -387,10 +398,7 @@ function SelectionPanel(props: PanelProps) {
         onChooseGroup={(groupId) =>
           change((page) => withServicePlaced(page, id, { id: groupId, side: "end" }))
         }
-        onDelete={() => {
-          change((page) => withoutService(page, id));
-          onClose();
-        }}
+        onDelete={() => onDelete({ id, name }, withoutService)}
       />
     </EditorPanel>
   );

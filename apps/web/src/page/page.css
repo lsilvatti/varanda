@@ -739,6 +739,59 @@
     }
   }
 
+  /* Says what was deleted, with the way back. At the bottom, so that Save stays in sight. */
+  .varanda-deleted {
+    position: fixed;
+    inset: auto 1rem 1rem;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: fit-content;
+    max-width: calc(100% - 2rem);
+    margin-inline: auto;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+    border: 1px solid var(--varanda-line);
+    border-radius: var(--varanda-panel-radius);
+    background-color: var(--varanda-panel);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2);
+
+    & p {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  /* So that what is at the end can still be scrolled above it. */
+  .varanda-content:has(.varanda-deleted button) {
+    padding-bottom: 6rem;
+  }
+
+  /* Out of the way of the panel: above it on a phone, and on the other side on a larger screen. */
+  .varanda-content:has(.varanda-editor-panel) .varanda-deleted {
+    @media (width < 40rem) {
+      bottom: calc(50dvh + 0.5rem);
+    }
+    @media (width >= 40rem) {
+      max-width: calc(100% - 24rem);
+    }
+  }
+  .varanda-content:has(.varanda-editor-panel[data-side="right"]) .varanda-deleted {
+    @media (width >= 40rem) {
+      margin-inline: 0 auto;
+    }
+  }
+  .varanda-content:has(.varanda-editor-panel[data-side="left"]) .varanda-deleted {
+    @media (width >= 40rem) {
+      margin-inline: auto 0;
+    }
+  }
+  .varanda-content:has(.varanda-editor-panel):has(.varanda-deleted button) {
+    @media (width < 40rem) {
+      padding-bottom: calc(55dvh + 5rem);
+    }
+  }
+
   :is(.varanda-group-tools, .varanda-server-tools) {
     display: flex;
     align-items: center;

@@ -142,7 +142,7 @@ export function ServerFields({ server, onChange, moves, onDelete }: Props) {
           onChange={(surface, field) => onChange({ surface }, `surface ${field}`)}
         />
       </Disclosure>
-      <Button className="self-start" onClick={onDelete}>
+      <Button variant="subtle-danger" className="self-start" onClick={onDelete}>
         {t("server.delete")}
       </Button>
     </>

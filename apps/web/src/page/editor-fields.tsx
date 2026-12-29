@@ -95,7 +95,12 @@ export function GroupFields({ group, onChange, moves, onDelete }: GroupProps) {
           onChange={(serviceSurface, field) => onChange({ serviceSurface }, `services ${field}`)}
         />
       </Disclosure>
-      <Button disabled={hasServices} className="self-start" onClick={onDelete}>
+      <Button
+        variant="subtle-danger"
+        disabled={hasServices}
+        className="self-start"
+        onClick={onDelete}
+      >
         {t("group.delete")}
       </Button>
       {hasServices && <HelpText>{t("group.deleteHelp")}</HelpText>}
@@ -182,7 +187,7 @@ export function ServiceFields(props: ServiceProps) {
           onChange={(surface, field) => onChange({ surface }, `surface ${field}`)}
         />
       </Disclosure>
-      <Button className="self-start" onClick={onDelete}>
+      <Button variant="subtle-danger" className="self-start" onClick={onDelete}>
         {t("service.delete")}
       </Button>
     </>
