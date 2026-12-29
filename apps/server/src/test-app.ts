@@ -7,12 +7,27 @@ import { cookieName } from "./adapters/http/auth-routes.ts";
 import { openSqliteStorage } from "./adapters/sqlite/storage.ts";
 import { createAuth, resetPassword } from "./auth/auth.ts";
 import type { Passwords } from "./auth/ports.ts";
+import { createIcons } from "./icons/icons.ts";
+import type { IconSource } from "./icons/ports.ts";
 import { createMonitor } from "./status/monitor.ts";
 
 /** Real hashing is slow on purpose, and has its own test. */
 const fastPasswords: Passwords = {
   hash: async (password) => `hash of ${password}`,
   verify: async (password, hash) => hash === `hash of ${password}`,
+};
+
+/** Without network. A file called "missing" is not there. */
+const fakeIconSource: IconSource = {
+  list: async () => [
+    { name: "jellyfin", aliases: ["Media Server"], files: ["jellyfin"] },
+    { name: "github", aliases: [], files: ["github-light", "github"] },
+    { name: "half", aliases: [], files: ["half", "missing"] },
+  ],
+  async download(file) {
+    if (file === "missing") throw new Error("not found");
+    return { type: "image/svg+xml", content: Buffer.from(`<svg id="${file}"/>`) };
+  },
 };
 
 /** Builds the real app on a temporary database, with a clock the test controls. */
@@ -27,6 +42,7 @@ export function createTestApp() {
   let time = Date.parse("2030-01-01T00:00:00Z");
   const storage = openSqliteStorage(directory);
   const dependencies = { ...storage, passwords: fastPasswords, clock: () => new Date(time) };
+  const icons = createIcons({ ...dependencies, iconSource: fakeIconSource });
   const setupCode = "ABCD-EFGH-JKMN";
   const auth = createAuth({ ...dependencies, setupCode });
   const monitor = createMonitor({
@@ -35,7 +51,7 @@ export function createTestApp() {
   });
 
   return {
-    app: createApp({ ...storage, auth, monitor, webDirectory, logger }),
+    app: createApp({ ...storage, auth, icons, monitor, webDirectory, logger }),
     monitor,
     storage,
     setupCode,

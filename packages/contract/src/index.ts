@@ -52,6 +52,12 @@ export const surfaceSchema = z
   })
   .partial();
 
+export const iconSchema = z.object({
+  imageId: idSchema,
+  /** The lighter one of two, for dark surfaces. Null when the same image goes on any of them. */
+  onDarkImageId: idSchema.nullable(),
+});
+
 export const serviceSchema = z.object({
   id: idSchema,
   name: nameSchema,
@@ -64,6 +70,10 @@ export const serviceSchema = z.object({
   surface: surfaceSchema,
   /** Whether the Header links to it too, where Shortcuts are shown. */
   isShortcut: z.boolean(),
+  /** Without one, the first letter of the name is shown. */
+  icon: iconSchema.nullable(),
+  /** The colored square a letter always has. */
+  hasIconBackground: z.boolean(),
 });
 
 /** The Page is divided into this many columns, on screens wide enough for them. */
@@ -245,9 +255,22 @@ export const maximumImageBytes = 10 * 1024 * 1024;
 
 export const storedImageSchema = z.object({ id: idSchema });
 
+/** From the collection of icons, by name. */
+export const iconSearchSchema = z.object({
+  /** The one meant when the text is the name of something, and not just part of it. */
+  exact: z.string().nullable(),
+  names: z.array(z.string()),
+});
+
+export const iconRequestSchema = z.object({ name: z.string().min(1).max(200) });
+
+/** Two when there is one for light surfaces and one for dark ones, in no particular order. */
+export const storedIconSchema = z.object({ imageIds: z.array(idSchema).min(1).max(2) });
+
 export const errorResponseSchema = z.object({
   error: z.enum([
     "already-set-up",
+    "icons-unreachable",
     "image-not-accepted",
     "internal-error",
     "invalid-request",
@@ -264,6 +287,8 @@ export const errorResponseSchema = z.object({
 export type Access = z.infer<typeof accessSchema>;
 export type SetupRequest = z.infer<typeof setupRequestSchema>;
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
+export type Icon = z.infer<typeof iconSchema>;
+export type IconSearch = z.infer<typeof iconSearchSchema>;
 export type Service = z.infer<typeof serviceSchema>;
 export type Group = z.infer<typeof groupSchema>;
 export type Page = z.infer<typeof pageSchema>;

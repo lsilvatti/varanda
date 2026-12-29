@@ -10,6 +10,8 @@ const service = (name: string) => ({
   surface: {},
   isChecked: true,
   isShortcut: false,
+  icon: null,
+  hasIconBackground: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
 });

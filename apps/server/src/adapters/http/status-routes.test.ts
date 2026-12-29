@@ -26,6 +26,8 @@ test("reports the status of a Service, and remembers it", async () => {
     surface: {},
     isChecked: true,
     isShortcut: false,
+    icon: null,
+    hasIconBackground: false,
     checkAddress: null,
     acceptsInvalidCertificate: false,
   };

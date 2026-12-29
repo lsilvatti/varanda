@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { pino } from "pino";
+import { createDashboardIcons } from "./adapters/dashboard-icons.ts";
 import { createApp } from "./adapters/http/app.ts";
 import { createHttpCheck } from "./adapters/http-check.ts";
 import { repeat } from "./adapters/repeat.ts";
@@ -8,6 +9,7 @@ import { openSqliteStorage } from "./adapters/sqlite/storage.ts";
 import { type Auth, createAuth } from "./auth/auth.ts";
 import { createSetupCode } from "./auth/setup-code.ts";
 import { readConfig } from "./config.ts";
+import { createIcons } from "./icons/icons.ts";
 import type { PageStore } from "./page/ports.ts";
 import type { SettingsStore } from "./settings/ports.ts";
 import { readSettings } from "./settings/settings.ts";
@@ -61,6 +63,7 @@ export async function startServer({ host, adaptAuth = (auth) => auth }: Options 
     auth,
     pages,
     settingsStore,
+    icons: createIcons({ ...storage, iconSource: createDashboardIcons(), clock }),
     monitor,
     webDirectory: join(import.meta.dirname, "../../web/dist"),
     logger,

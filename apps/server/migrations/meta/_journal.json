@@ -127,6 +127,13 @@
       "when": 1798507170579,
       "tag": "0017_header",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1798509701382,
+      "tag": "0018_service_icons",
+      "breakpoints": true
     }
   ]
 }

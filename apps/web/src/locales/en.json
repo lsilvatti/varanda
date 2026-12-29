@@ -238,6 +238,7 @@
   },
   "errors": {
     "already-set-up": "This installation is already set up. Reload the page to log in.",
+    "icons-unreachable": "The collection of icons could not be reached. Check that the server has internet access, or use your own image.",
     "image-not-accepted": "This image was not accepted. Use a PNG, JPEG, WebP or SVG file of up to 10 MB.",
     "internal-error": "The server failed to answer. Check its log for details.",
     "invalid-request": "Some of the information is not valid. Check the fields and try again.",
