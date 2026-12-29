@@ -163,6 +163,8 @@ test("custom CSS is public and custom JavaScript is not", async () => {
     ...settings,
     opensInNewTab: false,
     temperatureUnit: "celsius",
+    openNetworks: [],
+    trustedProxies: [],
     customJavaScript,
   }).expect(200);
   const saved = await request(context.app).get("/api/settings").set("Cookie", cookie);

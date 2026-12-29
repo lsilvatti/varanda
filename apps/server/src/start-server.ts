@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { pino } from "pino";
 import { createDashboardIcons } from "./adapters/dashboard-icons.ts";
+import { readGateways } from "./adapters/gateways.ts";
 import { createGlances } from "./adapters/glances.ts";
 import { createApp } from "./adapters/http/app.ts";
 import { createHttpCheck } from "./adapters/http-check.ts";
@@ -12,6 +13,7 @@ import { type Auth, createAuth } from "./auth/auth.ts";
 import { createSetupCode } from "./auth/setup-code.ts";
 import { readConfig } from "./config.ts";
 import { createIcons } from "./icons/icons.ts";
+import { createVisits } from "./network/visits.ts";
 import type { PageStore } from "./page/ports.ts";
 import { createServers } from "./servers/servers.ts";
 import type { SettingsStore } from "./settings/ports.ts";
@@ -65,6 +67,7 @@ export async function startServer({ host, adaptAuth = (auth) => auth }: Options 
   const app = createApp({
     ...storage,
     auth,
+    visits: createVisits({ ...storage, readGateways }),
     pages,
     settingsStore,
     icons: createIcons({ ...storage, iconSource: createDashboardIcons(), clock }),

@@ -352,6 +352,7 @@
     "image-not-accepted": "Esta imagem não foi aceita. Use um arquivo PNG, JPEG, WebP ou SVG de até 10 MB.",
     "internal-error": "O servidor não conseguiu responder. Consulte o log para ver os detalhes.",
     "invalid-request": "Alguma informação não é válida. Confira os campos e tente novamente.",
+    "network-not-private": "Só redes privadas podem ser liberadas, como 192.168.1.0/24.",
     "not-found": "Isto não existe mais. Recarregue a página.",
     "not-logged-in": "Sua sessão terminou. Recarregue a página para entrar novamente.",
     "page-changed": "A página mudou nesse meio-tempo. Recarregue e tente novamente.",

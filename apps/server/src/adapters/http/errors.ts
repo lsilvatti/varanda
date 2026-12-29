@@ -9,6 +9,7 @@ const statuses: Record<ErrorCode, number> = {
   "image-not-accepted": 400,
   "internal-error": 500,
   "invalid-request": 400,
+  "network-not-private": 400,
   "not-found": 404,
   "not-logged-in": 401,
   "page-changed": 409,

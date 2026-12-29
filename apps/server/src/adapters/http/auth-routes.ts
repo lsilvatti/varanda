@@ -10,16 +10,31 @@ import {
 import type { Auth } from "../../auth/auth.ts";
 import { maximumSessionLifetime } from "../../auth/sessions.ts";
 import { RefusedError } from "../../errors.ts";
+import type { Visits } from "../../network/visits.ts";
 import { parseBody } from "./errors.ts";
+import { originOf } from "./origin.ts";
 
 export const cookieName = "varanda_session";
 
 /** Everything here is public: these routes are how someone becomes the Administrator. */
-export function createAuthRoutes(auth: Auth) {
+export function createAuthRoutes(auth: Auth, visits: Visits) {
   const router = Router();
 
+  async function getAccess(request: Request, token: string | undefined): Promise<Access> {
+    const access = await auth.getAccess(token);
+    if (access.state !== "logged-out") return access;
+    const { verdict } = await visits.judge(originOf(request));
+    return verdict === "open" ? { state: "visitor" } : access;
+  }
+
   router.get("/access", async (request, response) => {
-    response.json(await auth.getAccess(readToken(request)));
+    const token = readToken(request);
+    const access = await getAccess(request, token);
+    // While it is sent, it asks for the Administrator's answers. See createVisitorRoutes.
+    if (token && access.state !== "administrator") {
+      response.clearCookie(cookieName, cookieOptions(request));
+    }
+    response.json(access);
   });
 
   router.post("/setup", async (request, response) => {
@@ -37,7 +52,7 @@ export function createAuthRoutes(auth: Auth) {
   router.delete("/session", async (request, response) => {
     await auth.logOut(readToken(request));
     response.clearCookie(cookieName, cookieOptions(request));
-    response.json(await auth.getAccess(undefined));
+    response.json(await getAccess(request, undefined));
   });
 
   return router;
@@ -55,7 +70,8 @@ function sendSession(request: Request, response: Response, token: string) {
   response.json({ state: "administrator" } satisfies Access);
 }
 
-const readToken = (request: Request) => parseCookie(request.headers.cookie ?? "")[cookieName];
+export const readToken = (request: Request) =>
+  parseCookie(request.headers.cookie ?? "")[cookieName];
 
 function cookieOptions(request: Request): CookieOptions {
   // Homelabs often use plain HTTP, where a Secure cookie would make login impossible. Trusting

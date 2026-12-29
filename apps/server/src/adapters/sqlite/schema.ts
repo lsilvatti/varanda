@@ -117,6 +117,11 @@ export const settings = sqliteTable(
     checkIntervalInSeconds: integer("check_interval_in_seconds").notNull(),
     searchEngine: text("search_engine").$type<SearchEngine>().notNull().default("google"),
     temperatureUnit: text("temperature_unit").$type<TemperatureUnit>().notNull().default("celsius"),
+    openNetworks: text("open_networks", { mode: "json" }).$type<string[]>().notNull().default([]),
+    trustedProxies: text("trusted_proxies", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     opensInNewTab: integer("opens_in_new_tab", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [check("settings_are_single", sql`${table.id} = 1`)],

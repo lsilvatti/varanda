@@ -75,6 +75,8 @@ test("returns to login when the session ends while the page is open", async () =
         searchEngine: "google",
         opensInNewTab: false,
         temperatureUnit: "celsius",
+        openNetworks: [],
+        trustedProxies: [],
         customJavaScript: [],
       });
     }

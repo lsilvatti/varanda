@@ -6,6 +6,8 @@ const defaults: Settings = {
   searchEngine: "google",
   opensInNewTab: false,
   temperatureUnit: "celsius",
+  openNetworks: [],
+  trustedProxies: [],
   customJavaScript: [],
 };
 

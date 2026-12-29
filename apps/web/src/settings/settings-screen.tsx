@@ -79,6 +79,8 @@ function SettingsForm({ settings, appearance }: FormProps) {
         searchEngine: draft.searchEngine,
         opensInNewTab: draft.opensInNewTab,
         temperatureUnit: draft.temperatureUnit,
+        openNetworks: settings.openNetworks,
+        trustedProxies: settings.trustedProxies,
         customJavaScript: draft.customJavaScript.map(withoutKey),
         checkIntervalInSeconds: Number(draft.checkInterval),
       });
