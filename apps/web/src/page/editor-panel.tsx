@@ -34,6 +34,8 @@ export function EditorPanel(props: Props) {
   const form = useRef<HTMLFormElement>(null);
   const [opener] = useState(() => document.activeElement);
   const [side, setSide] = useState<"left" | "right">("right");
+  const otherSide = side === "right" ? "left" : "right";
+  const moveLabel = t(`actions.movePanel.${otherSide}`);
 
   // Only when it opens: moving while the Block changes would take the field away from the hand.
   useLayoutEffect(() => {
@@ -52,8 +54,9 @@ export function EditorPanel(props: Props) {
 
   useEffect(
     () => () => {
-      // Unless it went elsewhere, such as to the next one being edited.
-      const isFocusLost = document.activeElement === document.body;
+      // Unless it went elsewhere, such as to the next one being edited. A click on empty space
+      // leaves it on what holds the Page.
+      const isFocusLost = document.activeElement?.matches("body, main");
       if (isFocusLost && opener instanceof HTMLElement) opener.focus({ preventScroll: true });
     },
     [opener],
@@ -68,6 +71,34 @@ export function EditorPanel(props: Props) {
   useEffect(() => {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const onClickOnEmptySpace = useEffectEvent(onClose);
+  useEffect(() => {
+    // A click also follows a drag, a pulled width or selected text, on what holds both ends.
+    // So it counts only when the press started on empty space and did not move away.
+    let start: { x: number; y: number } | undefined;
+    const events = new AbortController();
+    const { signal } = events;
+    window.addEventListener(
+      "pointerdown",
+      ({ button, clientX, clientY, target }) => {
+        start = button === 0 && isEmptySpace(target) ? { x: clientX, y: clientY } : undefined;
+      },
+      { signal },
+    );
+    // Not on "pointerup": on touch a click follows it, and would land on whatever moved there.
+    window.addEventListener(
+      "click",
+      ({ clientX, clientY }) => {
+        if (start && Math.hypot(clientX - start.x, clientY - start.y) <= stillness) {
+          onClickOnEmptySpace();
+        }
+        start = undefined;
+      },
+      { signal },
+    );
+    return () => events.abort();
   }, []);
 
   return (
@@ -91,9 +122,22 @@ export function EditorPanel(props: Props) {
         <Title as="h2" className="min-w-0 truncate">
           {title}
         </Title>
-        <Button shape="square" variant="quiet" aria-label={t("actions.close")} onClick={onClose}>
-          <Icon name="close" />
-        </Button>
+        <div className="flex flex-none gap-1">
+          {/* On a phone it spans the whole width. */}
+          <Button
+            shape="square"
+            variant="quiet"
+            className="max-sm:hidden"
+            aria-label={moveLabel}
+            title={moveLabel}
+            onClick={() => setSide(otherSide)}
+          >
+            <Icon name={otherSide === "left" ? "panelLeft" : "panelRight"} />
+          </Button>
+          <Button shape="square" variant="quiet" aria-label={t("actions.close")} onClick={onClose}>
+            <Icon name="close" />
+          </Button>
+        </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto scroll-py-3 px-5 pt-4 pb-5">
         <IsComplaining value={complaints > 0}>{children}</IsComplaining>
@@ -105,3 +149,17 @@ export function EditorPanel(props: Props) {
 }
 
 const isPhone = () => window.matchMedia("(width < 40rem)").matches;
+
+/** How far a pointer may move during a press that is still a click. */
+const stillness = 5;
+
+/** What does something when pressed, or belongs to what is being edited. */
+const notEmptySpace = [
+  ".varanda-editor-panel",
+  ".varanda-block",
+  ".varanda-header-preview",
+  "a, button, input, select, textarea, label, summary, dialog, [popover], [role=slider]",
+].join();
+
+const isEmptySpace = (target: EventTarget | null) =>
+  target instanceof Element && !target.closest(notEmptySpace);

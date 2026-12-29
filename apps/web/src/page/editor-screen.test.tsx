@@ -7,8 +7,12 @@ import { RouterProvider } from "react-router/dom";
 import { afterEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "../query-client.ts";
 import { EditorScreen } from "./editor-screen.tsx";
+import { newGroup } from "./page-changes.ts";
 
 window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
+Element.prototype.scrollIntoView ??= () => {};
+// jsdom knows no pointer to capture.
+Element.prototype.setPointerCapture = () => {};
 
 afterEach(() => {
   cleanup();
@@ -21,16 +25,16 @@ const samplePage: Page = {
   blocks: [],
 };
 
-function showEditor() {
+function showEditor(page = samplePage) {
   const read: Record<string, unknown> = {
     "/api/access": { state: "administrator" },
-    "/api/page": samplePage,
+    "/api/page": page,
     "/api/statuses": {},
   };
   vi.stubGlobal("fetch", (path: string) =>
     path in read ? Promise.resolve(Response.json(read[path])) : new Promise<Response>(() => {}),
   );
-  const element = <EditorScreen page={samplePage} isAdding={false} />;
+  const element = <EditorScreen page={page} isAdding={false} />;
   render(
     <QueryClientProvider client={createQueryClient()}>
       <RouterProvider router={createMemoryRouter([{ path: "*", element }])} />
@@ -87,4 +91,77 @@ test("each Header part is named by what it edits, and its Settings link asks bef
   fireEvent.click(panel().getByRole("checkbox", { name: "Show on the page" }));
   fireEvent.click(settings());
   expect(screen.getByText("Leave without saving the changes?")).toBeTruthy();
+});
+
+const twoGroups: Page = {
+  ...samplePage,
+  blocks: [
+    { ...newGroup(), name: "Media" },
+    { ...newGroup(), name: "Network" },
+  ],
+};
+
+const button = (name: string) => screen.getByRole("button", { name });
+const panel = () => screen.queryByRole("form");
+
+function openMedia() {
+  showEditor(twoGroups);
+  button("Edit Media").focus();
+  fireEvent.click(button("Edit Media"));
+}
+
+/** As a pointer does it: the click lands on what holds both ends. */
+function press(from: Element, { to = from, movedBy = 0 } = {}) {
+  fireEvent.pointerDown(from, { button: 0, clientX: 10, clientY: 10 });
+  fireEvent.click(to, { clientX: 10 + movedBy, clientY: 10 });
+}
+
+test("a click on empty space closes the panel, keeps what was typed and returns the focus", () => {
+  openMedia();
+  fireEvent.change(screen.getByLabelText("Group name"), { target: { value: "Films" } });
+
+  // Where the browser leaves the focus after a click there.
+  screen.getByRole("main").focus();
+  press(screen.getByRole("main"));
+
+  expect(panel()).toBeNull();
+  expect(screen.getByRole("heading", { name: "Films" })).toBeTruthy();
+  expect(document.activeElement).toBe(button("Edit Films"));
+});
+
+test("a press on the panel, on a Block or on a control keeps the panel open", () => {
+  openMedia();
+
+  press(screen.getByRole("form"));
+  press(screen.getByLabelText("Group name"));
+  press(screen.getByRole("heading", { name: "Network" }));
+  press(button("Undo"));
+
+  expect(screen.getByRole("form", { name: "Media" })).toBeTruthy();
+});
+
+test("dragging, or pulling a width, keeps the panel open when it ends on empty space", () => {
+  openMedia();
+  const empty = screen.getByRole("main");
+
+  press(screen.getByRole("slider", { name: "Width of Network" }), { to: empty });
+  press(screen.getByLabelText("Group name"), { to: empty });
+  press(empty, { movedBy: 30 });
+
+  expect(panel()).toBeTruthy();
+});
+
+test("a button in the panel moves it to the other side, except on a phone", () => {
+  openMedia();
+  const side = () => panel()?.getAttribute("data-side");
+  expect(side()).toBe("right");
+
+  const move = button("Move panel to the left");
+  expect(move.getAttribute("title")).toBe("Move panel to the left");
+  expect(move.className).toMatch(/max-sm:hidden/);
+  fireEvent.click(move);
+  expect(side()).toBe("left");
+
+  fireEvent.click(button("Move panel to the right"));
+  expect(side()).toBe("right");
 });

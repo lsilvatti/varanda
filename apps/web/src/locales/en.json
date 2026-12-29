@@ -253,6 +253,10 @@
     "move": "Move {{name}}",
     "moveEarlier": "Move earlier",
     "moveLater": "Move later",
+    "movePanel": {
+      "left": "Move panel to the left",
+      "right": "Move panel to the right"
+    },
     "moveNamedEarlier": "Move {{name}} earlier",
     "moveNamedLater": "Move {{name}} later",
     "undo": "Undo",
