@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import { password } from "./administrator.ts";
-import { test } from "./test.ts";
+import { serveIcons, test } from "./test.ts";
 
 test("the Administrator builds the page and opens Services from it", async ({ page }) => {
   await page.goto("/");
@@ -341,4 +341,76 @@ test("on a 320px phone, every editor toolbar action is visible and clickable in 
       await context.close();
     }
   }
+});
+
+test("in the editor, the Tile grip stays clear of the icon and touch targets are 44px on phones", async ({
+  page,
+}) => {
+  await serveIcons(page, { plex: ["#e5a00d"], "plex-alt": ["#282a2d"] });
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+
+  // Outside the editor, the Tile keeps its normal padding and has no drag grip.
+  const tile = page.locator('[data-name="Plex"]');
+  await expect(tile).toHaveAttribute("data-shown-as", "tile");
+  await expect(tile).toHaveCSS("padding-top", "12px");
+  await expect(tile.locator(".varanda-grip")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Edit page" }).click();
+  await expect(page.getByRole("heading", { name: "Editing the page" })).toBeVisible();
+
+  const grip = tile.locator(".varanda-grip");
+  const icon = tile.locator(".varanda-service-icon");
+  const name = tile.locator(".varanda-service-name");
+
+  // At 320px and 375px, the grip sits above the icon and name and is at least 44px tall.
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 667 });
+    const [gripBox, iconBox, nameBox] = await Promise.all([
+      grip.boundingBox(),
+      icon.boundingBox(),
+      name.boundingBox(),
+    ]);
+    if (!gripBox || !iconBox || !nameBox) throw new Error("The Tile is not in place");
+    expect(gripBox.height).toBeGreaterThanOrEqual(44);
+    expect(gripBox.y + gripBox.height).toBeLessThanOrEqual(iconBox.y);
+    expect(gripBox.y + gripBox.height).toBeLessThanOrEqual(nameBox.y);
+  }
+
+  // On a phone, choice options, icon chips and city chips are at least 44px tall.
+  await page.setViewportSize({ width: 375, height: 667 });
+  const panel = page.locator(".varanda-editor-panel");
+  await name.click();
+  const choiceBox = await panel.locator(".varanda-choice-option").first().boundingBox();
+  expect(choiceBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  await panel.getByText("Icon", { exact: true }).click();
+  const iconChip = panel.locator(".varanda-icon-names .varanda-button").first();
+  await expect(iconChip).toBeVisible();
+  expect((await iconChip.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  await page.getByRole("button", { name: "Header", exact: true }).click();
+  await panel.getByRole("checkbox", { name: "Weather" }).click();
+  await panel.getByRole("searchbox", { name: "City" }).fill("Santos");
+  const cityChip = panel.locator(".varanda-city-names .varanda-button").first();
+  await expect(cityChip).toBeVisible();
+  expect((await cityChip.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press("Escape");
+
+  // In a narrow 3-column Group on desktop, the grip still never overlaps the icon or name.
+  await page.setViewportSize({ width: 1104, height: 800 });
+  await page.getByRole("button", { name: "Edit Media" }).click();
+  await panel.getByRole("slider", { name: "Width" }).fill("3");
+  await page.keyboard.press("Escape");
+  const [narrowGrip, narrowIcon, narrowName] = await Promise.all([
+    grip.boundingBox(),
+    icon.boundingBox(),
+    name.boundingBox(),
+  ]);
+  if (!narrowGrip || !narrowIcon || !narrowName) throw new Error("The Tile is not in place");
+  expect(narrowGrip.y + narrowGrip.height).toBeLessThanOrEqual(narrowIcon.y);
+  expect(narrowGrip.y + narrowGrip.height).toBeLessThanOrEqual(narrowName.y);
 });

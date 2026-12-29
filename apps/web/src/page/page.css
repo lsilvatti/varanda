@@ -774,6 +774,10 @@
       min-height: 2.25rem;
       padding-inline: 0.625rem;
       font-size: 0.875rem;
+
+      @media (width < 40rem), (pointer: coarse) {
+        min-height: var(--varanda-control-height);
+      }
     }
   }
 
@@ -794,14 +798,29 @@
     }
     [data-shown-as="tile"] & {
       top: 0;
-      right: 0;
-      width: 1.75rem;
+      inset-inline: 0;
+      width: auto;
       min-height: 2rem;
+
+      & .varanda-icon {
+        rotate: 90deg;
+      }
+      @media (width < 40rem), (pointer: coarse) {
+        min-height: var(--varanda-control-height);
+      }
     }
   }
 
   [data-screen="editor"] .varanda-service[data-shown-as="banner"] {
     padding-right: 3.25rem;
+  }
+
+  [data-screen="editor"] .varanda-service[data-shown-as="tile"] {
+    padding-top: 2.25rem;
+
+    @media (width < 40rem), (pointer: coarse) {
+      padding-top: calc(var(--varanda-control-height) + 0.25rem);
+    }
   }
 
   .varanda-width-handle {

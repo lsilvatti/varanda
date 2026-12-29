@@ -157,6 +157,10 @@
     font-size: 0.875rem;
     text-align: center;
 
+    @media (width < 40rem), (pointer: coarse) {
+      min-height: var(--varanda-control-height);
+    }
+
     /* Still there for the keyboard and the pointer, over the whole option. */
     & input {
       position: absolute;
