@@ -210,6 +210,10 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-bar-note`           | Status and secondary action inside that strip           | `data-empty`                 |
 | `varanda-bar-tools`          | Tools inside that strip, such as in the editor          |                              |
 | `varanda-section-nav`        | Row of links to sections on wide screens                |                              |
+| `varanda-tabs`               | Parts of a form, of which one is shown                  |                              |
+| `varanda-tab-list`           | The row of their names                                  |                              |
+| `varanda-tab`                | One of the names                                        | `aria-selected`              |
+| `varanda-tab-panel`          | One of the parts                                        | `hidden`                     |
 | `varanda-title`              | Title of a screen, panel or form                        | `data-size`                  |
 | `varanda-columns`            | Things side by side, in fewer columns on narrow screens | `data-count`                 |
 | `varanda-actions`            | Buttons side by side                                    |                              |
@@ -224,7 +228,7 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-loading`            | What appears while waiting, after a moment              |                              |
 
 - `data-variant` is `primary`, `secondary`, `danger`, `subtle-danger`, for a deletion that can be undone, or `quiet`. `data-shape` is `normal`, `square` or `round`.
-- `data-size` is `small` or `large` on a dialog, and `small` or `normal` on a title.
+- `data-size` is `small`, `large` or `wide` on a dialog, and `small` or `normal` on a title.
 - `data-empty` marks a `varanda-bar-note` that has nothing to show yet.
 - `aria-invalid` is `true` on a control whose value is wrong, and absent otherwise.
 

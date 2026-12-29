@@ -398,6 +398,12 @@
     "create": "Create a Theme",
     "edit": "Edit {{name}}",
     "name": "Theme name",
+    "tabs": {
+      "label": "Parts of the Theme",
+      "palette": "Palette",
+      "background": "Background",
+      "surfaces": "Surfaces"
+    },
     "scheme": "Color mode",
     "schemes": {
       "light": "Light",

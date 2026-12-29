@@ -31,6 +31,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | A window                                  | `Dialog` (`footer` keeps actions in sight, `onDismiss` guards Escape); `ConfirmDialog` before a loss |
 | A deletion                                | `DeleteButton`, which asks first                                                                     |
 | A deletion that can be undone             | A `subtle-danger` `Button` that does not ask, followed by a way back, as `DeletedStatus` in `page`   |
+| Parts of a long form, one at a time       | `Tabs`. All stay on the page, so nothing typed is lost                                               |
 | One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`                                                    |
 | Fields most people never need             | `Disclosure`, closed at first                                                                        |
 | Fields for a Surface                      | `SurfaceFields` in `surface`, for the editor and the Theme form                                      |
@@ -45,9 +46,13 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 - Sizes, corners and colors that repeat come from the variables. A Tailwind class given by a screen wins over the component, so use one for what belongs to that place alone, such as a margin.
 - Text comes from outside as properties. Only `shell` reads the translations.
 
+## Dialog sizes
+
+`Dialog` is `small` unless told otherwise, and `large` for long text, as custom code. `wide` is for an editor with a preview beside its fields. It also keeps the same height, so that changing tabs moves neither the tabs nor the buttons.
+
 ## Field errors
 
-`Field`, `InputField`, `SelectField`, `TextAreaField` and `FileField` take an optional `error`, a text saying what is wrong with the value. It appears under the control, is read aloud as it appears, sets `aria-invalid`, which gives the control the error color, and joins the help in `aria-describedby`. It also makes the control invalid to its form, so the form does not submit and the browser leads to the control. Leave its submit button clickable. Put an error on the field that holds the value, not at the end of its panel, and say what is expected.
+`Field`, `InputField`, `SelectField`, `TextAreaField` and `FileField` take an optional `error`, a text saying what is wrong with the value. It appears under the control, is read aloud as it appears, sets `aria-invalid`, which gives the control the error color, and joins the help in `aria-describedby`. It also makes the control invalid to its form, so the form does not submit and the browser leads to the control. Leave its submit button clickable. Inside `Tabs`, the tab that holds the control opens first, because the browser cannot lead to a hidden one; this needs the browser's own validation, so not a form with `noValidate`. Put an error on the field that holds the value, not at the end of its panel, and say what is expected.
 
 In the editor, use `NameField` and `AddressField` from `page/checked-fields.tsx`, which know what the server accepts. They show their error once the field was left or `EditorPanel` complains, and only after a press ends: an error pushes what is below it, and a button that moves while pressed is not clicked. The panel has `noValidate`, so another kind of field that can be wrong needs an `error` of its own.
 

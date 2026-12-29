@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
 import { test } from "./test.ts";
 
@@ -31,14 +31,17 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
 
   await page.getByRole("button", { name: "Create a Theme" }).click();
   await page.getByLabel("Theme name").fill("Ocean");
-  await page.getByLabel("Color mode").selectOption("Dark");
+  await page.getByRole("radio", { name: "Dark", exact: true }).check();
   await page.getByLabel("Primary color").fill("#00aaff");
-  await page.getByLabel("Background", { exact: true }).selectOption("Image");
-  // A required Theme image cannot be skipped.
+  await page.getByRole("tab", { name: "Background" }).click();
+  await page.getByRole("radio", { name: "Image" }).check();
+  // A required Theme image cannot be skipped, and Save leads to it from another tab.
   const themeDialog = page.getByRole("dialog", { name: "Create a Theme" });
   await expect(themeDialog.getByRole("button", { name: "Choose image" })).toBeVisible();
+  await page.getByRole("tab", { name: "Surfaces" }).click();
   await themeDialog.getByRole("button", { name: "Save Theme" }).click();
-  await expect(themeDialog).toBeVisible();
+  await expect(themeDialog.getByRole("button", { name: "Choose image" })).toBeVisible();
+  await expect(page.getByLabel("Image file")).toBeFocused();
   await page
     .getByLabel("Image file")
     .setInputFiles({ name: "sea.svg", mimeType: "image/svg+xml", buffer: wallpaper });
@@ -56,7 +59,8 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
   // Editing from the custom Theme card supports gradients and cobogó opening colors too.
   await page.getByRole("button", { name: "Edit Ocean" }).click();
   await page.getByLabel("Theme name").fill("Deep Ocean");
-  await page.getByLabel("Background", { exact: true }).selectOption("Gradient");
+  await page.getByRole("tab", { name: "Background" }).click();
+  await page.getByRole("radio", { name: "Gradient" }).check();
   await page.getByLabel("Color 1").fill("#001122");
   await page.getByLabel("Color 2").fill("#004466");
   await page.getByRole("button", { name: "Save Theme" }).click();
@@ -145,6 +149,7 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   // Custom Themes can also be created and deleted while the schedule is on.
   await page.getByRole("button", { name: "Create a Theme" }).click();
   await page.getByLabel("Theme name").fill("Twilight");
+  await page.getByRole("tab", { name: "Background" }).click();
   await page.getByLabel("Wall color").fill("#1b2838");
   await page.getByLabel("Top").fill("#66c0f4");
   await page.getByRole("button", { name: "Save Theme" }).click();
@@ -203,6 +208,31 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   expect(initialMobile.previewBg).not.toBe("transparent");
   expect(initialMobile.overflowX).toBeLessThanOrEqual(0);
 
+  // Nothing sticks out on the narrowest phones, in any tab and with any background.
+  const tab = (name: string) => dialog.getByRole("tab", { name });
+  // Left out: the strip of the preview, which reaches the edges on purpose, and hidden inputs.
+  const sticksOut = () =>
+    page.evaluate(() =>
+      [
+        document.documentElement,
+        ...document.querySelectorAll(
+          ".varanda-dialog, .varanda-dialog-body, .varanda-dialog-footer, .varanda-tabs, .varanda-tabs :not(.sr-only)",
+        ),
+      ]
+        .filter((element) => element.scrollWidth > element.clientWidth && element.clientWidth > 0)
+        .map((element) => element.className),
+    );
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect.poll(sticksOut).toEqual([]);
+  await tab("Background").click();
+  for (const kind of ["Plain color", "Gradient", "Image", "Cobogó wall"]) {
+    await dialog.getByRole("radio", { name: kind }).check();
+    await expect.poll(sticksOut).toEqual([]);
+  }
+  await tab("Surfaces").click();
+  await expect.poll(sticksOut).toEqual([]);
+  await page.setViewportSize({ width: 375, height: 812 });
+
   // Open the Surface disclosure so the body scrolls well past the viewport height.
   await dialog.getByText("Services look").click();
   await body.evaluate((element) => {
@@ -225,21 +255,31 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
 
   const services = dialog.locator("details", { hasText: "Services look" });
   // Focusing fields from bottom to top and top to bottom never hides them behind the preview or footer.
-  const mobileFields = [
-    dialog.getByLabel("Theme name"),
-    dialog.getByLabel("Color mode"),
-    dialog.getByLabel("Background", { exact: true }),
-    services.getByLabel(/Opacity/),
-    services.getByLabel(/^Border:/),
-  ];
-  for (const field of mobileFields) {
+  const expectInSight = async (field: Locator) => {
     await field.focus();
     const box = await field.boundingBox();
     const barBox = await previewBar.boundingBox();
     const footerBox = await footer.boundingBox();
     expect(box?.y ?? 0).toBeGreaterThanOrEqual((barBox?.y ?? 0) + (barBox?.height ?? 0) - 1);
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual((footerBox?.y ?? 0) + 1);
-  }
+  };
+  await expectInSight(services.getByLabel(/^Border:/));
+  await expectInSight(services.getByLabel(/Opacity/));
+  await tab("Background").click();
+  await expectInSight(dialog.getByLabel(/^Background blur/));
+  await expectInSight(dialog.getByRole("radio", { name: "Cobogó wall" }));
+  await tab("Palette").click();
+  await expectInSight(dialog.getByLabel("Accent color"));
+  await expectInSight(nameField);
+
+  // Save leads to the missing name from another tab, and the arrow keys move between tabs.
+  await tab("Surfaces").click();
+  await footer.getByRole("button", { name: "Save Theme" }).click();
+  await expect(nameField).toBeFocused();
+  await tab("Palette").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(tab("Surfaces")).toBeFocused();
+  await expect(dialog.getByRole("tabpanel", { name: "Surfaces" })).toBeVisible();
   await footer.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
 
@@ -254,6 +294,13 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   const nameDesktop = await nameField.boundingBox();
   const previewDesktop = await preview.boundingBox();
   expect(previewDesktop?.x ?? 0).toBeGreaterThan((nameDesktop?.x ?? 0) + (nameDesktop?.width ?? 0));
+  expect(previewDesktop?.width ?? 0).toBeGreaterThan(nameDesktop?.width ?? 0);
+  expect((await dialog.boundingBox())?.width).toBe(1152);
+
+  // The tabs stay in place when they change what is below them.
+  const tabsBefore = await tab("Surfaces").boundingBox();
+  await tab("Surfaces").click();
+  expect(await tab("Surfaces").boundingBox()).toEqual(tabsBefore);
 
   await dialog.getByText("Services look").click();
   const footerDesktopBefore = await footer.boundingBox();

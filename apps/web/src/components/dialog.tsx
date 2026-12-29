@@ -4,7 +4,8 @@ import { Title } from "./title.tsx";
 
 type Props = Omit<ComponentProps<"dialog">, "onClose" | "title"> & {
   title: string;
-  size?: "small" | "large";
+  /** `wide` also keeps its height, so that its tabs stay in place when they change what it holds. */
+  size?: "small" | "large" | "wide";
   /** Kept at the bottom of the dialog while its content scrolls. */
   footer?: ReactNode;
   /** Receives the value of the button that closed it, or nothing after Escape. */

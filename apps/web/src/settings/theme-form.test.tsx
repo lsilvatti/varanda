@@ -39,20 +39,74 @@ function renderForm(props: Partial<Parameters<typeof ThemeForm>[0]> = {}) {
   );
 }
 
-test("a name of only spaces is flagged and cannot be saved", () => {
+const openTab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
+const choose = (group: string, name: string) =>
+  fireEvent.click(within(screen.getByRole("group", { name: group })).getByRole("radio", { name }));
+
+test("sorts its fields into the Palette, Background and Surfaces tabs", () => {
   renderForm();
+  const panel = (name: string) => within(screen.getByRole("tabpanel", { name }));
+  expect(screen.getAllByRole("tab").map(({ textContent }) => textContent)).toEqual([
+    "Palette",
+    "Background",
+    "Surfaces",
+  ]);
+  expect(document.activeElement).toBe(screen.getByLabelText("Theme name"));
+  for (const label of ["Theme name", "Primary color", "Accent color"]) {
+    expect(panel("Palette").getByLabelText(label)).toBeTruthy();
+  }
+  expect(panel("Palette").getByRole("group", { name: "Color mode" })).toBeTruthy();
+
+  openTab("Background");
+  expect(panel("Background").getByRole("group", { name: "Background" })).toBeTruthy();
+  expect(panel("Background").getByLabelText("Wall color")).toBeTruthy();
+  expect(panel("Background").getByLabelText(/^Background blur/)).toBeTruthy();
+
+  openTab("Surfaces");
+  expect(panel("Surfaces").getByText("Servers look")).toBeTruthy();
+});
+
+test("Save opens the tab of the field that keeps it from saving", () => {
+  const request = vi.fn(() => new Promise<Appearance>(() => {}));
+  renderForm({ request });
+  const palette = () => screen.getByRole("tab", { name: "Palette" });
+  const save = () => fireEvent.click(screen.getByRole("button", { name: "Save Theme" }));
+
+  for (const name of ["", "   "]) {
+    fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: name } });
+    openTab("Surfaces");
+    save();
+    expect(palette().getAttribute("aria-selected")).toBe("true");
+  }
+
+  fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Sea" } });
+  openTab("Background");
+  choose("Background", "Image");
+  openTab("Palette");
+  save();
+  expect(screen.getByRole("tab", { name: "Background" }).getAttribute("aria-selected")).toBe(
+    "true",
+  );
+  expect(request).not.toHaveBeenCalled();
+});
+
+test("a name of only spaces is flagged and cannot be saved", async () => {
+  const request = vi.fn(() => new Promise<Appearance>(() => {}));
+  renderForm({ request });
   const name = screen.getByLabelText("Theme name");
-  const save = screen.getByRole<HTMLButtonElement>("button", { name: "Save Theme" });
+  const save = screen.getByRole("button", { name: "Save Theme" });
   expect(name.getAttribute("aria-invalid")).toBeNull();
 
   fireEvent.change(name, { target: { value: "   " } });
   expect(name.getAttribute("aria-invalid")).toBe("true");
   expect(screen.getByRole("alert").textContent).toBe("Write more than spaces.");
-  expect(save.disabled).toBe(true);
+  fireEvent.click(save);
+  expect(request).not.toHaveBeenCalled();
 
   fireEvent.change(name, { target: { value: " Ocean " } });
   expect(name.getAttribute("aria-invalid")).toBeNull();
-  expect(save.disabled).toBe(false);
+  fireEvent.click(save);
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
 });
 
 test("the blur slider shows its value in pixels", () => {
@@ -105,6 +159,7 @@ test("customizes cobogó wall and opening colors and can reset openings to Theme
   renderForm({ request });
 
   fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Beach" } });
+  openTab("Background");
   fireEvent.change(screen.getByLabelText("Wall color"), { target: { value: "#223344" } });
   fireEvent.change(screen.getByLabelText("Top"), { target: { value: "#11aaee" } });
   fireEvent.change(screen.getByLabelText("Middle"), { target: { value: "#22ccbb" } });
@@ -133,7 +188,8 @@ test("configures linear and radial gradients with two to four colors", async () 
   renderForm({ request });
 
   fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Sunset" } });
-  fireEvent.change(screen.getByLabelText("Background"), { target: { value: "gradient" } });
+  openTab("Background");
+  choose("Background", "Gradient");
 
   expect(screen.getByLabelText("Angle: 135°")).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Angle: 135°"), { target: { value: "90" } });
@@ -217,7 +273,8 @@ test("uses a translated image picker and keeps a new image background required",
     renderForm({ request });
 
     fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Sea" } });
-    fireEvent.change(screen.getByLabelText("Background"), { target: { value: "image" } });
+    openTab("Background");
+    choose("Background", "Image");
 
     const input = screen.getByLabelText<HTMLInputElement>("Image file");
     expect(screen.getByRole("button", { name: "Choose image" })).toBeTruthy();
@@ -246,7 +303,8 @@ test("rejects an image over 10 MB on selection without loading it", () => {
 
   try {
     renderForm();
-    fireEvent.change(screen.getByLabelText("Background"), { target: { value: "image" } });
+    openTab("Background");
+    choose("Background", "Image");
     const input = screen.getByLabelText<HTMLInputElement>("Image file");
 
     const huge = new File(["x"], "huge.png", { type: "image/png" });
@@ -279,6 +337,7 @@ test("customizes Header, Groups, Services and Servers independently, including g
   renderForm({ request });
 
   fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Neon" } });
+  openTab("Surfaces");
 
   const headerDisclosure = screen.getByText("Header look").closest("details");
   const groupsDisclosure = screen.getByText("Groups look").closest("details");
@@ -377,15 +436,12 @@ test("Escape on the question keeps editing", () => {
 
 test("asks about a changed look, but not once it is changed back", () => {
   renderForm();
-  const scheme = screen.getByLabelText("Color mode");
-  const before = (scheme as HTMLSelectElement).value;
-
-  fireEvent.change(scheme, { target: { value: before === "light" ? "dark" : "light" } });
+  choose("Color mode", "Dark");
   pressEscape();
   expect(question()).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
 
-  fireEvent.change(scheme, { target: { value: before } });
+  choose("Color mode", "Light");
   pressEscape();
   expect(question()).toBeNull();
 });
@@ -411,7 +467,8 @@ test("asks about a chosen image file", () => {
 test("leaves the Theme open when only the file picker is cancelled", () => {
   const onClose = vi.fn();
   renderForm({ onClose });
-  fireEvent.change(screen.getByLabelText("Background"), { target: { value: "image" } });
+  openTab("Background");
+  choose("Background", "Image");
 
   fireEvent(screen.getByLabelText("Image file"), new Event("cancel", { bubbles: true }));
 

@@ -398,6 +398,12 @@
     "create": "Criar um tema",
     "edit": "Editar {{name}}",
     "name": "Nome do tema",
+    "tabs": {
+      "label": "Partes do tema",
+      "palette": "Paleta",
+      "background": "Fundo",
+      "surfaces": "Aparência"
+    },
     "scheme": "Modo",
     "schemes": {
       "light": "Claro",

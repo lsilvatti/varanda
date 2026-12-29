@@ -141,6 +141,8 @@
     /* The browser leaves no gap after a legend. */
     margin-top: 0.375rem;
     display: flex;
+    /* Only when the longest words do not fit on one line. */
+    flex-wrap: wrap;
     gap: 0.25rem;
     padding: 0.25rem;
     border: 1px solid var(--varanda-control);
@@ -253,6 +255,55 @@
     }
   }
 
+  .varanda-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+  }
+
+  .varanda-tab-list {
+    display: flex;
+    border-bottom: 1px solid var(--varanda-line);
+  }
+
+  .varanda-tab {
+    flex: 1;
+    min-height: var(--varanda-control-height);
+    padding-inline: 0.25rem;
+    /* Over the line of the list. */
+    margin-bottom: -1px;
+    border-bottom: 3px solid transparent;
+    color: var(--varanda-muted);
+    font-weight: 500;
+    font-size: 0.9375rem;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--varanda-ink);
+    }
+    &[aria-selected="true"] {
+      border-bottom-color: var(--varanda-ink);
+      color: var(--varanda-ink);
+      font-weight: 600;
+    }
+    /* Inside, because what scrolls the tabs would cut it. */
+    &:focus-visible {
+      outline-offset: -2px;
+      box-shadow: none;
+    }
+  }
+
+  .varanda-tab-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
   .varanda-title {
     overflow-wrap: anywhere;
     font-weight: 600;
@@ -342,6 +393,10 @@
     }
     &[data-size="large"] {
       max-width: 56rem;
+    }
+    &[data-size="wide"] {
+      max-width: 72rem;
+      height: min(40rem, 100dvh - 2rem);
     }
     &::backdrop {
       background-color: rgb(0 0 0 / 0.5);
