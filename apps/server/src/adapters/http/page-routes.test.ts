@@ -22,6 +22,8 @@ const service = (name: string, values: Partial<Service> = {}): Service => ({
   surface: {},
   isChecked: true,
   isShortcut: false,
+  icon: null,
+  hasIconBackground: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
   ...values,
@@ -130,6 +132,42 @@ test.each([
   ["with the same part twice", [...parts.slice(1), ...parts.slice(-1)]],
 ])("refuses a Header %s", async (_, parts) => {
   await save(empty, { ...empty, header: { ...defaultHeader, parts } }).expect(400);
+  expect(await getPage()).toEqual(empty);
+});
+
+test("an icon stays while its Service uses it, and goes with it", async () => {
+  const stored = await request(context.app)
+    .post("/api/icons")
+    .set("Cookie", cookie)
+    .send({ name: "github" })
+    .expect(201);
+  const [imageId, onDarkImageId] = stored.body.imageIds;
+  const withIcon: Page = {
+    ...empty,
+    groups: [group("Code", [service("GitHub", { icon: { imageId, onDarkImageId } })])],
+  };
+  await save(empty, withIcon).expect(200);
+  expect(await getPage()).toEqual(withIcon);
+
+  // A change to the look deletes the images it replaces, and these are not among them.
+  await request(context.app)
+    .put("/api/custom-css")
+    .set("Cookie", cookie)
+    .send({ customCss: [] })
+    .expect(200);
+  await request(context.app).get(`/api/images/${imageId}`).expect(200);
+
+  await save(withIcon, empty).expect(200);
+  for (const id of [imageId, onDarkImageId]) {
+    await request(context.app).get(`/api/images/${id}`).expect(404);
+  }
+});
+
+test("refuses an icon that is not stored", async () => {
+  const icon = { imageId: randomUUID(), onDarkImageId: null };
+  await save(empty, { ...empty, groups: [group("Media", [service("Plex", { icon })])] }).expect(
+    404,
+  );
   expect(await getPage()).toEqual(empty);
 });
 

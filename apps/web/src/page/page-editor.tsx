@@ -111,7 +111,7 @@ export function PageEditor({ draft, selectedId, onSelect, onAddGroup, onAddServi
                       key={id}
                       service={service}
                       status={statusOf(id)}
-                      style={surfaces.ofService(group, service)}
+                      surface={surfaces.ofService(group, service)}
                       {...stateOf(id)}
                       data-incomplete={isIncomplete(service) || undefined}
                     >

@@ -36,6 +36,8 @@ export const newService = (): Service => ({
   surface: {},
   isChecked: true,
   isShortcut: false,
+  icon: null,
+  hasIconBackground: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
 });

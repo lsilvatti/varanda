@@ -108,6 +108,18 @@
     "delete": "Delete Service",
     "surface": "Look"
   },
+  "icon": {
+    "title": "Icon",
+    "useSuggestion": "Use the {{name}} icon",
+    "search": "Search the collection",
+    "searchHelp": "Click a name to see it on the page.",
+    "results": "Icons found",
+    "noMatch": "No icon has this name.",
+    "upload": "Or your own image",
+    "uploadHelp": "PNG, JPEG, WebP or SVG, up to 10 MB.",
+    "hasBackground": "Colored square behind the icon",
+    "remove": "Use the first letter"
+  },
   "surface": {
     "color": "Color",
     "ownColor": "Chosen color",
@@ -238,6 +250,7 @@
   },
   "errors": {
     "already-set-up": "This installation is already set up. Reload the page to log in.",
+    "icons-unreachable": "The collection of icons could not be reached. Check that the server has internet access, or use your own image.",
     "image-not-accepted": "This image was not accepted. Use a PNG, JPEG, WebP or SVG file of up to 10 MB.",
     "internal-error": "The server failed to answer. Check its log for details.",
     "invalid-request": "Some of the information is not valid. Check the fields and try again.",

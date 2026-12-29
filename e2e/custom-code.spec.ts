@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { test } from "./test.ts";
 
 async function logIn(page: Page) {
   await page.getByLabel("Password").fill(password);
@@ -49,6 +50,8 @@ test("custom code changes the Page and stays out of where it could do harm", asy
     surface: {},
     isChecked: false,
     isShortcut: false,
+    icon: null,
+    hasIconBackground: false,
     checkAddress: null,
     acceptsInvalidCertificate: false,
   };

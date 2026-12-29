@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { Button, Icon, LinkButton } from "../components/index.ts";
+import { useAutomaticIcons } from "../icons/use-automatic-icons.ts";
 import { LeaveGuard, Screen, TitleBar } from "../shell/index.ts";
 import { GroupFields, PageFields, ServiceFields } from "./editor-fields.tsx";
 import { EditorPanel } from "./editor-panel.tsx";
@@ -46,6 +47,7 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
   const [complaints, setComplaints] = useState(0);
   const save = usePageSave();
   usePageWidthPreview(page.width);
+  useAutomaticIcons(draft);
 
   const { isSuccess } = save;
   // Afterwards, when the changes no longer count as unsaved.

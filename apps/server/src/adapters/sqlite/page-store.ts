@@ -1,6 +1,7 @@
-import { defaultHeader, type Page } from "@varanda/contract";
+import { defaultHeader, type Page, type Service } from "@varanda/contract";
 import { asc, notInArray } from "drizzle-orm";
 import type { PageStore } from "../../page/ports.ts";
+import { deletingReplacedImages } from "./image-store.ts";
 import type { AppDatabase } from "./open-database.ts";
 import { group, page, service } from "./schema.ts";
 
@@ -15,7 +16,7 @@ export function createPageStore(database: AppDatabase): PageStore {
       return database.transaction(
         (transaction) => {
           const changed = change(readPage(transaction));
-          writePage(transaction, changed);
+          deletingReplacedImages(transaction, () => writePage(transaction, changed));
           return changed;
         },
         { behavior: "immediate" },
@@ -33,11 +34,15 @@ function readPage(transaction: Transaction): Page {
     header: whole?.header ?? defaultHeader,
     groups: groups.map(({ position: _position, ...group }) => ({
       ...group,
-      services: services
-        .filter(({ groupId }) => groupId === group.id)
-        .map(({ groupId: _groupId, position: _position, ...service }) => service),
+      services: services.filter(({ groupId }) => groupId === group.id).map(toService),
     })),
   };
+}
+
+function toService(row: typeof service.$inferSelect): Service {
+  const { groupId: _groupId, position: _position, ...values } = row;
+  const { iconImageId: imageId, iconOnDarkImageId: onDarkImageId, ...details } = values;
+  return { ...details, icon: imageId === null ? null : { imageId, onDarkImageId } };
 }
 
 /** Updates rows instead of recreating them, so data that refers to a Service survives an edit. */
@@ -56,8 +61,14 @@ function writePage(transaction: Transaction, { width, header, groups }: Page) {
       .run();
   }
   for (const { id: groupId, services } of groups) {
-    for (const [position, { id, ...details }] of services.entries()) {
-      const values = { ...details, groupId, position };
+    for (const [position, { id, icon, ...details }] of services.entries()) {
+      const values = {
+        ...details,
+        iconImageId: icon?.imageId ?? null,
+        iconOnDarkImageId: icon?.onDarkImageId ?? null,
+        groupId,
+        position,
+      };
       transaction
         .insert(service)
         .values({ id, ...values })

@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { test } from "./test.ts";
 
 const picture = (color: string) => ({
   name: `${color}.svg`,

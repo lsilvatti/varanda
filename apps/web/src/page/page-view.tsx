@@ -30,7 +30,7 @@ export function PageView({ page }: { page: Page }) {
                 key={service.id}
                 service={service}
                 status={statusOf(service.id)}
-                style={surfaces.ofService(group, service)}
+                surface={surfaces.ofService(group, service)}
               >
                 <a
                   href={service.url}

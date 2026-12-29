@@ -9,6 +9,7 @@ import type {
 } from "@varanda/contract";
 import { sql } from "drizzle-orm";
 import { blob, check, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import type { CollectedIcon } from "../../icons/ports.ts";
 
 /** As JSON, because it is always read and written whole, and most of it is usually left out. */
 const surface = (name: string) => text(name, { mode: "json" }).$type<Surface>();
@@ -70,6 +71,11 @@ export const service = sqliteTable("service", {
   acceptsInvalidCertificate: integer("accepts_invalid_certificate", { mode: "boolean" })
     .notNull()
     .default(false),
+  iconImageId: text("icon_image_id").references(() => image.id, { onDelete: "restrict" }),
+  iconOnDarkImageId: text("icon_on_dark_image_id").references(() => image.id, {
+    onDelete: "restrict",
+  }),
+  hasIconBackground: integer("has_icon_background", { mode: "boolean" }).notNull().default(false),
   position: integer().notNull(),
 });
 
@@ -97,6 +103,17 @@ export const image = sqliteTable("image", {
   type: text().$type<ImageType>().notNull(),
   content: blob({ mode: "buffer" }).notNull(),
 });
+
+/** The names in the collection of icons, so that searching works without asking for them again. */
+export const iconList = sqliteTable(
+  "icon_list",
+  {
+    id: integer().primaryKey().default(1),
+    icons: text({ mode: "json" }).$type<CollectedIcon[]>().notNull(),
+    fetchedAt: integer("fetched_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [check("icon_list_is_single", sql`${table.id} = 1`)],
+);
 
 export const theme = sqliteTable("theme", {
   id: text().primaryKey(),

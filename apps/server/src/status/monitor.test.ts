@@ -25,6 +25,8 @@ const service = (values: Partial<Service> = {}): Service => ({
   surface: {},
   isChecked: true,
   isShortcut: false,
+  icon: null,
+  hasIconBackground: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
   ...values,

@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { test } from "./test.ts";
 
 // Without a visible scrollbar, a screen that moves sideways because of one would go unnoticed.
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });

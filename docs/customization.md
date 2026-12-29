@@ -126,7 +126,8 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 | `varanda-services`          | The Services of a Group                                                                     |                                                                                     |
 | `varanda-service`           | One Service                                                                                 | `data-id`, `data-name`, `data-shown-as`, `data-status`                              |
 | `varanda-surface`           | What a Service, a part of the top, or the background of either the top or a Group stands on |                                                                                     |
-| `varanda-service-icon`      | Icon of the Service                                                                         |                                                                                     |
+| `varanda-service-icon`      | Icon of the Service, or its first letter                                                    | `data-has-background`                                                               |
+| `varanda-service-image`     | Image inside it                                                                             |                                                                                     |
 | `varanda-service-name`      | Name of the Service, which is also its link                                                 |                                                                                     |
 | `varanda-service-status`    | Text of its Status                                                                          |                                                                                     |
 | `varanda-group-tools`       | Editor: a Group's name and its buttons                                                      |                                                                                     |
@@ -136,12 +137,13 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 | `varanda-editor-panel`      | Editor: panel with the fields of what is selected                                           | `data-side`                                                                         |
 | `varanda-header-preview`    | Editor: the top as the page will show it                                                    |                                                                                     |
 | `varanda-header-target`     | Editor: what selects one of its parts                                                       | `data-selected`                                                                     |
+| `varanda-icon-names`        | Editor: icons found in the collection                                                       |                                                                                     |
 
 - `data-screen` is `page`, `editor`, `settings`, `login`, `setup` or `loading`.
 - `data-part` is `brand`, `shortcuts`, `search`, `clock` or `menu`, and `title` in place of the search in the editor and the Settings. `data-background` is `panel` or `band`, and absent without a background. `data-stays-at-top` is absent when the top scrolls with the page.
 - `data-columns` is the width of a Group, from 3 to 12. `data-shown-as` is `banner` or `tile`.
 - In the editor, a Group or Service has `data-selected` while its panel is open, and `data-incomplete` while it lacks a name or a valid link. `data-side` is `left` or `right`.
-- `data-has-background` marks a Group with a background of its own, and `data-has-bare-name` one without a background behind its name.
+- `data-has-background` marks a Group with a background of its own, or the icon of a Service with the colored square behind it. `data-has-bare-name` marks a Group without a background behind its name.
 - The look chosen in the editor for the top, a Group or a Service reaches `varanda-surface` as variables, so a rule of yours for that class, `varanda-header-part` or `varanda-service`, wins over it.
 - `data-status` is `online`, `offline` or `unknown`. It is absent when the Service is not checked.
 - `data-id` never changes, while `data-name` follows the name.

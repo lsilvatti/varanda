@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { serverLogPath } from "../playwright.config.ts";
 import { password } from "./administrator.ts";
+import { test } from "./test.ts";
 
 test.describe("in a Portuguese browser", () => {
   test.use({ locale: "pt-BR" });

@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { test } from "./test.ts";
 
 const parts = (page: Page) =>
   page

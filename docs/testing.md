@@ -20,4 +20,5 @@ Tests exist to catch broken behavior. Each one should fail for a reason a user o
 ## Shared setup
 
 - `createTestApp` in `apps/server/src/test-app.ts` builds the whole server on a temporary database, with a clock the test moves and Checks that always succeed. Its `logIn` returns the Administrator's cookie.
+- End-to-end tests import `test` from `e2e/test.ts`, which answers in place of the collection of icons, so that none depends on the internet. `serveIcons` puts icons in it.
 - End-to-end tests share one installation, which can be set up only once. `first-visit.spec.ts` does that and always runs first. Every other test logs in with the password in `e2e/administrator.ts`.

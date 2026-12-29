@@ -31,6 +31,10 @@ Varanda answers plain HTTP, which leaves the password readable on the network. T
 
 Checks leave from inside the container, where `localhost` is the container itself. To reach a Service on the same machine, use the machine's network address or, on a shared Docker network, the name of the Service's container. When people open the Service at another address, enter the internal one as its Check Address.
 
+## Internet access
+
+Varanda works without internet access. The server uses it only for Service icons, connecting to `cdn.jsdelivr.net` over HTTPS when someone edits the Page. Without it, icons already chosen are still shown, and an image can be uploaded instead.
+
 ## Forgotten password
 
 This replaces the password and logs out every session:

@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
-import { createAppearanceStore, createImageStore } from "./appearance-stores.ts";
+import { createAppearanceStore } from "./appearance-stores.ts";
 import { createAdministratorStore, createSessionStore } from "./auth-stores.ts";
+import { createIconListStore } from "./icon-list-store.ts";
+import { createImageStore, deleteUnusedImages } from "./image-store.ts";
 import { openDatabase } from "./open-database.ts";
 import { createPageStore } from "./page-store.ts";
 import { createSettingsStore } from "./settings-store.ts";
@@ -9,6 +11,7 @@ import { createStatusStore } from "./status-store.ts";
 /** Everything Varanda stores, kept in one SQLite file. */
 export function openSqliteStorage(dataDirectory: string) {
   const database = openDatabase({ dataDirectory });
+  deleteUnusedImages(database);
   return {
     administrators: createAdministratorStore(database),
     sessionStore: createSessionStore(database),
@@ -17,6 +20,7 @@ export function openSqliteStorage(dataDirectory: string) {
     statusStore: createStatusStore(database),
     appearances: createAppearanceStore(database),
     images: createImageStore(database),
+    iconListStore: createIconListStore(database),
     async checkHealth() {
       database.get(sql`SELECT 1`);
     },

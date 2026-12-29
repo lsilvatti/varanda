@@ -56,8 +56,7 @@ export function surfaceVariables(
       `color-mix(in srgb, ${reference(color)} ${opacityInPercent}%, transparent)`;
     if (ink !== palette.ink) variables["--surface-ink"] = ink;
     if (muted !== palette.muted) variables["--surface-muted"] = muted;
-    // The icon would otherwise vanish on its own color.
-    if (contrast(palette.accent, behind) < 1.15) {
+    if (iconBackgroundOn(behind, palette) === "panel") {
       variables["--surface-icon"] = reference("panel");
       variables["--surface-on-icon"] = "var(--varanda-ink)";
     }
@@ -95,6 +94,10 @@ export function inkOn(
       : readable(mix(ink, behind, 0.2), behind, 4.5);
   return { ink, muted, behind };
 }
+
+/** Behind the icon of a Service. The accent color would vanish on something nearly the same. */
+export const iconBackgroundOn = (behind: string, palette: Palette) =>
+  contrast(palette.accent, behind) < 1.15 ? "panel" : "accent";
 
 /** As #rrggbb, for calculating and for a color field to start from. */
 export const colorOf = (color: ResolvedSurface["color"], palette: Palette) =>
