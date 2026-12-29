@@ -6,12 +6,13 @@ import {
   defaultHeader,
   defaultIdentity,
   type ErrorCode,
+  maximumCodeLength,
   type Settings,
 } from "@varanda/contract";
 import { act } from "react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { createQueryClient } from "../query-client.ts";
 import { SettingsScreen } from "./settings-screen.tsx";
 
@@ -20,6 +21,12 @@ window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
 URL.createObjectURL = () => "blob:picked";
 URL.revokeObjectURL = () => {};
 
+// jsdom has no dialogs.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+});
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -389,4 +396,28 @@ test("lists jump links to all seven sections, moves focus, and does not trigger 
 
   expect(document.activeElement).toBe(exportSection);
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("code over the limit blocks Save, and each language is counted by itself", async () => {
+  const server = createServer();
+  const { save } = await showSettings(server);
+  // jsdom does not close a dialog from its form.
+  const close = () => fireEvent(screen.getByRole("dialog"), new Event("close"));
+  const write = (name: string, length: number) => {
+    fireEvent.click(screen.getByRole("button", { name }));
+    fireEvent.change(screen.getByLabelText("Code"), { target: { value: "a".repeat(length) } });
+    close();
+  };
+
+  write("Edit First", maximumCodeLength);
+  fireEvent.click(screen.getByRole("button", { name: "Add JavaScript" }));
+  close();
+  write("Edit JavaScript 1", maximumCodeLength);
+  await act(async () => fireEvent.click(save));
+
+  // "Second" takes CSS over the limit.
+  const error = screen.getByRole("alert");
+  expect(error.textContent).toMatch(/All CSS together is over the limit/);
+  expect(document.activeElement).toBe(error);
+  expect(server.requests).toEqual([]);
 });

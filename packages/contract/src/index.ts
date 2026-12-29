@@ -343,13 +343,15 @@ export const searchEngineSchema = z.enum(["google", "duckduckgo", "bing", "brave
 /** Room for whole stylesheets, while staying within what the server accepts in one request. */
 export const maximumCodeLength = 200_000;
 
+/** What counts against `maximumCodeLength`. */
+export const codeLength = (codes: { content: string }[]) =>
+  codes.reduce((sum, { content }) => sum + content.length, 0);
+
 /** In the order in which it loads. The limit is for all of it together. */
 const customCodeSchema = z
   .array(z.object({ name: nameSchema, content: z.string() }))
   .max(100)
-  .refine(
-    (codes) => codes.reduce((sum, { content }) => sum + content.length, 0) <= maximumCodeLength,
-  );
+  .refine((codes) => codeLength(codes) <= maximumCodeLength);
 
 export const customCssSchema = z.object({ customCss: customCodeSchema });
 

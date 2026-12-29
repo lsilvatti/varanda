@@ -8,17 +8,22 @@ import {
   InputField,
   TextAreaField,
 } from "../components/index.ts";
+import { useCodeLimitError } from "./code-limit.ts";
 
 type Props = {
   language: string;
   code: CustomCode;
+  /** The characters of every piece of the language, this one included. */
+  used: number;
   onChange: (values: Partial<CustomCode>) => void;
   onClose: () => void;
 };
 
 /** Every change goes straight to the list, so that closing by any means never loses what was typed. */
-export function CodeDialog({ language, code, onChange, onClose }: Props) {
-  const { t } = useTranslation();
+export function CodeDialog({ language, code, used, onChange, onClose }: Props) {
+  const { t, i18n } = useTranslation();
+  const written = (value: number) => value.toLocaleString(i18n.language);
+  const limitError = useCodeLimitError(language, used);
   return (
     <Dialog title={language} size="large" onClose={onClose}>
       <form method="dialog" className="flex flex-col gap-4">
@@ -32,13 +37,19 @@ export function CodeDialog({ language, code, onChange, onClose }: Props) {
           label={t("customCode.content")}
           className="h-[50dvh]"
           spellCheck={false}
-          maxLength={maximumCodeLength}
+          help={t("customCode.used", {
+            language,
+            used: written(used),
+            limit: written(maximumCodeLength),
+          })}
+          error={limitError}
           value={code.content}
           onChange={(event) => onChange({ content: event.target.value })}
         />
         <Actions>
           <HelpText>{t("customCode.saveHelp")}</HelpText>
-          <Button type="submit" variant="primary">
+          {/* Over the limit it still closes: it is the settings that cannot be saved. */}
+          <Button type="submit" variant="primary" formNoValidate>
             {t("customCode.done")}
           </Button>
         </Actions>

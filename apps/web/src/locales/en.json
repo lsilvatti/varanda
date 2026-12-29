@@ -388,6 +388,8 @@
     "edit": "Edit {{name}}",
     "name": "Name",
     "content": "Code",
+    "used": "All {{language}} together: {{used}} of {{limit}} characters.",
+    "overLimit": "All {{language}} together is over the limit of {{limit}} characters by {{excess}}. Shorten or delete code to save.",
     "saveHelp": "It takes effect when you save the settings.",
     "done": "Done"
   },

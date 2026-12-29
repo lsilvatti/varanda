@@ -1,10 +1,19 @@
-import type { CustomCode } from "@varanda/contract";
+import { type CustomCode, codeLength } from "@varanda/contract";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, HelpText, Icon, ItemList, ItemRow, Title } from "../components/index.ts";
+import {
+  Button,
+  ErrorText,
+  HelpText,
+  Icon,
+  ItemList,
+  ItemRow,
+  Title,
+} from "../components/index.ts";
 import { withItemMoved } from "../moved.ts";
 import { DeleteButton } from "../shell/index.ts";
 import { CodeDialog } from "./code-dialog.tsx";
+import { codeLimitId, useCodeLimitError } from "./code-limit.ts";
 
 /** The key tells rows apart while their name and order change. */
 export type CodeRow = CustomCode & { key: number };
@@ -22,6 +31,8 @@ export function CodeList({ language, codes, onChange }: Props) {
   const [openKey, setOpenKey] = useState<number>();
   const title = t(`customCode.${language}`);
   const open = codes.find(({ key }) => key === openKey);
+  const used = codeLength(codes);
+  const limitError = useCodeLimitError(title, used);
 
   const change = (key: number, values: Partial<CustomCode>) =>
     onChange(codes.map((code) => (code.key === key ? { ...code, ...values } : code)));
@@ -52,6 +63,12 @@ export function CodeList({ language, codes, onChange }: Props) {
         </div>
         <Button onClick={add}>{t("customCode.add", { language: title })}</Button>
       </div>
+      {/* While a dialog is open, it is the one to say so. */}
+      {limitError && !open && (
+        <ErrorText id={codeLimitId(language)} tabIndex={-1}>
+          {limitError}
+        </ErrorText>
+      )}
       {codes.length > 0 && (
         <ItemList aria-label={title}>
           {codes.map(({ key, name }, index) => (
@@ -88,6 +105,7 @@ export function CodeList({ language, codes, onChange }: Props) {
         <CodeDialog
           language={title}
           code={open}
+          used={used}
           onChange={(values) => change(open.key, values)}
           onClose={() => {
             if (!open.name.trim()) change(open.key, { name: unusedName() });

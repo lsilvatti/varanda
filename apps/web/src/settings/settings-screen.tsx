@@ -1,7 +1,9 @@
 import {
   type Appearance,
+  codeLength,
   type Language,
   languageSchema,
+  maximumCodeLength,
   type Settings,
   searchEngineSchema,
   temperatureUnits,
@@ -30,6 +32,7 @@ import {
   TitleBar,
 } from "../shell/index.ts";
 import { useAppearance } from "../theme/use-appearance.ts";
+import { codeLimitId } from "./code-limit.ts";
 import { CodeList } from "./code-list.tsx";
 import {
   type Draft,
@@ -108,6 +111,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
   // Saving takes several requests, and until the last one the changes still count as unsaved.
   const isChanged = save.isPending || !savesTheSame(draft, saved);
   const hasBlankName = isOnlySpaces(draft.name);
+  const codesOf = { css: draft.customCss, javaScript: draft.customJavaScript };
 
   const sectionTitles: Record<Section, string> = {
     identity: t("identity.title"),
@@ -211,7 +215,12 @@ function SettingsForm({ settings, appearance }: FormProps) {
         className="flex flex-col gap-[var(--varanda-gap)]"
         onSubmit={(event) => {
           event.preventDefault();
-          save.mutate();
+          // The code is outside this form, so its limit cannot make the form invalid.
+          const tooLong = (["css", "javaScript"] as const).find(
+            (language) => codeLength(codesOf[language]) > maximumCodeLength,
+          );
+          if (tooLong) document.getElementById(codeLimitId(tooLong))?.focus();
+          else save.mutate();
         }}
       >
         <Panel id={sectionIds.identity} title={sectionTitles.identity}>
