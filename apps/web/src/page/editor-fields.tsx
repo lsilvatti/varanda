@@ -70,10 +70,9 @@ export function GroupFields({ group, onChange, moves, onDelete }: GroupProps) {
         <CheckboxField
           label={t("group.hasBackground")}
           checked={group.background !== null}
-          onChange={({ target: { checked } }) =>
-            // One surface behind the name is enough.
+          onChange={(event) =>
             onChange(
-              { background: checked ? initialBackground : null, hasNameBackground: !checked },
+              { background: event.target.checked ? initialBackground : null },
               "hasBackground",
             )
           }

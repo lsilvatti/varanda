@@ -237,7 +237,7 @@ test("Groups and Services can look different from the Theme", async ({ page }) =
   await panel.getByText("Group background").click();
   await panel.getByLabel("Background behind the whole Group").check();
   await expect(page.locator(".varanda-group-background")).toHaveCount(1);
-  await expect(panel.getByLabel("Background behind the name")).not.toBeChecked();
+  await expect(panel.getByLabel("Background behind the name")).toBeChecked();
   await panel.getByText("Group background").click();
   await panel.getByText("Look of its Services").click();
   await panel.getByRole("radio", { name: "Other" }).check();
