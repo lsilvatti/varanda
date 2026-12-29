@@ -68,3 +68,24 @@ test("the Administrator arranges the Header and gives it a look", async ({ page 
   const restored = await page.request.put("/api/page", { data: { before: after, after: before } });
   expect(restored.ok()).toBe(true);
 });
+
+test("the keyboard skips the Header", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("link", { name: "Plex" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Plex" })).toBeVisible();
+
+  const skip = page.getByRole("link", { name: "Skip to content" });
+  await expect(skip).toHaveCSS("width", "1px");
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  await expect(skip).not.toHaveCSS("width", "1px");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByRole("main")).toBeFocused();
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByRole("navigation", { name: "Menu" })).toBeVisible();
+});

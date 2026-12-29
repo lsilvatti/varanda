@@ -1,5 +1,6 @@
 import type { HeaderPartKind } from "@varanda/contract";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useAccessChange, useIsVisitor } from "../access.ts";
 import { logOut } from "../api.ts";
@@ -12,6 +13,8 @@ import { LoginLink, MainMenu } from "./main-menu.tsx";
 import { useHeader } from "./use-header.ts";
 
 export type ScreenName = "page" | "editor" | "settings";
+
+const contentId = "content";
 
 type Props = {
   /** Tells the screens apart in custom CSS. */
@@ -73,6 +76,7 @@ export function Screen(props: Props) {
 
   return (
     <div data-screen={name} className="varanda-screen">
+      <SkipLink />
       <header
         className="varanda-header"
         data-stays-at-top={"bar" in top || header.staysAtTop || undefined}
@@ -90,7 +94,27 @@ export function Screen(props: Props) {
         </HeaderFrame>
         {belowTop}
       </header>
-      <main className="varanda-content">{children}</main>
+      <main id={contentId} tabIndex={-1} className="varanda-content">
+        {children}
+      </main>
     </div>
+  );
+}
+
+/** Lets the keyboard pass the top. In sight only while it has the focus. */
+function SkipLink() {
+  const { t } = useTranslation();
+  return (
+    <a
+      href={`#${contentId}`}
+      className="varanda-skip-link"
+      // Following the link would add to the history, which the router reads.
+      onClick={(event) => {
+        event.preventDefault();
+        document.getElementById(contentId)?.focus();
+      }}
+    >
+      {t("page.skipToContent")}
+    </a>
   );
 }

@@ -331,6 +331,29 @@
     }
   }
 
+  /* Over the top, which it lets the keyboard pass. */
+  .varanda-skip-link {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 30;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--varanda-line);
+    border-radius: var(--varanda-control-radius);
+    background-color: var(--varanda-panel);
+    color: var(--varanda-ink);
+
+    /* Still there for the keyboard and screen readers, which `display: none` would not be. */
+    &:not(:focus) {
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      border: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
   .varanda-menu-button.varanda-button,
   .varanda-login-link.varanda-button {
     width: 100%;
