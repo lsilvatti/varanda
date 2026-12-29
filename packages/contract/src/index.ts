@@ -343,7 +343,7 @@ export const weatherConditions = [
 
 const conditionSchema = z.enum(weatherConditions);
 
-/** Every temperature is in Celsius. */
+/** Every temperature is in Celsius, and shown in the unit of the Settings. */
 export const forecastSchema = z.object({
   now: z.object({
     condition: conditionSchema,
@@ -373,6 +373,8 @@ export const weatherRequestSchema = z.object({
 });
 export const weatherSchema = z.object({ forecast: forecastSchema.nullable() });
 
+export const temperatureUnits = ["celsius", "fahrenheit"] as const;
+
 export const settingsSchema = z.object({
   /** Runs on the Page alone. Not public, unlike the custom CSS, because it may hold secrets. */
   customJavaScript: customCodeSchema,
@@ -381,6 +383,8 @@ export const settingsSchema = z.object({
   searchEngine: searchEngineSchema,
   /** Whether a Service opens in a new tab or takes the place of the Page. */
   opensInNewTab: z.boolean(),
+  /** For every temperature Varanda shows. */
+  temperatureUnit: z.enum(temperatureUnits),
 });
 
 export const builtInThemeIds = ["morning", "afternoon-light", "afternoon-dark", "night"] as const;
@@ -515,6 +519,7 @@ export type SearchEngine = z.infer<typeof searchEngineSchema>;
 export type City = z.infer<typeof citySchema>;
 export type Forecast = z.infer<typeof forecastSchema>;
 export type WeatherCondition = (typeof weatherConditions)[number];
+export type TemperatureUnit = (typeof temperatureUnits)[number];
 export type Settings = z.infer<typeof settingsSchema>;
 export type ThemeRequest = z.infer<typeof themeRequestSchema>;
 export type Theme = z.infer<typeof themeSchema>;

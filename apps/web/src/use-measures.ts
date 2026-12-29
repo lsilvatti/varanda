@@ -1,16 +1,23 @@
 import { useTranslation } from "react-i18next";
+import { useSettings } from "./settings/use-settings.ts";
 
 /** Numbers with their units, as the language writes them. */
 export function useMeasures() {
   const { language } = useTranslation().i18n;
+  const unit = useSettings().data?.temperatureUnit ?? "celsius";
   const write = (value: number, options: Intl.NumberFormatOptions) =>
     new Intl.NumberFormat(language, options).format(value);
 
   return {
     percent: (value: number) =>
       write(value / 100, { style: "percent", maximumFractionDigits: value < 10 ? 1 : 0 }),
+    /** In the unit chosen in the Settings. */
     temperature: (celsius: number) =>
-      write(celsius, { style: "unit", unit: "celsius", maximumFractionDigits: 0 }),
+      write(unit === "celsius" ? celsius : (celsius * 9) / 5 + 32, {
+        style: "unit",
+        unit,
+        maximumFractionDigits: 0,
+      }),
     time: (milliseconds: number) =>
       new Intl.DateTimeFormat(language, { timeStyle: "medium" }).format(milliseconds),
     /** Memory is made in powers of two, while disks are sold in powers of ten. */

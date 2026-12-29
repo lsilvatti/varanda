@@ -13,6 +13,7 @@ export type Draft = {
   /** Text, because a number being typed can be empty for a moment. */
   checkInterval: string;
   opensInNewTab: boolean;
+  temperatureUnit: Settings["temperatureUnit"];
   customCss: CodeRow[];
   customJavaScript: CodeRow[];
   themeId: ThemeId;
@@ -29,6 +30,7 @@ export function draftOf({ identity, customCss, choice }: Appearance, settings: S
     searchEngine: settings.searchEngine,
     checkInterval: String(settings.checkIntervalInSeconds),
     opensInNewTab: settings.opensInNewTab,
+    temperatureUnit: settings.temperatureUnit,
     customCss: customCss.map((code, key) => ({ ...code, key })),
     customJavaScript: settings.customJavaScript.map((code, key) => ({ ...code, key })),
     themeId: choice.themeId,

@@ -5,6 +5,7 @@ const defaults: Settings = {
   checkIntervalInSeconds: 60,
   searchEngine: "google",
   opensInNewTab: false,
+  temperatureUnit: "celsius",
   customJavaScript: [],
 };
 

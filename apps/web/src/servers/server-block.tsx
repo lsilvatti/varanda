@@ -4,9 +4,9 @@ import { useTranslation } from "react-i18next";
 import { classes, LoadingText } from "../components/index.ts";
 import { blockStyle, headingId } from "../page/block-layout.ts";
 import { useMoment } from "../page/status-text.tsx";
+import { useMeasures } from "../use-measures.ts";
 import { type Figure, figureList } from "./figure-list.ts";
 import { UsageDrawing } from "./usage-drawing.tsx";
-import { useMeasures } from "./use-measures.ts";
 import { useServerReport } from "./use-server-report.ts";
 
 type Props = ComponentProps<"section"> & {

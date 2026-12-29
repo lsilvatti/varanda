@@ -6,6 +6,7 @@ import type {
   SearchEngine,
   Server,
   Surface,
+  TemperatureUnit,
   ThemeId,
 } from "@varanda/contract";
 import { sql } from "drizzle-orm";
@@ -115,6 +116,7 @@ export const settings = sqliteTable(
     id: integer().primaryKey().default(1),
     checkIntervalInSeconds: integer("check_interval_in_seconds").notNull(),
     searchEngine: text("search_engine").$type<SearchEngine>().notNull().default("google"),
+    temperatureUnit: text("temperature_unit").$type<TemperatureUnit>().notNull().default("celsius"),
     opensInNewTab: integer("opens_in_new_tab", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [check("settings_are_single", sql`${table.id} = 1`)],

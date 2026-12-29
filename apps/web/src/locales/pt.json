@@ -245,7 +245,12 @@
     "unsaved": "Não salvo",
     "opensInNewTab": "Abrir serviços em uma nova aba",
     "language": "Idioma",
-    "browserLanguage": "O mesmo do navegador"
+    "browserLanguage": "O mesmo do navegador",
+    "temperatureUnit": "Temperatura",
+    "temperatureUnits": {
+      "celsius": "Celsius",
+      "fahrenheit": "Fahrenheit"
+    }
   },
   "identity": {
     "title": "Nome e logo",
