@@ -21,6 +21,13 @@ test("the Administrator gives the installation its own name, logo and favicon", 
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
 
+  const name = page.getByLabel("Installation name");
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  await name.fill("   ");
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(name).toHaveAccessibleDescription("Write more than spaces.");
+  await expect(save).toBeDisabled();
+
   await page.getByLabel("Installation name").fill("Beach house");
   await page.getByLabel("Logo", { exact: true }).setInputFiles(picture("teal"));
   await page.getByRole("button", { name: "Save", exact: true }).click();

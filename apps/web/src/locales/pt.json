@@ -288,6 +288,9 @@
       "fahrenheit": "Fahrenheit"
     }
   },
+  "fields": {
+    "onlySpaces": "Escreva algo além de espaços."
+  },
   "networks": {
     "title": "Acesso sem login",
     "help": "Quem está nestas redes vê a página sem a senha. Mudar qualquer coisa sempre pede a senha, e tudo o que vem da internet também.",
@@ -306,7 +309,8 @@
     "openHelp": "Uma em cada linha, como 192.168.1.0/24. Vazio, todos fazem login.",
     "proxies": "Proxies confiáveis",
     "proxiesHelp": "Só para abrir a página também por um proxy, como o Nginx. O endereço dele, um em cada linha. Um proxy dentro de uma rede liberada que não diz em nome de quem pede abre a página para todos que ele atende.",
-    "invalid": "Não é uma rede: {{networks}}."
+    "invalid": "Não é uma rede: {{networks}}. Escreva um endereço ou uma faixa, como 192.168.1.0/24.",
+    "tooMany": "No máximo {{maximumNetworks}} redes. Há {{total}}."
   },
   "identity": {
     "title": "Nome e logo",

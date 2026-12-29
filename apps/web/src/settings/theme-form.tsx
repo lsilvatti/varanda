@@ -16,6 +16,7 @@ import { SurfaceFields } from "../surface/surface-fields.tsx";
 import type { ResolvedTheme } from "../theme/current-theme.ts";
 import { createPalette, type Look } from "../theme/palette.ts";
 import { useAppearanceChange } from "../theme/use-appearance.ts";
+import { isOnlySpaces } from "./names.ts";
 import { ThemePreview } from "./theme-preview.tsx";
 
 type Props = {
@@ -32,6 +33,8 @@ export function ThemeForm({ title, name = "", startingPoint, request, onClose }:
   const { t } = useTranslation();
   const [look, setLook] = useState(startingPoint.look);
   const [file, setFile] = useState<File>();
+  const [themeName, setThemeName] = useState(name);
+  const hasBlankName = isOnlySpaces(themeName);
   const { background } = look;
   const update = (values: Partial<Look>) => setLook((current) => ({ ...current, ...values }));
 
@@ -63,7 +66,6 @@ export function ThemeForm({ title, name = "", startingPoint, request, onClose }:
         className="flex flex-col gap-5"
         onSubmit={(event) => {
           event.preventDefault();
-          const themeName = String(new FormData(event.currentTarget).get("themeName"));
           save.mutate(themeName, { onSuccess: onClose });
         }}
       >
@@ -71,8 +73,9 @@ export function ThemeForm({ title, name = "", startingPoint, request, onClose }:
           <div className="flex flex-col gap-4">
             <InputField
               label={t("theme.name")}
-              name="themeName"
-              defaultValue={name}
+              value={themeName}
+              onChange={(event) => setThemeName(event.target.value)}
+              error={hasBlankName ? t("fields.onlySpaces") : undefined}
               maxLength={100}
               required
             />
@@ -151,7 +154,7 @@ export function ThemeForm({ title, name = "", startingPoint, request, onClose }:
         <ErrorMessage error={save.error} />
         <Actions>
           <Button onClick={onClose}>{t("actions.cancel")}</Button>
-          <Button type="submit" variant="primary" disabled={save.isPending}>
+          <Button type="submit" variant="primary" disabled={save.isPending || hasBlankName}>
             {t("theme.save")}
           </Button>
         </Actions>

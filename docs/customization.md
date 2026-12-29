@@ -182,9 +182,9 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | Class                        | Component                                               | Attributes                   |
 | ---------------------------- | ------------------------------------------------------- | ---------------------------- |
 | `varanda-button`             | Button, or a link that looks like one                   | `data-variant`, `data-shape` |
-| `varanda-field`              | A label with its control and help                       |                              |
+| `varanda-field`              | A label, control, help and error                        |                              |
 | `varanda-label`              | The label                                               |                              |
-| `varanda-input`              | The control: text, list, color, file and so on          |                              |
+| `varanda-input`              | The control: text, list, color, file and so on          | `aria-invalid`               |
 | `varanda-help`               | Text that explains something                            |                              |
 | `varanda-checkbox`           | A checkbox with its label                               |                              |
 | `varanda-choice`             | A few options side by side, of which one is chosen      |                              |
@@ -208,6 +208,7 @@ The same pieces make up every screen, so changing one here changes it everywhere
 
 - `data-variant` is `primary`, `secondary`, `danger` or `quiet`. `data-shape` is `normal`, `square` or `round`.
 - `data-size` is `small` or `large` on a dialog, and `small` or `normal` on a title.
+- `aria-invalid` is `true` on a control whose value is wrong, and absent otherwise.
 
 ```css
 /* Square corners and tighter panels, everywhere */

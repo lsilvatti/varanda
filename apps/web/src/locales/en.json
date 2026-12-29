@@ -288,6 +288,9 @@
       "fahrenheit": "Fahrenheit"
     }
   },
+  "fields": {
+    "onlySpaces": "Write more than spaces."
+  },
   "networks": {
     "title": "Access without login",
     "help": "People on these networks see the page without the password. Changing anything always requires it, and so does everything that comes from the internet.",
@@ -306,7 +309,8 @@
     "openHelp": "One on each line, such as 192.168.1.0/24. Empty, everyone logs in.",
     "proxies": "Trusted proxies",
     "proxiesHelp": "Only to open the page through a proxy too, such as Nginx. Its address, one on each line. A proxy inside an allowed network that does not say on behalf of whom it asks opens the page to everyone it serves.",
-    "invalid": "Not a network: {{networks}}."
+    "invalid": "Not a network: {{networks}}. Write an address or a range, such as 192.168.1.0/24.",
+    "tooMany": "At most {{maximumNetworks}} networks. There are {{total}}."
   },
   "identity": {
     "title": "Name and logo",

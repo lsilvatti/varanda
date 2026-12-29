@@ -41,6 +41,12 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 - Sizes, corners and colors that repeat come from the variables. A Tailwind class given by a screen wins over the component, so use one for what belongs to that place alone, such as a margin.
 - Text comes from outside as properties. Only `shell` reads the translations.
 
+## Field errors
+
+`Field`, `InputField`, `SelectField` and `TextAreaField` take an optional `error`, a text saying what is wrong with the value. It appears under the control, is read aloud as it appears, sets `aria-invalid`, which gives the control the error color, and joins the help in `aria-describedby`. Put an error on the field that holds the value, not at the end of its panel, and say what is expected.
+
+When one message is about several fields, as two Theme changes at the same time, show a single `ErrorText` with an `id` and give each of those controls `aria-invalid` and `aria-describedby`. The fields keep what a screen adds to them.
+
 ## The frame
 
 `Screen` gives the Page, the editor and the Settings the same frame, with everything at the top as tall as `--varanda-bar-height`. Its `top` is one of two things: `parts`, which the Page passes and which go where the Administrator put them, or a `bar`, which always stands between the name and the menu, so that Save never moves. Both take the look of the Header. `e2e/layout.spec.ts` compares the positions between screens, on a computer and on a phone, with real scrollbars.

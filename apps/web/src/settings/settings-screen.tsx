@@ -25,8 +25,9 @@ import { CodeList, withoutKey } from "./code-list.tsx";
 import { type Draft, draftOf, withoutTheme } from "./draft.ts";
 import { ExportPanel } from "./export-panel.tsx";
 import { ImageField, type PickedImage } from "./image-field.tsx";
+import { isOnlySpaces } from "./names.ts";
 import { NetworkFields } from "./network-fields.tsx";
-import { invalidNetworksIn, networksIn } from "./networks.ts";
+import { networksIn, networksProblem } from "./networks.ts";
 import { OwnThemes } from "./own-themes.tsx";
 import { hasRepeatedTime, sortedByTime } from "./theme-changes.ts";
 import { ThemeFields } from "./theme-fields.tsx";
@@ -109,9 +110,12 @@ function SettingsForm({ settings, appearance }: FormProps) {
     },
   });
 
-  const hasInvalidNetwork =
-    invalidNetworksIn(`${draft.openNetworks} ${draft.trustedProxies}`).length > 0;
-  const canSave = !hasInvalidNetwork && !(draft.changesWithTime && hasRepeatedTime(draft.changes));
+  const hasNetworkProblem = [draft.openNetworks, draft.trustedProxies].some(networksProblem);
+  const hasBlankName = isOnlySpaces(draft.name);
+  const canSave =
+    !hasNetworkProblem &&
+    !hasBlankName &&
+    !(draft.changesWithTime && hasRepeatedTime(draft.changes));
 
   function update(values: Partial<Draft>) {
     setDraft((current) => ({ ...current, ...values }));
@@ -164,6 +168,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
               onChange={(event) => update({ name: event.target.value })}
               maxLength={40}
               required
+              error={hasBlankName ? t("fields.onlySpaces") : undefined}
             />
             <ImageField
               label={t("identity.logo")}

@@ -12,7 +12,14 @@ import { Button, ErrorText, HelpText, Icon, InputField, SelectField } from "../c
 import type { Offset } from "../moved.ts";
 import { resolveTheme } from "../theme/current-theme.ts";
 import { useReorder } from "../use-reorder.ts";
-import { addedTo, type ChangeRow, hasRepeatedTime, moved, sortedByTime } from "./theme-changes.ts";
+import {
+  addedTo,
+  type ChangeRow,
+  hasRepeatedTime,
+  moved,
+  sharesItsTime,
+  sortedByTime,
+} from "./theme-changes.ts";
 import type { ThemeOption } from "./theme-options.ts";
 import { ThemePreview } from "./theme-preview.tsx";
 
@@ -26,6 +33,7 @@ type Props = {
 export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
   const { t, i18n } = useTranslation();
   const helpId = useId();
+  const errorId = useId();
   const [announcement, setAnnouncement] = useState("");
   const addedKey = useRef<number>(undefined);
 
@@ -74,6 +82,7 @@ export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
         {rows.map((row, index) => {
           const { key, startsAt, themeId } = row;
           const name = nameOf(row);
+          const isRepeated = sharesItsTime(row, rows);
           return (
             <li
               key={key}
@@ -130,6 +139,8 @@ export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
                   }}
                   type="time"
                   required
+                  aria-invalid={isRepeated || undefined}
+                  aria-describedby={isRepeated ? errorId : undefined}
                   value={startsAt}
                   onChange={(event) => update(key, { startsAt: event.target.value })}
                   onBlur={() => {
@@ -172,7 +183,7 @@ export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
       <HelpText id={helpId}>
         {t("theme.changesHelp", { minimumThemeChanges, maximumThemeChanges })}
       </HelpText>
-      {hasRepeatedTime(rows) && <ErrorText>{t("theme.repeatedTime")}</ErrorText>}
+      {hasRepeatedTime(rows) && <ErrorText id={errorId}>{t("theme.repeatedTime")}</ErrorText>}
     </>
   );
 }

@@ -66,6 +66,9 @@
     border-radius: var(--varanda-control-radius);
     background-color: var(--varanda-field);
 
+    &[aria-invalid="true"] {
+      border-color: var(--varanda-error);
+    }
     &[type="color"] {
       width: 4rem;
       height: var(--varanda-control-height);

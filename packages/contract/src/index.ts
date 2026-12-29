@@ -408,7 +408,8 @@ export const temperatureUnits = ["celsius", "fahrenheit"] as const;
 
 /** One address, or a range such as 192.168.1.0/24. */
 export const networkSchema = z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]);
-const networksSchema = z.array(networkSchema).max(50);
+export const maximumNetworks = 50;
+const networksSchema = z.array(networkSchema).max(maximumNetworks);
 
 export const settingsSchema = z.object({
   /** Runs on the Page alone. Not public, unlike the custom CSS, because it may hold secrets. */

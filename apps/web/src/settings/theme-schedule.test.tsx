@@ -115,3 +115,18 @@ test("writes the time as the chosen language does", async () => {
     await act(() => i18next.changeLanguage(language));
   }
 });
+
+test("both changes at the same time are invalid and described by the error", () => {
+  render(<Schedule />);
+  const [first, second, third] = screen.getAllByLabelText("Starts at");
+  if (second) fireEvent.change(second, { target: { value: "06:00" } });
+
+  const error = screen.getByRole("alert");
+  expect(error.textContent).toMatch(/same time/);
+  for (const input of [first, second]) {
+    expect(input?.getAttribute("aria-invalid")).toBe("true");
+    expect(input?.getAttribute("aria-describedby")).toBe(error.id);
+  }
+  expect(third?.getAttribute("aria-invalid")).toBeNull();
+  expect(third?.getAttribute("aria-describedby")).toBeNull();
+});

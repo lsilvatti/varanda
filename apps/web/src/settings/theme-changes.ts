@@ -3,8 +3,11 @@ import type { ThemeChange } from "@varanda/contract";
 /** The key tells rows apart while their time and Theme change. */
 export type ChangeRow = ThemeChange & { key: number };
 
+export const sharesItsTime = (change: ThemeChange, changes: ThemeChange[]) =>
+  changes.some((other) => other !== change && other.startsAt === change.startsAt);
+
 export const hasRepeatedTime = (changes: ThemeChange[]) =>
-  new Set(changes.map(({ startsAt }) => startsAt)).size < changes.length;
+  changes.some((change) => sharesItsTime(change, changes));
 
 /** The times stay in their places, so the order is always that of the day. */
 export function moved<Change extends ThemeChange>(changes: Change[], from: number, to: number) {
