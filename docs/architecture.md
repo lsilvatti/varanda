@@ -12,6 +12,7 @@ flowchart LR
     E --> D[(SQLite volume)]
     K --> D
     K -->|periodic requests| S[Homelab services]
+    E -->|list and chosen icons| I[Dashboard Icons]
 ```
 
 ## Stack
@@ -51,8 +52,10 @@ flowchart LR
     H[HTTP adapter: Express] --> C
     S[SQLite adapter: Drizzle] -->|implements ports| C
     P[Password adapter: scrypt] -->|implements ports| C
+    M --> I
     N[Check adapter: HTTP client] -->|implements ports| C
-    C[Core: auth, page, settings and status]
+    I[Icon adapter: Dashboard Icons] -->|implements ports| C
+    C[Core: appearance, auth, icons, page, settings and status]
 ```
 
 Arrows show who knows whom: the core knows none of its adapters. See [ADR 0004](adr/0004-core-logic-owns-its-interfaces.md).
@@ -117,6 +120,17 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - On a phone, the search and the Shortcuts take lines of their own, the date is left out, and Shortcuts that do not fit scroll sideways. On a tablet only the Shortcuts have their own line.
 - The browser remembers the Header, so that it does not change while a screen opens.
 
+## Service icons
+
+- A Service has one icon, used in its Banner, its Tile and its Shortcut. Without one, it shows the first letter of its name.
+- Icons come from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) (Apache-2.0), or from an image the Administrator uploads. The logos in the collection still belong to their owners.
+- Varanda stores a copy of each chosen icon in the database, so the Page looks the same without internet access.
+- Only the server contacts the collection, through the jsDelivr network that it recommends. It asks for the list on the first search and again when that copy is over a week old, and then for the chosen icons. The search happens inside Varanda, so what is typed never leaves the homelab. When the collection is out of reach, the old list goes on serving and the server tries again a day later.
+- The search starts with the name of the Service, and also knows the other names listed in the collection.
+- A new Service gets the icon with exactly its name, or with another name that belongs to only one icon. It can be undone, and does not return after being removed. Services already on the Page never change by themselves: their panel offers the icon instead.
+- Some icons have one version for light surfaces and one for dark ones. Varanda stores both and shows the one that fits the color actually behind it, not just the Theme. The browser measures which of the two is brighter when the icon is chosen, because the collection labels them in two opposite ways. An uploaded image has a single version.
+- The colored square stands behind a letter. With an icon it is off until the Administrator turns it on. An offline Service always has it, because the icon could vanish on the red.
+
 ## Interface
 
 - Varanda's visual identity is the cobogó, the pierced block that lets light and air through the walls of Brazilian porches. One block is the symbol, and a wall of them is the default background.
@@ -129,7 +143,6 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - One button saves all the Settings. Several buttons on one screen made it unclear what each of them saved. Only a Theme being created or edited is saved by itself, in a dialog. Titles in the Settings stand on the left, fields fill the width, and Save is on the right of the top. A floating button was rejected because it covered others, and a bar at the bottom because it cut the wallpaper. Leaving with unsaved changes asks for confirmation first.
 - Services open in place of the Page, as links normally do, because Varanda is often the page a browser starts with. The Settings offer a new tab instead, which applies to Services opened from the search box too.
 - An offline Service says since when: only the time if it was today, and the date as well if not.
-- A Service without an icon shows the first letter of its name.
 - The font, Gabarito, is part of the build. The browser never contacts a font service.
 
 - Names of Groups, and other text outside a panel, get a panel of their own, because the background may be any image.
@@ -146,7 +159,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - The choice belongs to the installation, not to the browser, and it also applies to the login screen. For that reason the look and its images are public.
 - The browser remembers the last look, so that opening the page does not flash another one first.
 - A Theme in use, including at another time of day, cannot be deleted.
-- Images, including the logo and favicon, are stored in the database, up to 10 MB each, so that a backup is still one file. An image no longer in use is deleted with the next change to the look.
+- Images, including the logo and favicon, are stored in the database, up to 10 MB each, so that a backup is still one file. An image is deleted when a saved change stops using it. One that was chosen but never saved goes the next time the server starts, because until then it may belong to an open editor.
 - The variables and names behind the look are a public interface, meant for people who customize their installation. See [Customization](customization.md) and [ADR 0007](adr/0007-public-names-for-customization.md).
 
 ## Custom code
@@ -177,7 +190,7 @@ GitHub Actions runs lint, type checks, all tests and the image builds on every p
 
 ## First version
 
-Done: organized links in resizable Blocks, a Header to arrange, status with latency, one Administrator, search, the visual identity, Themes and custom code.
+Done: organized links in resizable Blocks, a Header to arrange, status with latency, one Administrator, search, the visual identity, Themes, custom code and Service icons.
 
 Still to build: the public page, Export and Import, and the richer Page below.
 
@@ -186,7 +199,6 @@ Planned for the Page:
 - Figures about the server join the Groups as a second kind of Block. They cover processor, memory, GPU and disks, for GPUs of any vendor. Each server has its own Block, because a homelab may have several. They come from Glances, see [ADR 0006](adr/0006-server-figures-come-from-glances.md).
 - The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
 - Keys used by Integrations are stored in the database, never sent back to the browser and left out of an Export, so that a leaked file does not open the Services. After an Import the Administrator types them again.
-- Service icons come from the Dashboard Icons collection (Apache-2.0), or from an image the Administrator uploads. Varanda stores a copy, so that browsers do not depend on an outside site.
 - On a public Page, a Visitor sees "Log in" in place of the menu.
 - Weather becomes another part of the Header, between search and the menu at first. It comes from Open-Meteo, which needs no key and is free for non-commercial use. It stays off until the Administrator chooses a city, because the location is sent to that service. Until then an invitation takes its place; once dismissed, it is offered only in the Settings.
 

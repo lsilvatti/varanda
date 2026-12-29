@@ -2,12 +2,13 @@
 
 A homepage for your homelab: your services on one page, with their status.
 
-> **Early development.** You can organize links to your services in blocks that you drag and resize, with undo, give each its own color, transparency, border, corners and shadow, arrange the header the same way, search them, see their status and choose or create themes, and add your own CSS and JavaScript. Service icons, figures from services and servers, and weather are planned.
+> **Early development.** You can organize links to your services in blocks that you drag and resize, with undo, give each its own color, transparency, border, corners and shadow, arrange the header the same way, search them, see their status and choose or create themes, and add your own CSS and JavaScript. Services show their icons. Figures from services and servers, and weather are planned.
 
 ## Features
 
 - Links to your services, organized in groups
 - Online/offline status and latency
+- Icons found by name in [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons), or your own
 - Setup entirely in the browser
 - Private, behind an administrator password
 - One Docker container for `amd64` and `arm64`
