@@ -1,9 +1,11 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type City, type Header, languageSchema } from "@varanda/contract";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { searchCities } from "../api.ts";
 import { Button, CheckboxField, HelpText, InputField, LoadingText } from "../components/index.ts";
+import { ownUndo } from "../page/use-draft-page.ts";
 import { ErrorMessage } from "../shell/index.ts";
 import { useSettled } from "../use-settled.ts";
 
@@ -36,6 +38,7 @@ export function WeatherFields({ weather: { city, showsCityName }, onChange }: Pr
     <>
       <InputField
         type="search"
+        {...ownUndo}
         label={t("weather.city")}
         help={city ? t("weather.chosen", { city: fullNameOf(city) }) : t("weather.choose")}
         value={typed}
@@ -61,7 +64,12 @@ export function WeatherFields({ weather: { city, showsCityName }, onChange }: Pr
         checked={showsCityName}
         onChange={(event) => onChange({ showsCityName: event.target.checked }, "showsCityName")}
       />
-      <HelpText>{t("weather.unitHelp")}</HelpText>
+      <HelpText>
+        <Trans
+          i18nKey="weather.unitHelp"
+          components={{ settings: <Link to="/settings" className="underline" /> }}
+        />
+      </HelpText>
     </>
   );
 }

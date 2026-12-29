@@ -1,6 +1,6 @@
 import { minimumBlockColumns, pageColumns } from "@varanda/contract";
 import { useTranslation } from "react-i18next";
-import { InputField } from "../components/index.ts";
+import { Field } from "../components/index.ts";
 import { namedWidths, useWidthName } from "./width-names.ts";
 
 type Props = { columns: number; onChange: (columns: number) => void };
@@ -8,30 +8,38 @@ type Props = { columns: number; onChange: (columns: number) => void };
 export function WidthSlider({ columns, onChange }: Props) {
   const { t } = useTranslation();
   const nameOf = useWidthName();
+  const label = nameOf(columns);
   return (
-    <div>
-      <InputField
-        label={t("group.width")}
-        type="range"
-        min={minimumBlockColumns}
-        max={pageColumns}
-        value={columns}
-        aria-valuetext={nameOf(columns)}
-        onChange={(event) => onChange(Number(event.target.value))}
-      />
-      <div aria-hidden="true" className="relative mx-2 h-6 text-muted text-xs">
-        {namedWidths.map((width) => (
-          <span
-            key={width.columns}
-            className={`-translate-x-1/2 absolute ${width.columns === columns ? "font-bold text-ink" : ""}`}
-            style={{ left: `${(width.columns - minimumBlockColumns) * step}%` }}
-          >
-            {width.fraction}
+    <Field label={t("group.width")} help={t("group.widthHelp")} className="varanda-width">
+      {(control) => (
+        <>
+          <span aria-hidden="true" className="varanda-width-value">
+            {label}
           </span>
-        ))}
-      </div>
-      <p aria-hidden="true">{nameOf(columns)}</p>
-    </div>
+          <input
+            {...control}
+            type="range"
+            min={minimumBlockColumns}
+            max={pageColumns}
+            value={columns}
+            aria-valuetext={label}
+            className="varanda-input"
+            onChange={(event) => onChange(Number(event.target.value))}
+          />
+          <div aria-hidden="true" className="varanda-width-marks">
+            {namedWidths.map((width) => (
+              <span
+                key={width.columns}
+                data-selected={width.columns === columns || undefined}
+                style={{ left: `${(width.columns - minimumBlockColumns) * step}%` }}
+              >
+                {width.fraction}
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+    </Field>
   );
 }
 

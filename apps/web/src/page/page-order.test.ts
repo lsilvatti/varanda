@@ -66,9 +66,12 @@ test.each<[string, -1 | 1, string[]]>([
 });
 
 test("leaves the first and the last where they are", () => {
-  expect(withBlockMoved(page, "media", -1)).toEqual(page);
-  expect(withBlockMoved(page, "new", 1)).toEqual(page);
-  expect(withServiceMoved(page, "plex", -1)).toEqual(page);
+  // The very same Page, which is how the buttons know that there is nowhere to go.
+  expect(withBlockMoved(page, "media", -1)).toBe(page);
+  expect(withBlockMoved(page, "new", 1)).toBe(page);
+  expect(withServiceMoved(page, "plex", -1)).toBe(page);
+  const last = withServicePlaced(page, "sonarr", { id: "new", side: "end" });
+  expect(withServiceMoved(last, "sonarr", 1)).toBe(last);
 });
 
 test.each<[Place, string[]]>([

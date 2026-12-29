@@ -16,17 +16,28 @@
     "submit": "Log in"
   },
   "page": {
+    "deleted": "Deleted {{name}}",
+    "moved": "{{name}} is now at position {{place}}.",
+    "movedInGroup": "{{name}} is now at position {{place}} in {{group}}.",
+    "step": {
+      "undo": "Change undone",
+      "redo": "Change redone"
+    },
     "title": "Page",
     "empty": "There are no Services on this page yet.",
+    "emptyForAdministrator": "This page is empty. Add Groups with your Services, or Servers to see their Figures.",
     "edit": "Edit page",
     "logOut": "Log out",
     "menu": "Menu",
     "skipToContent": "Skip to content",
+    "addServer": "Add a Server",
     "addFirstGroup": "Add the first Group",
     "addFirstService": "Add the first Service",
     "editing": "Editing the page",
     "back": "Back to the page",
-    "editorHelp": "Click a Service, or the pencil of a Block, to change it. Drag them by the dots, or select the dots and use the arrow keys. On a wide screen, pull the right edge of a Block to change its width.",
+    "editorTips": "Editing tips",
+    "editorHelp": "Select a Service, or the pencil of a Block, to change it. Drag them by the dots, or select the dots and use the arrow keys.",
+    "editorEdgeHelp": "Pull the right edge of a Block to change its width.",
     "width": "Page width",
     "widthHelp": "How much of a large screen every part of Varanda takes. A smaller screen is always filled.",
     "widths": {
@@ -45,6 +56,7 @@
     "title": "Header",
     "partList": "Parts of the Header, in order",
     "preview": "The Header on the page",
+    "previewHint": "Select a part of the Header to change it.",
     "parts": {
       "brand": "Logo and name",
       "shortcuts": "Shortcuts",
@@ -53,14 +65,16 @@
       "weather": "Weather",
       "menu": "Menu"
     },
-    "editPart": "Look of {{name}}",
-    "allParts": "Whole Header",
+    "editPart": "Edit {{name}}",
+    "allParts": "All Header parts",
     "isShown": "Show on the page",
+    "orderHelp": "Drag a part by its dots, or select the dots and use the arrow keys. The two arrow buttons of each part move it too.",
     "menuHelp": "The menu cannot be hidden, because it leads back here and to the Settings.",
-    "brandHelp": "The logo and the name are chosen in the Settings.",
+    "brandHelp": "Change the logo and the name in <settings>Settings</settings>.",
+    "noShortcutServices": "There are no Services on this page yet.",
     "shortcutsHelp": "The Services chosen here also stay in their Groups.",
     "noShortcuts": "No Shortcuts chosen",
-    "staysAtTop": "Keep in sight while scrolling",
+    "staysAtTop": "Stick to top while scrolling",
     "staysAtTopHelp": "In the editor and the Settings it always stays in sight.",
     "background": "Header background",
     "hasBackground": "Background behind the whole Header",
@@ -82,6 +96,7 @@
     "name": "Group name",
     "deleteHelp": "Only an empty Group can be deleted.",
     "width": "Width",
+    "widthHelp": "Applies on wide screens. Smaller screens stack or widen Blocks.",
     "widthOf": "Width of {{name}}",
     "columns": "{{columns}} of the {{pageColumns}} columns",
     "new": "New Group",
@@ -107,7 +122,7 @@
     "group": "Group",
     "isChecked": "Show whether it is online",
     "checkAddress": "Check Address",
-    "checkAddressHelp": "Optional. Use it when the server must reach this at a different address, such as an internal one.",
+    "checkAddressHelp": "Optional. Use an internal URL if Varanda reaches this Service at a different address.",
     "acceptsInvalidCertificate": "Accept an invalid certificate, such as a self-signed one",
     "shownAs": "Show as",
     "banner": "Banner",
@@ -118,9 +133,9 @@
   },
   "server": {
     "name": "Name",
-    "address": "Address of Glances",
-    "addressHelp": "Glances must be running on that server. Varanda reaches it from where Varanda itself runs, where “localhost” may be another place.",
-    "login": "Glances password",
+    "address": "Glances address",
+    "addressHelp": "Glances must be running on that server. Use an address reachable from Varanda (avoid localhost unless on the same host).",
+    "login": "Glances authentication",
     "username": "User",
     "password": "Password",
     "passwordHelp": {
@@ -132,6 +147,7 @@
     "removePassword": "Remove the password",
     "noPassword": "It has no password",
     "test": "Test the connection",
+    "testHelp": "Fill in the address of Glances to test the connection.",
     "testing": "Testing…",
     "connected": "Connected.",
     "failures": {
@@ -140,7 +156,7 @@
       "wrong-password": "Glances refused the user or the password.",
       "not-glances": "Something answered, but it is not Glances 4 or 5."
     },
-    "shownAs": "Show use as",
+    "shownAs": "Display style",
     "styles": {
       "meter": "Bar",
       "history": "History",
@@ -148,6 +164,7 @@
       "number": "Number"
     },
     "historyHelp": "The last {{minutes}} minutes, for as long as someone has the page open. Disks keep the bar, because they change slowly.",
+    "historySummary": "Lowest {{lowest}} and highest {{highest}} in the last {{minutes}} minutes.",
     "shown": "What to show",
     "kinds": {
       "processor": "Processor",
@@ -243,6 +260,14 @@
     "edit": "Edit",
     "editNamed": "Edit {{name}}",
     "move": "Move {{name}}",
+    "moveEarlier": "Move earlier",
+    "moveLater": "Move later",
+    "movePanel": {
+      "left": "Move panel to the left",
+      "right": "Move panel to the right"
+    },
+    "moveNamedEarlier": "Move {{name}} earlier",
+    "moveNamedLater": "Move {{name}} later",
     "undo": "Undo",
     "redo": "Redo",
     "close": "Close"
@@ -286,9 +311,9 @@
     "chosen": "Chosen: {{city}}. Search to change it.",
     "results": "Cities found",
     "noMatch": "No city with this name.",
-    "privacy": "What you type here goes to Open-Meteo, on the internet, and so does the position of the chosen city. Only the Varanda server contacts it, so it does not learn who is looking at the page.",
+    "privacy": "What you type here and the position of the chosen city go to Open-Meteo, on the internet, from the Varanda server only. Open-Meteo does not learn who is looking at the page.",
     "showsCityName": "Show the name of the city",
-    "unitHelp": "Celsius or Fahrenheit is chosen in the Settings."
+    "unitHelp": "Change Celsius or Fahrenheit in <settings>Settings</settings>."
   },
   "settings": {
     "title": "Settings",
@@ -311,6 +336,9 @@
   },
   "fields": {
     "onlySpaces": "Write more than spaces.",
+    "nameNeeded": "Enter a name.",
+    "addressNeeded": "Enter an address that starts with http:// or https://, such as {{example}}.",
+    "addressOrNothing": "Enter an address that starts with http:// or https://, such as {{example}}, or leave it empty.",
     "optional": "{{label}} (optional)",
     "chooseImage": "Choose image",
     "replaceImage": "Replace image"

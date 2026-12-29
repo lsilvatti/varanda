@@ -16,7 +16,7 @@ test.describe("in a Portuguese browser", () => {
 
 test("the Administrator sets Varanda up, logs out and logs back in", async ({ page }) => {
   const setupCode = /Setup Code: ([\w-]+)/.exec(readFileSync(serverLogPath, "utf8"))?.[1] ?? "";
-  const emptyPage = page.getByText("There are no Services on this page yet");
+  const emptyPage = page.getByText("This page is empty");
 
   await page.goto("/");
   await page.getByLabel("Setup Code").fill(setupCode);

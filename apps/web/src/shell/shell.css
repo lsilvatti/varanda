@@ -131,7 +131,7 @@
       color: inherit;
     }
     /* So that round ends do not cut the corners of a button beside them. */
-    & .varanda-bar > .varanda-button {
+    & :is(.varanda-bar, .varanda-bar-tools) > .varanda-button {
       border-radius: calc(
         var(--surface-radius, calc(var(--varanda-control-radius) + 0.25rem)) -
         0.25rem
@@ -171,6 +171,14 @@
       min-height: var(--varanda-bar-height);
 
       /* Keeps a multi-row bar from clipping its lower strip when corners are very round. */
+      &:has(.varanda-bar-tools) {
+        @media (width < 64rem) {
+          border-radius: min(
+            var(--surface-radius, calc(var(--varanda-control-radius) + 0.25rem)),
+            var(--varanda-panel-radius)
+          );
+        }
+      }
       &:has(.varanda-bar-note:not([data-empty])) {
         @media (width < 40rem) {
           border-radius: min(
@@ -262,10 +270,15 @@
   .varanda-header-part[data-part="title"] .varanda-bar {
     height: auto;
 
-    &:has(.varanda-bar-note:not([data-empty])) {
-      @container (width < 32rem) {
-        flex-wrap: wrap;
-        row-gap: 0.25rem;
+    & > .varanda-title {
+      margin-right: auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &:first-child {
+        padding-left: 1rem;
       }
     }
 
@@ -275,6 +288,41 @@
 
       & > .varanda-button:not([data-shape="square"], [data-shape="round"]) {
         padding-inline: 0.75rem;
+      }
+    }
+
+    &:has(.varanda-bar-tools) {
+      @container (width < 38rem) {
+        flex-wrap: wrap;
+        row-gap: 0.25rem;
+      }
+
+      /* Keeps the edit-mode title readable beside Cancel and Save on phones and narrow tablets. */
+      @container (width < 26rem) {
+        & > .varanda-title {
+          padding-left: 0.5rem;
+          overflow: visible;
+          font-size: 1rem;
+          line-height: 1.15;
+          white-space: normal;
+        }
+      }
+
+      @container (width < 22rem) {
+        & > .varanda-title {
+          font-size: 0.875rem;
+        }
+
+        & > .varanda-button:not([data-shape="square"], [data-shape="round"]) {
+          padding-inline: 0.625rem;
+        }
+      }
+    }
+
+    &:has(.varanda-bar-note:not([data-empty])) {
+      @container (width < 32rem) {
+        flex-wrap: wrap;
+        row-gap: 0.25rem;
       }
     }
   }
@@ -317,6 +365,36 @@
         gap: 0.375rem;
         padding-inline: 0.375rem;
       }
+    }
+  }
+
+  .varanda-bar-tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+
+    /* Collapses labeled tools to icon buttons before the bar has to wrap. */
+    @container (width < 54rem) {
+      & > .varanda-button:has(> .varanda-icon):has(> span) {
+        width: var(--varanda-control-height);
+        padding: 0;
+
+        & > span {
+          display: none;
+        }
+      }
+    }
+
+    @container (width < 38rem) {
+      order: 1;
+      flex: 1 0 100%;
+      padding-top: 0.25rem;
+      border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+    }
+
+    @container (width < 22rem) {
+      gap: 0.25rem;
     }
   }
 

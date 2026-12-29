@@ -6,14 +6,14 @@ import {
   ChoiceField,
   Disclosure,
   HelpText,
-  InputField,
   SelectField,
 } from "../components/index.ts";
 import { IconField } from "../icons/icon-field.tsx";
 import { initialBackground } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
-import { hasText, webAddress } from "./patterns.ts";
+import { AddressField, NameField } from "./checked-fields.tsx";
+import { MoveButtons, type Moves } from "./move-buttons.tsx";
 import { WidthSlider } from "./width-slider.tsx";
 
 type PageProps = { page: Page; onChange: (width: PageWidth) => void };
@@ -39,27 +39,26 @@ type GroupProps = {
   group: Group;
   /** The action tells which changes are undone together. */
   onChange: (values: Partial<Group>, action: string) => void;
+  moves: Moves;
   onDelete: () => void;
 };
 
-export function GroupFields({ group, onChange, onDelete }: GroupProps) {
+export function GroupFields({ group, onChange, moves, onDelete }: GroupProps) {
   const { t } = useTranslation();
   const hasServices = group.services.length > 0;
   const { look, palette } = useCurrentTheme();
   return (
     <>
-      <InputField
+      <NameField
         label={t("group.name")}
         value={group.name}
-        maxLength={100}
-        pattern={hasText}
-        required
         onChange={(event) => onChange({ name: event.target.value }, "name")}
       />
       <WidthSlider
         columns={group.columns}
         onChange={(columns) => onChange({ columns }, "columns")}
       />
+      <MoveButtons {...moves} />
       <Disclosure label={t("group.background")}>
         <CheckboxField
           label={t("group.hasNameBackground")}
@@ -71,10 +70,9 @@ export function GroupFields({ group, onChange, onDelete }: GroupProps) {
         <CheckboxField
           label={t("group.hasBackground")}
           checked={group.background !== null}
-          onChange={({ target: { checked } }) =>
-            // One surface behind the name is enough.
+          onChange={(event) =>
             onChange(
-              { background: checked ? initialBackground : null, hasNameBackground: !checked },
+              { background: event.target.checked ? initialBackground : null },
               "hasBackground",
             )
           }
@@ -96,7 +94,12 @@ export function GroupFields({ group, onChange, onDelete }: GroupProps) {
           onChange={(serviceSurface, field) => onChange({ serviceSurface }, `services ${field}`)}
         />
       </Disclosure>
-      <Button disabled={hasServices} className="self-start" onClick={onDelete}>
+      <Button
+        variant="subtle-danger"
+        disabled={hasServices}
+        className="self-start"
+        onClick={onDelete}
+      >
         {t("group.delete")}
       </Button>
       {hasServices && <HelpText>{t("group.deleteHelp")}</HelpText>}
@@ -104,36 +107,33 @@ export function GroupFields({ group, onChange, onDelete }: GroupProps) {
   );
 }
 
+const exampleAddress = "http://192.168.1.20:8096";
+
 type ServiceProps = {
   service: Service;
   groups: Group[];
   group: Group;
   onChange: (values: Partial<Service>, action: string) => void;
-  onMove: (groupId: string) => void;
+  moves: Moves;
+  onChooseGroup: (groupId: string) => void;
   onDelete: () => void;
 };
 
 export function ServiceFields(props: ServiceProps) {
-  const { service, groups, group, onChange, onMove, onDelete } = props;
+  const { service, groups, group, onChange, moves, onChooseGroup, onDelete } = props;
   const { t } = useTranslation();
   const { look, palette } = useCurrentTheme();
   return (
     <>
-      <InputField
+      <NameField
         label={t("service.name")}
         value={service.name}
-        maxLength={100}
-        pattern={hasText}
-        required
         onChange={(event) => onChange({ name: event.target.value }, "name")}
       />
-      <InputField
+      <AddressField
         label={t("service.link")}
-        type="url"
-        placeholder="http://"
+        example={exampleAddress}
         value={service.url}
-        maxLength={2048}
-        pattern={webAddress}
         required
         onChange={(event) => onChange({ url: event.target.value }, "url")}
       />
@@ -149,7 +149,7 @@ export function ServiceFields(props: ServiceProps) {
       <SelectField
         label={t("service.group")}
         value={group.id}
-        onChange={(event) => onMove(event.target.value)}
+        onChange={(event) => onChooseGroup(event.target.value)}
       >
         {groups.map(({ id, name }) => (
           <option key={id} value={id}>
@@ -157,28 +157,35 @@ export function ServiceFields(props: ServiceProps) {
           </option>
         ))}
       </SelectField>
+      <MoveButtons {...moves} />
       <CheckboxField
         label={t("service.isChecked")}
         checked={service.isChecked}
         onChange={(event) => onChange({ isChecked: event.target.checked }, "isChecked")}
       />
-      <InputField
-        label={t("service.checkAddress")}
-        help={t("service.checkAddressHelp")}
-        type="url"
-        placeholder="http://"
-        value={service.checkAddress ?? ""}
-        maxLength={2048}
-        pattern={webAddress}
-        onChange={(event) => onChange({ checkAddress: event.target.value || null }, "checkAddress")}
-      />
-      <CheckboxField
-        label={t("service.acceptsInvalidCertificate")}
-        checked={service.acceptsInvalidCertificate}
-        onChange={(event) =>
-          onChange({ acceptsInvalidCertificate: event.target.checked }, "acceptsInvalidCertificate")
-        }
-      />
+      {service.isChecked && (
+        <>
+          <AddressField
+            label={t("service.checkAddress")}
+            help={t("service.checkAddressHelp")}
+            example={exampleAddress}
+            value={service.checkAddress ?? ""}
+            onChange={(event) =>
+              onChange({ checkAddress: event.target.value || null }, "checkAddress")
+            }
+          />
+          <CheckboxField
+            label={t("service.acceptsInvalidCertificate")}
+            checked={service.acceptsInvalidCertificate}
+            onChange={(event) =>
+              onChange(
+                { acceptsInvalidCertificate: event.target.checked },
+                "acceptsInvalidCertificate",
+              )
+            }
+          />
+        </>
+      )}
       <IconField service={service} onChange={onChange} />
       <Disclosure label={t("service.surface")}>
         <SurfaceFields
@@ -188,7 +195,7 @@ export function ServiceFields(props: ServiceProps) {
           onChange={(surface, field) => onChange({ surface }, `surface ${field}`)}
         />
       </Disclosure>
-      <Button className="self-start" onClick={onDelete}>
+      <Button variant="subtle-danger" className="self-start" onClick={onDelete}>
         {t("service.delete")}
       </Button>
     </>

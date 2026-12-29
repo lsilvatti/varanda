@@ -16,17 +16,28 @@
     "submit": "Entrar"
   },
   "page": {
+    "deleted": "Excluído: {{name}}",
+    "moved": "{{name}} agora está na posição {{place}}.",
+    "movedInGroup": "{{name}} agora está na posição {{place}} em {{group}}.",
+    "step": {
+      "undo": "Alteração desfeita",
+      "redo": "Alteração refeita"
+    },
     "title": "Página",
     "empty": "Ainda não há serviços nesta página.",
+    "emptyForAdministrator": "Esta página está vazia. Adicione grupos com seus serviços, ou servidores para ver os números deles.",
     "edit": "Editar página",
     "logOut": "Sair",
     "menu": "Menu",
     "skipToContent": "Pular para o conteúdo",
+    "addServer": "Adicionar um servidor",
     "addFirstGroup": "Adicionar primeiro grupo",
     "addFirstService": "Adicionar primeiro serviço",
     "editing": "Editando a página",
     "back": "Voltar para a página",
-    "editorHelp": "Clique em um serviço, ou no lápis de um bloco, para mudá-lo. Arraste pelos pontos, ou selecione os pontos e use as setas do teclado. Em uma tela larga, puxe a borda direita de um bloco para mudar a largura.",
+    "editorTips": "Dicas de edição",
+    "editorHelp": "Selecione um serviço, ou o lápis de um bloco, para mudá-lo. Arraste pelos pontos, ou selecione os pontos e use as setas do teclado.",
+    "editorEdgeHelp": "Puxe a borda direita de um bloco para mudar a largura.",
     "width": "Largura da página",
     "widthHelp": "Quanto de uma tela grande a Varanda ocupa, em todas as partes. Uma tela menor é sempre preenchida.",
     "widths": {
@@ -45,22 +56,25 @@
     "title": "Cabeçalho",
     "partList": "Peças do cabeçalho, em ordem",
     "preview": "O cabeçalho na página",
+    "previewHint": "Selecione uma peça do cabeçalho para mudá-la.",
     "parts": {
       "brand": "Logo e nome",
       "shortcuts": "Atalhos",
-      "search": "Pesquisa",
+      "search": "Busca",
       "clock": "Relógio e data",
       "weather": "Tempo",
       "menu": "Menu"
     },
-    "editPart": "Aparência de {{name}}",
-    "allParts": "Cabeçalho todo",
+    "editPart": "Editar {{name}}",
+    "allParts": "Voltar ao cabeçalho",
     "isShown": "Mostrar na página",
+    "orderHelp": "Arraste uma peça pelos pontos, ou selecione os pontos e use as setas do teclado. Os dois botões de seta de cada peça também a movem.",
     "menuHelp": "O menu não pode ser escondido, porque é ele que leva até aqui e às configurações.",
-    "brandHelp": "O logo e o nome são escolhidos nas configurações.",
+    "brandHelp": "Troque o logo e o nome em <settings>Configurações</settings>.",
+    "noShortcutServices": "Ainda não há serviços nesta página.",
     "shortcutsHelp": "Os serviços escolhidos aqui continuam também nos seus grupos.",
     "noShortcuts": "Nenhum atalho escolhido",
-    "staysAtTop": "Manter à vista ao rolar",
+    "staysAtTop": "Fixar no topo ao rolar",
     "staysAtTopHelp": "No editor e nas configurações ele sempre fica à vista.",
     "background": "Fundo do cabeçalho",
     "hasBackground": "Fundo atrás do cabeçalho todo",
@@ -82,6 +96,7 @@
     "name": "Nome do grupo",
     "deleteHelp": "Só é possível excluir um grupo vazio.",
     "width": "Largura",
+    "widthHelp": "Vale em telas largas. Telas menores empilham ou alargam os blocos.",
     "widthOf": "Largura de {{name}}",
     "columns": "{{columns}} das {{pageColumns}} colunas",
     "new": "Novo grupo",
@@ -107,11 +122,11 @@
     "group": "Grupo",
     "isChecked": "Mostrar se está online",
     "checkAddress": "Endereço de verificação",
-    "checkAddressHelp": "Opcional. Use quando o servidor precisar de um endereço diferente, como um interno.",
+    "checkAddressHelp": "Opcional. Use um endereço interno se a Varanda acessar este serviço por outro endereço.",
     "acceptsInvalidCertificate": "Aceitar certificado inválido, como um autoassinado",
     "shownAs": "Mostrar como",
     "banner": "Banner",
-    "tile": "Ícone",
+    "tile": "Mosaico",
     "new": "Novo serviço",
     "delete": "Excluir serviço",
     "surface": "Aparência"
@@ -119,8 +134,8 @@
   "server": {
     "name": "Nome",
     "address": "Endereço do Glances",
-    "addressHelp": "O Glances precisa estar rodando nesse servidor. O Varanda o acessa de onde ele mesmo roda, onde “localhost” pode ser outro lugar.",
-    "login": "Senha do Glances",
+    "addressHelp": "O Glances precisa estar rodando nesse servidor. Use um endereço que a Varanda alcance (evite localhost, a menos que seja o mesmo computador).",
+    "login": "Autenticação do Glances",
     "username": "Usuário",
     "password": "Senha",
     "passwordHelp": {
@@ -132,6 +147,7 @@
     "removePassword": "Remover a senha",
     "noPassword": "Não tem senha",
     "test": "Testar a conexão",
+    "testHelp": "Preencha o endereço do Glances para testar a conexão.",
     "testing": "Testando…",
     "connected": "Conectado.",
     "failures": {
@@ -140,7 +156,7 @@
       "wrong-password": "O Glances recusou o usuário ou a senha.",
       "not-glances": "Algo respondeu, mas não é o Glances 4 nem o 5."
     },
-    "shownAs": "Mostrar o uso como",
+    "shownAs": "Estilo de exibição",
     "styles": {
       "meter": "Barra",
       "history": "Histórico",
@@ -148,6 +164,7 @@
       "number": "Número"
     },
     "historyHelp": "Os últimos {{minutes}} minutos, enquanto alguém estiver com a página aberta. Os discos continuam em barra, porque mudam devagar.",
+    "historySummary": "Mínimo de {{lowest}} e máximo de {{highest}} nos últimos {{minutes}} minutos.",
     "shown": "O que mostrar",
     "kinds": {
       "processor": "Processador",
@@ -243,6 +260,14 @@
     "edit": "Editar",
     "editNamed": "Editar {{name}}",
     "move": "Mover {{name}}",
+    "moveEarlier": "Mover para antes",
+    "moveLater": "Mover para depois",
+    "movePanel": {
+      "left": "Mover o painel para a esquerda",
+      "right": "Mover o painel para a direita"
+    },
+    "moveNamedEarlier": "Mover {{name}} para antes",
+    "moveNamedLater": "Mover {{name}} para depois",
     "undo": "Desfazer",
     "redo": "Refazer",
     "close": "Fechar"
@@ -282,13 +307,13 @@
     "source": "Dados do tempo por Open-Meteo.com",
     "noCity": "Nenhuma cidade escolhida",
     "city": "Cidade",
-    "choose": "Pesquise e escolha na lista.",
-    "chosen": "Escolhida: {{city}}. Pesquise para trocar.",
+    "choose": "Busque e escolha na lista.",
+    "chosen": "Escolhida: {{city}}. Busque para trocar.",
     "results": "Cidades encontradas",
     "noMatch": "Nenhuma cidade com este nome.",
-    "privacy": "O que você digita aqui vai para o Open-Meteo, na internet, assim como a posição da cidade escolhida. Só o servidor do Varanda entra em contato com ele, que não fica sabendo quem está vendo a página.",
+    "privacy": "O que você digita aqui e a posição da cidade escolhida vão para o Open-Meteo, na internet, só pelo servidor da Varanda. O Open-Meteo não fica sabendo quem está vendo a página.",
     "showsCityName": "Mostrar o nome da cidade",
-    "unitHelp": "Celsius ou Fahrenheit é escolhido nas Configurações."
+    "unitHelp": "Troque entre Celsius e Fahrenheit em <settings>Configurações</settings>."
   },
   "settings": {
     "title": "Configurações",
@@ -311,6 +336,9 @@
   },
   "fields": {
     "onlySpaces": "Escreva algo além de espaços.",
+    "nameNeeded": "Digite um nome.",
+    "addressNeeded": "Digite um endereço que comece com http:// ou https://, como {{example}}.",
+    "addressOrNothing": "Digite um endereço que comece com http:// ou https://, como {{example}}, ou deixe em branco.",
     "optional": "{{label}} (opcional)",
     "chooseImage": "Escolher imagem",
     "replaceImage": "Trocar imagem"

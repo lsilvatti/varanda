@@ -3,8 +3,11 @@ import { Link } from "react-router";
 import { classes } from "./classes.ts";
 
 type Look = {
-  /** Primary for the main action of a screen or dialog. Danger for what cannot be undone. */
-  variant?: "primary" | "secondary" | "danger" | "quiet";
+  /**
+   * Primary for the main action of a screen or dialog. Danger for what cannot be undone, and subtle
+   * danger for a deletion that can.
+   */
+  variant?: "primary" | "secondary" | "danger" | "subtle-danger" | "quiet";
   /** Square and round are for a lone icon, which needs an `aria-label`. */
   shape?: "normal" | "square" | "round";
 };

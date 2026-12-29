@@ -8,6 +8,7 @@ import {
   type ServerTest,
   serverTestRequestSchema,
 } from "@varanda/contract";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { testServer } from "../api.ts";
 import {
@@ -19,7 +20,8 @@ import {
   HelpText,
   InputField,
 } from "../components/index.ts";
-import { hasText, webAddress } from "../page/patterns.ts";
+import { AddressField, NameField } from "../page/checked-fields.tsx";
+import { MoveButtons, type Moves } from "../page/move-buttons.tsx";
 import { WidthSlider } from "../page/width-slider.tsx";
 import { ErrorMessage } from "../shell/index.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
@@ -31,10 +33,11 @@ type Props = {
   server: Server;
   /** The action tells which changes are undone together. */
   onChange: (values: Partial<Server>, action: string) => void;
+  moves: Moves;
   onDelete: () => void;
 };
 
-export function ServerFields({ server, onChange, onDelete }: Props) {
+export function ServerFields({ server, onChange, moves, onDelete }: Props) {
   const {
     name,
     address,
@@ -49,22 +52,16 @@ export function ServerFields({ server, onChange, onDelete }: Props) {
   const { username, password } = server;
   return (
     <>
-      <InputField
+      <NameField
         label={t("server.name")}
         value={name}
-        maxLength={100}
-        pattern={hasText}
-        required
         onChange={(event) => onChange({ name: event.target.value }, "name")}
       />
-      <InputField
+      <AddressField
         label={t("server.address")}
         help={t("server.addressHelp")}
-        type="url"
+        example="http://192.168.1.10:61208"
         value={address}
-        placeholder="http://192.168.1.10:61208"
-        pattern={webAddress}
-        maxLength={2048}
         required
         onChange={(event) => onChange(withAddress(server, event.target.value), "address")}
       />
@@ -107,6 +104,7 @@ export function ServerFields({ server, onChange, onDelete }: Props) {
       />
       <ConnectionTest server={server} />
       <WidthSlider columns={columns} onChange={(columns) => onChange({ columns }, "columns")} />
+      <MoveButtons {...moves} />
       <ChoiceField
         label={t("server.shownAs")}
         help={
@@ -144,7 +142,7 @@ export function ServerFields({ server, onChange, onDelete }: Props) {
           onChange={(surface, field) => onChange({ surface }, `surface ${field}`)}
         />
       </Disclosure>
-      <Button className="self-start" onClick={onDelete}>
+      <Button variant="subtle-danger" className="self-start" onClick={onDelete}>
         {t("server.delete")}
       </Button>
     </>
@@ -153,6 +151,7 @@ export function ServerFields({ server, onChange, onDelete }: Props) {
 
 function ConnectionTest({ server }: { server: Server }) {
   const { t } = useTranslation();
+  const helpId = useId();
   const showFigures = useShowFigures(server.id);
   const request = serverTestRequestSchema.safeParse(server).data;
   const { mutate, data, variables, isPending, error } = useMutation({
@@ -167,10 +166,12 @@ function ConnectionTest({ server }: { server: Server }) {
       <Button
         className="self-start"
         disabled={!request || isPending}
+        aria-describedby={request ? undefined : helpId}
         onClick={() => request && mutate(request)}
       >
         {t(isPending ? "server.testing" : "server.test")}
       </Button>
+      {!request && <HelpText id={helpId}>{t("server.testHelp")}</HelpText>}
       {result?.isReachable && <p role="status">{t("server.connected")}</p>}
       {result?.isReachable === false && (
         <ErrorText>{t(`server.failures.${result.reason}`)}</ErrorText>

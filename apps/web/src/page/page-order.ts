@@ -11,6 +11,19 @@ export function withBlockMoved(page: Page, blockId: string, offset: Offset): Pag
   return { ...page, blocks: withItemMoved(blocks, index, offset) };
 }
 
+/** Where a Block stands among the Blocks, or a Service in its Group, counting from one. */
+export function placeOf(page: Page, id: string) {
+  const index = page.blocks.findIndex(hasId(id));
+  const block = page.blocks[index];
+  if (block) return { name: block.name, place: index + 1 };
+  for (const group of groupsOf(page)) {
+    const place = group.services.findIndex(hasId(id)) + 1;
+    const service = group.services[place - 1];
+    if (service) return { name: service.name, place, group: group.name };
+  }
+  return undefined;
+}
+
 /** Past the edge of its Group, a Service goes on to the next or the previous one. */
 export function withServiceMoved(page: Page, serviceId: string, offset: Offset): Page {
   const groups = groupsOf(page);

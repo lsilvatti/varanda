@@ -25,17 +25,36 @@ test("the Administrator arranges the Header and gives it a look", async ({ page 
   await panel.getByRole("checkbox", { name: "Shortcuts" }).check();
   await expect(panel.getByRole("checkbox", { name: "Menu" })).toBeDisabled();
   await panel
-    .getByRole("button", { name: "Move Clock and date" })
-    .dragTo(panel.getByRole("button", { name: "Move Logo and name" }));
+    .getByRole("button", { name: "Move Clock and date", exact: true })
+    .dragTo(panel.getByRole("button", { name: "Move Logo and name", exact: true }));
   // Past the weather, which is in the list although hidden, and past the search.
-  await panel.getByRole("button", { name: "Move Menu" }).press("ArrowUp");
-  await panel.getByRole("button", { name: "Move Menu" }).press("ArrowUp");
-  await expect(panel.getByRole("button", { name: "Move Menu" })).toBeFocused();
+  await panel.getByRole("button", { name: "Move Menu", exact: true }).press("ArrowUp");
+  await panel.getByRole("button", { name: "Move Menu", exact: true }).press("ArrowUp");
+  await expect(panel.getByRole("button", { name: "Move Menu", exact: true })).toBeFocused();
+
+  // The same without dragging. Each move is undone by itself, also when made with the keyboard.
+  const names = panel.getByRole("listitem");
+  const later = panel.getByRole("button", { name: "Move Menu later" });
+  await expect(names.nth(3)).toContainText("Menu");
+  await later.click();
+  await expect(names.nth(4)).toContainText("Menu");
+  await expect(later).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(names.nth(5)).toContainText("Menu");
+  await expect(later).toBeDisabled();
+  await expect(panel.getByRole("button", { name: "Move Menu earlier" })).toBeFocused();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(names.nth(4)).toContainText("Menu");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(names.nth(3)).toContainText("Menu");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(names.nth(4)).toContainText("Menu");
+  await page.getByRole("button", { name: "Redo" }).click();
 
   await panel.getByText("Header background").click();
   await panel.getByLabel("Background behind the whole Header").check();
   await panel.getByRole("radio", { name: "Edge to edge" }).check();
-  await panel.getByLabel("Keep in sight while scrolling").uncheck();
+  await panel.getByLabel("Stick to top while scrolling").uncheck();
 
   await preview.getByRole("button", { name: "Edit Shortcuts" }).click();
   await panel.getByLabel("Plex").check();

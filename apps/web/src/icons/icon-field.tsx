@@ -7,10 +7,12 @@ import {
   Button,
   CheckboxField,
   Disclosure,
+  FileField,
   HelpText,
   InputField,
   LoadingText,
 } from "../components/index.ts";
+import { ownUndo } from "../page/use-draft-page.ts";
 import { ErrorMessage } from "../shell/index.ts";
 import { useSettled } from "../use-settled.ts";
 import { chooseIcon, uploadIcon } from "./choose-icon.ts";
@@ -52,6 +54,7 @@ export function IconField({ service, onChange }: Props) {
       <Disclosure label={t("icon.title")}>
         <InputField
           type="search"
+          {...ownUndo}
           label={t("icon.search")}
           help={t("icon.searchHelp")}
           value={typed ?? name}
@@ -70,10 +73,10 @@ export function IconField({ service, onChange }: Props) {
         {search.data && text.trim() !== "" && (
           <IconNames names={search.data.names} disabled={isBusy} onChoose={choose.mutate} />
         )}
-        <InputField
-          type="file"
+        <FileField
           label={t("icon.upload")}
           help={t("icon.uploadHelp")}
+          buttonLabel={t("fields.chooseImage")}
           accept={imageTypes.join()}
           disabled={isBusy}
           onChange={({ target }) => {

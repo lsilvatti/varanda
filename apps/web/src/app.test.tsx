@@ -1,7 +1,7 @@
-import { defaultHeader } from "@varanda/contract";
+import { defaultHeader, defaultIdentity } from "@varanda/contract";
 import "./i18n.ts";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, expect, test, vi } from "vitest";
@@ -23,13 +23,17 @@ function renderWithResponses(...responses: Response[]) {
   renderWithFetch(fetch);
 }
 
-function renderWithFetch(fetch: (path: string, init?: RequestInit) => Promise<Response>) {
-  // The look has its own tests, so every other request here is about something else.
-  vi.stubGlobal("fetch", async (path: string, init?: RequestInit) =>
-    path === "/api/appearance"
-      ? Response.json({ error: "internal-error" }, { status: 500 })
-      : fetch(path, init),
-  );
+function renderWithFetch(
+  fetch: (path: string, init?: RequestInit) => Promise<Response>,
+  appearance?: object,
+) {
+  // The look has its own tests, so it usually fails, and every other request is about something else.
+  vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
+    if (path !== "/api/appearance") return fetch(path, init);
+    return appearance
+      ? Response.json(appearance)
+      : Response.json({ error: "internal-error" }, { status: 500 });
+  });
   const client = createQueryClient();
   client.setDefaultOptions({ queries: { retry: false } });
   render(
@@ -93,4 +97,37 @@ test("returns to login when the session ends while the page is open", async () =
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
   expect(await screen.findByLabelText("Password")).toBeTruthy();
+});
+
+test("the tab says that the Page is being edited until the editor is left", async () => {
+  renderWithFetch(
+    async (path) => {
+      if (path === "/api/access") return Response.json({ state: "administrator" });
+      if (path === "/api/page") {
+        return Response.json({ width: "normal", header: defaultHeader, blocks: [] });
+      }
+      return new Promise<Response>(() => {});
+    },
+    {
+      identity: { ...defaultIdentity, name: "Home lab" },
+      customCss: [],
+      choice: {
+        themeId: "morning",
+        changesWithTime: false,
+        changes: [
+          { startsAt: "07:00", themeId: "morning" },
+          { startsAt: "19:00", themeId: "night" },
+        ],
+      },
+      themes: [],
+    },
+  );
+  await waitFor(() => expect(document.title).toBe("Home lab"));
+
+  // Hidden, because the test environment does not open popovers.
+  fireEvent.click(await screen.findByRole("link", { name: "Edit page", hidden: true }));
+  await waitFor(() => expect(document.title).toBe("Editing the page — Home lab"));
+
+  fireEvent.click(screen.getByRole("link", { name: "Cancel" }));
+  await waitFor(() => expect(document.title).toBe("Home lab"));
 });

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type Appearance, appearanceSchema, defaultIdentity } from "@varanda/contract";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
+import { useIsVisitor } from "../access.ts";
 import { fetchAppearance } from "../api.ts";
 import { acceptsCustomCss, applyCustomCss } from "../custom-code/custom-css.ts";
 import { recall, remember } from "../storage.ts";
@@ -52,16 +53,19 @@ export function useMinute() {
 
 /** Keeps the document in the current look, also when the time of day changes the Theme. */
 export function useAppliedAppearance() {
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+  // As the Page screen decides it. A Visitor may still have the editor in the history.
+  const isVisitor = useIsVisitor();
+  const isEditing = pathname === "/" && Boolean(state?.isEditing) && !isVisitor;
   const { data: appearance } = useAppearance();
   const now = useMinute();
 
   useEffect(() => {
     if (!appearance) return;
     applyTheme(currentTheme(appearance, now));
-    applyIdentity(appearance.identity, pathname);
+    applyIdentity(appearance.identity, { pathname, isEditing });
     remember(storageKey, appearance);
-  }, [appearance, now, pathname]);
+  }, [appearance, now, pathname, isEditing]);
 
   const customCss = (appearance ?? remembered)?.customCss;
   useEffect(() => {
@@ -77,6 +81,6 @@ const remembered = recall(storageKey, appearanceSchema);
 export function applyRememberedAppearance() {
   applyTheme(remembered ? currentTheme(remembered, new Date()) : resolveTheme("morning", []));
   if (!remembered) return;
-  applyIdentity(remembered.identity, window.location.pathname);
+  applyIdentity(remembered.identity, { pathname: window.location.pathname });
   if (acceptsCustomCss(window.location.pathname)) applyCustomCss(remembered.customCss);
 }

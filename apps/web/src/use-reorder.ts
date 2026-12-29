@@ -5,8 +5,9 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
+import type { Offset } from "./moved.ts";
 
-const steps: Record<string, number> = {
+const steps: Record<string, Offset> = {
   ArrowLeft: -1,
   ArrowUp: -1,
   ArrowRight: 1,
@@ -14,9 +15,20 @@ const steps: Record<string, number> = {
 };
 
 /**
+ * Moves with one of two buttons side by side, for earlier and later, and keeps the focus on it. At
+ * either end that button is disabled, and the other one takes the focus.
+ */
+export function moveWithButton(button: HTMLButtonElement, offset: Offset, move: () => void) {
+  flushSync(move);
+  const other = offset === -1 ? button.nextElementSibling : button.previousElementSibling;
+  if (!button.disabled) button.focus();
+  else if (other instanceof HTMLElement) other.focus();
+}
+
+/**
  * Changes the order of a short list while dragging, which suits items of the same size. Each item
  * needs `data-place` with its index, and a handle with what `handleOf` gives. Moving with the keys can
- * do more than dragging, such as announcing the new place.
+ * do more than dragging, such as announcing the new place, or being undone one move at a time.
  */
 export function useReorder<Key>(
   move: (key: Key, to: number) => void,

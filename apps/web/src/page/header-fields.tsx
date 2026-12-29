@@ -5,8 +5,9 @@ import {
   type HeaderPartKind,
   type Page,
 } from "@varanda/contract";
-import type { ComponentProps } from "react";
-import { useTranslation } from "react-i18next";
+import { type ComponentProps, useId } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import {
   Button,
   CheckboxField,
@@ -21,22 +22,27 @@ import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
 import { useReorder } from "../use-reorder.ts";
 import { WeatherFields } from "../weather/weather-fields.tsx";
+import { MoveButtons } from "./move-buttons.tsx";
 
 type HeaderProps = {
   header: Header;
   /** The action tells which changes are undone together. */
   onChange: (values: Partial<Header>, action: string) => void;
   onChangePart: (kind: HeaderPartKind, values: Partial<HeaderPart>, action: string) => void;
+  /** Called for every place passed on the way. */
+  onDragPart: (kind: HeaderPartKind, to: number) => void;
+  /** With the arrow keys or the buttons. */
   onMovePart: (kind: HeaderPartKind, to: number) => void;
   onSelectPart: (kind: HeaderPartKind) => void;
 };
 
 export function HeaderFields(props: HeaderProps) {
-  const { header, onChange, onChangePart, onMovePart, onSelectPart } = props;
+  const { header, onChange, onChangePart, onDragPart, onMovePart, onSelectPart } = props;
   const { background } = header;
   const { t } = useTranslation();
   const { look, palette } = useCurrentTheme();
-  const { draggedKey, handleOf } = useReorder(onMovePart);
+  const { draggedKey, handleOf } = useReorder(onDragPart, onMovePart);
+  const helpId = useId();
   return (
     <>
       <ItemList aria-label={t("header.partList")}>
@@ -47,14 +53,14 @@ export function HeaderFields(props: HeaderProps) {
               key={kind}
               data-place={index}
               data-dragged={kind === draggedKey || undefined}
-              className="varanda-list-row flex-nowrap"
+              className="varanda-list-row flex-nowrap gap-0"
             >
               <Button
                 shape="square"
                 variant="quiet"
                 className="varanda-grip"
                 aria-label={t("actions.move", { name })}
-                aria-describedby="editor-help"
+                aria-describedby={helpId}
                 {...handleOf(kind, index)}
               >
                 <Icon name="grip" />
@@ -70,6 +76,11 @@ export function HeaderFields(props: HeaderProps) {
                   if (kind === "weather" && checked && !header.weather.city) onSelectPart(kind);
                 }}
               />
+              <MoveButtons
+                name={name}
+                canMove={(offset) => header.parts[index + offset] !== undefined}
+                onMove={(offset) => onMovePart(kind, index + offset)}
+              />
               <Button
                 shape="square"
                 variant="quiet"
@@ -82,6 +93,7 @@ export function HeaderFields(props: HeaderProps) {
           );
         })}
       </ItemList>
+      <HelpText id={helpId}>{t("header.orderHelp")}</HelpText>
       <HelpText>{t("header.menuHelp")}</HelpText>
       <div>
         <CheckboxField
@@ -170,7 +182,14 @@ export function HeaderPartFields(props: PartProps) {
           onChange={(event) => onChange({ isShown: event.target.checked }, "isShown")}
         />
       )}
-      {kind === "brand" && <HelpText>{t("header.brandHelp")}</HelpText>}
+      {kind === "brand" && (
+        <HelpText>
+          <Trans
+            i18nKey="header.brandHelp"
+            components={{ settings: <Link to="/settings" className="underline" /> }}
+          />
+        </HelpText>
+      )}
       {kind === "shortcuts" && <ShortcutFields page={page} onChoose={onChooseShortcut} />}
       {kind === "weather" && (
         <WeatherFields weather={page.header.weather} onChange={onChangeWeather} />
@@ -191,7 +210,7 @@ type ShortcutProps = { page: Page; onChoose: PartProps["onChooseShortcut"] };
 function ShortcutFields({ page, onChoose }: ShortcutProps) {
   const { t } = useTranslation();
   const groups = groupsOf(page).filter(({ services }) => services.length > 0);
-  if (groups.length === 0) return <HelpText>{t("page.empty")}</HelpText>;
+  if (groups.length === 0) return <HelpText>{t("header.noShortcutServices")}</HelpText>;
   return (
     <>
       <HelpText>{t("header.shortcutsHelp")}</HelpText>

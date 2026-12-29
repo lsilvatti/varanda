@@ -4,6 +4,8 @@ import {
   firstIncomplete,
   newGroup,
   newService,
+  pageForSaving,
+  savesTheSame,
   withBlockAdded,
   withHeaderPartChanged,
   withHeaderPartMoved,
@@ -46,4 +48,45 @@ test("a part of the Header does not move past its ends", () => {
   expect(withHeaderPartMoved(empty, "menu", 5)).toBe(empty);
   expect(withHeaderPartMoved(empty, "brand", -1)).toBe(empty);
   expect(withHeaderPartMoved(empty, "brand", 0)).toBe(empty);
+});
+
+test("tells apart what would be saved differently from what only looks changed", () => {
+  const { id } = service;
+  // The server trims names and keeps no order among the values of a Surface.
+  expect(savesTheSame(withServiceChanged(page, id, { name: "Plex " }), page)).toBe(true);
+  const [one, other] = [
+    { color: "panel", opacityInPercent: 50 } as const,
+    { opacityInPercent: 50, color: "panel" } as const,
+  ].map((surface) => withServiceChanged(page, id, { surface }));
+  expect(savesTheSame(one as Page, other as Page)).toBe(true);
+
+  expect(savesTheSame(withServiceChanged(page, id, { name: "Jellyfin" }), page)).toBe(false);
+  // What the server would refuse still counts, so that Save can lead to it.
+  expect(savesTheSame(withServiceChanged(page, id, { url: "plex" }), page)).toBe(false);
+});
+
+test("a hidden Check Address that the server would refuse does not block Save, and is cleared when saving", () => {
+  const { id } = service;
+  const hidden = withServiceChanged(page, id, { isChecked: false, checkAddress: "plex" });
+  expect(firstIncomplete(hidden)).toBeUndefined();
+
+  const saved = pageForSaving(hidden);
+  const [group] = saved.blocks;
+  expect(group?.kind === "group" && group.services[0]?.checkAddress).toBeNull();
+  // The draft keeps what was typed, so that checking the Service again brings it back.
+  expect(hidden.blocks[0]?.kind === "group" && hidden.blocks[0].services[0]?.checkAddress).toBe(
+    "plex",
+  );
+});
+
+test("a hidden Check Address that is valid is kept when saving, and an invalid visible one still blocks", () => {
+  const { id } = service;
+  const hidden = withServiceChanged(page, id, {
+    isChecked: false,
+    checkAddress: "http://plex.internal:32400",
+  });
+  expect(pageForSaving(hidden)).toEqual(hidden);
+
+  const visible = withServiceChanged(page, id, { checkAddress: "plex" });
+  expect(firstIncomplete(visible)).toEqual({ kind: "service", id });
 });

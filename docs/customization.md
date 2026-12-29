@@ -157,11 +157,18 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 | `varanda-group-tools`         | Editor: a Group's name and its buttons                                                                |                                                                                     |
 | `varanda-server-tools`        | Editor: a server's name and its buttons                                                               |                                                                                     |
 | `varanda-grip`                | What a Block, a Service, a part of the top or a Theme change is dragged by                            |                                                                                     |
+| `varanda-width`               | Editor: width slider field of a Block                                                                 |                                                                                     |
+| `varanda-width-value`         | Editor: current width beside its label                                                                |                                                                                     |
+| `varanda-width-marks`         | Editor: fraction marks below the width slider                                                         |                                                                                     |
 | `varanda-width-handle`        | Editor: right edge of a Block                                                                         |                                                                                     |
 | `varanda-add`                 | Editor: button that adds something                                                                    |                                                                                     |
+| `varanda-editor-tips`         | Editor: tips above the Blocks, closed at first                                                        | `open`                                                                              |
+| `varanda-editor-tips-edge`    | Editor: the tip about the right edge of a Block, shown only where it can be pulled                    |                                                                                     |
 | `varanda-editor-panel`        | Editor: panel with the fields of what is selected                                                     | `data-side`                                                                         |
+| `varanda-deleted`             | Editor: what was just deleted, with its Undo                                                          |                                                                                     |
 | `varanda-header-preview`      | Editor: the top as the page will show it                                                              |                                                                                     |
 | `varanda-header-target`       | Editor: what selects one of its parts                                                                 | `data-selected`                                                                     |
+| `varanda-header-preview-hint` | Editor: text above it, saying that a part can be selected                                             |                                                                                     |
 | `varanda-city-names`          | Editor: cities found                                                                                  |                                                                                     |
 | `varanda-icon-names`          | Editor: icons found in the collection                                                                 |                                                                                     |
 | `varanda-import-summary`      | Settings: export date and counts in the import dialog                                                 |                                                                                     |
@@ -201,6 +208,7 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-plate`              | Small surface behind a short text, as a Group's name    |                              |
 | `varanda-bar`                | Strip at the top, with the search or a screen's title   |                              |
 | `varanda-bar-note`           | Status and secondary action inside that strip           | `data-empty`                 |
+| `varanda-bar-tools`          | Tools inside that strip, such as in the editor          |                              |
 | `varanda-section-nav`        | Row of links to sections on wide screens                |                              |
 | `varanda-title`              | Title of a screen, panel or form                        | `data-size`                  |
 | `varanda-columns`            | Things side by side, in fewer columns on narrow screens | `data-count`                 |
@@ -215,7 +223,7 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-error`              | Error message                                           |                              |
 | `varanda-loading`            | What appears while waiting, after a moment              |                              |
 
-- `data-variant` is `primary`, `secondary`, `danger` or `quiet`. `data-shape` is `normal`, `square` or `round`.
+- `data-variant` is `primary`, `secondary`, `danger`, `subtle-danger`, for a deletion that can be undone, or `quiet`. `data-shape` is `normal`, `square` or `round`.
 - `data-size` is `small` or `large` on a dialog, and `small` or `normal` on a title.
 - `data-empty` marks a `varanda-bar-note` that has nothing to show yet.
 - `aria-invalid` is `true` on a control whose value is wrong, and absent otherwise.

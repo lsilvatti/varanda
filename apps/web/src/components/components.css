@@ -31,6 +31,10 @@
       color: var(--varanda-on-offline);
       font-weight: 600;
     }
+    &[data-variant="subtle-danger"] {
+      border-color: color-mix(in srgb, var(--varanda-error) 60%, transparent);
+      color: var(--varanda-error);
+    }
     &[data-variant="quiet"] {
       border-color: transparent;
     }
@@ -156,6 +160,10 @@
     font-weight: 500;
     font-size: 0.875rem;
     text-align: center;
+
+    @media (width < 40rem), (pointer: coarse) {
+      min-height: var(--varanda-control-height);
+    }
 
     /* Still there for the keyboard and the pointer, over the whole option. */
     & input {
