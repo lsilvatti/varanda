@@ -22,25 +22,49 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
 
-  await page.getByRole("radio", { name: "Night" }).check();
+  await page
+    .getByRole("group", { name: "Choose a theme" })
+    .getByRole("radio", { name: "Night" })
+    .check();
   await save(page);
   await expect(document).toHaveAttribute("data-theme", "night");
 
   await page.getByRole("button", { name: "Create a Theme" }).click();
   await page.getByLabel("Theme name").fill("Ocean");
-  await page.getByLabel("Scheme").selectOption("Dark");
+  await page.getByLabel("Color mode").selectOption("Dark");
   await page.getByLabel("Primary color").fill("#00aaff");
   await page.getByLabel("Background", { exact: true }).selectOption("Image");
+  // A required Theme image cannot be skipped.
+  const themeDialog = page.getByRole("dialog", { name: "Create a Theme" });
+  await expect(themeDialog.getByRole("button", { name: "Choose image" })).toBeVisible();
+  await themeDialog.getByRole("button", { name: "Save Theme" }).click();
+  await expect(themeDialog).toBeVisible();
   await page
     .getByLabel("Image file")
     .setInputFiles({ name: "sea.svg", mimeType: "image/svg+xml", buffer: wallpaper });
+  await expect(themeDialog.getByRole("button", { name: "Replace image" })).toBeVisible();
+  await expect(themeDialog.getByText("sea.svg")).toBeVisible();
+  await page.getByLabel("Image fill").selectOption("Repeat");
   await page.getByLabel("Background blur").fill("12");
   await page.getByRole("button", { name: "Save Theme" }).click();
   await page.getByRole("radio", { name: "Ocean" }).check();
   await save(page);
   await expect(document).toHaveAttribute("data-theme", /^[0-9a-f-]{36}$/);
   await expect(document).toHaveCSS("--varanda-primary", "#00aaff");
-  await expect(document).toHaveCSS("--varanda-wallpaper", /\/api\/images\//);
+  await expect(document).toHaveCSS("--varanda-wallpaper", /\/api\/images\/.*repeat/);
+
+  // Editing from the custom Theme card supports gradients and cobogó opening colors too.
+  await page.getByRole("button", { name: "Edit Ocean" }).click();
+  await page.getByLabel("Theme name").fill("Deep Ocean");
+  await page.getByLabel("Background", { exact: true }).selectOption("Gradient");
+  await page.getByLabel("Color 1").fill("#001122");
+  await page.getByLabel("Color 2").fill("#004466");
+  await page.getByRole("button", { name: "Save Theme" }).click();
+  await expect(page.getByRole("radio", { name: "Deep Ocean" })).toBeChecked();
+  await expect(document).toHaveCSS(
+    "--varanda-wallpaper",
+    /linear-gradient\(135deg, #001122, #004466\)/,
+  );
 
   // The login screen looks the same, although nobody is logged in.
   await page.context().clearCookies();
@@ -56,9 +80,9 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
   await page.getByRole("radio", { name: "Morning" }).check();
   await save(page);
   await expect(document).toHaveAttribute("data-scheme", "light");
-  await page.getByRole("button", { name: "Delete Ocean" }).click();
+  await page.getByRole("button", { name: "Delete Deep Ocean" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByRole("radio", { name: "Ocean" })).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Deep Ocean" })).toHaveCount(0);
 });
 
 test("the Theme changes at the times the Administrator sets", async ({ page }) => {
@@ -81,24 +105,33 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   await expect(page.getByRole("button", { name: "Add a change" })).toHaveCount(0);
   await times.last().fill("12:00");
   await expect(page.getByRole("alert")).toHaveText(/same time/);
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  // Leaving the field put the added change beside the one with the same time.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(times.nth(1)).toBeFocused();
 
-  // A block goes to its place in the day once its time is filled in.
-  await times.last().fill("09:00");
-  await times.last().blur();
+  // A change goes to its place in the day once its time is filled in.
+  await times.nth(2).fill("09:00");
+  await times.nth(2).blur();
   await expect(themes.nth(1)).toHaveValue("night");
   await expect(times.nth(1)).toHaveValue("09:00");
-  await page.getByRole("button", { name: "Remove 09:00" }).click();
-  await page.getByRole("button", { name: "Remove 18:00" }).click();
+  await page.getByRole("button", { name: "Remove Night (9:00 AM)" }).click();
+  await page.getByRole("button", { name: "Remove Night (6:00 PM)" }).click();
   await expect(page.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
 
-  // A block that is moved takes the time of its new place.
+  // A change that is moved takes the time of its new place.
   await page
-    .getByRole("button", { name: "Move 12:00" })
-    .dragTo(page.getByRole("button", { name: "Move 06:00" }));
+    .getByRole("button", { name: "Move Afternoon, light (12:00 PM)", exact: true })
+    .dragTo(page.getByRole("button", { name: "Move Morning (6:00 AM)", exact: true }));
   await expect(themes.first()).toHaveValue("afternoon-light");
   await expect(times.first()).toHaveValue("06:00");
-  await page.getByRole("button", { name: "Move 06:00" }).press("ArrowRight");
+  await page
+    .getByRole("button", { name: "Move Afternoon, light (6:00 AM)", exact: true })
+    .press("ArrowRight");
+  await expect(themes.first()).toHaveValue("morning");
+  await page.getByRole("button", { name: "Move Morning (6:00 AM) later" }).click();
+  await expect(themes.first()).toHaveValue("afternoon-light");
+  await expect(times.first()).toHaveValue("06:00");
+  await page.getByRole("button", { name: "Move Morning (12:00 PM) earlier" }).click();
   await expect(themes.first()).toHaveValue("morning");
 
   await times.last().fill("12:45");
@@ -108,8 +141,144 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   await page.reload();
   await expect(page.getByLabel("Starts at")).toHaveCount(2);
   await expect(page.getByLabel("Starts at").last()).toHaveValue("12:45");
+
+  // Custom Themes can also be created and deleted while the schedule is on.
+  await page.getByRole("button", { name: "Create a Theme" }).click();
+  await page.getByLabel("Theme name").fill("Twilight");
+  await page.getByLabel("Wall color").fill("#1b2838");
+  await page.getByLabel("Top").fill("#66c0f4");
+  await page.getByRole("button", { name: "Save Theme" }).click();
+  await expect(themes.first().getByRole("option", { name: "Twilight" })).toHaveCount(1);
+  await page.getByRole("button", { name: "Delete Twilight" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(themes.first().getByRole("option", { name: "Twilight" })).toHaveCount(0);
+
   await page.getByLabel("Change with the time of day").uncheck();
   await save(page);
+});
+
+test("the Theme dialog keeps its preview and actions in sight on phone and desktop", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("button", { name: "Create a Theme" })).toBeVisible();
+
+  // Phone: sticky preview above fields, solid background, pinned footer, and focused fields visible.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByRole("button", { name: "Create a Theme" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create a Theme" });
+  const body = dialog.locator(".varanda-dialog-body");
+  const footer = dialog.locator(".varanda-dialog-footer");
+  const preview = dialog.locator('span[aria-hidden="true"]');
+  const previewBar = preview.locator("..");
+  const nameField = dialog.getByLabel("Theme name");
+
+  await expect(preview).toBeVisible();
+  await expect(footer.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await expect(footer.getByRole("button", { name: "Save Theme" })).toBeVisible();
+
+  const initialMobile = await page.evaluate(() => {
+    const dialog = document.querySelector<HTMLElement>(".varanda-dialog");
+    const body = document.querySelector<HTMLElement>(".varanda-dialog-body");
+    const footer = document.querySelector<HTMLElement>(".varanda-dialog-footer");
+    const preview = document.querySelector<HTMLElement>('dialog span[aria-hidden="true"]');
+    const previewBar = preview?.parentElement;
+    const name = document.querySelector<HTMLElement>("dialog input[required]");
+    return {
+      dialog: dialog?.getBoundingClientRect(),
+      body: body?.getBoundingClientRect(),
+      footer: footer?.getBoundingClientRect(),
+      previewBar: previewBar?.getBoundingClientRect(),
+      previewBg: previewBar ? getComputedStyle(previewBar).backgroundColor : "",
+      name: name?.getBoundingClientRect(),
+      overflowX: body ? body.scrollWidth - body.clientWidth : 0,
+    };
+  });
+  expect(initialMobile.previewBar?.bottom ?? 0).toBeLessThanOrEqual(initialMobile.name?.top ?? 0);
+  expect(initialMobile.previewBg).not.toBe("rgba(0, 0, 0, 0)");
+  expect(initialMobile.previewBg).not.toBe("transparent");
+  expect(initialMobile.overflowX).toBeLessThanOrEqual(0);
+
+  // Open the Surface disclosure so the body scrolls well past the viewport height.
+  await dialog.getByText("Services look").click();
+  await body.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  const scrolledMobile = await page.evaluate(() => ({
+    scrollTop: document.querySelector<HTMLElement>(".varanda-dialog-body")?.scrollTop ?? 0,
+    previewBar: document
+      .querySelector<HTMLElement>('dialog span[aria-hidden="true"]')
+      ?.parentElement?.getBoundingClientRect(),
+    footer: document.querySelector<HTMLElement>(".varanda-dialog-footer")?.getBoundingClientRect(),
+  }));
+  expect(scrolledMobile.scrollTop).toBeGreaterThan(100);
+  expect(
+    Math.abs((scrolledMobile.previewBar?.top ?? 0) - (initialMobile.previewBar?.top ?? 0)),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs((scrolledMobile.footer?.top ?? 0) - (initialMobile.footer?.top ?? 0)),
+  ).toBeLessThanOrEqual(1);
+
+  const services = dialog.locator("details", { hasText: "Services look" });
+  // Focusing fields from bottom to top and top to bottom never hides them behind the preview or footer.
+  const mobileFields = [
+    dialog.getByLabel("Theme name"),
+    dialog.getByLabel("Color mode"),
+    dialog.getByLabel("Background", { exact: true }),
+    services.getByLabel(/Opacity/),
+    services.getByLabel(/^Border:/),
+  ];
+  for (const field of mobileFields) {
+    await field.focus();
+    const box = await field.boundingBox();
+    const barBox = await previewBar.boundingBox();
+    const footerBox = await footer.boundingBox();
+    expect(box?.y ?? 0).toBeGreaterThanOrEqual((barBox?.y ?? 0) + (barBox?.height ?? 0) - 1);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual((footerBox?.y ?? 0) + 1);
+  }
+  await footer.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // Desktop: detailed preview beside the fields, stays visible while scrolling, footer pinned.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "Create a Theme" }).click();
+  await expect(preview.getByText("Media")).toBeVisible();
+  await expect(preview.getByText("Online, 12 ms")).toBeVisible();
+  await expect(preview.getByText("Edit")).toBeVisible();
+  await expect(preview.getByText("Open")).toBeVisible();
+
+  const nameDesktop = await nameField.boundingBox();
+  const previewDesktop = await preview.boundingBox();
+  expect(previewDesktop?.x ?? 0).toBeGreaterThan((nameDesktop?.x ?? 0) + (nameDesktop?.width ?? 0));
+
+  await dialog.getByText("Services look").click();
+  const footerDesktopBefore = await footer.boundingBox();
+  const previewDesktopBefore = await preview.boundingBox();
+  await body.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  const scrollTopDesktop = await body.evaluate((element) => element.scrollTop);
+  expect(scrollTopDesktop).toBeGreaterThan(100);
+  const previewDesktopAfter = await preview.boundingBox();
+  const footerDesktopAfter = await footer.boundingBox();
+  expect(
+    Math.abs((previewDesktopAfter?.y ?? 0) - (previewDesktopBefore?.y ?? 0)),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs((footerDesktopAfter?.y ?? 0) - (footerDesktopBefore?.y ?? 0)),
+  ).toBeLessThanOrEqual(1);
+  await footer.getByRole("button", { name: "Cancel" }).click();
+
+  // Other dialogs do not get the body/footer wrapper and stay unchanged.
+  await page.getByRole("button", { name: "Add CSS" }).click();
+  const codeDialog = page.getByRole("dialog", { name: "CSS" });
+  await expect(codeDialog).toBeVisible();
+  await expect(codeDialog.locator(".varanda-dialog-footer")).toHaveCount(0);
+  await codeDialog.getByRole("button", { name: "Apply" }).click();
 });
 
 test("custom CSS wins without !important, on the whole page or on one part", async ({ page }) => {

@@ -82,7 +82,7 @@ export function GroupFields({ group, onChange, onDelete }: GroupProps) {
         {group.background && (
           <SurfaceFields
             surface={group.background}
-            inherited={[look.blockSurface]}
+            inherited={[look.groupSurface]}
             palette={palette}
             onChange={(background, field) => onChange({ background }, `background ${field}`)}
           />
@@ -91,7 +91,7 @@ export function GroupFields({ group, onChange, onDelete }: GroupProps) {
       <Disclosure label={t("group.serviceSurface")}>
         <SurfaceFields
           surface={group.serviceSurface}
-          inherited={[look.blockSurface]}
+          inherited={[look.serviceSurface]}
           palette={palette}
           onChange={(serviceSurface, field) => onChange({ serviceSurface }, `services ${field}`)}
         />
@@ -183,7 +183,7 @@ export function ServiceFields(props: ServiceProps) {
       <Disclosure label={t("service.surface")}>
         <SurfaceFields
           surface={service.surface}
-          inherited={[look.blockSurface, group.serviceSurface]}
+          inherited={[look.serviceSurface, group.serviceSurface]}
           palette={palette}
           onChange={(surface, field) => onChange({ surface }, `surface ${field}`)}
         />

@@ -1,45 +1,86 @@
-import { type Appearance, imageTypes, type ThemeRequest } from "@varanda/contract";
-import { useEffect, useState } from "react";
+import {
+  type Appearance,
+  gradientStyles,
+  imageFillModes,
+  imageTypes,
+  maximumImageBytes,
+  type ThemeRequest,
+} from "@varanda/contract";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { uploadImage } from "../api.ts";
 import {
   Actions,
   Button,
+  ChoiceField,
   Columns,
   Dialog,
   Disclosure,
+  FileField,
+  Icon,
   InputField,
   SelectField,
 } from "../components/index.ts";
 import { ErrorMessage } from "../shell/index.ts";
+import { usualRadiusInPixels } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
-import type { ResolvedTheme } from "../theme/current-theme.ts";
+import { builtInThemes } from "../theme/built-in-themes.ts";
 import { createPalette, type Look } from "../theme/palette.ts";
 import { useAppearanceChange } from "../theme/use-appearance.ts";
+import { isOnlySpaces } from "./names.ts";
 import { ThemePreview } from "./theme-preview.tsx";
 
 type Props = {
   title: string;
   name?: string;
-  startingPoint: ResolvedTheme;
+  initialLook?: Look;
   request: (values: ThemeRequest) => Promise<Appearance>;
   onClose: () => void;
 };
 
-const backgroundKinds = ["cobogo", "color", "image"] as const;
+const backgroundKinds = ["cobogo", "color", "gradient", "image"] as const;
+const maximumGradientColors = 4;
+const minimumGradientColors = 2;
 
-export function ThemeForm({ title, name = "", startingPoint, request, onClose }: Props) {
+export function ThemeForm({
+  title,
+  name = "",
+  initialLook = builtInThemes.morning.look,
+  request,
+  onClose,
+}: Props) {
   const { t } = useTranslation();
-  const [look, setLook] = useState(startingPoint.look);
+  const formId = useId();
+  const [look, setLook] = useState(initialLook);
   const [file, setFile] = useState<File>();
+  const [imageError, setImageError] = useState<string>();
+  const [themeName, setThemeName] = useState(name);
+  const [stopIds, setStopIds] = useState(() =>
+    initialLook.background.kind === "gradient"
+      ? initialLook.background.colors.map((_, id) => id)
+      : [0, 1],
+  );
+  const hasBlankName = isOnlySpaces(themeName);
   const { background } = look;
+  const palette = createPalette(look);
   const update = (values: Partial<Look>) => setLook((current) => ({ ...current, ...values }));
 
   // The address of a file that was only chosen, not uploaded, is taken back when it is replaced.
   useEffect(() => {
     if (!file) return;
     const url = URL.createObjectURL(file);
-    setLook((current) => ({ ...current, background: { kind: "image", url } }));
+    setLook((current) => {
+      const existing = current.background.kind === "image" ? current.background : undefined;
+      return {
+        ...current,
+        background: {
+          kind: "image",
+          url,
+          fill: existing?.fill ?? "cover",
+          ...(existing?.color ? { color: existing.color } : {}),
+        },
+      };
+    });
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
@@ -49,21 +90,73 @@ export function ThemeForm({ title, name = "", startingPoint, request, onClose }:
 
   function changeKind(kind: (typeof backgroundKinds)[number]) {
     setFile(undefined);
-    const { look } = startingPoint;
-    if (kind === look.background.kind) return update({ background: look.background });
-    if (kind === "image") return update({ background: { kind, url: "" } });
-    // Kept while switching between the wall and a plain color.
-    const color = background.kind === "image" ? createPalette(look).background : background.color;
-    update({ background: { kind, color } });
+    setImageError(undefined);
+    if (kind === initialLook.background.kind) {
+      if (initialLook.background.kind === "gradient") {
+        setStopIds(initialLook.background.colors.map((_, id) => id));
+      }
+      return update({ background: initialLook.background });
+    }
+    const baseColor =
+      background.kind === "cobogo" || background.kind === "color"
+        ? background.color
+        : background.kind === "gradient"
+          ? (background.colors[0] ?? palette.background)
+          : (background.color ?? createPalette(initialLook).background);
+    if (kind === "image") return update({ background: { kind, url: "", fill: "cover" } });
+    if (kind === "gradient") {
+      setStopIds([0, 1]);
+      return update({
+        background: {
+          kind,
+          style: "linear",
+          angleInDegrees: 135,
+          colors: [baseColor, look.accentColor],
+        },
+      });
+    }
+    update({ background: { kind, color: baseColor } });
+  }
+
+  function updateCobogoOpening(band: 0 | 1 | 2, color: string) {
+    if (background.kind !== "cobogo") return;
+    const current: [string, string, string] = background.openingColors ?? [
+      palette.openings[0][0],
+      palette.openings[1][0],
+      palette.openings[2][0],
+    ];
+    const next: [string, string, string] = [...current];
+    next[band] = color;
+    update({ background: { ...background, openingColors: next } });
   }
 
   return (
-    <Dialog title={title} size="large" onClose={onClose}>
+    <Dialog
+      title={title}
+      size="large"
+      className="[--dialog-scroll-top:12rem] sm:[--dialog-scroll-top:1rem]"
+      onClose={onClose}
+      footer={
+        <>
+          <ErrorMessage error={save.error} />
+          <Actions>
+            <Button onClick={onClose}>{t("actions.cancel")}</Button>
+            <Button
+              type="submit"
+              form={formId}
+              variant="primary"
+              disabled={save.isPending || hasBlankName}
+            >
+              {t("theme.save")}
+            </Button>
+          </Actions>
+        </>
+      }
+    >
       <form
-        className="flex flex-col gap-5"
+        id={formId}
         onSubmit={(event) => {
           event.preventDefault();
-          const themeName = String(new FormData(event.currentTarget).get("themeName"));
           save.mutate(themeName, { onSuccess: onClose });
         }}
       >
@@ -71,8 +164,9 @@ export function ThemeForm({ title, name = "", startingPoint, request, onClose }:
           <div className="flex flex-col gap-4">
             <InputField
               label={t("theme.name")}
-              name="themeName"
-              defaultValue={name}
+              value={themeName}
+              onChange={(event) => setThemeName(event.target.value)}
+              error={hasBlankName ? t("fields.onlySpaces") : undefined}
               maxLength={100}
               required
             />
@@ -109,25 +203,187 @@ export function ThemeForm({ title, name = "", startingPoint, request, onClose }:
                 </option>
               ))}
             </SelectField>
-            {background.kind === "image" ? (
-              <InputField
-                label={t("theme.image")}
-                help={t("theme.imageHelp")}
-                type="file"
-                accept={imageTypes.join()}
-                required={background.url === ""}
-                onChange={(event) => setFile(event.target.files?.[0])}
-              />
-            ) : (
+            {background.kind === "cobogo" && (
+              <>
+                <ColorField
+                  label={t("theme.cobogoWallColor")}
+                  value={background.color}
+                  onChange={(color) => update({ background: { ...background, color } })}
+                />
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="varanda-label mb-1.5">{t("theme.cobogoOpenings")}</legend>
+                  <div className="flex flex-wrap gap-4">
+                    {(["cobogoTop", "cobogoMiddle", "cobogoBottom"] as const).map((label, band) => (
+                      <ColorField
+                        key={label}
+                        label={t(`theme.${label}`)}
+                        value={
+                          background.openingColors?.[band] ?? palette.openings[band as 0 | 1 | 2][0]
+                        }
+                        onChange={(color) => updateCobogoOpening(band as 0 | 1 | 2, color)}
+                      />
+                    ))}
+                  </div>
+                  {background.openingColors && (
+                    <Button
+                      variant="quiet"
+                      className="self-start px-0"
+                      onClick={() =>
+                        update({ background: { kind: "cobogo", color: background.color } })
+                      }
+                    >
+                      {t("theme.resetOpenings")}
+                    </Button>
+                  )}
+                </fieldset>
+              </>
+            )}
+            {background.kind === "color" && (
               <ColorField
                 label={t("theme.backgroundColor")}
                 value={background.color}
                 onChange={(color) => update({ background: { ...background, color } })}
               />
             )}
-            {background.kind !== "color" && (
+            {background.kind === "gradient" && (
+              <>
+                <ChoiceField
+                  label={t("theme.gradientStyle")}
+                  options={gradientStyles.map((value) => ({
+                    value,
+                    label: t(`theme.gradientStyles.${value}`),
+                  }))}
+                  value={background.style}
+                  onChange={(style) => update({ background: { ...background, style } })}
+                />
+                {background.style === "linear" && (
+                  <InputField
+                    label={t("theme.gradientAngle", { value: background.angleInDegrees })}
+                    type="range"
+                    min={0}
+                    max={360}
+                    step={5}
+                    value={background.angleInDegrees}
+                    onChange={(event) =>
+                      update({
+                        background: { ...background, angleInDegrees: Number(event.target.value) },
+                      })
+                    }
+                  />
+                )}
+                <fieldset className="flex flex-col gap-3">
+                  <legend className="varanda-label mb-1.5">{t("theme.gradientColors")}</legend>
+                  <div className="flex flex-wrap items-end gap-4">
+                    {background.colors.map((color, index) => (
+                      <div key={stopIds[index]} className="flex items-end gap-1">
+                        <ColorField
+                          label={t("theme.gradientColor", { number: index + 1 })}
+                          value={color}
+                          onChange={(next) =>
+                            update({
+                              background: {
+                                ...background,
+                                colors: background.colors.map((item, place) =>
+                                  place === index ? next : item,
+                                ),
+                              },
+                            })
+                          }
+                        />
+                        {background.colors.length > minimumGradientColors && (
+                          <Button
+                            shape="square"
+                            variant="quiet"
+                            aria-label={t("theme.removeGradientColor", { number: index + 1 })}
+                            onClick={() => {
+                              setStopIds((ids) => ids.filter((_, place) => place !== index));
+                              update({
+                                background: {
+                                  ...background,
+                                  colors: background.colors.filter((_, place) => place !== index),
+                                },
+                              });
+                            }}
+                          >
+                            <Icon name="close" />
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  {background.colors.length < maximumGradientColors && (
+                    <Button
+                      className="self-start"
+                      onClick={() => {
+                        const last = background.colors.at(-1) ?? look.accentColor;
+                        setStopIds((ids) => [...ids, Math.max(-1, ...ids) + 1]);
+                        update({
+                          background: { ...background, colors: [...background.colors, last] },
+                        });
+                      }}
+                    >
+                      <Icon name="add" />
+                      {t("theme.addGradientColor")}
+                    </Button>
+                  )}
+                </fieldset>
+              </>
+            )}
+            {background.kind === "image" && (
+              <>
+                <FileField
+                  label={t("theme.image")}
+                  help={t("theme.imageHelp")}
+                  error={imageError}
+                  buttonLabel={background.url ? t("fields.replaceImage") : t("fields.chooseImage")}
+                  fileName={file?.name}
+                  accept={imageTypes.join()}
+                  required={background.url === ""}
+                  onChange={(event) => {
+                    const chosen = event.target.files?.[0];
+                    if (
+                      chosen &&
+                      (!imageTypes.some((type) => type === chosen.type) ||
+                        chosen.size > maximumImageBytes)
+                    ) {
+                      event.target.value = "";
+                      setImageError(t("errors.image-not-accepted"));
+                      return;
+                    }
+                    setImageError(undefined);
+                    setFile(chosen);
+                  }}
+                />
+                <SelectField
+                  label={t("theme.imageFill")}
+                  value={background.fill}
+                  onChange={(event) =>
+                    update({
+                      background: {
+                        ...background,
+                        fill: event.target.value as (typeof imageFillModes)[number],
+                      },
+                    })
+                  }
+                >
+                  {imageFillModes.map((mode) => (
+                    <option key={mode} value={mode}>
+                      {t(`theme.imageFills.${mode}`)}
+                    </option>
+                  ))}
+                </SelectField>
+                {(background.fill === "contain" || background.fill === "center") && (
+                  <ColorField
+                    label={t("theme.backgroundColor")}
+                    value={background.color ?? palette.background}
+                    onChange={(color) => update({ background: { ...background, color } })}
+                  />
+                )}
+              </>
+            )}
+            {(background.kind === "cobogo" || background.kind === "image") && (
               <InputField
-                label={t("theme.blur")}
+                label={t("theme.blur", { value: look.blurInPixels })}
                 type="range"
                 min={0}
                 max={40}
@@ -135,26 +391,44 @@ export function ThemeForm({ title, name = "", startingPoint, request, onClose }:
                 onChange={(event) => update({ blurInPixels: Number(event.target.value) })}
               />
             )}
-            <Disclosure label={t("theme.blockSurface")}>
+            <Disclosure label={t("theme.headerSurface")}>
               <SurfaceFields
-                surface={look.blockSurface}
+                surface={look.headerSurface}
                 inherited={[]}
-                palette={createPalette(look)}
-                onChange={(blockSurface) => update({ blockSurface })}
+                palette={palette}
+                usualRadius={usualRadiusInPixels.headerPart}
+                onChange={(headerSurface) => update({ headerSurface })}
+              />
+            </Disclosure>
+            <Disclosure label={t("theme.groupSurface")}>
+              <SurfaceFields
+                surface={look.groupSurface}
+                inherited={[]}
+                palette={palette}
+                onChange={(groupSurface) => update({ groupSurface })}
+              />
+            </Disclosure>
+            <Disclosure label={t("theme.serviceSurface")}>
+              <SurfaceFields
+                surface={look.serviceSurface}
+                inherited={[]}
+                palette={palette}
+                onChange={(serviceSurface) => update({ serviceSurface })}
+              />
+            </Disclosure>
+            <Disclosure label={t("theme.serverSurface")}>
+              <SurfaceFields
+                surface={look.serverSurface}
+                inherited={[]}
+                palette={palette}
+                onChange={(serverSurface) => update({ serverSurface })}
               />
             </Disclosure>
           </div>
-          <div className="self-start sm:sticky sm:top-0">
-            <ThemePreview look={look} />
+          <div className="order-first sticky top-0 z-10 -mx-6 border-line border-b bg-panel px-6 pb-3 sm:order-last sm:mx-0 sm:self-start sm:border-b-0 sm:bg-transparent sm:p-0">
+            <ThemePreview look={look} detailed />
           </div>
         </Columns>
-        <ErrorMessage error={save.error} />
-        <Actions>
-          <Button onClick={onClose}>{t("actions.cancel")}</Button>
-          <Button type="submit" variant="primary" disabled={save.isPending}>
-            {t("theme.save")}
-          </Button>
-        </Actions>
       </form>
     </Dialog>
   );
@@ -165,9 +439,11 @@ async function toStored(
   file: File | undefined,
 ): Promise<ThemeRequest["background"]> {
   if (background.kind !== "image") return background;
+  const { fill, color } = background;
+  const options = color ? { fill, color } : { fill };
   // Without a new file, the address is still the one of the image already stored.
-  if (!file) return { kind: "image", imageId: background.url.split("/").at(-1) ?? "" };
-  return { kind: "image", imageId: await uploadImage(file) };
+  if (!file) return { kind: "image", imageId: background.url.split("/").at(-1) ?? "", ...options };
+  return { kind: "image", imageId: await uploadImage(file), ...options };
 }
 
 type ColorFieldProps = { label: string; value: string; onChange: (color: string) => void };

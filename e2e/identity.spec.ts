@@ -21,16 +21,53 @@ test("the Administrator gives the installation its own name, logo and favicon", 
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
 
+  const name = page.getByLabel("Installation name");
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  await name.fill("   ");
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(name).toHaveAccessibleDescription("Write more than spaces.");
+  await save.click();
+  await expect(name).toBeFocused();
+  await expect(page.getByRole("status")).toHaveCount(0);
+
   await page.getByLabel("Installation name").fill("Beach house");
-  await page.getByLabel("Logo", { exact: true }).setInputFiles(picture("teal"));
+  // Logo and Favicon share the same picker layout and stay aligned, even on a 320px screen.
+  const identity = page.getByRole("region", { name: "Name and logo" });
+  const logoField = identity.locator(".varanda-field").nth(1);
+  const faviconField = identity.locator(".varanda-field").nth(2);
+  const logoButton = logoField.getByRole("button", { name: "Choose image" });
+  const faviconButton = faviconField.getByRole("button", { name: "Choose image" });
+  await expect(logoButton).toBeVisible();
+  await expect(faviconButton).toBeVisible();
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  const logoBox = await logoButton.boundingBox();
+  const faviconBox = await faviconButton.boundingBox();
+  expect(Math.abs((logoBox?.x ?? 0) - (faviconBox?.x ?? 0))).toBeLessThanOrEqual(1);
+
+  await page.getByLabel("Logo (optional)", { exact: true }).setInputFiles({
+    ...picture("teal"),
+    name: "very-long-homelab-logo-filename-for-narrow-screen.svg",
+  });
+  await expect(logoField.getByRole("button", { name: "Replace image" })).toBeVisible();
+  await expect(
+    identity.getByText("very-long-homelab-logo-filename-for-narrow-screen.svg"),
+  ).toBeVisible();
+  const overflowX = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflowX).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1280, height: 720 });
+
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
-  await expect(page).toHaveTitle("Beach house");
+  await expect(page).toHaveTitle("Settings — Beach house");
   // Without a favicon of its own, the tab shows the logo.
   const logoUrl = (await logo.getAttribute("src")) ?? "";
   await expect(icon).toHaveAttribute("href", logoUrl);
+  await expect(faviconField.locator("img")).toHaveAttribute("src", logoUrl);
 
-  await page.getByLabel("Favicon", { exact: true }).setInputFiles(picture("coral"));
+  await page.getByLabel("Favicon (optional)", { exact: true }).setInputFiles(picture("coral"));
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(icon).not.toHaveAttribute("href", logoUrl);
 

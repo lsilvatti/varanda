@@ -19,7 +19,8 @@ test("on an Open Network the Page opens without login, but only to look", async 
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByLabel("Networks without login").fill("192.168.1.300");
   await expect(page.getByText("Not a network: 192.168.1.300.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByLabel("Networks without login")).toBeFocused();
   await page.getByLabel("Networks without login").fill("");
   await page.getByRole("button", { name: /^Allow / }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();

@@ -12,7 +12,10 @@ const frame = (page: Page) =>
         document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
       return { x, y, width, height };
     };
-    const { x, y, width } = box("main > *");
+    const firstVisible = [...document.querySelectorAll("main > *")].find(
+      (element) => element.getBoundingClientRect().height > 0,
+    );
+    const { x, y, width } = firstVisible?.getBoundingClientRect() ?? new DOMRect();
     return {
       brand: box(".varanda-brand"),
       bar: box(".varanda-bar"),
@@ -49,7 +52,16 @@ for (const [device, viewport] of [
     await page.mouse.move(200, 400);
     await page.mouse.wheel(0, 600);
     await expect.poll(async () => (await frame(page)).content.y).toBeLessThan(0);
-    expect((await frame(page)).bar).toEqual(onPage.bar);
+    const scrolled = await frame(page);
+    if (device === "computer") {
+      expect(scrolled.bar).toEqual(onPage.bar);
+    } else {
+      // On a phone, the name and menu scroll away while the title bar stays compact at the top.
+      expect(scrolled.brand.y + scrolled.brand.height).toBeLessThanOrEqual(0);
+      expect(scrolled.bar.y).toBeGreaterThanOrEqual(0);
+      expect(scrolled.bar.y).toBeLessThan(onPage.bar.y);
+      expect(scrolled.bar.width).toBe(onPage.bar.width);
+    }
     const hiddenWidth = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

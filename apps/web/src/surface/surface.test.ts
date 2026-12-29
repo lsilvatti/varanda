@@ -60,3 +60,29 @@ test("keeps the text color of the Theme where it can be read", () => {
     behind: mix(palette.background, palette.panel, 0.5),
   });
 });
+
+test("builds border style and opacity into --surface-border", () => {
+  expect(
+    variablesOf({
+      borderInPixels: 2,
+      borderStyle: "dashed",
+      borderColor: "accent",
+      borderOpacityInPercent: 60,
+    }),
+  ).toEqual({
+    "--surface-border": "2px dashed color-mix(in srgb, var(--varanda-accent) 60%, transparent)",
+  });
+});
+
+test("builds colored shadows and glow into --surface-shadow", () => {
+  expect(variablesOf({ shadow: "soft" })).toEqual({
+    "--surface-shadow": "0 1px 5px rgb(0 0 0 / 0.18)",
+  });
+  expect(variablesOf({ shadow: "medium", shadowColor: "primary" })).toEqual({
+    "--surface-shadow": "0 4px 14px color-mix(in srgb, var(--varanda-primary) 38%, transparent)",
+  });
+  expect(variablesOf({ shadow: "glow", shadowColor: "#ff00aa" })).toEqual({
+    "--surface-shadow":
+      "0 0 18px 2px color-mix(in srgb, #ff00aa 55%, transparent), 0 0 6px color-mix(in srgb, #ff00aa 35%, transparent)",
+  });
+});

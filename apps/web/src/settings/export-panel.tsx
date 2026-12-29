@@ -7,15 +7,15 @@ import { ErrorMessage } from "../shell/index.ts";
 import { downloadExport, readExport } from "./export-file.ts";
 import { ImportDialog } from "./import-dialog.tsx";
 
-type Props = { settings: Settings; hasUnsavedChanges: boolean };
+type Props = { id?: string; settings: Settings; hasUnsavedChanges: boolean };
 
-export function ExportPanel({ settings, hasUnsavedChanges }: Props) {
+export function ExportPanel({ id, settings, hasUnsavedChanges }: Props) {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const download = useMutation({ mutationFn: downloadExport });
   const reading = useMutation({ mutationFn: readExport });
   return (
-    <Panel title={t("export.title")}>
+    <Panel id={id} title={t("export.title")}>
       <HelpText>{t("export.help")}</HelpText>
       <div className="flex flex-wrap items-center gap-3">
         <Button

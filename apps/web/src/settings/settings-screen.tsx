@@ -1,36 +1,59 @@
-import { useMutation } from "@tanstack/react-query";
 import {
   type Appearance,
+  codeLength,
   type Language,
   languageSchema,
+  maximumCodeLength,
   type Settings,
   searchEngineSchema,
+  type Theme,
+  type ThemeId,
   temperatureUnits,
 } from "@varanda/contract";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { chooseTheme, saveCustomCss, saveIdentity, uploadImage } from "../api.ts";
+import { ApiError, addTheme, deleteTheme, updateTheme } from "../api.ts";
 import {
   Button,
   CheckboxField,
   ChoiceField,
   Columns,
+  ConfirmDialog,
+  classes,
+  Icon,
   InputField,
   Panel,
+  SectionNav,
   SelectField,
 } from "../components/index.ts";
-import { CobogoBlock, LeaveGuard, QueryStatus, Screen, TitleBar } from "../shell/index.ts";
+import {
+  CobogoBlock,
+  ErrorMessage,
+  LeaveGuard,
+  QueryStatus,
+  Screen,
+  TitleBar,
+} from "../shell/index.ts";
+import { resolveTheme } from "../theme/current-theme.ts";
 import { useAppearance, useAppearanceChange } from "../theme/use-appearance.ts";
-import { CodeList, withoutKey } from "./code-list.tsx";
-import { type Draft, draftOf, withoutTheme } from "./draft.ts";
+import { codeLimitId } from "./code-limit.ts";
+import { CodeList } from "./code-list.tsx";
+import {
+  type Draft,
+  draftOf,
+  type Section,
+  savesTheSame,
+  waitingSections,
+  withoutTheme,
+} from "./draft.ts";
 import { ExportPanel } from "./export-panel.tsx";
-import { ImageField, type PickedImage } from "./image-field.tsx";
+import { ImageField, useImageUrl } from "./image-field.tsx";
+import { isOnlySpaces } from "./names.ts";
 import { NetworkFields } from "./network-fields.tsx";
-import { invalidNetworksIn, networksIn } from "./networks.ts";
-import { OwnThemes } from "./own-themes.tsx";
-import { hasRepeatedTime, sortedByTime } from "./theme-changes.ts";
 import { ThemeFields } from "./theme-fields.tsx";
-import { useSettings, useSettingsChange } from "./use-settings.ts";
+import { ThemeForm } from "./theme-form.tsx";
+import { useSave } from "./use-save.ts";
+import { useSettings } from "./use-settings.ts";
 
 /** Each in its own words, so that it can be found by those who read no other. */
 const languageNames: Record<Language, string> = { en: "English", pt: "Português" };
@@ -61,7 +84,22 @@ export function SettingsScreen() {
   );
 }
 
-const storedId = ({ id, file }: PickedImage) => (file ? uploadImage(file) : id);
+/** Refusals of what was typed or picked. They appear where it can be corrected, not at the top. */
+const isAboutValues = (error: Error | null) =>
+  error instanceof ApiError &&
+  ["network-not-private", "image-not-accepted", "invalid-request"].includes(error.code);
+
+/** The same function every time, so that React calls it only when the element appears. */
+const focus = (element: HTMLElement | null) => element?.focus();
+
+const sectionIds = {
+  identity: "settings-identity",
+  general: "settings-general",
+  networks: "settings-networks",
+  theme: "settings-theme",
+  customCode: "settings-custom-code",
+  export: "settings-export",
+} as const;
 
 type FormProps = { settings: Settings; appearance: Appearance };
 
@@ -69,94 +107,133 @@ type FormProps = { settings: Settings; appearance: Appearance };
 function SettingsForm({ settings, appearance }: FormProps) {
   const { t } = useTranslation();
   const formId = useId();
-  const [draft, setDraft] = useState(() => draftOf(appearance, settings));
-  const [isChanged, setIsChanged] = useState(false);
-  const settingsChange = useSettingsChange();
-  const identityChange = useAppearanceChange(saveIdentity);
-  const cssChange = useAppearanceChange(saveCustomCss);
-  const choiceChange = useAppearanceChange(chooseTheme);
+  const saved = draftOf(appearance, settings);
+  const [draft, setDraft] = useState(saved);
+  // Held by the code dialog, outside the draft, until it is applied.
+  const [hasTypedCode, setHasTypedCode] = useState(false);
+  const [openThemeForm, setOpenThemeForm] = useState<ThemeId | "new">();
+  const [deletingTheme, setDeletingTheme] = useState<Theme>();
+  const removeTheme = useAppearanceChange(deleteTheme);
+  const editedTheme = appearance.themes.find(({ id }) => id === openThemeForm);
+  const { save, failed } = useSave(draft, saved, setDraft);
+  const logoUrl = useImageUrl(draft.logo);
 
-  const save = useMutation({
-    mutationFn: async () => {
-      await settingsChange.mutateAsync({
-        searchEngine: draft.searchEngine,
-        opensInNewTab: draft.opensInNewTab,
-        temperatureUnit: draft.temperatureUnit,
-        openNetworks: networksIn(draft.openNetworks),
-        trustedProxies: networksIn(draft.trustedProxies),
-        customJavaScript: draft.customJavaScript.map(withoutKey),
-        checkIntervalInSeconds: Number(draft.checkInterval),
-      });
-      const { identity } = await identityChange.mutateAsync({
-        language: draft.language,
-        name: draft.name,
-        logoId: await storedId(draft.logo),
-        faviconId: await storedId(draft.favicon),
-      });
-      await cssChange.mutateAsync(draft.customCss.map(withoutKey));
-      const changes = sortedByTime(draft.changes);
-      const { themeId, changesWithTime } = draft;
-      await choiceChange.mutateAsync({
-        themeId,
-        changesWithTime,
-        changes: changes.map(({ startsAt, themeId }) => ({ startsAt, themeId })),
-      });
-      return { changes, logo: { id: identity.logoId }, favicon: { id: identity.faviconId } };
-    },
-    onSuccess: (saved) => {
-      setDraft((current) => ({ ...current, ...saved }));
-      setIsChanged(false);
-    },
-  });
+  // Saving takes several requests, and until the last one the changes still count as unsaved.
+  const isChanged = save.isPending || !savesTheSame(draft, saved);
+  const hasBlankName = isOnlySpaces(draft.name);
+  const codesOf = { css: draft.customCss, javaScript: draft.customJavaScript };
 
-  const hasInvalidNetwork =
-    invalidNetworksIn(`${draft.openNetworks} ${draft.trustedProxies}`).length > 0;
-  const canSave = !hasInvalidNetwork && !(draft.changesWithTime && hasRepeatedTime(draft.changes));
+  const sectionTitles: Record<Section, string> = {
+    identity: t("identity.title"),
+    general: t("settings.general"),
+    networks: t("networks.title"),
+    theme: t("theme.title"),
+    customCode: t("customCode.title"),
+  };
+  const titlesOf = (sections: Section[]) => sections.map((section) => sectionTitles[section]);
+  const unsaved = {
+    failed: titlesOf(failed),
+    waiting: titlesOf(waitingSections(failed, draft, saved)),
+  };
+  const isInSection = isAboutValues(save.error);
+  const failureIn = (section: Section) =>
+    isInSection &&
+    section === failed[0] && (
+      <ErrorMessage ref={focus} tabIndex={-1} error={save.error} unsaved={unsaved} />
+    );
 
   function update(values: Partial<Draft>) {
     setDraft((current) => ({ ...current, ...values }));
-    setIsChanged(true);
+    // While it saves, the result is still to come.
+    if (!save.isPending) save.reset();
+  }
+
+  function discard() {
+    setDraft(saved);
     save.reset();
   }
+
+  const sectionLinks = [
+    { id: sectionIds.identity, label: sectionTitles.identity },
+    { id: sectionIds.general, label: sectionTitles.general },
+    { id: sectionIds.networks, label: sectionTitles.networks },
+    { id: sectionIds.theme, label: sectionTitles.theme },
+    { id: sectionIds.customCode, label: sectionTitles.customCode },
+    { id: sectionIds.export, label: t("export.title") },
+  ];
 
   return (
     <Screen
       name="settings"
       hasUnsavedChanges={isChanged}
-      error={save.error}
+      error={isInSection ? null : save.error}
+      unsaved={unsaved}
       top={{
         bar: (
-          <TitleBar canGoBack title={t("settings.title")}>
-            {isChanged && (
-              <p className="whitespace-nowrap px-1 text-muted text-sm">{t("settings.unsaved")}</p>
-            )}
-            {save.isSuccess && (
-              <p role="status" className="whitespace-nowrap px-1 text-sm">
-                {t("settings.saved")}
-              </p>
-            )}
+          <TitleBar
+            canGoBack
+            title={t("settings.title")}
+            isNoteEmpty={!isChanged && !save.isSuccess}
+            note={
+              <>
+                <p
+                  aria-live="polite"
+                  className={classes("flex min-w-0 items-center gap-1.5", !isChanged && "sr-only")}
+                >
+                  {isChanged && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="size-2 flex-none rounded-full bg-[var(--surface-ink,var(--varanda-primary))]"
+                      />
+                      <span>{t("settings.unsaved")}</span>
+                    </>
+                  )}
+                </p>
+                {isChanged && (
+                  <Button variant="quiet" disabled={save.isPending} onClick={discard}>
+                    <Icon name="undo" />
+                    <span>{t("actions.discard")}</span>
+                  </Button>
+                )}
+                {save.isSuccess && !isChanged && (
+                  <p role="status" className="px-1 text-[var(--surface-ink,var(--varanda-ink))]">
+                    {t("settings.saved")}
+                  </p>
+                )}
+              </>
+            }
+          >
             <Button
               type="submit"
               variant="primary"
               form={formId}
-              disabled={save.isPending || !canSave}
+              disabled={save.isPending || !isChanged}
+              aria-busy={save.isPending || undefined}
             >
-              {t("actions.save")}
+              {save.isPending ? t("actions.saving") : t("actions.save")}
             </Button>
           </TitleBar>
         ),
       }}
     >
-      <LeaveGuard isChanged={isChanged} />
+      <LeaveGuard isChanged={isChanged || hasTypedCode} />
+      <SectionNav label={t("settings.sections")} sections={sectionLinks} />
       <form
         id={formId}
         className="flex flex-col gap-[var(--varanda-gap)]"
         onSubmit={(event) => {
           event.preventDefault();
-          save.mutate();
+          // The code is outside this form, so its limit cannot make the form invalid.
+          const tooLong = (["css", "javaScript"] as const).find(
+            (language) => codeLength(codesOf[language]) > maximumCodeLength,
+          );
+          if (tooLong) document.getElementById(codeLimitId(tooLong))?.focus();
+          else save.mutate();
         }}
       >
-        <Panel title={t("identity.title")}>
+        <Panel id={sectionIds.identity} title={sectionTitles.identity}>
+          {failureIn("identity")}
           <Columns count={3}>
             <InputField
               label={t("identity.name")}
@@ -164,10 +241,12 @@ function SettingsForm({ settings, appearance }: FormProps) {
               onChange={(event) => update({ name: event.target.value })}
               maxLength={40}
               required
+              error={hasBlankName ? t("fields.onlySpaces") : undefined}
             />
             <ImageField
               label={t("identity.logo")}
               help={t("identity.logoHelp")}
+              optional
               image={draft.logo}
               fallback={<CobogoBlock className="size-12 flex-none" />}
               onChange={(logo) => update({ logo })}
@@ -175,13 +254,21 @@ function SettingsForm({ settings, appearance }: FormProps) {
             <ImageField
               label={t("identity.favicon")}
               help={t("identity.faviconHelp")}
+              optional
               image={draft.favicon}
-              fallback={null}
+              fallback={
+                logoUrl ? (
+                  <img src={logoUrl} alt="" className="size-12 flex-none object-contain" />
+                ) : (
+                  <CobogoBlock className="size-12 flex-none" />
+                )
+              }
               onChange={(favicon) => update({ favicon })}
             />
           </Columns>
         </Panel>
-        <Panel title={t("settings.general")}>
+        <Panel id={sectionIds.general} title={sectionTitles.general}>
+          {failureIn("general")}
           <Columns count={3}>
             <SelectField
               label={t("settings.language")}
@@ -213,9 +300,11 @@ function SettingsForm({ settings, appearance }: FormProps) {
             </SelectField>
             <InputField
               label={t("settings.checkInterval")}
+              help={t("settings.checkIntervalHelp")}
               type="number"
               min={10}
               max={3600}
+              className="max-w-36"
               value={draft.checkInterval}
               onChange={(event) => update({ checkInterval: event.target.value })}
               required
@@ -237,29 +326,83 @@ function SettingsForm({ settings, appearance }: FormProps) {
             onChange={(event) => update({ opensInNewTab: event.target.checked })}
           />
         </Panel>
-        <NetworkFields draft={draft} onChange={update} />
-        <Panel title={t("theme.title")}>
-          <ThemeFields draft={draft} themes={appearance.themes} onChange={update} />
+        <NetworkFields
+          id={sectionIds.networks}
+          failure={failureIn("networks")}
+          draft={draft}
+          onChange={update}
+        />
+        <Panel id={sectionIds.theme} title={sectionTitles.theme}>
+          {failureIn("theme")}
+          <ThemeFields
+            draft={draft}
+            themes={appearance.themes}
+            deleteError={removeTheme.error}
+            isDeleting={removeTheme.isPending}
+            onChange={update}
+            onCreateTheme={() => {
+              removeTheme.reset();
+              setOpenThemeForm("new");
+            }}
+            onEditTheme={(id) => {
+              removeTheme.reset();
+              setOpenThemeForm(id);
+            }}
+            onDeleteTheme={(theme) => {
+              removeTheme.reset();
+              setDeletingTheme(theme);
+            }}
+          />
         </Panel>
       </form>
-      {/* Outside the form, because they have forms of their own. */}
-      <OwnThemes
-        themes={appearance.themes}
-        onDeleted={(id) => setDraft((current) => withoutTheme(current, id))}
-      />
-      <Panel title={t("customCode.title")}>
+      {/* Outside the form, because dialogs have forms of their own. */}
+      {editedTheme && (
+        <ThemeForm
+          title={t("theme.edit", { name: editedTheme.name })}
+          name={editedTheme.name}
+          initialLook={resolveTheme(editedTheme.id, appearance.themes).look}
+          request={(values) => updateTheme(editedTheme.id, values)}
+          onClose={() => setOpenThemeForm(undefined)}
+        />
+      )}
+      {openThemeForm === "new" && (
+        <ThemeForm
+          title={t("theme.create")}
+          request={addTheme}
+          onClose={() => setOpenThemeForm(undefined)}
+        />
+      )}
+      {deletingTheme && (
+        <ConfirmDialog
+          title={t("actions.confirmDelete", { name: deletingTheme.name })}
+          confirmLabel={t("actions.confirm")}
+          cancelLabel={t("actions.cancel")}
+          onCancel={() => setDeletingTheme(undefined)}
+          onConfirm={() => {
+            const { id } = deletingTheme;
+            setDeletingTheme(undefined);
+            removeTheme.mutate(id, {
+              onSuccess: () => setDraft((current) => withoutTheme(current, id)),
+            });
+          }}
+        />
+      )}
+      <Panel id={sectionIds.customCode} title={sectionTitles.customCode}>
+        {failureIn("customCode")}
         <CodeList
           language="css"
           codes={draft.customCss}
           onChange={(customCss) => update({ customCss })}
+          onTypedChange={setHasTypedCode}
         />
         <CodeList
           language="javaScript"
           codes={draft.customJavaScript}
           onChange={(customJavaScript) => update({ customJavaScript })}
+          onTypedChange={setHasTypedCode}
         />
       </Panel>
-      <ExportPanel settings={settings} hasUnsavedChanges={isChanged} />
+      <ExportPanel id={sectionIds.export} settings={settings} hasUnsavedChanges={isChanged} />
     </Screen>
   );
 }

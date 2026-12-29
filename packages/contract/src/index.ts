@@ -36,6 +36,10 @@ const surfaceColorSchema = z.union([z.enum(["panel", "primary", "accent"]), colo
 export const maximumBorderInPixels = 8;
 /** Half of the height of a Banner, which makes its ends round. */
 export const maximumRadiusInPixels = 40;
+export const borderStyles = ["solid", "dashed", "dotted"] as const;
+export const shadowKinds = ["none", "soft", "medium", "strong", "glow"] as const;
+
+const shadowColorSchema = z.union([z.enum(["black", "primary", "accent"]), colorSchema]);
 
 /**
  * What a Group or a Service stands on. Whatever is left out comes from the level above: a Service
@@ -48,10 +52,13 @@ export const surfaceSchema = z
     /** Of what lies behind, so it shows only through a surface that is not opaque. */
     blurInPercent: percentSchema,
     borderInPixels: z.int().min(0).max(maximumBorderInPixels),
+    borderStyle: z.enum(borderStyles),
     borderColor: surfaceColorSchema,
+    borderOpacityInPercent: percentSchema,
     /** Of the corners. */
     radiusInPixels: z.int().min(0).max(maximumRadiusInPixels),
-    shadow: z.enum(["none", "soft", "medium", "strong"]),
+    shadow: z.enum(shadowKinds),
+    shadowColor: shadowColorSchema,
   })
   .partial();
 
@@ -343,13 +350,15 @@ export const searchEngineSchema = z.enum(["google", "duckduckgo", "bing", "brave
 /** Room for whole stylesheets, while staying within what the server accepts in one request. */
 export const maximumCodeLength = 200_000;
 
+/** What counts against `maximumCodeLength`. */
+export const codeLength = (codes: { content: string }[]) =>
+  codes.reduce((sum, { content }) => sum + content.length, 0);
+
 /** In the order in which it loads. The limit is for all of it together. */
 const customCodeSchema = z
   .array(z.object({ name: nameSchema, content: z.string() }))
   .max(100)
-  .refine(
-    (codes) => codes.reduce((sum, { content }) => sum + content.length, 0) <= maximumCodeLength,
-  );
+  .refine((codes) => codeLength(codes) <= maximumCodeLength);
 
 export const customCssSchema = z.object({ customCss: customCodeSchema });
 
@@ -408,7 +417,8 @@ export const temperatureUnits = ["celsius", "fahrenheit"] as const;
 
 /** One address, or a range such as 192.168.1.0/24. */
 export const networkSchema = z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]);
-const networksSchema = z.array(networkSchema).max(50);
+export const maximumNetworks = 50;
+const networksSchema = z.array(networkSchema).max(maximumNetworks);
 
 export const settingsSchema = z.object({
   /** Runs on the Page alone. Not public, unlike the custom CSS, because it may hold secrets. */
@@ -428,6 +438,9 @@ export const settingsSchema = z.object({
 
 export const builtInThemeIds = ["morning", "afternoon-light", "afternoon-dark", "night"] as const;
 
+export const gradientStyles = ["linear", "radial"] as const;
+export const imageFillModes = ["cover", "contain", "stretch", "repeat", "center"] as const;
+
 const themeIdSchema = z.union([z.enum(builtInThemeIds), idSchema]);
 
 /** What the Administrator decides in a Theme. The remaining colors are calculated from it. */
@@ -437,14 +450,37 @@ export const themeRequestSchema = z.object({
   primaryColor: colorSchema,
   accentColor: colorSchema,
   background: z.discriminatedUnion("kind", [
-    /** The color is that of the wall. Its openings take the other colors of the Theme. */
-    z.object({ kind: z.literal("cobogo"), color: colorSchema }),
+    /** The color is that of the wall. Its openings take the other colors unless chosen. */
+    z.object({
+      kind: z.literal("cobogo"),
+      color: colorSchema,
+      /** Top, middle and bottom colors of the openings. Calculated from the Theme when omitted. */
+      openingColors: z.tuple([colorSchema, colorSchema, colorSchema]).optional(),
+    }),
     z.object({ kind: z.literal("color"), color: colorSchema }),
-    z.object({ kind: z.literal("image"), imageId: idSchema }),
+    z.object({
+      kind: z.literal("gradient"),
+      style: z.enum(gradientStyles),
+      angleInDegrees: z.int().min(0).max(360),
+      colors: z.array(colorSchema).min(2).max(4),
+    }),
+    z.object({
+      kind: z.literal("image"),
+      imageId: idSchema,
+      fill: z.enum(imageFillModes),
+      /** Color behind the image when it does not fill the whole screen. */
+      color: colorSchema.optional(),
+    }),
   ]),
   blurInPixels: z.int().min(0).max(40),
-  /** For the backgrounds of Groups and Services. */
-  blockSurface: surfaceSchema,
+  /** For the Header and its parts. */
+  headerSurface: surfaceSchema,
+  /** For Groups (their name plate and optional Group background). */
+  groupSurface: surfaceSchema,
+  /** For Services (Banners and Tiles). */
+  serviceSurface: surfaceSchema,
+  /** For Server Blocks. */
+  serverSurface: surfaceSchema,
 });
 
 export const themeSchema = themeRequestSchema.extend({ id: idSchema });
@@ -513,7 +549,7 @@ export const iconRequestSchema = z.object({ name: z.string().min(1).max(200) });
 export const storedIconSchema = z.object({ imageIds: z.array(idSchema).min(1).max(2) });
 
 /** Raise it whenever the Configuration changes. See docs/development.md. */
-export const exportFormat = 1;
+export const exportFormat = 2;
 export const maximumExportBytes = 200 * 1024 * 1024;
 
 /** The whole Configuration in one file, without any password. */
@@ -560,9 +596,38 @@ export function parseExport(
 ): { content: Export } | { refusal: "export-too-new" | "export-not-accepted" } {
   const { data } = z.object({ format: z.int() }).safeParse(file);
   if (data && data.format > exportFormat) return { refusal: "export-too-new" };
-  const parsed = exportSchema.safeParse(file);
+  const parsed = exportSchema.safeParse(upgradeExport(file, data?.format));
   return parsed.success ? { content: parsed.data } : { refusal: "export-not-accepted" };
 }
+
+function upgradeExport(file: unknown, format: number | undefined): unknown {
+  if (format !== 1 || !isRecord(file)) return file;
+  const appearance = isRecord(file.appearance) ? file.appearance : null;
+  if (!appearance || !Array.isArray(appearance.themes)) return { ...file, format: 2 };
+  const themes = appearance.themes.map((theme) => {
+    if (!isRecord(theme)) return theme;
+    const { blockSurface, ...rest } = theme;
+    const baseSurface = isRecord(blockSurface) ? blockSurface : {};
+    const background =
+      isRecord(theme.background) &&
+      theme.background.kind === "image" &&
+      !("fill" in theme.background)
+        ? { ...theme.background, fill: "cover" }
+        : theme.background;
+    return {
+      ...rest,
+      background,
+      headerSurface: "headerSurface" in rest ? rest.headerSurface : baseSurface,
+      groupSurface: "groupSurface" in rest ? rest.groupSurface : baseSurface,
+      serviceSurface: "serviceSurface" in rest ? rest.serviceSurface : baseSurface,
+      serverSurface: "serverSurface" in rest ? rest.serverSurface : baseSurface,
+    };
+  });
+  return { ...file, format: 2, appearance: { ...appearance, themes } };
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** How Varanda sees whoever asks, so that the Administrator can tell why a login is required. */
 export const visitSchema = z.object({
@@ -625,6 +690,8 @@ export type ServerTest = z.infer<typeof serverTestSchema>;
 export type Block = z.infer<typeof blockSchema>;
 export type Page = z.infer<typeof pageSchema>;
 export type Surface = z.infer<typeof surfaceSchema>;
+export type BorderStyle = (typeof borderStyles)[number];
+export type ShadowKind = (typeof shadowKinds)[number];
 export type Header = z.infer<typeof headerSchema>;
 export type HeaderPart = Header["parts"][number];
 export type HeaderPartKind = HeaderPart["kind"];
@@ -640,6 +707,8 @@ export type TemperatureUnit = (typeof temperatureUnits)[number];
 export type Settings = z.infer<typeof settingsSchema>;
 export type ThemeRequest = z.infer<typeof themeRequestSchema>;
 export type Theme = z.infer<typeof themeSchema>;
+export type GradientStyle = (typeof gradientStyles)[number];
+export type ImageFillMode = (typeof imageFillModes)[number];
 export type ThemeId = z.infer<typeof themeIdSchema>;
 export type BuiltInThemeId = (typeof builtInThemeIds)[number];
 export type ThemeChange = z.infer<typeof themeChangeSchema>;

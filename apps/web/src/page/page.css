@@ -64,6 +64,7 @@
   .varanda-group-name {
     font-weight: 600;
     font-size: 1.25rem;
+    line-height: 1.25;
   }
 
   /*
@@ -77,6 +78,10 @@
     box-shadow: var(--surface-shadow, none);
     color: var(--surface-ink, inherit);
     backdrop-filter: var(--surface-blur, none);
+  }
+
+  :is(.varanda-plate, .varanda-group-tools).varanda-surface {
+    border-radius: var(--surface-radius, var(--varanda-control-radius));
   }
 
   /* Not the Group itself, or its blur would hide the wallpaper from the blur of its Services. */
@@ -107,6 +112,7 @@
   .varanda-server-name {
     font-weight: 600;
     font-size: 1.25rem;
+    line-height: 1.25;
     overflow-wrap: anywhere;
 
     /* As tall as in the editor. */
@@ -488,6 +494,7 @@
   .varanda-weather-place {
     font-weight: 600;
     font-size: 1.125rem;
+    line-height: 1.25;
   }
 
   .varanda-weather-days {
@@ -838,7 +845,8 @@
     }
   }
 
-  .varanda-server-tools > .varanda-button {
+  .varanda-server-tools > .varanda-button,
+  .varanda-group-tools.varanda-surface > .varanda-button {
     background-color: transparent;
     color: inherit;
   }

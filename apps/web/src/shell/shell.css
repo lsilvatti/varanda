@@ -7,6 +7,23 @@
     &[data-stays-at-top] {
       position: sticky;
       top: 0;
+
+      /*
+       * On a phone, the name and the menu scroll away while the title bar stays at the top,
+       * leaving more of the screen for what is below. Focusing or opening the menu brings it back.
+       */
+      @media (width < 40rem) {
+        &:has([data-part="title"]):not(:has([data-part="menu"]:focus-within)) {
+          top: calc((var(--varanda-bar-height) + 1rem) * -1);
+
+          &:has(> [data-background="band"]) {
+            top: calc((var(--varanda-bar-height) + 0.75rem) * -1);
+          }
+          &:has(> [data-background="panel"]) {
+            top: calc((var(--varanda-bar-height) + 1.75rem) * -1);
+          }
+        }
+      }
     }
   }
 
@@ -29,10 +46,10 @@
    */
   .varanda-header-backdrop {
     position: absolute;
-    inset: 0 0 -2rem;
+    inset: 0 0 -0.5rem;
     z-index: -1;
     background-color: var(--varanda-background);
-    mask-image: linear-gradient(black calc(100% - 1.5rem), transparent);
+    mask-image: linear-gradient(black calc(100% - 0.5rem), transparent);
     pointer-events: none;
 
     /* Nothing scrolls behind a top that scrolls too. */
@@ -48,10 +65,18 @@
 
   .varanda-header-frame {
     position: relative;
-    padding-top: 1.5rem;
+    padding-top: 1rem;
+
+    @media (width >= 40rem) {
+      padding-top: 1.5rem;
+    }
 
     &[data-background="band"] {
-      padding-block: 1rem;
+      padding-block: 0.75rem;
+
+      @media (width >= 40rem) {
+        padding-block: 1rem;
+      }
     }
   }
 
@@ -71,9 +96,9 @@
     position: relative;
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: start;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.75rem;
 
     @media (width >= 40rem) {
       gap: 1rem 1.75rem;
@@ -139,6 +164,21 @@
     &:is([data-part="title"], [data-part="search"], [data-part="shortcuts"]) {
       order: 1;
       width: 100%;
+    }
+    &[data-part="title"] {
+      container-type: inline-size;
+      height: auto;
+      min-height: var(--varanda-bar-height);
+
+      /* Keeps a multi-row bar from clipping its lower strip when corners are very round. */
+      &:has(.varanda-bar-note:not([data-empty])) {
+        @media (width < 40rem) {
+          border-radius: min(
+            var(--surface-radius, calc(var(--varanda-control-radius) + 0.25rem)),
+            var(--varanda-panel-radius)
+          );
+        }
+      }
     }
     @media (width >= 40rem) {
       &:is([data-part="title"], [data-part="search"]) {
@@ -219,11 +259,99 @@
     }
   }
 
+  .varanda-header-part[data-part="title"] .varanda-bar {
+    height: auto;
+
+    &:has(.varanda-bar-note:not([data-empty])) {
+      @container (width < 32rem) {
+        flex-wrap: wrap;
+        row-gap: 0.25rem;
+      }
+    }
+
+    /* Tightens spacing on the narrowest screens so longer titles stay whole beside Save. */
+    @container (width < 22rem) {
+      gap: 0.25rem;
+
+      & > .varanda-button:not([data-shape="square"], [data-shape="round"]) {
+        padding-inline: 0.75rem;
+      }
+    }
+  }
+
+  .varanda-bar-note {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--surface-muted, var(--varanda-muted));
+    font-size: 0.875rem;
+
+    &[data-empty] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      pointer-events: none;
+    }
+
+    @container (width < 32rem) {
+      order: 1;
+      flex: 1 0 100%;
+      justify-content: space-between;
+      padding: 0.25rem 0 0 0.75rem;
+      border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+
+      & .varanda-button {
+        padding-inline: 0.625rem;
+        font-size: 0.875rem;
+      }
+    }
+
+    @container (width < 22rem) {
+      gap: 0.25rem;
+      padding-left: 0.5rem;
+
+      & .varanda-button {
+        gap: 0.375rem;
+        padding-inline: 0.375rem;
+      }
+    }
+  }
+
   .varanda-content {
     display: flex;
     flex-direction: column;
     gap: var(--varanda-gap);
-    padding-block: 2.25rem 3rem;
+    padding-block: 1.5rem 3rem;
+
+    @media (width >= 40rem) {
+      padding-block: 2.25rem 3rem;
+    }
+  }
+
+  /* Over the top, which it lets the keyboard pass. */
+  .varanda-skip-link {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 30;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--varanda-line);
+    border-radius: var(--varanda-control-radius);
+    background-color: var(--varanda-panel);
+    color: var(--varanda-ink);
+
+    /* Still there for the keyboard and screen readers, which `display: none` would not be. */
+    &:not(:focus) {
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      border: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
 
   .varanda-menu-button.varanda-button,

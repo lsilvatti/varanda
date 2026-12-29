@@ -12,8 +12,11 @@ const initialSurface: ResolvedSurface = {
   opacityInPercent: 100,
   blurInPercent: 0,
   borderInPixels: 0,
+  borderStyle: "solid",
   borderColor: "primary",
+  borderOpacityInPercent: 100,
   shadow: "none",
+  shadowColor: "black",
 };
 
 /** What the corners measure while no radius is chosen: --varanda-panel-radius, and that of a bar. */
@@ -32,12 +35,18 @@ export const resolveSurface = (...levels: Surface[]) =>
 /** The same as the greatest blur of a wallpaper. */
 const maximumBlurInPixels = 40;
 
-const shadows: Record<ResolvedSurface["shadow"], string> = {
-  none: "none",
-  soft: "0 1px 5px rgb(0 0 0 / 0.18)",
-  medium: "0 4px 14px rgb(0 0 0 / 0.26)",
-  strong: "0 8px 28px rgb(0 0 0 / 0.42)",
-};
+function shadowValue(shadow: ResolvedSurface["shadow"], color: ResolvedSurface["shadowColor"]) {
+  const isBlack = color === "black";
+  const tint = (percent: number) =>
+    isBlack
+      ? `rgb(0 0 0 / ${percent / 100})`
+      : `color-mix(in srgb, ${shadowReference(color)} ${percent}%, transparent)`;
+  if (shadow === "soft") return `0 1px 5px ${tint(isBlack ? 18 : 28)}`;
+  if (shadow === "medium") return `0 4px 14px ${tint(isBlack ? 26 : 38)}`;
+  if (shadow === "strong") return `0 8px 28px ${tint(isBlack ? 42 : 52)}`;
+  if (shadow === "glow") return `0 0 18px 2px ${tint(55)}, 0 0 6px ${tint(35)}`;
+  return "none";
+}
 
 /**
  * What page.css needs to paint a surface. As variables, because properties set on the element would
@@ -66,10 +75,14 @@ export function surfaceVariables(
     variables["--surface-blur"] = `blur(${pixels}px)`;
   }
   if (borderInPixels > 0) {
-    variables["--surface-border"] = `${borderInPixels}px solid ${reference(surface.borderColor)}`;
+    const borderColor =
+      surface.borderOpacityInPercent < 100
+        ? `color-mix(in srgb, ${reference(surface.borderColor)} ${surface.borderOpacityInPercent}%, transparent)`
+        : reference(surface.borderColor);
+    variables["--surface-border"] = `${borderInPixels}px ${surface.borderStyle} ${borderColor}`;
   }
   if (radiusInPixels !== undefined) variables["--surface-radius"] = `${radiusInPixels}px`;
-  if (shadow !== "none") variables["--surface-shadow"] = shadows[shadow];
+  if (shadow !== "none") variables["--surface-shadow"] = shadowValue(shadow, surface.shadowColor);
   return variables as CSSProperties;
 }
 
@@ -113,6 +126,10 @@ export function meterVariables(behind: string, palette: Palette) {
 export const colorOf = (color: ResolvedSurface["color"], palette: Palette) =>
   isOfTheme(color) ? palette[color] : color;
 
+/** As #rrggbb, for the shadow color picker to start from. */
+export const shadowColorOf = (color: ResolvedSurface["shadowColor"], palette: Palette) =>
+  color === "black" ? "#000000" : isShadowThemeColor(color) ? palette[color] : color;
+
 function intendedInk(color: ResolvedSurface["color"], palette: Palette) {
   if (!isOfTheme(color)) return textOn(color);
   return { panel: palette.ink, primary: palette.onPrimary, accent: palette.onAccent }[color];
@@ -123,6 +140,16 @@ export type ThemeColor = (typeof themeColors)[number];
 export const isOfTheme = (color: string): color is ThemeColor =>
   (themeColors as readonly string[]).includes(color);
 
+const shadowThemeColors = ["black", "primary", "accent"] as const;
+export type ShadowThemeColor = (typeof shadowThemeColors)[number];
+export const isShadowPreset = (color: string): color is ShadowThemeColor =>
+  (shadowThemeColors as readonly string[]).includes(color);
+const isShadowThemeColor = (color: string): color is "primary" | "accent" =>
+  color === "primary" || color === "accent";
+
 /** By name, so that changing the variable in custom CSS also changes the surface. */
 const reference = (color: ResolvedSurface["color"]) =>
   isOfTheme(color) ? `var(--varanda-${color})` : color;
+
+const shadowReference = (color: ResolvedSurface["shadowColor"]) =>
+  isShadowThemeColor(color) ? `var(--varanda-${color})` : color;

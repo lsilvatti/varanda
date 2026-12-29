@@ -19,7 +19,7 @@ export function MainMenu({ screen, hasUnsavedChanges, onLogOut }: Props) {
   return (
     <>
       <MenuButton popoverTarget="main-menu" />
-      <div id="main-menu" popover="auto" className="varanda-menu">
+      <nav id="main-menu" popover="auto" aria-label={t("page.menu")} className="varanda-menu">
         {screen !== "editor" && (
           <Link to="/" state={{ isEditing: true }} className="varanda-menu-item">
             <Icon name="edit" />
@@ -40,7 +40,7 @@ export function MainMenu({ screen, hasUnsavedChanges, onLogOut }: Props) {
           <Icon name="logOut" />
           {t("page.logOut")}
         </button>
-      </div>
+      </nav>
       {isAsking && (
         <LeaveDialog
           onStay={() => setIsAsking(false)}

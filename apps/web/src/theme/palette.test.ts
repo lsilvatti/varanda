@@ -14,7 +14,10 @@ const looks = (["light", "dark"] as const).flatMap((scheme) =>
         accentColor,
         background: { kind: "color", color: accentColor },
         blurInPixels: 0,
-        blockSurface: {},
+        headerSurface: {},
+        groupSurface: {},
+        serviceSurface: {},
+        serverSurface: {},
       }),
     ),
   ),
@@ -38,4 +41,25 @@ test("text can be read whatever colors the Administrator chooses", () => {
 
 test("text can be read in every built-in Theme", () => {
   for (const { palette } of Object.values(builtInThemes)) expectReadable(palette);
+});
+
+test("uses custom cobogó opening colors when chosen", () => {
+  const palette = createPalette({
+    scheme: "dark",
+    primaryColor: "#00aaff",
+    accentColor: "#ffee00",
+    background: {
+      kind: "cobogo",
+      color: "#112233",
+      openingColors: ["#ff0000", "#00ff00", "#0000ff"],
+    },
+    blurInPixels: 0,
+    headerSurface: {},
+    groupSurface: {},
+    serviceSurface: {},
+    serverSurface: {},
+  });
+
+  expect(palette.openings.map(([base]) => base)).toEqual(["#ff0000", "#00ff00", "#0000ff"]);
+  expectReadable(palette);
 });

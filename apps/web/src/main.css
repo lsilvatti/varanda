@@ -3,6 +3,7 @@
 @import "./components/components.css";
 @import "./shell/shell.css";
 @import "./page/page.css";
+@import "./settings/settings.css";
 
 /*
  * Colors come from the Theme, through the variables listed in docs/customization.md. `inline` makes
@@ -56,12 +57,21 @@
     background-color: var(--varanda-background);
     color: var(--varanda-ink);
     font-family: var(--varanda-font);
-    line-height: 1.35;
+    line-height: 1.5;
     /* Keeps the width when a screen is short, so that nothing moves sideways between screens. */
     scrollbar-gutter: stable;
     scrollbar-color: var(--varanda-control) transparent;
     /* Room for the top, so that what receives the focus does not end up behind it. */
     scroll-padding-top: calc(var(--varanda-bar-height) * 2 + 5rem);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    line-height: 1.25;
   }
 
   /* A layer of its own instead of a fixed background, which phones do not support well. */

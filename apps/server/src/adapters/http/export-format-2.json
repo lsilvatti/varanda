@@ -1,0 +1,259 @@
+{
+  "format": 2,
+  "exportedAt": "2030-01-01T00:00:00.000Z",
+  "page": {
+    "width": "wide",
+    "header": {
+      "staysAtTop": false,
+      "background": {
+        "shape": "band",
+        "surface": {
+          "color": "primary"
+        }
+      },
+      "partSurface": {
+        "radiusInPixels": 8
+      },
+      "weather": {
+        "city": {
+          "name": "Santos",
+          "region": "São Paulo",
+          "country": "Brasil",
+          "latitude": -23.96,
+          "longitude": -46.33
+        },
+        "showsCityName": true
+      },
+      "parts": [
+        {
+          "kind": "brand",
+          "isShown": true,
+          "surface": {}
+        },
+        {
+          "kind": "shortcuts",
+          "isShown": true,
+          "surface": {}
+        },
+        {
+          "kind": "search",
+          "isShown": true,
+          "surface": {
+            "color": "accent"
+          }
+        },
+        {
+          "kind": "clock",
+          "isShown": false,
+          "surface": {}
+        },
+        {
+          "kind": "weather",
+          "isShown": true,
+          "surface": {}
+        },
+        {
+          "kind": "menu",
+          "isShown": true,
+          "surface": {}
+        }
+      ]
+    },
+    "blocks": [
+      {
+        "kind": "group",
+        "id": "3f2b8c1e-5d4a-4f6b-8a7c-000000000001",
+        "name": "Media",
+        "columns": 6,
+        "background": {
+          "color": "#112233",
+          "opacityInPercent": 80
+        },
+        "hasNameBackground": false,
+        "serviceSurface": {
+          "shadow": "soft"
+        },
+        "services": [
+          {
+            "id": "3f2b8c1e-5d4a-4f6b-8a7c-000000000002",
+            "name": "Jellyfin",
+            "url": "https://jellyfin.example.com",
+            "shownAs": "tile",
+            "isChecked": true,
+            "checkAddress": "http://192.168.1.10:8096",
+            "acceptsInvalidCertificate": true,
+            "surface": {
+              "color": "panel"
+            },
+            "isShortcut": true,
+            "icon": {
+              "imageId": "3f2b8c1e-5d4a-4f6b-8a7c-000000000011",
+              "onDarkImageId": "3f2b8c1e-5d4a-4f6b-8a7c-000000000012"
+            },
+            "hasIconBackground": true
+          }
+        ]
+      },
+      {
+        "kind": "server",
+        "id": "3f2b8c1e-5d4a-4f6b-8a7c-000000000003",
+        "name": "NAS",
+        "columns": 4,
+        "surface": {
+          "color": "accent"
+        },
+        "address": "http://192.168.1.10:61208",
+        "username": "leo",
+        "password": {
+          "kind": "missing"
+        },
+        "acceptsInvalidCertificate": false,
+        "figuresShownAs": "history",
+        "hiddenFigures": ["uptime"],
+        "disks": [
+          {
+            "id": "/rootfs",
+            "name": "System",
+            "isShown": false
+          }
+        ]
+      }
+    ]
+  },
+  "settings": {
+    "customJavaScript": [
+      {
+        "name": "Greeting",
+        "content": "console.log('hello')"
+      }
+    ],
+    "checkIntervalInSeconds": 30,
+    "searchEngine": "duckduckgo",
+    "opensInNewTab": true,
+    "temperatureUnit": "fahrenheit",
+    "openNetworks": ["192.168.1.0/24"],
+    "trustedProxies": ["172.18.0.2"]
+  },
+  "appearance": {
+    "identity": {
+      "language": "pt",
+      "name": "Home",
+      "logoId": "3f2b8c1e-5d4a-4f6b-8a7c-000000000013",
+      "faviconId": "3f2b8c1e-5d4a-4f6b-8a7c-000000000013"
+    },
+    "customCss": [
+      {
+        "name": "Second first",
+        "content": "b{}"
+      },
+      {
+        "name": "Then this",
+        "content": "a{}"
+      }
+    ],
+    "choice": {
+      "themeId": "3f2b8c1e-5d4a-4f6b-8a7c-000000000020",
+      "changesWithTime": true,
+      "changes": [
+        {
+          "startsAt": "07:00",
+          "themeId": "morning"
+        },
+        {
+          "startsAt": "19:00",
+          "themeId": "3f2b8c1e-5d4a-4f6b-8a7c-000000000020"
+        }
+      ]
+    },
+    "themes": [
+      {
+        "id": "3f2b8c1e-5d4a-4f6b-8a7c-000000000020",
+        "name": "Garden",
+        "scheme": "dark",
+        "primaryColor": "#336633",
+        "accentColor": "#cc8844",
+        "background": {
+          "kind": "image",
+          "imageId": "3f2b8c1e-5d4a-4f6b-8a7c-000000000014",
+          "fill": "contain",
+          "color": "#102010"
+        },
+        "blurInPixels": 6,
+        "headerSurface": {
+          "opacityInPercent": 80,
+          "shadow": "soft"
+        },
+        "groupSurface": {
+          "opacityInPercent": 70
+        },
+        "serviceSurface": {
+          "borderInPixels": 1,
+          "borderStyle": "dashed",
+          "borderOpacityInPercent": 75,
+          "shadow": "glow",
+          "shadowColor": "primary"
+        },
+        "serverSurface": {
+          "shadow": "medium"
+        }
+      },
+      {
+        "id": "3f2b8c1e-5d4a-4f6b-8a7c-000000000019",
+        "name": "Porch",
+        "scheme": "light",
+        "primaryColor": "#336633",
+        "accentColor": "#cc8844",
+        "background": {
+          "kind": "cobogo",
+          "color": "#efdfbf",
+          "openingColors": ["#a5d5ee", "#7cc4bb", "#dfc698"]
+        },
+        "blurInPixels": 0,
+        "headerSurface": {},
+        "groupSurface": {},
+        "serviceSurface": {},
+        "serverSurface": {}
+      },
+      {
+        "id": "3f2b8c1e-5d4a-4f6b-8a7c-000000000018",
+        "name": "Sunset",
+        "scheme": "dark",
+        "primaryColor": "#f6b871",
+        "accentColor": "#f0a88c",
+        "background": {
+          "kind": "gradient",
+          "style": "linear",
+          "angleInDegrees": 135,
+          "colors": ["#3b2742", "#9a5647"]
+        },
+        "blurInPixels": 0,
+        "headerSurface": {},
+        "groupSurface": {},
+        "serviceSurface": {},
+        "serverSurface": {}
+      }
+    ]
+  },
+  "images": [
+    {
+      "id": "3f2b8c1e-5d4a-4f6b-8a7c-000000000011",
+      "type": "image/svg+xml",
+      "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4IDgiPjxyZWN0IHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InJlZCIvPjwvc3ZnPg=="
+    },
+    {
+      "id": "3f2b8c1e-5d4a-4f6b-8a7c-000000000012",
+      "type": "image/svg+xml",
+      "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4IDgiPjxyZWN0IHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9InBpbmsiLz48L3N2Zz4="
+    },
+    {
+      "id": "3f2b8c1e-5d4a-4f6b-8a7c-000000000013",
+      "type": "image/svg+xml",
+      "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4IDgiPjxyZWN0IHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9ImdyZWVuIi8+PC9zdmc+"
+    },
+    {
+      "id": "3f2b8c1e-5d4a-4f6b-8a7c-000000000014",
+      "type": "image/svg+xml",
+      "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4IDgiPjxyZWN0IHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9ImJsdWUiLz48L3N2Zz4="
+    }
+  ]
+}

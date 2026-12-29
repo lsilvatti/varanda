@@ -119,7 +119,7 @@ export function HeaderFields(props: HeaderProps) {
             />
             <SurfaceFields
               surface={background.surface}
-              inherited={[look.blockSurface]}
+              inherited={[look.headerSurface]}
               palette={palette}
               // A band has no corners.
               usualRadius={background.shape === "band" ? null : usualRadiusInPixels.block}
@@ -133,7 +133,7 @@ export function HeaderFields(props: HeaderProps) {
       <Disclosure label={t("header.partSurface")}>
         <SurfaceFields
           surface={header.partSurface}
-          inherited={[look.blockSurface]}
+          inherited={[look.headerSurface]}
           palette={palette}
           usualRadius={usualRadiusInPixels.headerPart}
           onChange={(partSurface, field) => onChange({ partSurface }, `parts ${field}`)}
@@ -177,7 +177,7 @@ export function HeaderPartFields(props: PartProps) {
       )}
       <SurfaceFields
         surface={surface}
-        inherited={[look.blockSurface, page.header.partSurface]}
+        inherited={[look.headerSurface, page.header.partSurface]}
         palette={palette}
         usualRadius={usualRadiusInPixels.headerPart}
         onChange={(surface, field) => onChange({ surface }, `surface ${field}`)}

@@ -139,7 +139,7 @@ export function ServerFields({ server, onChange, onDelete }: Props) {
       <Disclosure label={t("service.surface")}>
         <SurfaceFields
           surface={surface}
-          inherited={[look.blockSurface]}
+          inherited={[look.serverSurface]}
           palette={palette}
           onChange={(surface, field) => onChange({ surface }, `surface ${field}`)}
         />

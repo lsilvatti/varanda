@@ -100,6 +100,7 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 | Class                         | Part                                                                                                  | Attributes                                                                          |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `varanda-screen`              | A whole screen                                                                                        | `data-screen`                                                                       |
+| `varanda-skip-link`           | Link that skips the top, in sight only while focused                                                  |                                                                                     |
 | `varanda-header`              | Top of the screen                                                                                     | `data-stays-at-top`                                                                 |
 | `varanda-header-backdrop`     | Hides what scrolls behind the top                                                                     |                                                                                     |
 | `varanda-header-frame`        | Row of its parts, with its background                                                                 | `data-background`                                                                   |
@@ -155,7 +156,7 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 | `varanda-server-note`         | Time since it started, or since when it does not answer                                               |                                                                                     |
 | `varanda-group-tools`         | Editor: a Group's name and its buttons                                                                |                                                                                     |
 | `varanda-server-tools`        | Editor: a server's name and its buttons                                                               |                                                                                     |
-| `varanda-grip`                | Editor: what a Block, a Service or a part of the top is dragged by                                    |                                                                                     |
+| `varanda-grip`                | What a Block, a Service, a part of the top or a Theme change is dragged by                            |                                                                                     |
 | `varanda-width-handle`        | Editor: right edge of a Block                                                                         |                                                                                     |
 | `varanda-add`                 | Editor: button that adds something                                                                    |                                                                                     |
 | `varanda-editor-panel`        | Editor: panel with the fields of what is selected                                                     | `data-side`                                                                         |
@@ -163,6 +164,8 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 | `varanda-header-target`       | Editor: what selects one of its parts                                                                 | `data-selected`                                                                     |
 | `varanda-city-names`          | Editor: cities found                                                                                  |                                                                                     |
 | `varanda-icon-names`          | Editor: icons found in the collection                                                                 |                                                                                     |
+| `varanda-import-summary`      | Settings: export date and counts in the import dialog                                                 |                                                                                     |
+| `varanda-import-warnings`     | Settings: warnings callout in the import dialog                                                       |                                                                                     |
 
 - `data-screen` is `page`, `editor`, `settings`, `login`, `setup` or `loading`.
 - `data-part` is `brand`, `shortcuts`, `search`, `clock`, `weather` or `menu`, and `title` in place of the search in the editor and the Settings. `data-background` is `panel` or `band`, and absent without a background. `data-stays-at-top` is absent when the top scrolls with the page.
@@ -182,9 +185,11 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | Class                        | Component                                               | Attributes                   |
 | ---------------------------- | ------------------------------------------------------- | ---------------------------- |
 | `varanda-button`             | Button, or a link that looks like one                   | `data-variant`, `data-shape` |
-| `varanda-field`              | A label with its control and help                       |                              |
+| `varanda-field`              | A label, control, help and error                        |                              |
 | `varanda-label`              | The label                                               |                              |
-| `varanda-input`              | The control: text, list, color, file and so on          |                              |
+| `varanda-input`              | The control: text, list, color, file and so on          | `aria-invalid`               |
+| `varanda-file`               | File picker button, preview and chosen file name        |                              |
+| `varanda-file-name`          | Name of the chosen file                                 |                              |
 | `varanda-help`               | Text that explains something                            |                              |
 | `varanda-checkbox`           | A checkbox with its label                               |                              |
 | `varanda-choice`             | A few options side by side, of which one is chosen      |                              |
@@ -195,6 +200,8 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-panel`              | Surface around related things                           |                              |
 | `varanda-plate`              | Small surface behind a short text, as a Group's name    |                              |
 | `varanda-bar`                | Strip at the top, with the search or a screen's title   |                              |
+| `varanda-bar-note`           | Status and secondary action inside that strip           | `data-empty`                 |
+| `varanda-section-nav`        | Row of links to sections on wide screens                |                              |
 | `varanda-title`              | Title of a screen, panel or form                        | `data-size`                  |
 | `varanda-columns`            | Things side by side, in fewer columns on narrow screens | `data-count`                 |
 | `varanda-actions`            | Buttons side by side                                    |                              |
@@ -202,12 +209,16 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-list-row`           | One of them                                             |                              |
 | `varanda-list-name`          | Its name                                                |                              |
 | `varanda-dialog`             | Window above the screen                                 | `data-size`                  |
+| `varanda-dialog-body`        | Scrollable content of a dialog with a footer            |                              |
+| `varanda-dialog-footer`      | Actions kept at the bottom of a dialog                  |                              |
 | `varanda-icon`               | Line drawing in a button                                |                              |
 | `varanda-error`              | Error message                                           |                              |
 | `varanda-loading`            | What appears while waiting, after a moment              |                              |
 
 - `data-variant` is `primary`, `secondary`, `danger` or `quiet`. `data-shape` is `normal`, `square` or `round`.
 - `data-size` is `small` or `large` on a dialog, and `small` or `normal` on a title.
+- `data-empty` marks a `varanda-bar-note` that has nothing to show yet.
+- `aria-invalid` is `true` on a control whose value is wrong, and absent otherwise.
 
 ```css
 /* Square corners and tighter panels, everywhere */

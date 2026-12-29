@@ -33,5 +33,6 @@ export function resolveTheme(id: ThemeId, themes: Theme[]): ResolvedTheme {
 
 function lookOf({ id: _id, name: _name, background, ...look }: Theme): Look {
   if (background.kind !== "image") return { ...look, background };
-  return { ...look, background: { kind: "image", url: imageUrl(background.imageId) } };
+  const { imageId, ...options } = background;
+  return { ...look, background: { ...options, url: imageUrl(imageId) } };
 }

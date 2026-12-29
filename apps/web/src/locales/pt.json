@@ -21,6 +21,7 @@
     "edit": "Editar página",
     "logOut": "Sair",
     "menu": "Menu",
+    "skipToContent": "Pular para o conteúdo",
     "addFirstGroup": "Adicionar primeiro grupo",
     "addFirstService": "Adicionar primeiro serviço",
     "editing": "Editando a página",
@@ -195,12 +196,27 @@
     "blur": "Desfoque atrás: {{value}}%",
     "blurHelp": "Aparece com opacidade abaixo de 100%.",
     "border": "Borda: {{value}} px",
+    "borderStyle": "Estilo da borda",
+    "borderStyles": {
+      "solid": "Sólida",
+      "dashed": "Tracejada",
+      "dotted": "Pontilhada"
+    },
     "borderColor": "Cor da borda",
     "ownBorderColor": "Cor escolhida para a borda",
+    "borderOpacity": "Opacidade da borda: {{value}}%",
     "radius": "Cantos arredondados: {{value}} px",
     "shadow": "Sombra",
+    "shadowColor": "Cor da sombra",
+    "ownShadowColor": "Cor escolhida para a sombra",
     "colors": {
       "panel": "Painel",
+      "primary": "Primária",
+      "accent": "Acento",
+      "own": "Outra"
+    },
+    "shadowColors": {
+      "black": "Preta",
       "primary": "Primária",
       "accent": "Acento",
       "own": "Outra"
@@ -209,12 +225,15 @@
       "none": "Nenhuma",
       "soft": "Leve",
       "medium": "Média",
-      "strong": "Forte"
+      "strong": "Forte",
+      "glow": "Brilho"
     },
     "reset": "Voltar ao padrão"
   },
   "actions": {
     "save": "Salvar",
+    "saving": "Salvando…",
+    "discard": "Descartar",
     "delete": "Excluir {{name}}",
     "moveUp": "Mover {{name}} para cima",
     "moveDown": "Mover {{name}} para baixo",
@@ -273,12 +292,14 @@
   },
   "settings": {
     "title": "Configurações",
+    "sections": "Seções",
     "searchEngine": "Busca na web",
     "searchEngineHelp": "Usada pelo campo de busca quando nenhum serviço corresponde.",
     "checkInterval": "Segundos entre as verificações",
+    "checkIntervalHelp": "Entre 10 e 3600 segundos.",
     "saved": "Salvo",
     "general": "Geral",
-    "unsaved": "Não salvo",
+    "unsaved": "Alterações não salvas",
     "opensInNewTab": "Abrir serviços em uma nova aba",
     "language": "Idioma",
     "browserLanguage": "O mesmo do navegador",
@@ -288,10 +309,16 @@
       "fahrenheit": "Fahrenheit"
     }
   },
+  "fields": {
+    "onlySpaces": "Escreva algo além de espaços.",
+    "optional": "{{label}} (opcional)",
+    "chooseImage": "Escolher imagem",
+    "replaceImage": "Trocar imagem"
+  },
   "networks": {
     "title": "Acesso sem login",
     "help": "Quem está nestas redes vê a página sem a senha. Mudar qualquer coisa sempre pede a senha, e tudo o que vem da internet também.",
-    "seenAt": "O Varanda vê você em {{address}}.",
+    "seenAt": "A Varanda vê você em {{address}}.",
     "verdicts": {
       "open": "Daqui a página abre sem login.",
       "not-listed": "Daqui a página pede login, porque a rede não está na lista.",
@@ -303,10 +330,11 @@
     "add": "Liberar {{suggestion}}",
     "addProxy": "Confiar no proxy {{suggestion}}",
     "open": "Redes sem login",
-    "openHelp": "Uma em cada linha, como 192.168.1.0/24. Vazio, todos fazem login.",
+    "openHelp": "Um endereço ou faixa por linha, como 192.168.1.0/24. Deixe vazio e todos precisam fazer login.",
     "proxies": "Proxies confiáveis",
-    "proxiesHelp": "Só para abrir a página também por um proxy, como o Nginx. O endereço dele, um em cada linha. Um proxy dentro de uma rede liberada que não diz em nome de quem pede abre a página para todos que ele atende.",
-    "invalid": "Não é uma rede: {{networks}}."
+    "proxiesHelp": "Só é preciso quando um proxy, como o Nginx, também abre a página: informe o endereço dele, um por linha. Um proxy dentro de uma rede liberada precisa dizer em nome de quem pede, ou abre a página para todos que ele atende.",
+    "invalid": "Não é uma rede: {{networks}}. Escreva um endereço ou uma faixa, como 192.168.1.0/24.",
+    "tooMany": "No máximo {{maximumNetworks}} redes. Há {{total}}."
   },
   "identity": {
     "title": "Nome e logo",
@@ -320,11 +348,16 @@
   },
   "theme": {
     "title": "Tema",
+    "choose": "Escolha um tema",
     "changesWithTime": "Mudar conforme o horário",
     "startsAt": "Começa às",
     "addChange": "Adicionar troca",
-    "removeChange": "Remover {{time}}",
-    "changesHelp": "De {{minimumThemeChanges}} a {{maximumThemeChanges}} trocas por dia. Cada uma vale até a próxima. Arraste um bloco, ou use as setas do teclado, para passá-lo a outro horário do dia.",
+    "change": "Troca {{place}}",
+    "removeChange": "Remover {{name}}",
+    "moveEarlier": "Mover {{name}} para mais cedo",
+    "moveLater": "Mover {{name}} para mais tarde",
+    "changeMoved": "{{name}} agora é a troca {{place}}.",
+    "changesHelp": "De {{minimumThemeChanges}} a {{maximumThemeChanges}} trocas por dia. Cada uma vale até a próxima. Para passar uma delas a outro horário do dia, use os botões de seta, arraste-a pela alça ou pressione as setas do teclado na alça.",
     "repeatedTime": "Duas trocas começam no mesmo horário. Escolha outro para uma delas.",
     "names": {
       "morning": "Manhã",
@@ -332,12 +365,11 @@
       "afternoon-dark": "Tarde escura",
       "night": "Noite"
     },
-    "own": "Seus temas",
-    "startFrom": "Começar a partir de",
+    "ownHelp": "Os temas que você criar, editar ou excluir aqui são salvos na hora.",
     "create": "Criar um tema",
     "edit": "Editar {{name}}",
     "name": "Nome do tema",
-    "scheme": "Esquema",
+    "scheme": "Modo",
     "schemes": {
       "light": "Claro",
       "dark": "Escuro"
@@ -348,35 +380,75 @@
     "backgrounds": {
       "cobogo": "Parede de cobogó",
       "color": "Cor lisa",
+      "gradient": "Degradê",
       "image": "Imagem"
     },
     "backgroundColor": "Cor do fundo",
+    "cobogoWallColor": "Cor da parede",
+    "cobogoOpenings": "Cores das aberturas",
+    "cobogoTop": "Superior",
+    "cobogoMiddle": "Meio",
+    "cobogoBottom": "Inferior",
+    "resetOpenings": "Seguir as cores do tema",
+    "gradientStyle": "Estilo do degradê",
+    "gradientStyles": {
+      "linear": "Linear",
+      "radial": "Radial"
+    },
+    "gradientAngle": "Ângulo: {{value}}°",
+    "gradientColors": "Cores do degradê",
+    "gradientColor": "Cor {{number}}",
+    "addGradientColor": "Adicionar cor",
+    "removeGradientColor": "Remover cor {{number}}",
     "image": "Arquivo da imagem",
     "imageHelp": "PNG, JPEG, WebP ou SVG, com até 10 MB.",
-    "blur": "Desfoque do fundo",
-    "moveChange": "Mover {{time}}",
+    "imageFill": "Preenchimento da imagem",
+    "imageFills": {
+      "cover": "Preencher",
+      "contain": "Conter",
+      "stretch": "Esticar",
+      "repeat": "Repetir",
+      "center": "Centralizar"
+    },
+    "blur": "Desfoque do fundo: {{value}} px",
     "save": "Salvar tema",
-    "blockSurface": "Aparência do cabeçalho, grupos e serviços"
+    "headerSurface": "Aparência do cabeçalho",
+    "groupSurface": "Aparência dos grupos",
+    "serviceSurface": "Aparência dos serviços",
+    "serverSurface": "Aparência dos servidores",
+    "preview": {
+      "heading": "Mídia",
+      "service": "Jellyfin",
+      "server": "Servidor",
+      "status": "Online, 12 ms",
+      "description": "Filmes, música e fotos na rede.",
+      "open": "Abrir"
+    }
   },
   "customCode": {
     "title": "Código personalizado",
     "css": "CSS",
-    "cssHelp": "Carrega nesta ordem, em todas as telas menos nas configurações. Pode ser visto antes do login, então não coloque segredos nele.",
+    "cssHelp": "Vale em todas as telas, menos nas configurações. Pode ser visto antes do login, então não coloque segredos nele.",
+    "cssOrder": "Carrega nesta ordem.",
     "javaScript": "JavaScript",
-    "javaScriptHelp": "Roda nesta ordem, só na página. Ele pode fazer tudo o que você pode na Varanda depois de entrar, então use apenas código em que confia.",
+    "javaScriptHelp": "Roda só na página. Ele pode fazer tudo o que você pode na Varanda depois de entrar, então use apenas código em que confia.",
+    "javaScriptOrder": "Roda nesta ordem.",
     "add": "Adicionar {{language}}",
     "edit": "Editar {{name}}",
     "name": "Nome",
     "content": "Código",
+    "used": "Todo o {{language}} somado: {{used}} de {{limit}} caracteres.",
+    "overLimit": "Todo o {{language}} somado passa do limite de {{limit}} caracteres em {{excess}}. Encurte ou exclua código para salvar.",
     "saveHelp": "Passa a valer quando você salvar as configurações.",
-    "done": "Concluir"
+    "apply": "Aplicar",
+    "confirmDiscard": "Descartar o código que você digitou?"
   },
   "export": {
-    "title": "Cópia de tudo",
-    "help": "Exportar salva a página, as configurações, os temas, o código personalizado e as imagens em um arquivo, para guardar ou levar a outra instalação. Ele tem seus endereços, sua cidade e seu JavaScript, então não o publique. As senhas nunca vão nele.",
+    "title": "Exportar e importar",
+    "help": "Exportar salva a página, as configurações, os temas, o código personalizado e as imagens em um arquivo. Ele inclui os endereços dos seus serviços e servidores, sua cidade e seu JavaScript, então mantenha-o privado. As senhas nunca são incluídas.",
     "export": "Exportar",
     "import": "Importar",
-    "saveFirst": "Salve as alterações primeiro."
+    "saveFirst": "Salve ou descarte as alterações primeiro."
   },
   "import": {
     "title": "Substituir tudo por este arquivo?",
@@ -387,8 +459,13 @@
     "javaScript": "Este arquivo tem JavaScript, que roda com o seu login. Importe só se confiar na origem dele.",
     "takesNetworks": "Usar as redes do arquivo",
     "networksHelp": "Desmarcado, o acesso sem login fica como está agora.",
-    "exportCurrent": "Exportar a atual antes",
+    "exportCurrent": "Exportar a configuração atual antes",
+    "exported": "Configuração atual exportada.",
     "replace": "Substituir tudo"
+  },
+  "notSaved": {
+    "failed": "Não foi possível salvar: {{sections, list}}.",
+    "waiting": "Ainda por salvar: {{sections, list}}."
   },
   "errors": {
     "already-set-up": "Esta instalação já foi configurada. Recarregue a página para entrar.",

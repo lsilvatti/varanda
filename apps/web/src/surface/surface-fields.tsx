@@ -1,13 +1,22 @@
-import { maximumBorderInPixels, maximumRadiusInPixels, type Surface } from "@varanda/contract";
+import {
+  borderStyles,
+  maximumBorderInPixels,
+  maximumRadiusInPixels,
+  type ShadowKind,
+  type Surface,
+  shadowKinds,
+} from "@varanda/contract";
 import { useTranslation } from "react-i18next";
-import { Button, ChoiceField, InputField } from "../components/index.ts";
+import { Button, ChoiceField, InputField, SelectField } from "../components/index.ts";
 import type { Palette } from "../theme/palette.ts";
 import {
   colorOf,
   isOfTheme,
+  isShadowPreset,
   type ResolvedSurface,
   resolveSurface,
   safeOpacityInPercent,
+  shadowColorOf,
   usualRadiusInPixels,
 } from "./surface.ts";
 
@@ -28,7 +37,15 @@ export function SurfaceFields(props: Props) {
   const { usualRadius = usualRadiusInPixels.block } = props;
   const { t } = useTranslation();
   const resolved = resolveSurface(...inherited, surface);
-  const { opacityInPercent, blurInPercent, borderInPixels, shadow } = resolved;
+  const {
+    opacityInPercent,
+    blurInPercent,
+    borderInPixels,
+    borderStyle,
+    borderOpacityInPercent,
+    shadow,
+    shadowColor,
+  } = resolved;
   const radius = resolved.radiusInPixels ?? usualRadius;
   const isOpaque = opacityInPercent === 100;
   const update = (values: Surface) =>
@@ -73,13 +90,33 @@ export function SurfaceFields(props: Props) {
         onChange={(event) => update({ borderInPixels: Number(event.target.value) })}
       />
       {borderInPixels > 0 && (
-        <SurfaceColorField
-          label={t("surface.borderColor")}
-          ownLabel={t("surface.ownBorderColor")}
-          color={resolved.borderColor}
-          palette={palette}
-          onChange={(borderColor) => update({ borderColor })}
-        />
+        <>
+          <ChoiceField
+            label={t("surface.borderStyle")}
+            options={borderStyles.map((value) => ({
+              value,
+              label: t(`surface.borderStyles.${value}`),
+            }))}
+            value={borderStyle}
+            onChange={(borderStyle) => update({ borderStyle })}
+          />
+          <SurfaceColorField
+            label={t("surface.borderColor")}
+            ownLabel={t("surface.ownBorderColor")}
+            color={resolved.borderColor}
+            palette={palette}
+            onChange={(borderColor) => update({ borderColor })}
+          />
+          <InputField
+            label={t("surface.borderOpacity", { value: borderOpacityInPercent })}
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={borderOpacityInPercent}
+            onChange={(event) => update({ borderOpacityInPercent: Number(event.target.value) })}
+          />
+        </>
       )}
       {usualRadius !== null && radius !== null && (
         <InputField
@@ -91,15 +128,32 @@ export function SurfaceFields(props: Props) {
           onChange={(event) => update({ radiusInPixels: Number(event.target.value) })}
         />
       )}
-      <ChoiceField
+      <SelectField
         label={t("surface.shadow")}
-        options={(["none", "soft", "medium", "strong"] as const).map((value) => ({
-          value,
-          label: t(`surface.shadows.${value}`),
-        }))}
         value={shadow}
-        onChange={(shadow) => update({ shadow })}
-      />
+        onChange={(event) => {
+          const next = event.target.value as ShadowKind;
+          // A glow shines in the primary color by default unless a shadow color was already picked.
+          if (next === "glow" && surface.shadowColor === undefined && shadowColor === "black") {
+            update({ shadow: next, shadowColor: "primary" });
+          } else {
+            update({ shadow: next });
+          }
+        }}
+      >
+        {shadowKinds.map((value) => (
+          <option key={value} value={value}>
+            {t(`surface.shadows.${value}`)}
+          </option>
+        ))}
+      </SelectField>
+      {shadow !== "none" && (
+        <ShadowColorField
+          color={shadowColor}
+          palette={palette}
+          onChange={(shadowColor) => update({ shadowColor })}
+        />
+      )}
       <Button
         className="self-start"
         disabled={Object.keys(surface).length === 0}
@@ -137,6 +191,38 @@ function SurfaceColorField({ label, ownLabel, color, palette, onChange }: ColorP
       {!isOfTheme(color) && (
         <InputField
           label={ownLabel}
+          type="color"
+          value={color}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+    </>
+  );
+}
+
+type ShadowColorProps = {
+  color: ResolvedSurface["shadowColor"];
+  palette: Palette;
+  onChange: (color: ResolvedSurface["shadowColor"]) => void;
+};
+
+function ShadowColorField({ color, palette, onChange }: ShadowColorProps) {
+  const { t } = useTranslation();
+  const ownColor = shadowColorOf(color, palette);
+  return (
+    <>
+      <ChoiceField
+        label={t("surface.shadowColor")}
+        options={(["black", "primary", "accent", "own"] as const).map((value) => ({
+          value,
+          label: t(`surface.shadowColors.${value}`),
+        }))}
+        value={isShadowPreset(color) ? color : "own"}
+        onChange={(value) => onChange(value === "own" ? ownColor : value)}
+      />
+      {!isShadowPreset(color) && (
+        <InputField
+          label={t("surface.ownShadowColor")}
           type="color"
           value={color}
           onChange={(event) => onChange(event.target.value)}

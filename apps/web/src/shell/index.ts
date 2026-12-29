@@ -2,7 +2,7 @@
 export { Brand, CobogoBlock } from "./brand.tsx";
 export { DeleteButton } from "./delete-button.tsx";
 export { EntryScreen } from "./entry-screen.tsx";
-export { ErrorMessage } from "./error-message.tsx";
+export { ErrorMessage, type UnsavedSections } from "./error-message.tsx";
 export { HeaderFrame } from "./header-frame.tsx";
 export { LeaveGuard } from "./leave-guard.tsx";
 export { MenuButton } from "./main-menu.tsx";

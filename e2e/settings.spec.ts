@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
 import { test } from "./test.ts";
 
@@ -88,4 +88,261 @@ test("asks before leaving the settings with changes that were not saved", async 
   await page.getByRole("link", { name: "Settings" }).click();
   await back.click();
   await expect(page).toHaveURL("/");
+});
+
+/** Not behind the top, which stays in sight while the rest scrolls. */
+async function isBelowTheTop(page: Page, element: Locator) {
+  const bar = await page.locator(".varanda-bar").boundingBox();
+  const box = await element.boundingBox();
+  return Boolean(bar && box && box.y >= bar.y + bar.height);
+}
+
+test("Save leads to the first invalid field, out from under the top", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  const name = page.getByLabel("Installation name");
+  const networks = page.getByLabel("Networks without login");
+  const save = page.getByRole("button", { name: "Save", exact: true });
+
+  await expect(save).toBeDisabled();
+  await networks.fill("home");
+  await name.fill("   ");
+  await page.keyboard.press("End");
+  await page.mouse.wheel(0, 5000);
+  await save.click();
+  await expect(name).toBeFocused();
+  expect(await isBelowTheTop(page, name)).toBe(true);
+
+  await name.fill("Varanda");
+  await page.mouse.wheel(0, 5000);
+  await save.click();
+  await expect(networks).toBeFocused();
+  expect(await isBelowTheTop(page, networks)).toBe(true);
+  await expect(page.getByRole("status")).toHaveCount(0);
+});
+
+test("when Save fails halfway, leads to the section that failed and keeps the rest", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  const name = page.getByLabel("Installation name");
+  const interval = page.getByLabel("Seconds between Checks");
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  const alert = page.getByRole("region", { name: "Name and logo" }).getByRole("alert");
+  const intervalBefore = await interval.inputValue();
+
+  await interval.fill("45");
+  await name.fill("Beach house");
+  await page.getByLabel("Logo (optional)", { exact: true }).setInputFiles({
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Not an image"),
+  });
+  await page.mouse.wheel(0, 5000);
+  await save.click();
+  await expect(alert).toBeFocused();
+  await expect(alert).toContainText("Could not save: Name and logo. This image was not accepted.");
+  expect(await isBelowTheTop(page, alert)).toBe(true);
+  await expect(page.getByText("Unsaved changes", { exact: true })).toBeVisible();
+  const { checkIntervalInSeconds } = await (await page.request.get("/api/settings")).json();
+  expect(checkIntervalInSeconds).toBe(45);
+
+  await page.getByRole("button", { name: "Remove Logo" }).click();
+  await expect(name).toHaveValue("Beach house");
+  await save.click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page).toHaveTitle("Settings — Beach house");
+
+  await name.fill("Varanda");
+  await interval.fill(intervalBefore);
+  await save.click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+});
+
+test("Discard brings the saved values back, also on the narrowest phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  const name = page.getByLabel("Installation name");
+  await expect(name).toHaveValue("Varanda");
+
+  await name.fill("Never saved");
+  const bar = page.locator(".varanda-bar");
+  const title = bar.locator(".varanda-title");
+  const unsaved = page.getByText("Unsaved changes", { exact: true });
+  const discard = page.getByRole("button", { name: "Discard" });
+  await expect(title).toHaveText("Settings");
+  expect(await title.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  await expect(unsaved).toBeInViewport({ ratio: 1 });
+  expect((await unsaved.boundingBox())?.width ?? 0).toBeGreaterThan(50);
+  await expect(discard).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+  expect(await bar.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+
+  await discard.click();
+  await expect(name).toHaveValue("Varanda");
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await page.getByRole("link", { name: "Back to the page" }).click();
+  await expect(page).toHaveURL("/");
+});
+
+test("on narrow phones, titles stay whole in Portuguese and focused fields clear the header", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ locale: "pt-BR" });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/settings");
+  await page.getByLabel("Senha").fill(password);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  const name = page.getByLabel("Nome da instalação");
+  await expect(name).toHaveValue("Varanda");
+
+  await name.fill("   ");
+  const title = page.locator(".varanda-bar .varanda-title");
+  await expect(title).toHaveText("Configurações");
+  expect(await title.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  const unsaved = page.getByText("Alterações não salvas", { exact: true });
+  await expect(unsaved).toBeInViewport({ ratio: 1 });
+
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 375, height: 812 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(name).toBeFocused();
+    const layout = await page.evaluate(() => {
+      const header = document.querySelector(".varanda-header")?.getBoundingClientRect();
+      const backdrop = document.querySelector(".varanda-header-backdrop")?.getBoundingClientRect();
+      const input = document.activeElement as HTMLInputElement | null;
+      const label = input ? document.querySelector(`label[for="${input.id}"]`) : null;
+      if (!header || !backdrop || !input || !label) throw new Error("Expected header and field");
+      return {
+        overhang: backdrop.bottom - header.bottom,
+        backdropBottom: backdrop.bottom,
+        headerBottom: header.bottom,
+        labelTop: label.getBoundingClientRect().top,
+        inputTop: input.getBoundingClientRect().top,
+        inputBottom: input.getBoundingClientRect().bottom,
+        viewportHeight: window.innerHeight,
+      };
+    });
+    expect(layout.overhang).toBeLessThanOrEqual(12);
+    expect(layout.labelTop).toBeGreaterThanOrEqual(layout.backdropBottom);
+    expect(layout.inputTop).toBeGreaterThanOrEqual(layout.headerBottom);
+    expect(layout.inputBottom).toBeLessThanOrEqual(layout.viewportHeight);
+  }
+  await context.close();
+});
+
+test("on wide screens, section jump links scroll away, move focus, and clear the sticky header", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  const name = page.getByLabel("Installation name");
+  await expect(name).toHaveValue("Varanda");
+
+  const nav = page.getByRole("navigation", { name: "Sections" });
+  await expect(nav).toBeVisible();
+  await expect(nav.getByRole("link")).toHaveText([
+    "Name and logo",
+    "General",
+    "Access without login",
+    "Theme",
+    "Custom code",
+    "Export and Import",
+  ]);
+
+  // Unsaved changes must not trigger the leave warning when jumping between sections.
+  await name.fill("Changed");
+
+  const customCodeLink = nav.getByRole("link", { name: "Custom code" });
+  await customCodeLink.focus();
+  await page.keyboard.press("Enter");
+
+  const customCodeSection = page.getByRole("region", { name: "Custom code" });
+  await expect(customCodeSection).toBeFocused();
+  await expect(page.locator("dialog")).toHaveCount(0);
+  expect(
+    await isBelowTheTop(page, customCodeSection.getByRole("heading", { name: "Custom code" })),
+  ).toBe(true);
+  // The jump strip itself is not sticky and scrolls away with the page.
+  expect(await nav.evaluate((element) => element.getBoundingClientRect().bottom)).toBeLessThan(0);
+
+  // Jump to Export and Import as well, and confirm no horizontal overflow.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await nav.getByRole("link", { name: "Export and Import" }).click();
+  const exportSection = page.getByRole("region", { name: "Export and Import" });
+  await expect(exportSection).toBeFocused();
+  expect(
+    await isBelowTheTop(page, exportSection.getByRole("heading", { name: "Export and Import" })),
+  ).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    await page.evaluate(() => document.documentElement.clientWidth),
+  );
+
+  // Narrower screens hide the strip completely.
+  await page.setViewportSize({ width: 1023, height: 720 });
+  await expect(nav).toBeHidden();
+  await page.setViewportSize({ width: 1024, height: 720 });
+  await expect(nav).toBeVisible();
+});
+
+test("keeps heading hierarchy, choice option height and Create a Theme layout across viewports", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByLabel("Installation name")).toHaveValue("Varanda");
+
+  for (const viewport of [
+    { width: 375, height: 812 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const sizes = await page.evaluate(() => {
+      const sizeOf = (selector: string) => {
+        const element = document.querySelector(selector);
+        if (!element) throw new Error(`Missing ${selector}`);
+        return Number.parseFloat(getComputedStyle(element).fontSize);
+      };
+      return {
+        h1: sizeOf("h1"),
+        h2: sizeOf("h2"),
+        h3: sizeOf("h3"),
+        h4: sizeOf("h4"),
+      };
+    });
+    expect(sizes.h1).toBeGreaterThan(sizes.h2);
+    expect(sizes.h2).toBeGreaterThanOrEqual(sizes.h3);
+    expect(sizes.h3).toBeGreaterThan(sizes.h4);
+  }
+
+  const choiceHeights = await page
+    .locator(".varanda-choice-option")
+    .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
+  expect(choiceHeights.length).toBeGreaterThan(0);
+  for (const height of choiceHeights) {
+    expect(height).toBeGreaterThanOrEqual(40);
+  }
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  const createTheme = page.getByRole("button", { name: "Create a Theme" });
+  await createTheme.scrollIntoViewIfNeeded();
+  await expect(createTheme).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    await page.evaluate(() => document.documentElement.clientWidth),
+  );
 });

@@ -14,25 +14,26 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 
 ## Choosing a component
 
-| Need                                      | Use                                                                   |
-| ----------------------------------------- | --------------------------------------------------------------------- |
-| An action                                 | `Button`. One `primary` per screen or dialog, `danger` for a deletion |
-| A way to another screen                   | `LinkButton`                                                          |
-| A form control                            | `InputField`, `SelectField`, `TextAreaField`, `CheckboxField`         |
-| A label around any other control          | `Field`, which hands the control the attributes that connect them     |
-| A surface around related things           | `Panel`, with a `title` when it is a section                          |
-| A short text that stands on the wallpaper | `Plate`                                                               |
-| Fields side by side                       | `Columns`                                                             |
-| Buttons side by side                      | `Actions`, with the main one last                                     |
-| Named things with actions for each        | `ItemList` and `ItemRow`                                              |
-| A short list ordered by dragging          | `useReorder`, which also moves items with the arrow keys              |
-| A window                                  | `Dialog`, or `ConfirmDialog` before what cannot be undone             |
-| A deletion                                | `DeleteButton`, which asks first                                      |
-| One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`                     |
-| Fields most people never need             | `Disclosure`, closed at first                                         |
-| Fields for a Surface                      | `SurfaceFields` in `surface`, for the editor and the Theme form       |
-| Fields for what is selected on the Page   | `EditorPanel` in `page`, which leaves the Page in sight               |
-| A whole screen                            | `Screen` with a `Bar` or `TitleBar`, or `EntryScreen` before login    |
+| Need                                      | Use                                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| An action                                 | `Button`. One `primary` per screen or dialog, `danger` for a deletion                                         |
+| A way to another screen                   | `LinkButton`                                                                                                  |
+| A form control                            | `InputField`, `SelectField`, `TextAreaField`, `CheckboxField`, `FileField`                                    |
+| A label around any other control          | `Field`, which hands the control the attributes that connect them                                             |
+| A surface around related things           | `Panel`, with a `title` when it is a section                                                                  |
+| Links to the sections of a long screen    | `SectionNav`, shown only on wide screens                                                                      |
+| A short text that stands on the wallpaper | `Plate`                                                                                                       |
+| Fields side by side                       | `Columns`                                                                                                     |
+| Buttons side by side                      | `Actions`, with the main one last                                                                             |
+| Named things with actions for each        | `ItemList` and `ItemRow`                                                                                      |
+| A short list ordered by dragging          | `useReorder`: handle and arrow keys. Add buttons that move items too                                          |
+| A window                                  | `Dialog` (with `footer` when its actions must stay in sight), or `ConfirmDialog` before what cannot be undone |
+| A deletion                                | `DeleteButton`, which asks first                                                                              |
+| One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`                                                             |
+| Fields most people never need             | `Disclosure`, closed at first                                                                                 |
+| Fields for a Surface                      | `SurfaceFields` in `surface`, for the editor and the Theme form                                               |
+| Fields for what is selected on the Page   | `EditorPanel` in `page`, which leaves the Page in sight                                                       |
+| A whole screen                            | `Screen` with a `Bar` or `TitleBar`, or `EntryScreen` before login                                            |
 
 ## Rules for a component
 
@@ -41,9 +42,17 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 - Sizes, corners and colors that repeat come from the variables. A Tailwind class given by a screen wins over the component, so use one for what belongs to that place alone, such as a margin.
 - Text comes from outside as properties. Only `shell` reads the translations.
 
+## Field errors
+
+`Field`, `InputField`, `SelectField`, `TextAreaField` and `FileField` take an optional `error`, a text saying what is wrong with the value. It appears under the control, is read aloud as it appears, sets `aria-invalid`, which gives the control the error color, and joins the help in `aria-describedby`. It also makes the control invalid to its form, so the form does not submit and the browser leads to the control. Leave its submit button clickable. Put an error on the field that holds the value, not at the end of its panel, and say what is expected.
+
+When one message is about several fields, as two Theme changes at the same time, show a single `ErrorText` with an `id` and give each of those controls `aria-invalid` and `aria-describedby`, and the message to `setCustomValidity`. The fields keep what a screen adds to them.
+
+An action that saves several sections, one request after the other, passes `unsaved` to `ErrorMessage`, or to `Screen` for an error at the top. The message then names the sections that failed and those still to be saved.
+
 ## The frame
 
-`Screen` gives the Page, the editor and the Settings the same frame, with everything at the top as tall as `--varanda-bar-height`. Its `top` is one of two things: `parts`, which the Page passes and which go where the Administrator put them, or a `bar`, which always stands between the name and the menu, so that Save never moves. Both take the look of the Header. `e2e/layout.spec.ts` compares the positions between screens, on a computer and on a phone, with real scrollbars.
+`Screen` gives the Page, the editor and the Settings the same frame, with everything at the top as tall as `--varanda-bar-height`. Its `top` is one of two things: `parts`, which the Page passes and which go where the Administrator put them, or a `bar`, which always stands between the name and the menu, so that Save never moves. Both take the look of the Header. On a phone, a screen with a `bar` lets the name and the menu scroll away while the bar stays at the top, and `TitleBar` moves its `note` to a strip below the title and main action on narrow screens so that long titles stay whole. `e2e/layout.spec.ts` compares the positions between screens, on a computer and on a phone, with real scrollbars.
 
 A new part of the Header needs its kind in `headerPartKinds`, its content in `page-screen.tsx` and `header-preview.tsx`, its name in both languages, and a migration that adds it to the saved Header, which must list every part.
 

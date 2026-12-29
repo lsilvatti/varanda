@@ -1,10 +1,19 @@
-import type { CustomCode } from "@varanda/contract";
+import { type CustomCode, codeLength } from "@varanda/contract";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, HelpText, Icon, ItemList, ItemRow, Title } from "../components/index.ts";
+import {
+  Button,
+  ErrorText,
+  HelpText,
+  Icon,
+  ItemList,
+  ItemRow,
+  Title,
+} from "../components/index.ts";
 import { withItemMoved } from "../moved.ts";
 import { DeleteButton } from "../shell/index.ts";
 import { CodeDialog } from "./code-dialog.tsx";
+import { codeLimitId, useCodeLimitError } from "./code-limit.ts";
 
 /** The key tells rows apart while their name and order change. */
 export type CodeRow = CustomCode & { key: number };
@@ -15,27 +24,37 @@ type Props = {
   language: "css" | "javaScript";
   codes: CodeRow[];
   onChange: (codes: CodeRow[]) => void;
+  onTypedChange?: (hasTypedCode: boolean) => void;
 };
 
-export function CodeList({ language, codes, onChange }: Props) {
+export function CodeList({ language, codes, onChange, onTypedChange }: Props) {
   const { t } = useTranslation();
-  const [openKey, setOpenKey] = useState<number>();
+  // As it was when opened. A piece just added is in the list only once applied.
+  const [open, setOpen] = useState<CodeRow>();
   const title = t(`customCode.${language}`);
-  const open = codes.find(({ key }) => key === openKey);
+  const used = codeLength(codes);
+  const limitError = useCodeLimitError(title, used);
 
-  const change = (key: number, values: Partial<CustomCode>) =>
-    onChange(codes.map((code) => (code.key === key ? { ...code, ...values } : code)));
-
-  function unusedName() {
+  /** `renamed` is the piece being named, whose old name is free for it. */
+  function unusedName(renamed?: number) {
     let number = 1;
-    while (codes.some(({ name }) => name === `${title} ${number}`)) number += 1;
+    while (codes.some(({ key, name }) => key !== renamed && name === `${title} ${number}`))
+      number += 1;
     return `${title} ${number}`;
   }
 
   function add() {
     const key = Math.max(-1, ...codes.map(({ key }) => key)) + 1;
-    onChange([...codes, { key, name: unusedName(), content: "" }]);
-    setOpenKey(key);
+    setOpen({ key, name: unusedName(), content: "" });
+  }
+
+  function apply(key: number, { name, content }: CustomCode) {
+    const applied = { key, name: name.trim() ? name : unusedName(key), content };
+    const isListed = codes.some((code) => code.key === key);
+    onChange(
+      isListed ? codes.map((code) => (code.key === key ? applied : code)) : [...codes, applied],
+    );
+    setOpen(undefined);
   }
 
   return (
@@ -45,13 +64,22 @@ export function CodeList({ language, codes, onChange }: Props) {
           <Title as="h4" size="small">
             {title}
           </Title>
-          <HelpText>{t(`customCode.${language}Help`)}</HelpText>
+          <HelpText>
+            {t(`customCode.${language}Help`)}
+            {codes.length > 1 && ` ${t(`customCode.${language}Order`)}`}
+          </HelpText>
         </div>
         <Button onClick={add}>{t("customCode.add", { language: title })}</Button>
       </div>
+      {/* While a dialog is open, it is the one to say so. */}
+      {limitError && !open && (
+        <ErrorText id={codeLimitId(language)} tabIndex={-1}>
+          {limitError}
+        </ErrorText>
+      )}
       {codes.length > 0 && (
         <ItemList aria-label={title}>
-          {codes.map(({ key, name }, index) => (
+          {codes.map(({ key, name, content }, index) => (
             <ItemRow key={key} name={name} position={index + 1}>
               <Button
                 shape="square"
@@ -69,7 +97,10 @@ export function CodeList({ language, codes, onChange }: Props) {
               >
                 <Icon name="down" />
               </Button>
-              <Button aria-label={t("customCode.edit", { name })} onClick={() => setOpenKey(key)}>
+              <Button
+                aria-label={t("customCode.edit", { name })}
+                onClick={() => setOpen({ key, name, content })}
+              >
                 {t("actions.edit")}
               </Button>
               <DeleteButton
@@ -85,11 +116,10 @@ export function CodeList({ language, codes, onChange }: Props) {
         <CodeDialog
           language={title}
           code={open}
-          onChange={(values) => change(open.key, values)}
-          onClose={() => {
-            if (!open.name.trim()) change(open.key, { name: unusedName() });
-            setOpenKey(undefined);
-          }}
+          usedByOthers={codeLength(codes.filter(({ key }) => key !== open.key))}
+          onApply={(values) => apply(open.key, values)}
+          onCancel={() => setOpen(undefined)}
+          onTypedChange={onTypedChange}
         />
       )}
     </div>

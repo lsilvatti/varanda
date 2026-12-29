@@ -21,6 +21,7 @@
     "edit": "Edit page",
     "logOut": "Log out",
     "menu": "Menu",
+    "skipToContent": "Skip to content",
     "addFirstGroup": "Add the first Group",
     "addFirstService": "Add the first Service",
     "editing": "Editing the page",
@@ -195,12 +196,27 @@
     "blur": "Blur behind: {{value}}%",
     "blurHelp": "Appears with an opacity below 100%.",
     "border": "Border: {{value}} px",
+    "borderStyle": "Border style",
+    "borderStyles": {
+      "solid": "Solid",
+      "dashed": "Dashed",
+      "dotted": "Dotted"
+    },
     "borderColor": "Border color",
     "ownBorderColor": "Chosen border color",
+    "borderOpacity": "Border opacity: {{value}}%",
     "radius": "Rounded corners: {{value}} px",
     "shadow": "Shadow",
+    "shadowColor": "Shadow color",
+    "ownShadowColor": "Chosen shadow color",
     "colors": {
       "panel": "Panel",
+      "primary": "Primary",
+      "accent": "Accent",
+      "own": "Other"
+    },
+    "shadowColors": {
+      "black": "Black",
       "primary": "Primary",
       "accent": "Accent",
       "own": "Other"
@@ -209,12 +225,15 @@
       "none": "None",
       "soft": "Soft",
       "medium": "Medium",
-      "strong": "Strong"
+      "strong": "Strong",
+      "glow": "Glow"
     },
     "reset": "Back to the default"
   },
   "actions": {
     "save": "Save",
+    "saving": "Saving…",
+    "discard": "Discard",
     "delete": "Delete {{name}}",
     "moveUp": "Move {{name}} up",
     "moveDown": "Move {{name}} down",
@@ -273,12 +292,14 @@
   },
   "settings": {
     "title": "Settings",
+    "sections": "Sections",
     "searchEngine": "Web search",
     "searchEngineHelp": "Used by the search box when no Service matches.",
     "checkInterval": "Seconds between Checks",
+    "checkIntervalHelp": "Between 10 and 3600 seconds.",
     "saved": "Saved",
     "general": "General",
-    "unsaved": "Not saved",
+    "unsaved": "Unsaved changes",
     "opensInNewTab": "Open Services in a new tab",
     "language": "Language",
     "browserLanguage": "Same as the browser",
@@ -287,6 +308,12 @@
       "celsius": "Celsius",
       "fahrenheit": "Fahrenheit"
     }
+  },
+  "fields": {
+    "onlySpaces": "Write more than spaces.",
+    "optional": "{{label}} (optional)",
+    "chooseImage": "Choose image",
+    "replaceImage": "Replace image"
   },
   "networks": {
     "title": "Access without login",
@@ -303,10 +330,11 @@
     "add": "Allow {{suggestion}}",
     "addProxy": "Trust the proxy {{suggestion}}",
     "open": "Networks without login",
-    "openHelp": "One on each line, such as 192.168.1.0/24. Empty, everyone logs in.",
+    "openHelp": "One address or range per line, such as 192.168.1.0/24. Leave it empty and everyone has to log in.",
     "proxies": "Trusted proxies",
-    "proxiesHelp": "Only to open the page through a proxy too, such as Nginx. Its address, one on each line. A proxy inside an allowed network that does not say on behalf of whom it asks opens the page to everyone it serves.",
-    "invalid": "Not a network: {{networks}}."
+    "proxiesHelp": "Needed only when a proxy, such as Nginx, opens the page too: list its address, one per line. A proxy inside an allowed network must say on whose behalf it asks, or it opens the page to everyone it serves.",
+    "invalid": "Not a network: {{networks}}. Write an address or a range, such as 192.168.1.0/24.",
+    "tooMany": "At most {{maximumNetworks}} networks. There are {{total}}."
   },
   "identity": {
     "title": "Name and logo",
@@ -320,11 +348,16 @@
   },
   "theme": {
     "title": "Theme",
+    "choose": "Choose a theme",
     "changesWithTime": "Change with the time of day",
     "startsAt": "Starts at",
     "addChange": "Add a change",
-    "removeChange": "Remove {{time}}",
-    "changesHelp": "From {{minimumThemeChanges}} to {{maximumThemeChanges}} changes a day. Each one lasts until the next. Drag a block, or use the arrow keys, to give it another time of the day.",
+    "change": "Change {{place}}",
+    "removeChange": "Remove {{name}}",
+    "moveEarlier": "Move {{name}} earlier",
+    "moveLater": "Move {{name}} later",
+    "changeMoved": "{{name}} is now change {{place}}.",
+    "changesHelp": "From {{minimumThemeChanges}} to {{maximumThemeChanges}} changes a day. Each one lasts until the next. To give one another time of the day, use its arrow buttons, drag it by its handle, or press the arrow keys on the handle.",
     "repeatedTime": "Two changes start at the same time. Choose another time for one of them.",
     "names": {
       "morning": "Morning",
@@ -332,12 +365,11 @@
       "afternoon-dark": "Afternoon, dark",
       "night": "Night"
     },
-    "own": "Your Themes",
-    "startFrom": "Start from",
+    "ownHelp": "Themes you create, edit or delete here are saved immediately.",
     "create": "Create a Theme",
     "edit": "Edit {{name}}",
     "name": "Theme name",
-    "scheme": "Scheme",
+    "scheme": "Color mode",
     "schemes": {
       "light": "Light",
       "dark": "Dark"
@@ -348,35 +380,75 @@
     "backgrounds": {
       "cobogo": "Cobogó wall",
       "color": "Plain color",
+      "gradient": "Gradient",
       "image": "Image"
     },
     "backgroundColor": "Background color",
+    "cobogoWallColor": "Wall color",
+    "cobogoOpenings": "Opening colors",
+    "cobogoTop": "Top",
+    "cobogoMiddle": "Middle",
+    "cobogoBottom": "Bottom",
+    "resetOpenings": "Match the Theme colors",
+    "gradientStyle": "Gradient style",
+    "gradientStyles": {
+      "linear": "Linear",
+      "radial": "Radial"
+    },
+    "gradientAngle": "Angle: {{value}}°",
+    "gradientColors": "Gradient colors",
+    "gradientColor": "Color {{number}}",
+    "addGradientColor": "Add color",
+    "removeGradientColor": "Remove color {{number}}",
     "image": "Image file",
     "imageHelp": "PNG, JPEG, WebP or SVG, up to 10 MB.",
-    "blur": "Background blur",
-    "moveChange": "Move {{time}}",
+    "imageFill": "Image fill",
+    "imageFills": {
+      "cover": "Cover",
+      "contain": "Contain",
+      "stretch": "Stretch",
+      "repeat": "Repeat",
+      "center": "Center"
+    },
+    "blur": "Background blur: {{value}} px",
     "save": "Save Theme",
-    "blockSurface": "Look of the Header, Groups and Services"
+    "headerSurface": "Header look",
+    "groupSurface": "Groups look",
+    "serviceSurface": "Services look",
+    "serverSurface": "Servers look",
+    "preview": {
+      "heading": "Media",
+      "service": "Jellyfin",
+      "server": "Server",
+      "status": "Online, 12 ms",
+      "description": "Movies, music and photos on the network.",
+      "open": "Open"
+    }
   },
   "customCode": {
     "title": "Custom code",
     "css": "CSS",
-    "cssHelp": "Loads in this order, on every screen except the Settings. It can be seen before login, so keep secrets out of it.",
+    "cssHelp": "Applies on every screen except Settings. It can be seen before login, so keep secrets out of it.",
+    "cssOrder": "Loads in this order.",
     "javaScript": "JavaScript",
-    "javaScriptHelp": "Runs in this order, only on the page. It can do anything you can do in Varanda while logged in, so use only code you trust.",
+    "javaScriptHelp": "Runs only on the Page. It can do anything you can do in Varanda while logged in, so use only code you trust.",
+    "javaScriptOrder": "Runs in this order.",
     "add": "Add {{language}}",
     "edit": "Edit {{name}}",
     "name": "Name",
     "content": "Code",
+    "used": "All {{language}} together: {{used}} of {{limit}} characters.",
+    "overLimit": "All {{language}} together is over the limit of {{limit}} characters by {{excess}}. Shorten or delete code to save.",
     "saveHelp": "It takes effect when you save the settings.",
-    "done": "Done"
+    "apply": "Apply",
+    "confirmDiscard": "Discard the code you typed?"
   },
   "export": {
-    "title": "Copy of everything",
-    "help": "Exporting saves the page, settings, themes, custom code and images in one file, to keep or to take to another installation. It has your addresses, your city and your JavaScript, so keep it private. Passwords are never in it.",
+    "title": "Export and Import",
+    "help": "Exporting saves the page, settings, themes, custom code and images in one file. It includes your service and server addresses, your city and your JavaScript, so keep it private. Passwords are never included.",
     "export": "Export",
     "import": "Import",
-    "saveFirst": "Save your changes first."
+    "saveFirst": "Save or discard your changes first."
   },
   "import": {
     "title": "Replace everything with this file?",
@@ -387,8 +459,13 @@
     "javaScript": "This file has JavaScript that runs while you are logged in. Import it only if you trust where it came from.",
     "takesNetworks": "Use the networks in the file",
     "networksHelp": "Unchecked, access without login stays as it is now.",
-    "exportCurrent": "Export the current one first",
+    "exportCurrent": "Export current configuration first",
+    "exported": "Current configuration exported.",
     "replace": "Replace everything"
+  },
+  "notSaved": {
+    "failed": "Could not save: {{sections, list}}.",
+    "waiting": "Still to be saved: {{sections, list}}."
   },
   "errors": {
     "already-set-up": "This installation is already set up. Reload the page to log in.",
