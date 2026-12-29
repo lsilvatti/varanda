@@ -77,7 +77,6 @@
     }
   },
   "group": {
-    "add": "Add Group",
     "name": "Group name",
     "deleteHelp": "Only an empty Group can be deleted.",
     "width": "Width",

@@ -1,0 +1,57 @@
+import { expect } from "@playwright/test";
+import { password } from "./administrator.ts";
+import { startGlances } from "./glances.ts";
+import { test } from "./test.ts";
+
+test("a Server shows its figures, and says when it stops answering", async ({ page }) => {
+  // Two questions, five seconds apart, have to fail.
+  test.setTimeout(40_000);
+  const glances = await startGlances();
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Edit page" }).click();
+  await page.getByRole("button", { name: "Add Block" }).click();
+  await page.getByRole("button", { name: "Server", exact: true }).click();
+
+  const panel = page.locator(".varanda-editor-panel");
+  const server = page.getByRole("region", { name: "NAS" });
+  await expect(panel.getByLabel("Name")).toBeFocused();
+  await page.keyboard.type("NAS");
+  await panel.getByLabel("Address of Glances").fill(glances.address);
+  await panel.getByRole("button", { name: "Test the connection" }).click();
+  await expect(panel.getByRole("alert")).toHaveText("Glances refused the user or the password.");
+  await panel.getByText("Glances password").click();
+  await panel.getByLabel("Password", { exact: true }).fill("secret");
+  await panel.getByRole("button", { name: "Test the connection" }).click();
+  await expect(panel.getByRole("status")).toHaveText("Connected.");
+  await expect(server.getByText("23%")).toBeVisible();
+
+  await panel.getByRole("radio", { name: "History" }).check();
+  await panel.getByText("What to show").click();
+  await panel.getByRole("textbox", { name: "Name of /mnt/films" }).fill("Films");
+  await panel.getByRole("checkbox", { name: "GPU" }).uncheck();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("searchbox")).toBeVisible();
+  await page.reload();
+
+  await expect(server.locator("dt")).toHaveText(["Processor", "Memory", "System disk", "Films"]);
+  await expect(server.locator("[data-is-almost-full]")).toContainText("Films");
+  // Disks change too slowly for a chart.
+  await expect(server.locator(".varanda-history")).toHaveCount(2);
+  await expect(server.locator(".varanda-meter")).toHaveCount(2);
+  await expect(server.getByTitle(/: 23%$/)).toBeVisible();
+  await expect(server.getByText("16 GB of 32 GB")).toBeVisible();
+  await expect(server.getByText("On for 12 days")).toBeVisible();
+
+  // The password is still there, but the browser cannot see it.
+  const saved = await (await page.request.get("/api/page")).text();
+  expect(saved).toContain('"password":{"kind":"stored"}');
+  expect(saved).not.toContain("secret");
+
+  glances.stop();
+  await expect(server).toHaveAttribute("data-status", "offline", { timeout: 20_000 });
+  await expect(server.getByText(/^No answer since/)).toBeVisible();
+  await expect(server.locator("dt")).toHaveCount(0);
+});

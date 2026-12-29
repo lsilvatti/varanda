@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { Button, Icon, LinkButton } from "../components/index.ts";
 import { useAutomaticIcons } from "../icons/use-automatic-icons.ts";
+import { ServerFields } from "../servers/server-fields.tsx";
 import { LeaveGuard, Screen, TitleBar } from "../shell/index.ts";
 import { GroupFields, PageFields, ServiceFields } from "./editor-fields.tsx";
 import { EditorPanel } from "./editor-panel.tsx";
@@ -12,6 +13,7 @@ import { HeaderPreview } from "./header-preview.tsx";
 import {
   firstIncomplete,
   newGroup,
+  newServer,
   newService,
   type Selection,
   withBlockAdded,
@@ -21,6 +23,7 @@ import {
   withHeaderPartMoved,
   withoutBlock,
   withoutService,
+  withServerChanged,
   withServiceAdded,
   withServiceChanged,
 } from "./page-changes.ts";
@@ -143,9 +146,9 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
         draft={draft}
         selectedId={selection && "id" in selection ? selection.id : undefined}
         onSelect={select}
-        onAddGroup={() => {
-          const group = newGroup();
-          add(group.id, "group", (page) => withBlockAdded(page, group));
+        onAddBlock={(kind) => {
+          const block = kind === "group" ? newGroup() : newServer();
+          add(block.id, kind, (page) => withBlockAdded(page, block));
         }}
         onAddService={(groupId) => {
           const service = newService();
@@ -247,6 +250,25 @@ function SelectionPanel(props: PanelProps) {
           group={group}
           onChange={(values, action) =>
             change((page) => withGroupChanged(page, id, values), `${id} ${action}`)
+          }
+          onDelete={() => {
+            change((page) => withoutBlock(page, id));
+            onClose();
+          }}
+        />
+      </EditorPanel>
+    );
+  }
+
+  if (selection.kind === "server") {
+    const server = page.blocks.find((block) => block.id === id);
+    if (server?.kind !== "server") return null;
+    return (
+      <EditorPanel {...panel} subjectId={id} title={server.name || t("server.new")}>
+        <ServerFields
+          server={server}
+          onChange={(values, action) =>
+            change((page) => withServerChanged(page, id, values), `${id} ${action}`)
           }
           onDelete={() => {
             change((page) => withoutBlock(page, id));

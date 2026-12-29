@@ -77,7 +77,6 @@
     }
   },
   "group": {
-    "add": "Adicionar grupo",
     "name": "Nome do grupo",
     "deleteHelp": "Só é possível excluir um grupo vazio.",
     "width": "Largura",

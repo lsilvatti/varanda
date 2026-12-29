@@ -1,8 +1,10 @@
-import { groupsOf } from "@varanda/contract";
+import type { Block } from "@varanda/contract";
 import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Icon, Plate } from "../components/index.ts";
+import { ServerBlock } from "../servers/server-block.tsx";
 import { useSurfaces } from "../surface/use-surfaces.ts";
+import { AddBlock } from "./add-block.tsx";
 import { headingId } from "./block-layout.ts";
 import { Grip } from "./grip.tsx";
 import { GroupBlock } from "./group-block.tsx";
@@ -11,6 +13,7 @@ import {
   isIncomplete,
   type Selection,
   withGroupChanged,
+  withServerChanged,
 } from "./page-changes.ts";
 import {
   withBlockMoved,
@@ -28,14 +31,14 @@ type Props = {
   draft: DraftPage;
   selectedId: string | undefined;
   onSelect: (selection: Selection) => void;
-  onAddGroup: () => void;
+  onAddBlock: (kind: Block["kind"]) => void;
   onAddService: (groupId: string) => void;
 };
 
 /** The Page as it looks, with handles on it. */
-export function PageEditor({ draft, selectedId, onSelect, onAddGroup, onAddService }: Props) {
+export function PageEditor({ draft, selectedId, onSelect, onAddBlock, onAddService }: Props) {
   const { t } = useTranslation();
-  const { page, change, settle } = draft;
+  const { before, page, change, settle } = draft;
   const movedId = useRef<string>(undefined);
   const statusOf = useStatusOf();
   const surfaces = useSurfaces();
@@ -54,7 +57,7 @@ export function PageEditor({ draft, selectedId, onSelect, onAddGroup, onAddServi
     change(moved);
   }
   const { drag, start } = useDrag(({ kind, id }, place) => {
-    const withPlaced = kind === "group" ? withBlockPlaced : withServicePlaced;
+    const withPlaced = kind === "block" ? withBlockPlaced : withServicePlaced;
     move(id, (page) => withPlaced(page, id, place));
   });
   const stateOf = (id: string) => ({
@@ -62,49 +65,66 @@ export function PageEditor({ draft, selectedId, onSelect, onAddGroup, onAddServi
     "data-selected": id === selectedId || undefined,
   });
 
+  /** The name of a Block, with everything that changes it. */
+  function toolsOf({ kind, id, columns }: Block, name: string) {
+    const isGroup = kind === "group";
+    const withChanged = isGroup ? withGroupChanged : withServerChanged;
+    return (
+      <div className={isGroup ? "varanda-group-tools" : "varanda-server-tools"}>
+        <Grip
+          name={name}
+          onGrab={(point) => start({ kind: "block", id, name }, point)}
+          onMove={(offset) => move(id, (page) => withBlockMoved(page, id, offset))}
+        />
+        <h2 id={headingId(id)} className={isGroup ? "varanda-group-name" : "varanda-server-name"}>
+          {name}
+        </h2>
+        <Button
+          shape="square"
+          variant="quiet"
+          aria-label={t("actions.editNamed", { name })}
+          onClick={() => onSelect({ kind, id })}
+        >
+          <Icon name="edit" />
+        </Button>
+        <WidthHandle
+          name={name}
+          columns={columns}
+          onChange={(columns) =>
+            change((page) => withChanged(page, id, { columns }), `${id} columns`)
+          }
+          onSettle={settle}
+        />
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="@container/groups">
         <div className="varanda-groups" data-dragging={drag?.dragged.kind}>
-          {groupsOf(page).map((group) => {
-            const { id } = group;
-            const name = group.name || t("group.new");
+          {page.blocks.map((block) => {
+            const { id } = block;
+            const name = block.name || t(`${block.kind}.new`);
+            const common = {
+              ...stateOf(id),
+              "data-incomplete": isBlockIncomplete(block) || undefined,
+              heading: toolsOf(block, name),
+            };
+            if (block.kind === "server") {
+              return (
+                <ServerBlock
+                  key={id}
+                  server={block}
+                  surface={surfaces.ofServer(block)}
+                  isSaved={before.blocks.some((saved) => saved.id === id)}
+                  {...common}
+                />
+              );
+            }
+            const group = block;
             return (
-              <GroupBlock
-                key={id}
-                group={group}
-                surface={surfaces.ofGroup(group)}
-                {...stateOf(id)}
-                data-incomplete={isBlockIncomplete(group) || undefined}
-                heading={
-                  <div className="varanda-group-tools">
-                    <Grip
-                      name={name}
-                      onGrab={(point) => start({ kind: "group", id, name }, point)}
-                      onMove={(offset) => move(id, (page) => withBlockMoved(page, id, offset))}
-                    />
-                    <h2 id={headingId(id)} className="varanda-group-name">
-                      {name}
-                    </h2>
-                    <Button
-                      shape="square"
-                      variant="quiet"
-                      aria-label={t("actions.editNamed", { name })}
-                      onClick={() => onSelect({ kind: "group", id })}
-                    >
-                      <Icon name="edit" />
-                    </Button>
-                    <WidthHandle
-                      name={name}
-                      columns={group.columns}
-                      onChange={(columns) =>
-                        change((page) => withGroupChanged(page, id, { columns }), `${id} columns`)
-                      }
-                      onSettle={settle}
-                    />
-                  </div>
-                }
-              >
+              <GroupBlock key={id} group={group} surface={surfaces.ofGroup(group)} {...common}>
                 {group.services.map((service) => {
                   const { id } = service;
                   const name = service.name || t("service.new");
@@ -145,12 +165,7 @@ export function PageEditor({ draft, selectedId, onSelect, onAddGroup, onAddServi
               </GroupBlock>
             );
           })}
-          <div className="varanda-add">
-            <Button onClick={onAddGroup}>
-              <Icon name="add" />
-              {t("group.add")}
-            </Button>
-          </div>
+          <AddBlock onAdd={onAddBlock} />
         </div>
       </div>
       <Plate id="editor-help" className="text-muted text-sm">
