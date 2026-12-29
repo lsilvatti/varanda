@@ -78,7 +78,7 @@ export function EditorPanel(props: Props) {
         onClose();
       }}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-none items-center justify-between gap-2 border-b border-line px-5 py-3">
         <Title as="h2" className="min-w-0 truncate">
           {title}
         </Title>
@@ -86,7 +86,9 @@ export function EditorPanel(props: Props) {
           <Icon name="close" />
         </Button>
       </div>
-      {children}
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto scroll-py-3 px-5 pt-4 pb-5">
+        {children}
+      </div>
       {/* Without one, browsers ignore Enter in a form with several fields. */}
       <button type="submit" hidden />
     </form>
