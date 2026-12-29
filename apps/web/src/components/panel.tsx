@@ -13,6 +13,8 @@ export function Panel({ title, className, children, ...props }: Props) {
   return (
     <section
       aria-labelledby={title && titleId}
+      /* Lets jump links move focus to a named section. */
+      tabIndex={props.id ? -1 : undefined}
       {...props}
       className={classes("varanda-panel", className)}
     >

@@ -18,6 +18,7 @@ import {
   Icon,
   InputField,
   Panel,
+  SectionNav,
   SelectField,
 } from "../components/index.ts";
 import {
@@ -84,6 +85,16 @@ const isAboutValues = (error: Error | null) =>
 /** The same function every time, so that React calls it only when the element appears. */
 const focus = (element: HTMLElement | null) => element?.focus();
 
+const sectionIds = {
+  identity: "settings-identity",
+  general: "settings-general",
+  networks: "settings-networks",
+  theme: "settings-theme",
+  ownThemes: "settings-own-themes",
+  customCode: "settings-custom-code",
+  export: "settings-export",
+} as const;
+
 type FormProps = { settings: Settings; appearance: Appearance };
 
 /** One button saves everything, except the Themes the Administrator creates. */
@@ -127,6 +138,16 @@ function SettingsForm({ settings, appearance }: FormProps) {
     setDraft(saved);
     save.reset();
   }
+
+  const sectionLinks = [
+    { id: sectionIds.identity, label: sectionTitles.identity },
+    { id: sectionIds.general, label: sectionTitles.general },
+    { id: sectionIds.networks, label: sectionTitles.networks },
+    { id: sectionIds.theme, label: sectionTitles.theme },
+    { id: sectionIds.ownThemes, label: t("theme.own") },
+    { id: sectionIds.customCode, label: sectionTitles.customCode },
+    { id: sectionIds.export, label: t("export.title") },
+  ];
 
   return (
     <Screen
@@ -184,6 +205,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
       }}
     >
       <LeaveGuard isChanged={isChanged} />
+      <SectionNav label={t("settings.sections")} sections={sectionLinks} />
       <form
         id={formId}
         className="flex flex-col gap-[var(--varanda-gap)]"
@@ -192,7 +214,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
           save.mutate();
         }}
       >
-        <Panel title={sectionTitles.identity}>
+        <Panel id={sectionIds.identity} title={sectionTitles.identity}>
           {failureIn("identity")}
           <Columns count={3}>
             <InputField
@@ -219,7 +241,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
             />
           </Columns>
         </Panel>
-        <Panel title={sectionTitles.general}>
+        <Panel id={sectionIds.general} title={sectionTitles.general}>
           {failureIn("general")}
           <Columns count={3}>
             <SelectField
@@ -276,18 +298,24 @@ function SettingsForm({ settings, appearance }: FormProps) {
             onChange={(event) => update({ opensInNewTab: event.target.checked })}
           />
         </Panel>
-        <NetworkFields failure={failureIn("networks")} draft={draft} onChange={update} />
-        <Panel title={sectionTitles.theme}>
+        <NetworkFields
+          id={sectionIds.networks}
+          failure={failureIn("networks")}
+          draft={draft}
+          onChange={update}
+        />
+        <Panel id={sectionIds.theme} title={sectionTitles.theme}>
           {failureIn("theme")}
           <ThemeFields draft={draft} themes={appearance.themes} onChange={update} />
         </Panel>
       </form>
       {/* Outside the form, because they have forms of their own. */}
       <OwnThemes
+        id={sectionIds.ownThemes}
         themes={appearance.themes}
         onDeleted={(id) => setDraft((current) => withoutTheme(current, id))}
       />
-      <Panel title={sectionTitles.customCode}>
+      <Panel id={sectionIds.customCode} title={sectionTitles.customCode}>
         {failureIn("customCode")}
         <CodeList
           language="css"
@@ -300,7 +328,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
           onChange={(customJavaScript) => update({ customJavaScript })}
         />
       </Panel>
-      <ExportPanel settings={settings} hasUnsavedChanges={isChanged} />
+      <ExportPanel id={sectionIds.export} settings={settings} hasUnsavedChanges={isChanged} />
     </Screen>
   );
 }

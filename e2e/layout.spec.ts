@@ -12,7 +12,10 @@ const frame = (page: Page) =>
         document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
       return { x, y, width, height };
     };
-    const { x, y, width } = box("main > *");
+    const firstVisible = [...document.querySelectorAll("main > *")].find(
+      (element) => element.getBoundingClientRect().height > 0,
+    );
+    const { x, y, width } = firstVisible?.getBoundingClientRect() ?? new DOMRect();
     return {
       brand: box(".varanda-brand"),
       bar: box(".varanda-bar"),

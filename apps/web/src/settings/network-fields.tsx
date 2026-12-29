@@ -11,14 +11,19 @@ type Texts = Pick<Draft, "openNetworks" | "trustedProxies">;
 type Props = { draft: Texts; onChange: (values: Partial<Texts>) => void };
 
 /** From where the Page opens without a login. */
-export function NetworkFields({ failure, draft, onChange }: Props & { failure?: ReactNode }) {
+export function NetworkFields({
+  id,
+  failure,
+  draft,
+  onChange,
+}: Props & { id?: string; failure?: ReactNode }) {
   const { t } = useTranslation();
   function errorOf(text: string) {
     const problem = networksProblem(text);
     return problem && t(`networks.${problem.kind}`, problem);
   }
   return (
-    <Panel title={t("networks.title")}>
+    <Panel id={id} title={t("networks.title")}>
       {failure}
       <HelpText>{t("networks.help")}</HelpText>
       <Visit draft={draft} onChange={onChange} />

@@ -9,9 +9,9 @@ import { useAppearanceChange } from "../theme/use-appearance.ts";
 import { ThemeForm } from "./theme-form.tsx";
 import { useThemeOptions } from "./theme-options.ts";
 
-type Props = { themes: Theme[]; onDeleted: (id: ThemeId) => void };
+type Props = { id?: string; themes: Theme[]; onDeleted: (id: ThemeId) => void };
 
-export function OwnThemes({ themes, onDeleted }: Props) {
+export function OwnThemes({ id, themes, onDeleted }: Props) {
   const { t } = useTranslation();
   const options = useThemeOptions(themes);
   const remove = useAppearanceChange(deleteTheme);
@@ -21,7 +21,7 @@ export function OwnThemes({ themes, onDeleted }: Props) {
   const close = () => setOpenForm(undefined);
 
   return (
-    <Panel title={t("theme.own")}>
+    <Panel id={id} title={t("theme.own")}>
       <HelpText>{t("theme.ownHelp")}</HelpText>
       {themes.length > 0 && (
         <ItemList>

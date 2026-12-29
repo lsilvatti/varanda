@@ -275,6 +275,7 @@
   },
   "settings": {
     "title": "Configurações",
+    "sections": "Seções",
     "searchEngine": "Busca na web",
     "searchEngineHelp": "Usada pelo campo de busca quando nenhum serviço corresponde.",
     "checkInterval": "Segundos entre as verificações",

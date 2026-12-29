@@ -275,6 +275,7 @@
   },
   "settings": {
     "title": "Settings",
+    "sections": "Sections",
     "searchEngine": "Web search",
     "searchEngineHelp": "Used by the search box when no Service matches.",
     "checkInterval": "Seconds between Checks",

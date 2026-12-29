@@ -13,5 +13,6 @@ export { Icon } from "./icon.tsx";
 export { ItemList, ItemRow } from "./item-list.tsx";
 export { Panel } from "./panel.tsx";
 export { Plate } from "./plate.tsx";
+export { SectionNav } from "./section-nav.tsx";
 export { ErrorText, HelpText, LoadingText } from "./text.tsx";
 export { Title } from "./title.tsx";

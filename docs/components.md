@@ -21,6 +21,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | A form control                            | `InputField`, `SelectField`, `TextAreaField`, `CheckboxField`         |
 | A label around any other control          | `Field`, which hands the control the attributes that connect them     |
 | A surface around related things           | `Panel`, with a `title` when it is a section                          |
+| Links to the sections of a long screen    | `SectionNav`, shown only on wide screens                              |
 | A short text that stands on the wallpaper | `Plate`                                                               |
 | Fields side by side                       | `Columns`                                                             |
 | Buttons side by side                      | `Actions`, with the main one last                                     |

@@ -364,3 +364,29 @@ test("says that Your Themes need no saving, and what to do before an Export", as
 
   expect(screen.getByText("Save or discard your changes first.")).toBeTruthy();
 });
+
+test("lists jump links to all seven sections, moves focus, and does not trigger the leave warning", async () => {
+  const { type } = await showSettings();
+  type("Home");
+
+  const nav = screen.getByRole("navigation", { name: "Sections" });
+  expect(
+    within(nav)
+      .getAllByRole("link")
+      .map((link) => link.textContent),
+  ).toEqual([
+    "Name and logo",
+    "General",
+    "Access without login",
+    "Theme",
+    "Your Themes",
+    "Custom code",
+    "Export and Import",
+  ]);
+
+  const exportSection = screen.getByRole("region", { name: "Export and Import" });
+  fireEvent.click(within(nav).getByRole("link", { name: "Export and Import" }));
+
+  expect(document.activeElement).toBe(exportSection);
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

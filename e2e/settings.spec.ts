@@ -242,3 +242,60 @@ test("on narrow phones, titles stay whole in Portuguese and focused fields clear
   }
   await context.close();
 });
+
+test("on wide screens, section jump links scroll away, move focus, and clear the sticky header", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  const name = page.getByLabel("Installation name");
+  await expect(name).toHaveValue("Varanda");
+
+  const nav = page.getByRole("navigation", { name: "Sections" });
+  await expect(nav).toBeVisible();
+  await expect(nav.getByRole("link")).toHaveText([
+    "Name and logo",
+    "General",
+    "Access without login",
+    "Theme",
+    "Your Themes",
+    "Custom code",
+    "Export and Import",
+  ]);
+
+  // Unsaved changes must not trigger the leave warning when jumping between sections.
+  await name.fill("Changed");
+
+  const customCodeLink = nav.getByRole("link", { name: "Custom code" });
+  await customCodeLink.focus();
+  await page.keyboard.press("Enter");
+
+  const customCodeSection = page.getByRole("region", { name: "Custom code" });
+  await expect(customCodeSection).toBeFocused();
+  await expect(page.locator("dialog")).toHaveCount(0);
+  expect(
+    await isBelowTheTop(page, customCodeSection.getByRole("heading", { name: "Custom code" })),
+  ).toBe(true);
+  // The jump strip itself is not sticky and scrolls away with the page.
+  expect(await nav.evaluate((element) => element.getBoundingClientRect().bottom)).toBeLessThan(0);
+
+  // Jump to Export and Import as well, and confirm no horizontal overflow.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await nav.getByRole("link", { name: "Export and Import" }).click();
+  const exportSection = page.getByRole("region", { name: "Export and Import" });
+  await expect(exportSection).toBeFocused();
+  expect(
+    await isBelowTheTop(page, exportSection.getByRole("heading", { name: "Export and Import" })),
+  ).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    await page.evaluate(() => document.documentElement.clientWidth),
+  );
+
+  // Narrower screens hide the strip completely.
+  await page.setViewportSize({ width: 1023, height: 720 });
+  await expect(nav).toBeHidden();
+  await page.setViewportSize({ width: 1024, height: 720 });
+  await expect(nav).toBeVisible();
+});

@@ -196,6 +196,7 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-plate`              | Small surface behind a short text, as a Group's name    |                              |
 | `varanda-bar`                | Strip at the top, with the search or a screen's title   |                              |
 | `varanda-bar-note`           | Status and secondary action inside that strip           | `data-empty`                 |
+| `varanda-section-nav`        | Row of links to sections on wide screens                |                              |
 | `varanda-title`              | Title of a screen, panel or form                        | `data-size`                  |
 | `varanda-columns`            | Things side by side, in fewer columns on narrow screens | `data-count`                 |
 | `varanda-actions`            | Buttons side by side                                    |                              |
