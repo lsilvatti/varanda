@@ -14,6 +14,7 @@ const statuses: Record<ErrorCode, number> = {
   "page-changed": 409,
   "theme-in-use": 409,
   "too-many-attempts": 429,
+  "weather-unreachable": 502,
   "wrong-password": 401,
   "wrong-setup-code": 403,
 };

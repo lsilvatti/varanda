@@ -27,10 +27,43 @@ export async function serveIcons(page: Page, collection: Record<string, string[]
   });
 }
 
+const santos = { name: "Santos", latitude: -23.96, longitude: -46.33 };
+
+/** Answers in place of Open-Meteo. Without a forecast, it is as if there were no internet. */
+export async function serveWeather(page: Page, temperature: number | null) {
+  await page.route(/\/api\/cities\b/, (route) =>
+    route.fulfill({
+      json: {
+        cities: [
+          { ...santos, region: "São Paulo", country: "Brazil" },
+          { ...santos, region: "Veracruz", country: "Mexico", latitude: 17.73 },
+        ],
+      },
+    }),
+  );
+  await page.route(/\/api\/weather\b/, (route) => {
+    const highest = (temperature ?? 0) + 4;
+    const lowest = (temperature ?? 0) - 2;
+    const conditions = ["rain", "partly-cloudy", "clear", "thunderstorm", "fog"];
+    const forecast = temperature !== null && {
+      now: { condition: "rain", isDay: true, temperature, apparentTemperature: temperature + 5 },
+      days: conditions.map((condition, index) => ({
+        date: `2030-01-0${index + 1}`,
+        condition,
+        highest,
+        lowest,
+        rainPercent: 80 - index * 20,
+      })),
+    };
+    return route.fulfill({ json: { forecast: forecast || null } });
+  });
+}
+
 /** Every test starts with an empty collection, so that none depends on the internet. */
 export const test = base.extend({
   page: async ({ page }, use) => {
     await serveIcons(page, {});
+    await serveWeather(page, null);
     await use(page);
   },
 });

@@ -41,7 +41,7 @@ What a Server or a Service says about itself in numbers, such as how much of its
 _Avoid_: Metrics, statistics, stats
 
 **Header**:
-The top of the Page. Its parts are the logo and name, Shortcuts, search, clock and menu, and the Administrator decides which are shown, in which order and how they look.
+The top of the Page. Its parts are the logo and name, Shortcuts, search, clock, weather and menu, and the Administrator decides which are shown, in which order and how they look.
 _Avoid_: Toolbar, navbar, top bar
 
 **Shortcut**:

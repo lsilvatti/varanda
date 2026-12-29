@@ -1,7 +1,7 @@
 import type { Server, UsageMoment } from "@varanda/contract";
+import { useMeasures } from "../use-measures.ts";
 import type { Figure } from "./figure-list.ts";
 import { historyColumns } from "./history-columns.ts";
-import { useMeasures } from "./use-measures.ts";
 
 type Props = { figure: Figure; shownAs: Server["figuresShownAs"]; history: UsageMoment[] };
 

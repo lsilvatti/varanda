@@ -93,7 +93,27 @@ export const groupSchema = z.object({
   services: z.array(serviceSchema),
 });
 
-export const headerPartKinds = ["brand", "shortcuts", "search", "clock", "menu"] as const;
+export const headerPartKinds = [
+  "brand",
+  "shortcuts",
+  "search",
+  "clock",
+  "weather",
+  "menu",
+] as const;
+
+const latitudeSchema = z.number().min(-90).max(90);
+const longitudeSchema = z.number().min(-180).max(180);
+
+/** As the source of the weather knows it, in the language it was searched in. */
+export const citySchema = z.object({
+  name: z.string().min(1).max(200),
+  /** Tell apart cities with the same name. */
+  region: z.string().max(200).nullable(),
+  country: z.string().max(200).nullable(),
+  latitude: latitudeSchema,
+  longitude: longitudeSchema,
+});
 
 const headerPartSchema = z.object({
   kind: z.enum(headerPartKinds),
@@ -108,6 +128,8 @@ export const headerSchema = z.object({
   background: z.object({ shape: z.enum(["panel", "band"]), surface: surfaceSchema }).nullable(),
   /** For all of its parts, unless one has its own. */
   partSurface: surfaceSchema,
+  /** Nothing is requested until there is a city. */
+  weather: z.object({ city: citySchema.nullable(), showsCityName: z.boolean() }),
   /** All of them, in the order they are shown. Those that are hidden keep their place and look. */
   parts: z
     .array(headerPartSchema)
@@ -186,9 +208,10 @@ export const defaultHeader: Header = {
   staysAtTop: true,
   background: null,
   partSurface: {},
+  weather: { city: null, showsCityName: true },
   parts: headerPartKinds.map((kind) => ({
     kind,
-    isShown: kind !== "shortcuts" && kind !== "clock",
+    isShown: kind !== "shortcuts" && kind !== "clock" && kind !== "weather",
     surface: {},
   })),
 };
@@ -274,7 +297,13 @@ export const serverTestSchema = z.discriminatedUnion("isReachable", [
   z.object({ isReachable: z.literal(true), figures: figuresSchema }),
   z.object({
     isReachable: z.literal(false),
-    reason: z.enum(["unreachable", "invalid-certificate", "wrong-password", "not-glances"]),
+    reason: z.enum([
+      "unreachable",
+      "invalid-certificate",
+      "weather-unreachable",
+      "wrong-password",
+      "not-glances",
+    ]),
   }),
 ]);
 
@@ -293,6 +322,59 @@ const customCodeSchema = z
 
 export const customCssSchema = z.object({ customCss: customCodeSchema });
 
+export const languageSchema = z.enum(["en", "pt"]);
+
+export const cityRequestSchema = z.object({
+  search: z.string().trim().max(100),
+  language: languageSchema,
+});
+export const citiesSchema = z.object({ cities: z.array(citySchema) });
+
+export const weatherConditions = [
+  "clear",
+  "partly-cloudy",
+  "cloudy",
+  "fog",
+  "drizzle",
+  "rain",
+  "snow",
+  "thunderstorm",
+] as const;
+
+const conditionSchema = z.enum(weatherConditions);
+
+/** Every temperature is in Celsius, and shown in the unit of the Settings. */
+export const forecastSchema = z.object({
+  now: z.object({
+    condition: conditionSchema,
+    isDay: z.boolean(),
+    temperature: z.number(),
+    apparentTemperature: z.number(),
+  }),
+  /** In the time zone of the city, starting today. */
+  days: z
+    .array(
+      z.object({
+        date: z.iso.date(),
+        condition: conditionSchema,
+        highest: z.number(),
+        lowest: z.number(),
+        /** The chance of it, when it is known. */
+        rainPercent: z.number().nullable(),
+      }),
+    )
+    .min(1),
+});
+
+/** Numbers written in an address arrive as text. */
+export const weatherRequestSchema = z.object({
+  latitude: z.coerce.number().pipe(latitudeSchema),
+  longitude: z.coerce.number().pipe(longitudeSchema),
+});
+export const weatherSchema = z.object({ forecast: forecastSchema.nullable() });
+
+export const temperatureUnits = ["celsius", "fahrenheit"] as const;
+
 export const settingsSchema = z.object({
   /** Runs on the Page alone. Not public, unlike the custom CSS, because it may hold secrets. */
   customJavaScript: customCodeSchema,
@@ -301,6 +383,8 @@ export const settingsSchema = z.object({
   searchEngine: searchEngineSchema,
   /** Whether a Service opens in a new tab or takes the place of the Page. */
   opensInNewTab: z.boolean(),
+  /** For every temperature Varanda shows. */
+  temperatureUnit: z.enum(temperatureUnits),
 });
 
 export const builtInThemeIds = ["morning", "afternoon-light", "afternoon-dark", "night"] as const;
@@ -346,8 +430,6 @@ export const themeChoiceSchema = z.object({
     .max(maximumThemeChanges)
     .refine((changes) => new Set(changes.map(({ startsAt }) => startsAt)).size === changes.length),
 });
-
-export const languageSchema = z.enum(["en", "pt"]);
 
 export const identitySchema = z.object({
   /** Null to follow the browser. */
@@ -403,6 +485,7 @@ export const errorResponseSchema = z.object({
     "page-changed",
     "theme-in-use",
     "too-many-attempts",
+    "weather-unreachable",
     "wrong-password",
     "wrong-setup-code",
   ]),
@@ -433,6 +516,10 @@ export type PageRequest = z.infer<typeof pageRequestSchema>;
 export type Statuses = z.infer<typeof statusesSchema>;
 export type Status = Statuses["statuses"][number];
 export type SearchEngine = z.infer<typeof searchEngineSchema>;
+export type City = z.infer<typeof citySchema>;
+export type Forecast = z.infer<typeof forecastSchema>;
+export type WeatherCondition = (typeof weatherConditions)[number];
+export type TemperatureUnit = (typeof temperatureUnits)[number];
 export type Settings = z.infer<typeof settingsSchema>;
 export type ThemeRequest = z.infer<typeof themeRequestSchema>;
 export type Theme = z.infer<typeof themeSchema>;

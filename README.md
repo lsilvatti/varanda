@@ -2,7 +2,7 @@
 
 A homepage for your homelab: your services on one page, with their status.
 
-> **Early development.** You can organize links to your services in blocks that you drag and resize, with undo, give each its own color, transparency, border, corners and shadow, arrange the header the same way, search them, see their status and choose or create themes, and add your own CSS and JavaScript. Services show their icons, and servers how busy they are. Figures from services and weather are planned.
+> **Early development.** You can organize links to your services in blocks that you drag and resize, with undo, give each its own color, transparency, border, corners and shadow, arrange the header the same way, search them, see their status and choose or create themes, and add your own CSS and JavaScript. Services show their icons, and servers how busy they are. The header can show the weather. Figures from services are planned.
 
 ## Features
 
@@ -10,6 +10,7 @@ A homepage for your homelab: your services on one page, with their status.
 - Online/offline status and latency
 - Icons found by name in [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons), or your own
 - Processor, memory, GPU and disks of each server, through [Glances](https://glances.readthedocs.io)
+- Weather of your city, from [Open-Meteo](https://open-meteo.com), without a key
 - Setup entirely in the browser
 - Private, behind an administrator password
 - One Docker container for `amd64` and `arm64`

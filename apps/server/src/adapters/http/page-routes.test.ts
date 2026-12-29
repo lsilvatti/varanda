@@ -65,6 +65,10 @@ test("keeps everything about the page, in the same order", async () => {
       staysAtTop: false,
       background: { shape: "band", surface: { opacityInPercent: 30 } },
       partSurface: { color: "accent" },
+      weather: {
+        city: { name: "Lima", region: null, country: "Peru", latitude: -12.04, longitude: -77.03 },
+        showsCityName: false,
+      },
       parts: defaultHeader.parts.toReversed().map((part) => ({ ...part, isShown: true })),
     },
     blocks: [

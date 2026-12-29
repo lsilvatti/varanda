@@ -1,13 +1,7 @@
-import {
-  defaultHeader,
-  type Group,
-  groupsOf,
-  type Page,
-  type Server,
-  type Service,
-} from "@varanda/contract";
+import { type Group, groupsOf, type Page, type Server, type Service } from "@varanda/contract";
 import { asc, notInArray } from "drizzle-orm";
 import type { PageStore } from "../../page/ports.ts";
+import { completeHeader } from "./complete-header.ts";
 import { deletingReplacedImages } from "./image-store.ts";
 import type { AppDatabase } from "./open-database.ts";
 import { group, page, server, service } from "./schema.ts";
@@ -57,7 +51,7 @@ function readPage(transaction: Transaction): Page {
   ];
   return {
     width: whole?.width ?? "normal",
-    header: whole?.header ?? defaultHeader,
+    header: completeHeader(whole?.header),
     blocks: blocks.sort((a, b) => a.position - b.position).map(({ block }) => block),
   };
 }

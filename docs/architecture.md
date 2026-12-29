@@ -13,6 +13,7 @@ flowchart LR
     K --> D
     K -->|periodic requests| S[Homelab services]
     E -->|list and chosen icons| I[Dashboard Icons]
+    E -->|city and forecast, while someone looks| O[Open-Meteo]
     E -->|figures, while someone looks| G[Glances on each Server]
 ```
 
@@ -55,10 +56,12 @@ flowchart LR
     P[Password adapter: scrypt] -->|implements ports| C
     M --> I
     M --> G
+    M --> W
     N[Check adapter: HTTP client] -->|implements ports| C
     I[Icon adapter: Dashboard Icons] -->|implements ports| C
     G[Server adapter: Glances] -->|implements ports| C
-    C[Core: appearance, auth, icons, page, servers, settings and status]
+    W[Weather adapter: Open-Meteo] -->|implements ports| C
+    C[Core: appearance, auth, icons, page, servers, settings, status and weather]
 ```
 
 Arrows show who knows whom: the core knows none of its adapters. See [ADR 0004](adr/0004-core-logic-owns-its-interfaces.md).
@@ -128,14 +131,25 @@ Migrations are versioned SQL files applied when the server starts. The server co
 
 ## Header
 
-- The Header is edited like the rest of the Page, in the same draft. It is made of parts: logo and name, Shortcuts, search, clock and menu. The Administrator chooses which are shown and in which order. Shortcuts and the clock start hidden. The menu can move but not be hidden, because nothing else leads to the editor and the Settings.
+- The Header is edited like the rest of the Page, in the same draft. It is made of parts: logo and name, Shortcuts, search, clock, weather and menu. The Administrator chooses which are shown and in which order. Shortcuts, the clock and the weather start hidden. A part added in a later version joins the Headers already saved, hidden and beside the menu. The menu can move but not be hidden, because nothing else leads to the editor and the Settings.
 - Shortcuts are links to Services that are already on the Page, in the order of the Page. A Service is marked as one instead of being entered twice, and it stays in its Group. The icon has no room for the Status in words, so its tooltip and screen readers have it, and an offline one turns red with an exclamation mark.
 - Its look has the same levels as a Group: the Theme, all of its parts, one part. The background is off at first, and is either a panel as wide as the content or a band that reaches both edges of the window.
 - It stays in sight while the Page scrolls, unless the Administrator turns that off.
 - The editor and the Settings take only its look. Their own title and Save, with the name and the menu, always stay in the same places and in sight.
 - The top of the editor holds the title and Save, so the Header being edited appears just below it, with the panel beside it. The Page moves down only for as long as that lasts. Clicking a part there selects it, and the panel has the list to drag them in.
-- On a phone, the search and the Shortcuts take lines of their own, the date is left out, and Shortcuts that do not fit scroll sideways. On a tablet only the Shortcuts have their own line.
+- On a phone, the search and the Shortcuts take lines of their own, the date is left out, and Shortcuts that do not fit scroll sideways. On a tablet only the Shortcuts have their own line. With both the clock and the weather, a phone shows the logo without the name.
 - The browser remembers the Header, so that it does not change while a screen opens.
+
+## Weather
+
+- The Header can show the weather of one city: a drawing, the temperature and the name, which can be hidden and is always left out on a phone. A click opens the rest: how it feels, the chance of rain, and the highest and lowest of today and the next 4 days.
+- It comes from [Open-Meteo](https://open-meteo.com), which needs no key and is free for non-commercial use. Its license asks for the link shown with the details.
+- It starts hidden, and showing it asks for the city. An invitation on the Page was planned before the Header had an editor. There it is found like any other part, so nothing extra stands on the Page.
+- The Administrator searches for the city by name and chooses it from a list with regions and countries. The browser could tell where it is, but only over HTTPS, which many homelabs do not have.
+- Only the server contacts Open-Meteo: at most every 15 minutes, while someone has the Page or the editor in sight, once for everybody. Open-Meteo learns the city, what is typed to find it and the address of the network, but not who is looking. The panel says so before a city is chosen.
+- The log leaves out what follows the question mark of an address, because there it would say where the Administrator lives.
+- The forecast stays in memory. Without internet access the last one serves for 2 hours, and then a dash takes its place. Nothing turns red, because that color is for what is in the homelab and stopped.
+- Temperatures are Celsius until the Administrator chooses Fahrenheit in the Settings. One choice covers the weather and the Servers, because two units on one Page would be misread. The server always works in Celsius, and the browser converts.
 
 ## Service icons
 
@@ -207,7 +221,7 @@ GitHub Actions runs lint, type checks, all tests and the image builds on every p
 
 ## First version
 
-Done: organized links in resizable Blocks, figures of servers, a Header to arrange, status with latency, one Administrator, search, the visual identity, Themes, custom code and Service icons.
+Done: organized links in resizable Blocks, figures of servers, a Header to arrange, the weather, status with latency, one Administrator, search, the visual identity, Themes, custom code and Service icons.
 
 Still to build: the public page, Export and Import, and the richer Page below.
 
@@ -216,6 +230,5 @@ Planned for the Page:
 - The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
 - Keys used by Integrations, and the passwords for Glances, are stored in the database, never sent back to the browser and left out of an Export, so that a leaked file does not open the Services. After an Import the Administrator types them again.
 - On a public Page, a Visitor sees "Log in" in place of the menu.
-- Weather becomes another part of the Header, between search and the menu at first. It comes from Open-Meteo, which needs no key and is free for non-commercial use. It stays off until the Administrator chooses a city, because the location is sent to that service. Until then an invitation takes its place; once dismissed, it is offered only in the Settings.
 
 Out of scope: container discovery ([ADR 0003](adr/0003-no-docker-socket-access.md)), multiple users and SSO.

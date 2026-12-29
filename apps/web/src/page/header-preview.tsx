@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Bar } from "../components/index.ts";
 import { Brand, HeaderFrame, MenuButton } from "../shell/index.ts";
+import { WeatherNow } from "../weather/weather.tsx";
 import { Clock } from "./clock.tsx";
 import { SearchBox } from "./search-box.tsx";
 import { Shortcuts, shortcutsOf } from "./shortcuts.tsx";
@@ -16,6 +17,7 @@ type Props = {
 /** The Header as the Page will show it. Clicking a part selects it, instead of using it. */
 export function HeaderPreview({ page, selected, onSelect }: Props) {
   const { t } = useTranslation();
+  const { city, showsCityName } = page.header.weather;
   const contents: Record<HeaderPartKind, ReactNode> = {
     brand: <Brand />,
     shortcuts:
@@ -26,6 +28,11 @@ export function HeaderPreview({ page, selected, onSelect }: Props) {
       ),
     search: <SearchBox query="" onChange={() => {}} onSubmit={() => {}} />,
     clock: <Clock />,
+    weather: city ? (
+      <WeatherNow city={city} showsCityName={showsCityName} />
+    ) : (
+      <Bar className="px-4 text-muted">{t("weather.noCity")}</Bar>
+    ),
     menu: <MenuButton />,
   };
   return (

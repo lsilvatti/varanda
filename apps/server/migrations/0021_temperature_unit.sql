@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `temperature_unit` text DEFAULT 'celsius' NOT NULL;

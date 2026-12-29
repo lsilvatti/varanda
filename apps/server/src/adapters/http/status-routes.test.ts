@@ -66,6 +66,7 @@ test("settings have defaults, can be changed, and have limits", async () => {
     checkIntervalInSeconds: 60,
     searchEngine: "google",
     opensInNewTab: false,
+    temperatureUnit: "celsius",
     customJavaScript: [],
   });
 
@@ -73,6 +74,7 @@ test("settings have defaults, can be changed, and have limits", async () => {
     checkIntervalInSeconds: 30,
     searchEngine: "duckduckgo",
     opensInNewTab: true,
+    temperatureUnit: "celsius",
     customJavaScript: [],
   };
   await send("put", "/settings", { ...changed, checkIntervalInSeconds: 120 }).expect(200);
@@ -82,6 +84,7 @@ test("settings have defaults, can be changed, and have limits", async () => {
     ...changed,
     searchEngine: "unknown",
     opensInNewTab: true,
+    temperatureUnit: "celsius",
     customJavaScript: [],
   }).expect(400);
 

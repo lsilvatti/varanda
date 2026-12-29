@@ -5,6 +5,7 @@ import {
   languageSchema,
   type Settings,
   searchEngineSchema,
+  temperatureUnits,
 } from "@varanda/contract";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +13,7 @@ import { chooseTheme, saveCustomCss, saveIdentity, uploadImage } from "../api.ts
 import {
   Button,
   CheckboxField,
+  ChoiceField,
   Columns,
   InputField,
   Panel,
@@ -76,6 +78,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
       await settingsChange.mutateAsync({
         searchEngine: draft.searchEngine,
         opensInNewTab: draft.opensInNewTab,
+        temperatureUnit: draft.temperatureUnit,
         customJavaScript: draft.customJavaScript.map(withoutKey),
         checkIntervalInSeconds: Number(draft.checkInterval),
       });
@@ -209,6 +212,16 @@ function SettingsForm({ settings, appearance }: FormProps) {
               required
             />
           </Columns>
+          <ChoiceField
+            className="max-w-xs"
+            label={t("settings.temperatureUnit")}
+            options={temperatureUnits.map((value) => ({
+              value,
+              label: t(`settings.temperatureUnits.${value}`),
+            }))}
+            value={draft.temperatureUnit}
+            onChange={(temperatureUnit) => update({ temperatureUnit })}
+          />
           <CheckboxField
             label={t("settings.opensInNewTab")}
             checked={draft.opensInNewTab}

@@ -5,7 +5,8 @@ import { useLocation, useNavigate } from "react-router";
 import { Button, Panel, Plate } from "../components/index.ts";
 import { CustomJavaScript } from "../custom-code/custom-javascript.tsx";
 import { useSettings } from "../settings/use-settings.ts";
-import { QueryStatus, Screen } from "../shell/index.ts";
+import { QueryStatus, Screen, useHeader } from "../shell/index.ts";
+import { Weather } from "../weather/weather.tsx";
 import { Clock } from "./clock.tsx";
 import { EditorScreen } from "./editor-screen.tsx";
 import { PageView } from "./page-view.tsx";
@@ -35,6 +36,7 @@ function SearchablePage({ page }: { page: Page | undefined }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const settings = useSettings();
+  const { city, showsCityName } = useHeader().weather;
 
   const found = withServicesMatching(page ?? emptyPage, query);
   const firstService = groupsOf(found)[0]?.services[0];
@@ -64,6 +66,7 @@ function SearchablePage({ page }: { page: Page | undefined }) {
             />
           ),
           clock: <Clock />,
+          weather: city && <Weather city={city} showsCityName={showsCityName} />,
           shortcuts: page && shortcutsOf(page).length > 0 && <Shortcuts page={page} />,
         },
       }}

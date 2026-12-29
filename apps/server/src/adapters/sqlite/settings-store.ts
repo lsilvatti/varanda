@@ -12,6 +12,7 @@ export function createSettingsStore(database: AppDatabase): SettingsStore {
             checkIntervalInSeconds: settings.checkIntervalInSeconds,
             searchEngine: settings.searchEngine,
             opensInNewTab: settings.opensInNewTab,
+            temperatureUnit: settings.temperatureUnit,
           })
           .from(settings)
           .get();

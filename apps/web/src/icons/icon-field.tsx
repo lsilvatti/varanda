@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { type Icon, imageTypes, type Service } from "@varanda/contract";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { searchIcons } from "../api.ts";
 import {
@@ -12,6 +12,7 @@ import {
   LoadingText,
 } from "../components/index.ts";
 import { ErrorMessage } from "../shell/index.ts";
+import { useSettled } from "../use-settled.ts";
 import { chooseIcon, uploadIcon } from "./choose-icon.ts";
 
 type Props = {
@@ -123,13 +124,3 @@ function IconNames({ names, disabled, onChoose }: NamesProps) {
 /** The collection writes "home-assistant". */
 const titleOf = (name: string) =>
   name.replaceAll("-", " ").replace(/(^| )\p{L}/gu, (start) => start.toUpperCase());
-
-/** Follows a text once typing pauses. */
-function useSettled(text: string) {
-  const [settled, setSettled] = useState(text);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(text), 250);
-    return () => clearTimeout(timer);
-  }, [text]);
-  return settled;
-}

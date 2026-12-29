@@ -215,6 +215,13 @@ function SelectionPanel(props: PanelProps) {
             page={page}
             part={part}
             onChange={(values, action) => changePart(kind, values, action)}
+            onChangeWeather={(values, action) =>
+              change(
+                (page) =>
+                  withHeaderChanged(page, { weather: { ...page.header.weather, ...values } }),
+                `weather ${action}`,
+              )
+            }
             onChooseShortcut={(id, isShortcut) =>
               change((page) => withServiceChanged(page, id, { isShortcut }))
             }

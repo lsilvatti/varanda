@@ -27,6 +27,8 @@ test("the Administrator arranges the Header and gives it a look", async ({ page 
   await panel
     .getByRole("button", { name: "Move Clock and date" })
     .dragTo(panel.getByRole("button", { name: "Move Logo and name" }));
+  // Past the weather, which is in the list although hidden, and past the search.
+  await panel.getByRole("button", { name: "Move Menu" }).press("ArrowUp");
   await panel.getByRole("button", { name: "Move Menu" }).press("ArrowUp");
   await expect(panel.getByRole("button", { name: "Move Menu" })).toBeFocused();
 

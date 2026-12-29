@@ -49,6 +49,7 @@
       "shortcuts": "Shortcuts",
       "search": "Search",
       "clock": "Clock and date",
+      "weather": "Weather",
       "menu": "Menu"
     },
     "editPart": "Look of {{name}}",
@@ -234,6 +235,37 @@
     "offline": "Offline since {{since}}",
     "offlineShort": "Offline"
   },
+  "weather": {
+    "title": "Weather in {{city}}",
+    "conditions": {
+      "clear": "Clear",
+      "partly-cloudy": "Partly cloudy",
+      "cloudy": "Cloudy",
+      "fog": "Fog",
+      "drizzle": "Drizzle",
+      "rain": "Rain",
+      "snow": "Snow",
+      "thunderstorm": "Thunderstorm"
+    },
+    "feelsLike": "Feels like {{temperature}}.",
+    "day": "Day",
+    "today": "Today",
+    "condition": "Weather",
+    "rain": "Chance of rain",
+    "highest": "Highest",
+    "lowest": "Lowest",
+    "missing": "No forecast at the moment.",
+    "source": "Weather data by Open-Meteo.com",
+    "noCity": "No city chosen",
+    "city": "City",
+    "choose": "Search for it and choose it from the list.",
+    "chosen": "Chosen: {{city}}. Search to change it.",
+    "results": "Cities found",
+    "noMatch": "No city with this name.",
+    "privacy": "What you type here goes to Open-Meteo, on the internet, and so does the position of the chosen city. Only the Varanda server contacts it, so it does not learn who is looking at the page.",
+    "showsCityName": "Show the name of the city",
+    "unitHelp": "Celsius or Fahrenheit is chosen in the Settings."
+  },
   "settings": {
     "title": "Settings",
     "searchEngine": "Web search",
@@ -244,7 +276,12 @@
     "unsaved": "Not saved",
     "opensInNewTab": "Open Services in a new tab",
     "language": "Language",
-    "browserLanguage": "Same as the browser"
+    "browserLanguage": "Same as the browser",
+    "temperatureUnit": "Temperature",
+    "temperatureUnits": {
+      "celsius": "Celsius",
+      "fahrenheit": "Fahrenheit"
+    }
   },
   "identity": {
     "title": "Name and logo",
@@ -321,6 +358,7 @@
     "theme-in-use": "This Theme is in use, perhaps at another time of day. Choose another one first.",
     "too-many-attempts": "Too many attempts. Wait a minute and try again.",
     "unreachable": "Varanda could not reach its server. Check that it is running.",
+    "weather-unreachable": "Open-Meteo could not be reached. Check that the server has internet access, and try again.",
     "wrong-password": "Wrong password.",
     "wrong-setup-code": "Wrong Setup Code. A new one is created whenever the server restarts, so use the latest in the log."
   }

@@ -5,6 +5,7 @@ import {
   type HeaderPartKind,
   type Page,
 } from "@varanda/contract";
+import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -19,6 +20,7 @@ import { initialBackground, usualRadiusInPixels } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
 import { useReorder } from "../use-reorder.ts";
+import { WeatherFields } from "../weather/weather-fields.tsx";
 
 type HeaderProps = {
   header: Header;
@@ -62,9 +64,11 @@ export function HeaderFields(props: HeaderProps) {
                 className="flex-1"
                 checked={isShown}
                 disabled={kind === "menu"}
-                onChange={(event) =>
-                  onChangePart(kind, { isShown: event.target.checked }, "isShown")
-                }
+                onChange={({ target: { checked } }) => {
+                  onChangePart(kind, { isShown: checked }, "isShown");
+                  // It shows nothing until there is a city.
+                  if (kind === "weather" && checked && !header.weather.city) onSelectPart(kind);
+                }}
               />
               <Button
                 shape="square"
@@ -143,11 +147,13 @@ type PartProps = {
   page: Page;
   part: HeaderPart;
   onChange: (values: Partial<HeaderPart>, action: string) => void;
+  onChangeWeather: ComponentProps<typeof WeatherFields>["onChange"];
   onChooseShortcut: (serviceId: string, isShortcut: boolean) => void;
   onBack: () => void;
 };
 
-export function HeaderPartFields({ page, part, onChange, onChooseShortcut, onBack }: PartProps) {
+export function HeaderPartFields(props: PartProps) {
+  const { page, part, onChange, onChangeWeather, onChooseShortcut, onBack } = props;
   const { t } = useTranslation();
   const { look, palette } = useCurrentTheme();
   const { kind, isShown, surface } = part;
@@ -166,6 +172,9 @@ export function HeaderPartFields({ page, part, onChange, onChooseShortcut, onBac
       )}
       {kind === "brand" && <HelpText>{t("header.brandHelp")}</HelpText>}
       {kind === "shortcuts" && <ShortcutFields page={page} onChoose={onChooseShortcut} />}
+      {kind === "weather" && (
+        <WeatherFields weather={page.header.weather} onChange={onChangeWeather} />
+      )}
       <SurfaceFields
         surface={surface}
         inherited={[look.blockSurface, page.header.partSurface]}

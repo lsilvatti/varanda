@@ -74,6 +74,7 @@ test("returns to login when the session ends while the page is open", async () =
         checkIntervalInSeconds: 60,
         searchEngine: "google",
         opensInNewTab: false,
+        temperatureUnit: "celsius",
         customJavaScript: [],
       });
     }
