@@ -13,7 +13,7 @@ import {
 } from "../components/index.ts";
 import { ErrorMessage } from "../shell/index.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
-import type { ResolvedTheme } from "../theme/current-theme.ts";
+import { builtInThemes } from "../theme/built-in-themes.ts";
 import { createPalette, type Look } from "../theme/palette.ts";
 import { useAppearanceChange } from "../theme/use-appearance.ts";
 import { isOnlySpaces } from "./names.ts";
@@ -22,17 +22,23 @@ import { ThemePreview } from "./theme-preview.tsx";
 type Props = {
   title: string;
   name?: string;
-  startingPoint: ResolvedTheme;
+  initialLook?: Look;
   request: (values: ThemeRequest) => Promise<Appearance>;
   onClose: () => void;
 };
 
 const backgroundKinds = ["cobogo", "color", "image"] as const;
 
-export function ThemeForm({ title, name = "", startingPoint, request, onClose }: Props) {
+export function ThemeForm({
+  title,
+  name = "",
+  initialLook = builtInThemes.morning.look,
+  request,
+  onClose,
+}: Props) {
   const { t } = useTranslation();
   const formId = useId();
-  const [look, setLook] = useState(startingPoint.look);
+  const [look, setLook] = useState(initialLook);
   const [file, setFile] = useState<File>();
   const [themeName, setThemeName] = useState(name);
   const hasBlankName = isOnlySpaces(themeName);
@@ -53,11 +59,11 @@ export function ThemeForm({ title, name = "", startingPoint, request, onClose }:
 
   function changeKind(kind: (typeof backgroundKinds)[number]) {
     setFile(undefined);
-    const { look } = startingPoint;
-    if (kind === look.background.kind) return update({ background: look.background });
+    if (kind === initialLook.background.kind) return update({ background: initialLook.background });
     if (kind === "image") return update({ background: { kind, url: "" } });
     // Kept while switching between the wall and a plain color.
-    const color = background.kind === "image" ? createPalette(look).background : background.color;
+    const color =
+      background.kind === "image" ? createPalette(initialLook).background : background.color;
     update({ background: { kind, color } });
   }
 

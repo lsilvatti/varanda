@@ -344,9 +344,7 @@
       "afternoon-dark": "Tarde escura",
       "night": "Noite"
     },
-    "own": "Seus temas",
     "ownHelp": "Os temas que você criar, editar ou excluir aqui são salvos na hora.",
-    "startFrom": "Começar a partir de",
     "create": "Criar um tema",
     "edit": "Editar {{name}}",
     "name": "Nome do tema",

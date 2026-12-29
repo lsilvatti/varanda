@@ -73,8 +73,13 @@ function createServer() {
   const failures = new Map<string, ErrorCode | "unreachable">();
   const requests: string[] = [];
 
-  function save(path: string, body: BodyInit | null | undefined) {
+  function save(path: string, method: string | undefined, body: BodyInit | null | undefined) {
     if (path === "/api/images") return { id: imageId };
+    if (method === "DELETE" && path.startsWith("/api/themes/")) {
+      const id = path.slice("/api/themes/".length);
+      appearance = { ...appearance, themes: appearance.themes.filter((theme) => theme.id !== id) };
+      return appearance;
+    }
     const values = JSON.parse(String(body));
     if (path === "/api/settings") {
       settings = values;
@@ -83,15 +88,21 @@ function createServer() {
     if (path === "/api/identity") appearance = { ...appearance, identity: values };
     if (path === "/api/custom-css") appearance = { ...appearance, ...values };
     if (path === "/api/theme-choice") appearance = { ...appearance, choice: values };
+    if (path === "/api/themes") {
+      appearance = {
+        ...appearance,
+        themes: [...appearance.themes, { id: "11111111-1111-4111-8111-111111111111", ...values }],
+      };
+    }
     return appearance;
   }
 
-  async function answer(path: string, body: BodyInit | null | undefined) {
+  async function answer(path: string, body: BodyInit | null | undefined, method?: string) {
     requests.push(path);
     const failure = failures.get(path);
     if (failure === "unreachable") throw new TypeError("Failed to fetch");
     if (failure) return Response.json({ error: failure }, { status: 400 });
-    return Response.json(save(path, body));
+    return Response.json(save(path, method, body));
   }
 
   return { failures, requests, answer };
@@ -109,7 +120,7 @@ async function showSettings(server?: Server) {
   };
   vi.stubGlobal("fetch", (path: string, { method, body }: RequestInit) => {
     if (method === "GET" && path in read) return Promise.resolve(Response.json(read[path]));
-    if (method !== "GET" && server) return server.answer(path, body);
+    if (method !== "GET" && server) return server.answer(path, body, method);
     return new Promise<Response>(() => {});
   });
   render(
@@ -366,7 +377,7 @@ test("the unsaved state stays visible and is announced in a polite live region",
   expect(live?.textContent).toBe("");
 });
 
-test("says that Your Themes need no saving, and what to do before an Export", async () => {
+test("says that custom Themes need no saving, and what to do before an Export", async () => {
   const { type } = await showSettings();
   expect(
     screen.getByText("Themes you create, edit or delete here are saved immediately."),
@@ -377,7 +388,7 @@ test("says that Your Themes need no saving, and what to do before an Export", as
   expect(screen.getByText("Save or discard your changes first.")).toBeTruthy();
 });
 
-test("lists jump links to all seven sections, moves focus, and does not trigger the leave warning", async () => {
+test("lists jump links to all six sections, moves focus, and does not trigger the leave warning", async () => {
   const { type } = await showSettings();
   type("Home");
 
@@ -391,7 +402,6 @@ test("lists jump links to all seven sections, moves focus, and does not trigger 
     "General",
     "Access without login",
     "Theme",
-    "Your Themes",
     "Custom code",
     "Export and Import",
   ]);
@@ -401,6 +411,37 @@ test("lists jump links to all seven sections, moves focus, and does not trigger 
 
   expect(document.activeElement).toBe(exportSection);
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("opens the Theme dialog and delete confirmation outside the settings form", async () => {
+  const server = createServer();
+  await showSettings(server);
+
+  fireEvent.click(section("Theme").getByRole("button", { name: "Create a Theme" }));
+  const createDialog = screen.getByRole("dialog", { name: "Create a Theme" });
+  expect(createDialog.closest("form")).toBeNull();
+  fireEvent.change(within(createDialog).getByLabelText("Theme name"), {
+    target: { value: "Cyberpunk" },
+  });
+  fireEvent.click(within(createDialog).getByRole("button", { name: "Save Theme" }));
+
+  const radio = await section("Theme").findByRole<HTMLInputElement>("radio", { name: "Cyberpunk" });
+  fireEvent.click(radio);
+  expect(radio.checked).toBe(true);
+
+  fireEvent.click(section("Theme").getByRole("button", { name: "Delete Cyberpunk" }));
+  const confirmDialog = screen.getByRole<HTMLDialogElement>("dialog", {
+    name: "Delete Cyberpunk?",
+  });
+  expect(confirmDialog.closest("form")).toBeNull();
+  expect(within(confirmDialog).getByRole("button", { name: "Delete" })).toBeTruthy();
+  // jsdom does not submit `<form method="dialog">`, so close with the confirm button's value.
+  await act(async () => {
+    confirmDialog.close("confirm");
+  });
+
+  await screen.findByRole("radio", { name: "Morning", checked: true });
+  expect(section("Theme").queryByRole("radio", { name: "Cyberpunk" })).toBeNull();
 });
 
 test("code over the limit blocks Save, and each language is counted by itself", async () => {

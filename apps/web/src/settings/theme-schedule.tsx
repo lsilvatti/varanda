@@ -108,7 +108,7 @@ export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
                     disabled={index === 0}
                     onClick={(event) => moveWithButton(event.currentTarget, key, index, -1)}
                   >
-                    <Icon name="up" />
+                    <Icon name="left" />
                   </Button>
                   <Button
                     shape="square"
@@ -116,7 +116,7 @@ export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
                     disabled={index === rows.length - 1}
                     onClick={(event) => moveWithButton(event.currentTarget, key, index, 1)}
                   >
-                    <Icon name="down" />
+                    <Icon name="right" />
                   </Button>
                   {rows.length > minimumThemeChanges && (
                     <Button

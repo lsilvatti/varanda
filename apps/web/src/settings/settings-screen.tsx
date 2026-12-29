@@ -6,16 +6,19 @@ import {
   maximumCodeLength,
   type Settings,
   searchEngineSchema,
+  type Theme,
+  type ThemeId,
   temperatureUnits,
 } from "@varanda/contract";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError } from "../api.ts";
+import { ApiError, addTheme, deleteTheme, updateTheme } from "../api.ts";
 import {
   Button,
   CheckboxField,
   ChoiceField,
   Columns,
+  ConfirmDialog,
   classes,
   Icon,
   InputField,
@@ -31,7 +34,8 @@ import {
   Screen,
   TitleBar,
 } from "../shell/index.ts";
-import { useAppearance } from "../theme/use-appearance.ts";
+import { resolveTheme } from "../theme/current-theme.ts";
+import { useAppearance, useAppearanceChange } from "../theme/use-appearance.ts";
 import { codeLimitId } from "./code-limit.ts";
 import { CodeList } from "./code-list.tsx";
 import {
@@ -46,8 +50,8 @@ import { ExportPanel } from "./export-panel.tsx";
 import { ImageField } from "./image-field.tsx";
 import { isOnlySpaces } from "./names.ts";
 import { NetworkFields } from "./network-fields.tsx";
-import { OwnThemes } from "./own-themes.tsx";
 import { ThemeFields } from "./theme-fields.tsx";
+import { ThemeForm } from "./theme-form.tsx";
 import { useSave } from "./use-save.ts";
 import { useSettings } from "./use-settings.ts";
 
@@ -93,7 +97,6 @@ const sectionIds = {
   general: "settings-general",
   networks: "settings-networks",
   theme: "settings-theme",
-  ownThemes: "settings-own-themes",
   customCode: "settings-custom-code",
   export: "settings-export",
 } as const;
@@ -108,6 +111,10 @@ function SettingsForm({ settings, appearance }: FormProps) {
   const [draft, setDraft] = useState(saved);
   // Held by the code dialog, outside the draft, until it is applied.
   const [hasTypedCode, setHasTypedCode] = useState(false);
+  const [openThemeForm, setOpenThemeForm] = useState<ThemeId | "new">();
+  const [deletingTheme, setDeletingTheme] = useState<Theme>();
+  const removeTheme = useAppearanceChange(deleteTheme);
+  const editedTheme = appearance.themes.find(({ id }) => id === openThemeForm);
   const { save, failed } = useSave(draft, saved, setDraft);
 
   // Saving takes several requests, and until the last one the changes still count as unsaved.
@@ -150,7 +157,6 @@ function SettingsForm({ settings, appearance }: FormProps) {
     { id: sectionIds.general, label: sectionTitles.general },
     { id: sectionIds.networks, label: sectionTitles.networks },
     { id: sectionIds.theme, label: sectionTitles.theme },
-    { id: sectionIds.ownThemes, label: t("theme.own") },
     { id: sectionIds.customCode, label: sectionTitles.customCode },
     { id: sectionIds.export, label: t("export.title") },
   ];
@@ -317,15 +323,59 @@ function SettingsForm({ settings, appearance }: FormProps) {
         />
         <Panel id={sectionIds.theme} title={sectionTitles.theme}>
           {failureIn("theme")}
-          <ThemeFields draft={draft} themes={appearance.themes} onChange={update} />
+          <ThemeFields
+            draft={draft}
+            themes={appearance.themes}
+            deleteError={removeTheme.error}
+            isDeleting={removeTheme.isPending}
+            onChange={update}
+            onCreateTheme={() => {
+              removeTheme.reset();
+              setOpenThemeForm("new");
+            }}
+            onEditTheme={(id) => {
+              removeTheme.reset();
+              setOpenThemeForm(id);
+            }}
+            onDeleteTheme={(theme) => {
+              removeTheme.reset();
+              setDeletingTheme(theme);
+            }}
+          />
         </Panel>
       </form>
-      {/* Outside the form, because they have forms of their own. */}
-      <OwnThemes
-        id={sectionIds.ownThemes}
-        themes={appearance.themes}
-        onDeleted={(id) => setDraft((current) => withoutTheme(current, id))}
-      />
+      {/* Outside the form, because dialogs have forms of their own. */}
+      {editedTheme && (
+        <ThemeForm
+          title={t("theme.edit", { name: editedTheme.name })}
+          name={editedTheme.name}
+          initialLook={resolveTheme(editedTheme.id, appearance.themes).look}
+          request={(values) => updateTheme(editedTheme.id, values)}
+          onClose={() => setOpenThemeForm(undefined)}
+        />
+      )}
+      {openThemeForm === "new" && (
+        <ThemeForm
+          title={t("theme.create")}
+          request={addTheme}
+          onClose={() => setOpenThemeForm(undefined)}
+        />
+      )}
+      {deletingTheme && (
+        <ConfirmDialog
+          title={t("actions.confirmDelete", { name: deletingTheme.name })}
+          confirmLabel={t("actions.confirm")}
+          cancelLabel={t("actions.cancel")}
+          onCancel={() => setDeletingTheme(undefined)}
+          onConfirm={() => {
+            const { id } = deletingTheme;
+            setDeletingTheme(undefined);
+            removeTheme.mutate(id, {
+              onSuccess: () => setDraft((current) => withoutTheme(current, id)),
+            });
+          }}
+        />
+      )}
       <Panel id={sectionIds.customCode} title={sectionTitles.customCode}>
         {failureIn("customCode")}
         <CodeList

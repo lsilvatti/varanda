@@ -344,9 +344,7 @@
       "afternoon-dark": "Afternoon, dark",
       "night": "Night"
     },
-    "own": "Your Themes",
     "ownHelp": "Themes you create, edit or delete here are saved immediately.",
-    "startFrom": "Start from",
     "create": "Create a Theme",
     "edit": "Edit {{name}}",
     "name": "Theme name",

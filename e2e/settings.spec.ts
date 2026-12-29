@@ -260,7 +260,6 @@ test("on wide screens, section jump links scroll away, move focus, and clear the
     "General",
     "Access without login",
     "Theme",
-    "Your Themes",
     "Custom code",
     "Export and Import",
   ]);

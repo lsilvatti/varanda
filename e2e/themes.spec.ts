@@ -45,6 +45,12 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
   await expect(document).toHaveCSS("--varanda-primary", "#00aaff");
   await expect(document).toHaveCSS("--varanda-wallpaper", /\/api\/images\//);
 
+  // Editing from the custom Theme card updates it in place.
+  await page.getByRole("button", { name: "Edit Ocean" }).click();
+  await page.getByLabel("Theme name").fill("Deep Ocean");
+  await page.getByRole("button", { name: "Save Theme" }).click();
+  await expect(page.getByRole("radio", { name: "Deep Ocean" })).toBeChecked();
+
   // The login screen looks the same, although nobody is logged in.
   await page.context().clearCookies();
   await page.evaluate(() => localStorage.clear());
@@ -59,9 +65,9 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
   await page.getByRole("radio", { name: "Morning" }).check();
   await save(page);
   await expect(document).toHaveAttribute("data-scheme", "light");
-  await page.getByRole("button", { name: "Delete Ocean" }).click();
+  await page.getByRole("button", { name: "Delete Deep Ocean" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByRole("radio", { name: "Ocean" })).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Deep Ocean" })).toHaveCount(0);
 });
 
 test("the Theme changes at the times the Administrator sets", async ({ page }) => {
@@ -120,6 +126,16 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   await page.reload();
   await expect(page.getByLabel("Starts at")).toHaveCount(2);
   await expect(page.getByLabel("Starts at").last()).toHaveValue("12:45");
+
+  // Custom Themes can also be created and deleted while the schedule is on.
+  await page.getByRole("button", { name: "Create a Theme" }).click();
+  await page.getByLabel("Theme name").fill("Twilight");
+  await page.getByRole("button", { name: "Save Theme" }).click();
+  await expect(themes.first().getByRole("option", { name: "Twilight" })).toHaveCount(1);
+  await page.getByRole("button", { name: "Delete Twilight" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(themes.first().getByRole("option", { name: "Twilight" })).toHaveCount(0);
+
   await page.getByLabel("Change with the time of day").uncheck();
   await save(page);
 });

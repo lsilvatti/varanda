@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Appearance } from "@varanda/contract";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { resolveTheme } from "../theme/current-theme.ts";
 import { ThemeForm } from "./theme-form.tsx";
 
 // jsdom has no dialogs.
@@ -19,7 +18,6 @@ function renderForm(props: Partial<Parameters<typeof ThemeForm>[0]> = {}) {
     <QueryClientProvider client={new QueryClient()}>
       <ThemeForm
         title="Create a Theme"
-        startingPoint={resolveTheme("morning", [])}
         request={() => new Promise(() => {})}
         onClose={() => {}}
         {...props}

@@ -44,6 +44,15 @@ test("a button moves a change to the time of the next place", () => {
   expect(document.activeElement).toBe(button(/^Move Morning \(12:00\sPM\) later$/));
 });
 
+test("uses left and right arrows for the horizontal schedule cards", () => {
+  render(<Schedule />);
+
+  const earlier = button(/^Move Afternoon, light .* earlier$/);
+  const later = button(/^Move Afternoon, light .* later$/);
+  expect(earlier.querySelector("path")?.getAttribute("d")).toBe("m14 6-6 6 6 6");
+  expect(later.querySelector("path")?.getAttribute("d")).toBe("m10 6 6 6-6 6");
+});
+
 test("the first change cannot move earlier, nor the last one later", () => {
   render(<Schedule />);
   const isDisabled = (direction: string) =>
