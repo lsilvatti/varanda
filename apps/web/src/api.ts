@@ -11,6 +11,7 @@ import {
   type Language,
   type LoginRequest,
   maximumImageBytes,
+  type Page,
   type PageRequest,
   pageSchema,
   type ServerTestRequest,
@@ -24,9 +25,11 @@ import {
   storedImageSchema,
   type ThemeChoice,
   type ThemeRequest,
+  visitorPageSchema,
+  visitSchema,
   weatherSchema,
 } from "@varanda/contract";
-import type { z } from "zod";
+import { z } from "zod";
 
 export class ApiError extends Error {
   readonly code: ErrorCode;
@@ -62,7 +65,9 @@ export const setUp = (body: SetupRequest) => send("POST", "/api/setup", accessSc
 export const logIn = (body: LoginRequest) => send("POST", "/api/session", accessSchema, body);
 export const logOut = () => send("DELETE", "/api/session", accessSchema);
 
-export const fetchPage = () => send("GET", "/api/page", pageSchema);
+/** The server decides which of the two it is. */
+export const fetchPage = () =>
+  send("GET", "/api/page", z.union([pageSchema, visitorPageSchema])) satisfies Promise<Page>;
 export const savePage = (body: PageRequest) => send("PUT", "/api/page", pageSchema, body);
 
 export const fetchStatuses = () => send("GET", "/api/statuses", statusesSchema);
@@ -74,6 +79,8 @@ export const testServer = (body: ServerTestRequest) =>
 
 export const fetchSettings = () => send("GET", "/api/settings", settingsSchema);
 export const saveSettings = (body: Settings) => send("PUT", "/api/settings", settingsSchema, body);
+
+export const fetchVisit = () => send("GET", "/api/visit", visitSchema);
 
 export const fetchAppearance = () => send("GET", "/api/appearance", appearanceSchema);
 export const chooseTheme = (body: ThemeChoice) =>

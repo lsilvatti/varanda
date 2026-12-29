@@ -2,6 +2,7 @@ import { defaultHeader, groupsOf, type Page } from "@varanda/contract";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
+import { useIsVisitor } from "../access.ts";
 import { Button, Panel, Plate } from "../components/index.ts";
 import { CustomJavaScript } from "../custom-code/custom-javascript.tsx";
 import { useSettings } from "../settings/use-settings.ts";
@@ -19,8 +20,10 @@ export function PageScreen() {
   // In the history, so that the browser's back button leaves the editor and the menu can open it.
   const { isEditing = false, isAdding = false } = useLocation().state ?? {};
   const page = usePage().data;
+  const isVisitor = useIsVisitor();
 
-  if (isEditing && page) return <EditorScreen page={page} isAdding={isAdding} />;
+  // It stays in the history when a session ends.
+  if (isEditing && page && !isVisitor) return <EditorScreen page={page} isAdding={isAdding} />;
   return <SearchablePage page={page} />;
 }
 
@@ -89,6 +92,8 @@ function SearchablePage({ page }: { page: Page | undefined }) {
 function Invitation({ page }: { page: Page }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const isVisitor = useIsVisitor();
+  if (isVisitor) return <Panel>{t("page.empty")}</Panel>;
   return (
     <Panel>
       <p>{t("page.empty")}</p>

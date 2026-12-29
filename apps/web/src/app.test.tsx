@@ -63,8 +63,9 @@ test("explains why a login was refused", async () => {
 });
 
 test("returns to login when the session ends while the page is open", async () => {
+  let state = "administrator";
   renderWithFetch(async (path, { method } = {}) => {
-    if (path === "/api/access") return Response.json({ state: "administrator" });
+    if (path === "/api/access") return Response.json({ state });
     if (path === "/api/page" && method !== "PUT") {
       return Response.json({ width: "normal", header: defaultHeader, blocks: [] });
     }
@@ -80,6 +81,7 @@ test("returns to login when the session ends while the page is open", async () =
         customJavaScript: [],
       });
     }
+    state = "logged-out";
     return Response.json({ error: "not-logged-in" }, { status: 401 });
   });
 

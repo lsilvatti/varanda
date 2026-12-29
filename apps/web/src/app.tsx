@@ -12,7 +12,8 @@ import { useAppliedAppearance } from "./theme/use-appearance.ts";
 export function App() {
   useAppliedAppearance();
   const access = useAccess();
-  useAppliedPageWidth(access.data?.state === "administrator");
+  const state = access.data?.state;
+  useAppliedPageWidth(state === "administrator" || state === "visitor");
   if (access.data) return <Screens state={access.data.state} />;
   return (
     <EntryScreen name="loading">
@@ -28,13 +29,14 @@ function Screens({ state }: { state: Access["state"] }) {
 
   if (state === "needs-setup") return <SetupScreen />;
 
-  if (state === "logged-out") {
+  if (state !== "administrator") {
     return (
       <Routes>
+        {state === "visitor" && <Route path="/" element={<PageScreen />} />}
         <Route path="/login" element={<LoginScreen />} />
         {/* Stays at this address, where custom CSS does not apply and so cannot hide the form. */}
         <Route path="/settings" element={<LoginScreen />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<Navigate to={state === "visitor" ? "/" : "/login"} replace />} />
       </Routes>
     );
   }

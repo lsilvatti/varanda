@@ -1,12 +1,13 @@
 import { useTranslation } from "react-i18next";
-import { useAccessChange } from "../access.ts";
+import { useAccessChange, useIsVisitor } from "../access.ts";
 import { logIn } from "../api.ts";
-import { Button, InputField } from "../components/index.ts";
+import { Button, InputField, LinkButton } from "../components/index.ts";
 import { EntryScreen, ErrorMessage } from "../shell/index.ts";
 
 export function LoginScreen() {
   const { t } = useTranslation();
   const login = useAccessChange(logIn);
+  const isVisitor = useIsVisitor();
 
   return (
     <EntryScreen name="login">
@@ -29,6 +30,11 @@ export function LoginScreen() {
         <Button type="submit" variant="primary" disabled={login.isPending}>
           {t("login.submit")}
         </Button>
+        {isVisitor && (
+          <LinkButton to="/" variant="quiet">
+            {t("page.back")}
+          </LinkButton>
+        )}
       </form>
     </EntryScreen>
   );

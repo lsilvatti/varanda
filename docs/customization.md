@@ -14,7 +14,8 @@ Start with a Theme, which covers colors, background and blur without any code. F
 
 If your code hides or breaks the page, open `/settings` directly and correct it there. That address never uses custom code, not even while it asks for the password.
 
-- The CSS can be seen by anyone who reaches the login screen, so keep secrets out of it.
+- The CSS can be seen by anyone who reaches the login screen, so keep secrets out of it. It applies to Visitors too.
+- The JavaScript runs only while you are logged in. Visitors neither run nor receive it.
 - The JavaScript can do anything you can do in Varanda while logged in. Use only code you trust.
 
 ## How the CSS is organized
@@ -127,6 +128,7 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 | `varanda-menu-button`         | Button that opens the menu                                                                            |                                                                                     |
 | `varanda-menu`                | Menu                                                                                                  |                                                                                     |
 | `varanda-menu-item`           | One line of the menu                                                                                  |                                                                                     |
+| `varanda-login-link`          | What a Visitor finds in place of the menu                                                             |                                                                                     |
 | `varanda-content`             | Everything below the top                                                                              |                                                                                     |
 | `varanda-groups`              | All the Blocks                                                                                        |                                                                                     |
 | `varanda-block`               | One Block, which is a Group or a server                                                               | `data-id`, `data-name`, `data-columns`                                              |

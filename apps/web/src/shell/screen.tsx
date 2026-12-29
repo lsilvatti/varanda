@@ -1,13 +1,14 @@
 import type { HeaderPartKind } from "@varanda/contract";
 import type { ReactNode } from "react";
-import { useAccessChange } from "../access.ts";
+import { useNavigate } from "react-router";
+import { useAccessChange, useIsVisitor } from "../access.ts";
 import { logOut } from "../api.ts";
 import { Panel } from "../components/index.ts";
 import { useIdentity } from "../theme/use-appearance.ts";
 import { Brand } from "./brand.tsx";
 import { ErrorMessage } from "./error-message.tsx";
 import { HeaderFrame } from "./header-frame.tsx";
-import { MainMenu } from "./main-menu.tsx";
+import { LoginLink, MainMenu } from "./main-menu.tsx";
 import { useHeader } from "./use-header.ts";
 
 export type ScreenName = "page" | "editor" | "settings";
@@ -29,20 +30,31 @@ type Props = {
   children: ReactNode;
 };
 
-/** The same frame around every screen after login, so that nothing jumps from one to the next. */
+/** The same frame around the Page and every screen after login, so that nothing jumps from one to the next. */
 export function Screen(props: Props) {
   const { name, top, belowTop, error = null, hasUnsavedChanges = false, children } = props;
+  const isVisitor = useIsVisitor();
   const logout = useAccessChange(logOut);
+  const navigate = useNavigate();
   const shownError = error ?? logout.error;
   const header = useHeader();
   const { name: installationName } = useIdentity();
 
+  async function leave() {
+    await logout.mutateAsync();
+    // Where a Visitor may stay, on an Open Network.
+    navigate("/", { state: { hasLoggedOut: true } });
+  }
+
   const brand = <Brand />;
-  const menu = (
+  const menu = isVisitor ? (
+    <LoginLink />
+  ) : (
     <MainMenu
       screen={name}
       hasUnsavedChanges={hasUnsavedChanges}
-      onLogOut={() => logout.mutate()}
+      // The error is shown below.
+      onLogOut={() => leave().catch(() => {})}
     />
   );
   const parts =
