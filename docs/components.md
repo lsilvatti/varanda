@@ -25,6 +25,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | Fields side by side                       | `Columns`                                                             |
 | Buttons side by side                      | `Actions`, with the main one last                                     |
 | Named things with actions for each        | `ItemList` and `ItemRow`                                              |
+| A short list ordered by dragging          | `useReorder`, which also moves items with the arrow keys              |
 | A window                                  | `Dialog`, or `ConfirmDialog` before what cannot be undone             |
 | A deletion                                | `DeleteButton`, which asks first                                      |
 | One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`                     |
@@ -42,9 +43,11 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 
 ## The frame
 
-`Screen` gives the Page, the editor and the Settings the same frame: name, bar and menu button, all as tall as `--varanda-bar-height`, and the content always starting at the same place. The bar holds the search on the Page, and the title with the main action elsewhere. `e2e/layout.spec.ts` compares the positions between screens, on a computer and on a phone, with real scrollbars.
+`Screen` gives the Page, the editor and the Settings the same frame, with everything at the top as tall as `--varanda-bar-height`. Its `top` is one of two things: `parts`, which the Page passes and which go where the Administrator put them, or a `bar`, which always stands between the name and the menu, so that Save never moves. Both take the look of the Header. `e2e/layout.spec.ts` compares the positions between screens, on a computer and on a phone, with real scrollbars.
+
+A new part of the Header needs its kind in `headerPartKinds`, its content in `page-screen.tsx` and `header-preview.tsx`, its name in both languages, and a migration that adds it to the saved Header, which must list every part.
 
 - Its greatest width is `--varanda-width`, which follows the page width chosen in the editor. A layout inside it must therefore ask how wide its container is (`@container`), not the window.
 - The window is what scrolls, on every screen, and the room for its scrollbar is always reserved. Otherwise a long screen would stand further left than a short one.
-- The top stays in sight. `varanda-header-backdrop` draws the wallpaper again behind it, so the content fades away there instead of meeting a band.
+- While the top stays in sight, `varanda-header-backdrop` draws the wallpaper again behind it, so the content fades away there instead of meeting a band.
 - Nothing announces a wait that is over at once: `LoadingText` appears only after a moment.

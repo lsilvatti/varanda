@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Varanda is a self-hosted homepage for homelabs. Login, Groups, Services, Blocks, Checks, search, Themes and settings work. `docs/architecture.md` lists what is planned next.
+Varanda is a self-hosted homepage for homelabs. Login, Groups, Services, Blocks, the Header, Checks, search, Themes and settings work. `docs/architecture.md` lists what is planned next.
 
 ## Where to look
 
