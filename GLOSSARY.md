@@ -29,8 +29,16 @@ A named section of the page that holds Services. Every Service belongs to exactl
 _Avoid_: Category, folder, section, tag
 
 **Block**:
-A part of the Page that the Administrator can move and resize. It holds either a Group or the figures of one server. Its width is counted in columns.
+A part of the Page that the Administrator can move and resize. It is either a Group or a Server. Its width is counted in columns.
 _Avoid_: Widget, panel, section
+
+**Server**:
+A machine of the homelab whose Figures the Page shows. What runs on it is a Service, and Varanda's own process is "the server", in lower case, only in the technical documents.
+_Avoid_: Host, node
+
+**Figures**:
+What a Server or a Service says about itself in numbers, such as how much of its memory is in use.
+_Avoid_: Metrics, statistics, stats
 
 **Header**:
 The top of the Page. Its parts are the logo and name, Shortcuts, search, clock and menu, and the Administrator decides which are shown, in which order and how they look.
@@ -41,7 +49,7 @@ A small link in the Header to a Service that is also in its Group.
 _Avoid_: Favorite, bookmark, pin
 
 **Surface**:
-What a Group, a Service or a part of the Header stands on: its color, opacity, blur, border, corners and shadow. A Service takes what it does not set from its Group, a part of the Header from the Header, and those two from the Theme.
+What a Group, a Server, a Service or a part of the Header stands on: its color, opacity, blur, border, corners and shadow. A Service takes what it does not set from its Group, a part of the Header from the Header, and those two from the Theme.
 _Avoid_: Style, card, skin
 
 **Banner**:

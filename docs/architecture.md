@@ -13,6 +13,7 @@ flowchart LR
     K --> D
     K -->|periodic requests| S[Homelab services]
     E -->|list and chosen icons| I[Dashboard Icons]
+    E -->|figures, while someone looks| G[Glances on each Server]
 ```
 
 ## Stack
@@ -53,9 +54,11 @@ flowchart LR
     S[SQLite adapter: Drizzle] -->|implements ports| C
     P[Password adapter: scrypt] -->|implements ports| C
     M --> I
+    M --> G
     N[Check adapter: HTTP client] -->|implements ports| C
     I[Icon adapter: Dashboard Icons] -->|implements ports| C
-    C[Core: appearance, auth, icons, page, settings and status]
+    G[Server adapter: Glances] -->|implements ports| C
+    C[Core: appearance, auth, icons, page, servers, settings and status]
 ```
 
 Arrows show who knows whom: the core knows none of its adapters. See [ADR 0004](adr/0004-core-logic-owns-its-interfaces.md).
@@ -88,7 +91,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 
 ## Blocks
 
-- The Page is a grid of 12 columns. Each Group is a Block, and the Administrator decides its order and its width, so installations can look different from one another. Height follows the content.
+- The Page is a grid of 12 columns. Each Group and each Server is a Block, and the Administrator decides its order and its width, so installations can look different from one another. Height follows the content.
 - Blocks fill each line from left to right and go on to the next when they no longer fit. Space cannot be left empty on purpose, because the same order must also work on a phone. Free positioning would need a second layout there.
 - A short Block beside a tall one leaves space below it. Pulling the next ones up would break the order, and Blocks would jump whenever content changed.
 - A Block is 3 to 12 columns wide and starts with 4, which puts three on a line.
@@ -100,7 +103,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - What is selected is edited in a panel that floats over the Page, and the Page changes with every key. Dialogs were tried first and replaced, because they hid the result. The panel opens on the side opposite the Block and takes no room from the Page, which would otherwise move just when it is being arranged. It can cover other Blocks until it is closed. On a phone it takes the lower half of the screen.
 - Adding creates the Group or Service in its place at once, to be filled in the panel. What still lacks a name or a valid link is marked, and Save leads to it instead of saving.
 - Widths are shown, not counted: the 12 columns appear behind the Page while editing, an edge that is pulled snaps to them, and the panel has a slider with marks at a quarter, a third, half, two thirds, three quarters and the whole. The slider is there also because a Block at the right edge of the window has no room to be pulled, and small screens have no handle.
-- Groups and Services normally look as the Theme says, and any of them can have a color, opacity, blur, border, corners and shadow of its own. Together these are its Surface. Each level keeps only what was changed in it and takes the rest from the one above: Theme, Group, Service. A change to a Group therefore reaches all of its Services, and a Service can still stand out.
+- Groups and Services normally look as the Theme says, and any of them can have a color, opacity, blur, border, corners and shadow of its own, as a Server can. Together these are its Surface. Each level keeps only what was changed in it and takes the rest from the one above: Theme, Group, Service. A change to a Group therefore reaches all of its Services, and a Service can still stand out.
 - The panel, primary and accent colors follow the Theme, also when it changes with the time. Any other color stays the same all day.
 - A Group has no background until the Administrator adds one, which then replaces the one behind its name. The background of the name can also be removed by itself.
 - Text on a Surface takes whichever color can be read on it, calculated with what shows through. Opacity has no lower limit, because the Administrator sees the result, so with an image or a strong wallpaper this cannot be guaranteed. The panel says so below 50%.
@@ -108,6 +111,20 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - A Service that is offline ignores its own color and opacity, so that a problem still stands out.
 - The Page can be Normal (1360 pixels), Wide (1760) or Full, for large monitors. The top and the Settings follow it, so that nothing jumps between screens. The browser remembers the width, so that it does not change while a screen opens.
 - On a wider Page the 12 columns grow, so that the order and the lines of Blocks stay the same. Tiles keep their size, and more of them fit on a line.
+
+## Servers
+
+- A Server shows how much of its processor, memory, GPUs and disks is in use, with temperatures and the time since it started when it says them. The Administrator hides what is not wanted. What a Server does not say is left out.
+- The Figures come from [Glances](https://glances.readthedocs.io), which runs on each Server. See [ADR 0006](adr/0006-server-figures-come-from-glances.md). Versions 4 and 5 answer at different addresses and in different forms, so Varanda finds out which one is there. It asks only for the parts it shows, never for the list of processes.
+- Only Varanda contacts Glances, and only while someone has the Page or the editor in sight. The browser asks every 5 seconds, and everyone looking shares one request. The Figures are never saved, because constant writes wear out SD cards.
+- The Administrator chooses how each Server draws the use: a bar, a ring, only the number, or a chart with columns for the last 5 minutes. Those minutes are kept in memory, so the chart starts empty when Varanda restarts, and has gaps for the time when nobody was looking. Collecting all the time would fill them, but it would keep every Server busy all day for a chart nobody sees. Disks keep the bar in place of the chart, because they hardly change in minutes.
+- Figures older than 15 seconds are not shown, because they would pass for current ones.
+- After 2 failures in a row the Server is offline: it turns red like a Service, and says since when in place of its Figures.
+- Memory or a disk from 90% on is marked with an exclamation mark, and its bar changes color. Processors and GPUs are not, because working hard for a while is normal. The Block itself stays as it is, because the strong red is only for what is offline.
+- Each disk appears once. In a container, Glances reports the same disk in many places, together with files of the container, system images and small partitions. The Administrator can hide disks and give them names. Only those choices are saved, so a new disk appears by itself.
+- "Test the connection" in the panel says what is wrong with an address or a password before anything is saved, and shows the Figures at once.
+- The password for Glances is stored in the database as it is, because Glances needs it. It never goes back to the browser, which only learns that there is one, and a stored password is only sent to the address it was given for. When the address changes, it is asked for again.
+- Searching on the Page hides the Servers, because only Services are searched.
 
 ## Header
 
@@ -190,15 +207,14 @@ GitHub Actions runs lint, type checks, all tests and the image builds on every p
 
 ## First version
 
-Done: organized links in resizable Blocks, a Header to arrange, status with latency, one Administrator, search, the visual identity, Themes, custom code and Service icons.
+Done: organized links in resizable Blocks, figures of servers, a Header to arrange, status with latency, one Administrator, search, the visual identity, Themes, custom code and Service icons.
 
 Still to build: the public page, Export and Import, and the richer Page below.
 
 Planned for the Page:
 
-- Figures about the server join the Groups as a second kind of Block. They cover processor, memory, GPU and disks, for GPUs of any vendor. Each server has its own Block, because a homelab may have several. They come from Glances, see [ADR 0006](adr/0006-server-figures-come-from-glances.md).
 - The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
-- Keys used by Integrations are stored in the database, never sent back to the browser and left out of an Export, so that a leaked file does not open the Services. After an Import the Administrator types them again.
+- Keys used by Integrations, and the passwords for Glances, are stored in the database, never sent back to the browser and left out of an Export, so that a leaked file does not open the Services. After an Import the Administrator types them again.
 - On a public Page, a Visitor sees "Log in" in place of the menu.
 - Weather becomes another part of the Header, between search and the menu at first. It comes from Open-Meteo, which needs no key and is free for non-commercial use. It stays off until the Administrator chooses a city, because the location is sent to that service. Until then an invitation takes its place; once dismissed, it is offered only in the Settings.
 

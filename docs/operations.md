@@ -31,6 +31,34 @@ Varanda answers plain HTTP, which leaves the password readable on the network. T
 
 Checks leave from inside the container, where `localhost` is the container itself. To reach a Service on the same machine, use the machine's network address or, on a shared Docker network, the name of the Service's container. When people open the Service at another address, enter the internal one as its Check Address.
 
+## Figures of a Server
+
+Varanda shows the figures of each machine that runs [Glances](https://glances.readthedocs.io), version 4 or 5, as a web server. With Docker Compose, on the machine to be observed:
+
+```yaml
+services:
+  glances:
+    image: nicolargo/glances:latest-full
+    restart: unless-stopped
+    pid: host
+    ports:
+      - "61208:61208"
+    environment:
+      GLANCES_OPT: -w
+    volumes:
+      - /:/rootfs:ro
+```
+
+Then edit the Page, choose "Add Block" and "Server", and enter `http://<machine>:61208`.
+
+- **Disks**: Glances only sees what is mounted into its container. `/:/rootfs:ro` shows the system disk and those mounted when the container starts. To add one by itself, mount it too, such as `/mnt/films:/rootfs/mnt/films:ro`. Glances leaves out some types of file system, such as those of network shares. Its configuration file adds them, with `allow=nfs` under `[fs]`, for example.
+- **GPU**: AMD and Intel are read from the system, and an Intel or AMD card may need `devices: ["/dev/dri:/dev/dri"]`. NVIDIA needs the image `nicolargo/glances:ubuntu-latest-full`, because the usual one is based on Alpine and cannot load NVIDIA's library, together with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) and `gpus: all`. A figure the card does not give is left out.
+- **Docker**: examples of Glances often mount the Docker socket. Leave it out: Varanda does not use it, and it gives control over the whole machine.
+- **Access**: without a password, anyone on the network can read the figures and the list of processes. Keep the port closed to the internet. Glances can ask for a password, which goes in the panel of the Server. In version 5, `glances --set-password` prints the line's value for `password=` under `[outputs]` in its configuration file.
+- **Same machine as Varanda**: `localhost` is Varanda's own container. Use the machine's network address or, on a shared Docker network, `http://glances:61208`.
+
+Varanda stores that password in its database as it is, because it has to send it. Keep the database and its copies private.
+
 ## Internet access
 
 Varanda works without internet access. The server uses it only for Service icons, connecting to `cdn.jsdelivr.net` over HTTPS when someone edits the Page. Without it, icons already chosen are still shown, and an image can be uploaded instead.
