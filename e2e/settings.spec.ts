@@ -163,7 +163,7 @@ test("when Save fails halfway, leads to the section that failed and keeps the re
 });
 
 test("Discard brings the saved values back, also on the narrowest phone", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/settings");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
@@ -172,7 +172,13 @@ test("Discard brings the saved values back, also on the narrowest phone", async 
 
   await name.fill("Never saved");
   const bar = page.locator(".varanda-bar");
+  const title = bar.locator(".varanda-title");
+  const unsaved = page.getByText("Unsaved changes", { exact: true });
   const discard = page.getByRole("button", { name: "Discard" });
+  await expect(title).toHaveText("Settings");
+  expect(await title.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  await expect(unsaved).toBeInViewport({ ratio: 1 });
+  expect((await unsaved.boundingBox())?.width ?? 0).toBeGreaterThan(50);
   await expect(discard).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeInViewport({
     ratio: 1,
@@ -184,4 +190,55 @@ test("Discard brings the saved values back, also on the narrowest phone", async 
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   await page.getByRole("link", { name: "Back to the page" }).click();
   await expect(page).toHaveURL("/");
+});
+
+test("on narrow phones, titles stay whole in Portuguese and focused fields clear the header", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ locale: "pt-BR" });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/settings");
+  await page.getByLabel("Senha").fill(password);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  const name = page.getByLabel("Nome da instalação");
+  await expect(name).toHaveValue("Varanda");
+
+  await name.fill("   ");
+  const title = page.locator(".varanda-bar .varanda-title");
+  await expect(title).toHaveText("Configurações");
+  expect(await title.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  const unsaved = page.getByText("Alterações não salvas", { exact: true });
+  await expect(unsaved).toBeInViewport({ ratio: 1 });
+
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 375, height: 812 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(name).toBeFocused();
+    const layout = await page.evaluate(() => {
+      const header = document.querySelector(".varanda-header")?.getBoundingClientRect();
+      const backdrop = document.querySelector(".varanda-header-backdrop")?.getBoundingClientRect();
+      const input = document.activeElement as HTMLInputElement | null;
+      const label = input ? document.querySelector(`label[for="${input.id}"]`) : null;
+      if (!header || !backdrop || !input || !label) throw new Error("Expected header and field");
+      return {
+        overhang: backdrop.bottom - header.bottom,
+        backdropBottom: backdrop.bottom,
+        headerBottom: header.bottom,
+        labelTop: label.getBoundingClientRect().top,
+        inputTop: input.getBoundingClientRect().top,
+        inputBottom: input.getBoundingClientRect().bottom,
+        viewportHeight: window.innerHeight,
+      };
+    });
+    expect(layout.overhang).toBeLessThanOrEqual(12);
+    expect(layout.labelTop).toBeGreaterThanOrEqual(layout.backdropBottom);
+    expect(layout.inputTop).toBeGreaterThanOrEqual(layout.headerBottom);
+    expect(layout.inputBottom).toBeLessThanOrEqual(layout.viewportHeight);
+  }
+  await context.close();
 });

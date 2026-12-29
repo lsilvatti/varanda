@@ -156,7 +156,8 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Shortcuts are links to Services that are already on the Page, in the order of the Page. A Service is marked as one instead of being entered twice, and it stays in its Group. The icon has no room for the Status in words, so its tooltip and screen readers have it, and an offline one turns red with an exclamation mark.
 - Its look has the same levels as a Group: the Theme, all of its parts, one part. The background is off at first, and is either a panel as wide as the content or a band that reaches both edges of the window.
 - It stays in sight while the Page scrolls, unless the Administrator turns that off.
-- The editor and the Settings take only its look. Their own title and Save, with the name and the menu, always stay in the same places and in sight.
+- The editor and the Settings take only its look. Their own title and Save always stay in sight, together with the name and the menu on wider screens. On a phone, the name and the menu scroll away so that the form or the page being edited keeps more of the screen, and focusing or opening the menu brings them back.
+- On narrow screens, the unsaved status and Discard drop to a strip below the Settings title bar so that the screen title stays whole alongside Save.
 - The top of the editor holds the title and Save, so the Header being edited appears just below it, with the panel beside it. The Page moves down only for as long as that lasts. Clicking a part there selects it, and the panel has the list to drag them in.
 - On a phone, the search and the Shortcuts take lines of their own, the date is left out, and Shortcuts that do not fit scroll sideways. On a tablet only the Shortcuts have their own line. With both the clock and the weather, a phone shows the logo without the name.
 - The browser remembers the Header, so that it does not change while a screen opens.

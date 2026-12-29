@@ -14,6 +14,7 @@ import {
   CheckboxField,
   ChoiceField,
   Columns,
+  classes,
   Icon,
   InputField,
   Panel,
@@ -135,29 +136,40 @@ function SettingsForm({ settings, appearance }: FormProps) {
       unsaved={unsaved}
       top={{
         bar: (
-          <TitleBar canGoBack title={t("settings.title")}>
-            {isChanged && (
+          <TitleBar
+            canGoBack
+            title={t("settings.title")}
+            isNoteEmpty={!isChanged && !save.isSuccess}
+            note={
               <>
-                <p className="whitespace-nowrap px-1 text-muted text-sm @max-lg:sr-only">
-                  {t("settings.unsaved")}
-                </p>
-                <Button
-                  variant="quiet"
-                  className="@max-lg:w-11 @max-lg:p-0"
-                  aria-label={t("actions.discard")}
-                  disabled={save.isPending}
-                  onClick={discard}
+                <p
+                  aria-live="polite"
+                  className={classes("flex min-w-0 items-center gap-1.5", !isChanged && "sr-only")}
                 >
-                  <Icon name="undo" />
-                  <span className="@max-lg:hidden">{t("actions.discard")}</span>
-                </Button>
+                  {isChanged && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="size-2 flex-none rounded-full bg-[var(--surface-ink,var(--varanda-primary))]"
+                      />
+                      <span>{t("settings.unsaved")}</span>
+                    </>
+                  )}
+                </p>
+                {isChanged && (
+                  <Button variant="quiet" disabled={save.isPending} onClick={discard}>
+                    <Icon name="undo" />
+                    <span>{t("actions.discard")}</span>
+                  </Button>
+                )}
+                {save.isSuccess && !isChanged && (
+                  <p role="status" className="px-1 text-[var(--surface-ink,var(--varanda-ink))]">
+                    {t("settings.saved")}
+                  </p>
+                )}
               </>
-            )}
-            {save.isSuccess && !isChanged && (
-              <p role="status" className="whitespace-nowrap px-1 text-sm">
-                {t("settings.saved")}
-              </p>
-            )}
+            }
+          >
             <Button
               type="submit"
               variant="primary"

@@ -175,7 +175,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    height: var(--varanda-bar-height);
+    min-height: var(--varanda-bar-height);
     padding: 0.25rem;
     /* Follows the corner of a button inside it. */
     border-radius: calc(var(--varanda-control-radius) + 0.25rem);

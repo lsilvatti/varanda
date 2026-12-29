@@ -8,12 +8,23 @@ type Props = {
   canGoBack?: boolean;
   /** Leaves the title out on a phone or tablet, where the actions need its room. */
   isTitleOptional?: boolean;
+  /** Secondary status and action that stay inline on wide screens and drop to a strip on narrow ones. */
+  note?: ReactNode;
+  /** Keeps the note mounted for live announcements while hiding its strip until it has text. */
+  isNoteEmpty?: boolean;
   /** The main action of the screen, and what there is to say about it. */
   children?: ReactNode;
 };
 
 /** For a screen the Page leads to. It takes the place of the search. */
-export function TitleBar({ title, canGoBack = false, isTitleOptional = false, children }: Props) {
+export function TitleBar({
+  title,
+  canGoBack = false,
+  isTitleOptional = false,
+  note,
+  isNoteEmpty = false,
+  children,
+}: Props) {
   const { t } = useTranslation();
   return (
     // A container, so that the actions can take less room in a narrow one.
@@ -33,6 +44,11 @@ export function TitleBar({ title, canGoBack = false, isTitleOptional = false, ch
       >
         {title}
       </Title>
+      {note !== undefined && (
+        <div className="varanda-bar-note" data-empty={isNoteEmpty || undefined}>
+          {note}
+        </div>
+      )}
       {children}
     </Bar>
   );

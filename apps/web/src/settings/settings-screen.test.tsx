@@ -335,6 +335,25 @@ test("with an invalid value, Save stays clickable and does not save", async () =
   expect(screen.queryByRole("button", { name: "Saving…" })).toBeNull();
 });
 
+test("the unsaved state stays visible and is announced in a polite live region", async () => {
+  const { type } = await showSettings();
+  const live = screen.getByRole("banner").querySelector('[aria-live="polite"]');
+  expect(live).toBeTruthy();
+  expect(live?.textContent).toBe("");
+
+  type("Home");
+
+  expect(live?.textContent).toBe("Unsaved changes");
+  expect(live?.className).not.toContain("sr-only");
+  expect(live?.closest(".varanda-bar-note")).toBeTruthy();
+  const discard = screen.getByRole("button", { name: "Discard" });
+  expect(discard.closest(".varanda-bar-note")).toBeTruthy();
+  expect(discard.textContent).toBe("Discard");
+
+  fireEvent.click(discard);
+  expect(live?.textContent).toBe("");
+});
+
 test("says that Your Themes need no saving, and what to do before an Export", async () => {
   const { type } = await showSettings();
   expect(
