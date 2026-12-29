@@ -3,27 +3,24 @@ import type { Clock } from "../clock.ts";
 const limit = 10;
 const windowLength = 60_000;
 
-/**
- * Counts every caller together: there is one password to protect, and behind a reverse proxy
- * callers often share an address. People already logged in are not affected.
- */
+/** Counts the attempts of each caller, so that one cannot use up those of another. */
 export function createAttemptLimit(clock: Clock) {
-  let windowStart = 0;
-  let attempts = 0;
+  const windows = new Map<string, { start: number; attempts: number }>();
 
   return {
     /** Returns how many seconds to wait, or 0 when the attempt may go ahead. */
-    register() {
+    register(caller: string) {
       const now = clock().getTime();
-      if (now - windowStart >= windowLength) {
-        windowStart = now;
-        attempts = 0;
+      for (const [other, { start }] of windows) {
+        if (now - start >= windowLength) windows.delete(other);
       }
-      attempts += 1;
-      return attempts <= limit ? 0 : Math.ceil((windowStart + windowLength - now) / 1000);
+      const window = windows.get(caller) ?? { start: now, attempts: 0 };
+      windows.set(caller, window);
+      window.attempts += 1;
+      return window.attempts <= limit ? 0 : Math.ceil((window.start + windowLength - now) / 1000);
     },
-    reset() {
-      attempts = 0;
+    reset(caller: string) {
+      windows.delete(caller);
     },
   };
 }

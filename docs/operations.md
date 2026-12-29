@@ -50,6 +50,7 @@ To also skip the login at home when using that same name:
 1. Make the name lead to Nginx Proxy Manager inside your network, with a DNS server of your own such as Pi-hole. Otherwise even visits from home go through Cloudflare.
 2. Add the address of Nginx Proxy Manager to "Trusted proxies". On a shared Docker network, give its container a fixed address.
 
+- If somebody keeps guessing the password from the internet, logging in through Cloudflare can be refused for a minute at a time. Log in at home or through Tailscale, where attempts are counted apart. Logging in at home by the name of the proxy counts apart only when the proxy and the network are both on the lists.
 - Keep port 3000 closed on the router. Only the proxy should be reachable from the internet.
 - A proxy inside an allowed network that does not send `X-Forwarded-For` opens the page to everyone it serves, because Varanda cannot tell it from a person. Nginx Proxy Manager, Traefik and Caddy send it. Plain Nginx only does with `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
 

@@ -77,7 +77,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Passwords need at least 12 characters and are hashed with Node's built-in `scrypt`.
 - Sessions are rows in SQLite, referenced by an `HttpOnly` cookie. They were chosen over JWT because they can be revoked. Only a hash of each token is stored. A session ends after 30 days without use, and after 90 days at most.
 - The cookie is marked `Secure` when the request arrived over HTTPS, directly or through a proxy that sends `X-Forwarded-Proto`. Plain HTTP keeps working, because many homelabs use it.
-- Login allows 10 attempts per minute, counted for all callers together: there is one password to protect, and callers behind a proxy often share an address.
+- Login allows 10 attempts per minute for each device on a private network, and 10 for the whole internet together. Strangers can therefore not lock the Administrator out at home or on Tailscale. They share one count because they can change address, or claim one, and would get new attempts each time. While they use it up, the Administrator cannot log in from the internet either, but sessions already open keep working.
 - Requests that change data must send JSON or, for uploads, an image. Browsers do not let other sites do that without permission, which prevents forged requests.
 - A forgotten password is reset by a command run inside the container, which also ends every session. Whoever controls the container already controls the data, and this avoids depending on email.
 - Seeing the Page requires login too, except on the Open Networks. See "Open Networks" below and [ADR 0008](adr/0008-open-networks-skip-the-login.md).

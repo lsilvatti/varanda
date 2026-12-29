@@ -87,6 +87,19 @@ describe("login", () => {
     await logIn().expect(200);
   });
 
+  test("attempts from the internet do not use up those of the network at home", async () => {
+    const fromInternet = (address: string) =>
+      logIn("wrong password").set({ "CF-Connecting-IP": address, "X-Forwarded-For": address });
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await fromInternet(`203.0.113.${attempt}`).expect(401);
+    }
+
+    await fromInternet("203.0.113.99").expect(429);
+    await logIn().expect(200);
+    // Logging in at home gives nothing back to them.
+    await fromInternet("203.0.113.99").expect(429);
+  });
+
   test("protects the cookie, and requires HTTPS for it when the proxy uses HTTPS", async () => {
     const plain = String((await logIn()).get("Set-Cookie"));
     expect(plain).toMatch(/HttpOnly/);

@@ -44,7 +44,8 @@ export function createAuthRoutes(auth: Auth, visits: Visits) {
   });
 
   router.post("/session", async (request, response) => {
-    const token = await auth.logIn(parseBody(loginRequestSchema, request.body));
+    const values = parseBody(loginRequestSchema, request.body);
+    const token = await auth.logIn(values, await visits.nameCaller(originOf(request)));
     request.log.info("Administrator logged in");
     sendSession(request, response, token);
   });

@@ -48,16 +48,16 @@ export function createAuth(dependencies: Dependencies) {
       return sessions.start();
     },
 
-    /** Returns the token of a new session. */
-    async logIn({ password }: LoginRequest) {
-      const retryAfterSeconds = loginAttempts.register();
+    /** Returns the token of a new session. Attempts are counted for each caller. */
+    async logIn({ password }: LoginRequest, caller: string) {
+      const retryAfterSeconds = loginAttempts.register(caller);
       if (retryAfterSeconds > 0) throw new RefusedError("too-many-attempts", { retryAfterSeconds });
 
       const passwordHash = await administrators.findPasswordHash();
       if (!passwordHash || !(await passwords.verify(password, passwordHash))) {
         throw new RefusedError("wrong-password");
       }
-      loginAttempts.reset();
+      loginAttempts.reset(caller);
       return sessions.start();
     },
 

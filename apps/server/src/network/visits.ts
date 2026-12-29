@@ -54,6 +54,23 @@ export function judge(origin: Origin, lists: Lists): Visit {
 }
 
 /**
+ * Tells callers apart when counting their attempts to log in. Only addresses that cannot be made up
+ * count by themselves. Whoever comes from the internet shares one name: they can change address, or
+ * claim one, and would get new attempts each time.
+ */
+export function nameCaller(origin: Origin, lists: Lists) {
+  const { address, isForwarded, forwardedFor, isFromInternet } = origin;
+  const isDirect = !isForwarded && !isFromInternet;
+  const person = isDirect
+    ? address
+    : judge(origin, lists).verdict === "open" &&
+      forwardedFor.find((address) => !belongsTo(lists.trustedProxies, address));
+  if (!person || !isPrivate(person)) return "internet";
+  // One device can use every IPv6 address of its network.
+  return (isIP(person) === 6 && likelyNetwork(person)) || person;
+}
+
+/**
  * Another site can point its own name at a private address, and then read what the browser of
  * someone at home receives from there. It cannot do so with an address or with a local name.
  */
@@ -66,12 +83,16 @@ type Dependencies = { settingsStore: SettingsStore; readGateways: ReadGateways }
 
 export type Visits = ReturnType<typeof createVisits>;
 
-export const createVisits = ({ settingsStore, readGateways }: Dependencies) => ({
-  async judge(origin: Origin): Promise<Visit> {
-    const settings = await readSettings(settingsStore);
-    return judge(origin, { ...settings, gateways: await readGateways() });
-  },
-});
+export function createVisits({ settingsStore, readGateways }: Dependencies) {
+  const readLists = async (): Promise<Lists> => ({
+    ...(await readSettings(settingsStore)),
+    gateways: await readGateways(),
+  });
+  return {
+    judge: async (origin: Origin) => judge(origin, await readLists()),
+    nameCaller: async (origin: Origin) => nameCaller(origin, await readLists()),
+  };
+}
 
 /** An open range of the internet would be a public Page, which Varanda does not offer. */
 export function requirePrivateNetworks({ openNetworks, trustedProxies }: Settings) {
