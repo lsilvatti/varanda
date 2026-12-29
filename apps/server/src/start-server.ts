@@ -12,6 +12,8 @@ import { openSqliteStorage } from "./adapters/sqlite/storage.ts";
 import { type Auth, createAuth } from "./auth/auth.ts";
 import { createSetupCode } from "./auth/setup-code.ts";
 import { readConfig } from "./config.ts";
+import { createConfigurations } from "./configuration/configuration.ts";
+import type { ConfigurationStore } from "./configuration/ports.ts";
 import { createIcons } from "./icons/icons.ts";
 import { createVisits } from "./network/visits.ts";
 import type { PageStore } from "./page/ports.ts";
@@ -64,12 +66,22 @@ export async function startServer({ host, adaptAuth = (auth) => auth }: Options 
     },
   };
 
+  const configurationStore: ConfigurationStore = {
+    ...storage.configurationStore,
+    async replace(configuration) {
+      await storage.configurationStore.replace(configuration);
+      await checks.restartWait();
+      monitor.checkNew().catch(reportCheckFailure);
+    },
+  };
+
   const app = createApp({
     ...storage,
     auth,
     visits: createVisits({ ...storage, readGateways }),
     pages,
     settingsStore,
+    configurations: createConfigurations({ configurationStore, clock }),
     icons: createIcons({ ...storage, iconSource: createDashboardIcons(), clock }),
     monitor,
     servers: createServers({ ...storage, readFigures: createGlances(), clock }),

@@ -1,0 +1,135 @@
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Export, Page } from "@varanda/contract";
+import request from "supertest";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { createTestApp } from "../../test-app.ts";
+
+/** Installations have files like this one. If it is refused, theirs are too. */
+const example: Export = JSON.parse(
+  readFileSync(join(import.meta.dirname, "export-format-1.json"), "utf8"),
+);
+
+let context: ReturnType<typeof createTestApp>;
+let cookie: string;
+
+beforeEach(async () => {
+  context = createTestApp();
+  cookie = await context.logIn();
+});
+
+afterEach(() => context.dispose());
+
+const send = (method: "get" | "put" | "post", path: string, body?: object) =>
+  request(context.app)[method](`/api${path}`).set("Cookie", cookie).send(body);
+const importFile = (file: object) => send("post", "/import", file);
+const readExport = async (): Promise<Export> => (await send("get", "/export").expect(200)).body;
+
+const nas = example.page.blocks.find((block) => block.kind === "server");
+const pageWithPassword = (address: string): Page => ({
+  ...example.page,
+  blocks: example.page.blocks.map((block) =>
+    block.kind === "server"
+      ? { ...block, address, password: { kind: "typed", text: "secret" } }
+      : block,
+  ),
+});
+
+test("an Export recreates the whole Configuration, images included", async () => {
+  await importFile(example).expect(200);
+
+  const exported = await readExport();
+  expect(exported).toMatchObject({ ...example, images: expect.any(Array) });
+  expect(new Set(exported.images)).toEqual(new Set(example.images));
+  // Still logged in, with the same password as before.
+  await send("get", "/settings").expect(200, example.settings);
+});
+
+test("an installation that nobody changed can be exported and imported", async () => {
+  const untouched = await readExport();
+  expect(untouched.images).toEqual([]);
+
+  await importFile(example).expect(200);
+  await importFile(untouched).expect(200);
+
+  expect(await readExport()).toEqual(untouched);
+});
+
+test("no password leaves in an Export, nor survives an Import", async () => {
+  await importFile(example).expect(200);
+  const before = (await send("get", "/page")).body;
+  const after = pageWithPassword("http://192.168.1.10:61208");
+  await send("put", "/page", { before, after }).expect(200);
+  const figures = async () => (await send("get", `/servers/${nas?.id}/figures`)).body.state;
+  expect(await figures()).toBe("online");
+
+  const exported = await readExport();
+  expect(JSON.stringify(exported)).not.toContain("secret");
+  expect(exported.page).toEqual(example.page);
+
+  // The file could name another address, which would then receive the password.
+  await importFile(exported).expect(200);
+  expect(await figures()).not.toBe("online");
+  expect((await send("get", "/page")).body).toEqual(example.page);
+});
+
+test("a Server without its password says so until it is saved without one", async () => {
+  await importFile(example).expect(200);
+  const rename = (page: Page, values: object): Page => ({
+    ...page,
+    blocks: page.blocks.map((block) => (block.kind === "server" ? { ...block, ...values } : block)),
+  });
+  const renamed = rename(example.page, { name: "Storage" });
+  const saved = await send("put", "/page", { before: example.page, after: renamed }).expect(200);
+  expect(saved.body).toEqual(renamed);
+
+  const open = rename(renamed, { password: { kind: "none" } });
+  await send("put", "/page", { before: renamed, after: open }).expect(200, open);
+});
+
+test("a file with any mistake changes nothing", async () => {
+  await importFile(example).expect(200);
+  const before = await readExport();
+  const [first] = example.images;
+  const { appearance, settings } = example;
+
+  const refused: [object, string][] = [
+    [{ ...example, format: 2, page: "unknown" }, "export-too-new"],
+    [{ name: "another program" }, "export-not-accepted"],
+    [{ ...example, page: { ...example.page, width: "huge" } }, "export-not-accepted"],
+    [{ ...example, images: [first] }, "export-not-accepted"],
+    [{ ...example, images: [...example.images, first] }, "export-not-accepted"],
+    [
+      {
+        ...example,
+        appearance: { ...appearance, choice: { ...appearance.choice, themeId: randomUUID() } },
+      },
+      "export-not-accepted",
+    ],
+    [{ ...example, settings: { ...settings, openNetworks: ["0.0.0.0/0"] } }, "network-not-private"],
+  ];
+  for (const [file, error] of refused) await importFile(file).expect(400, { error });
+
+  expect(await readExport()).toEqual(before);
+  expect(context.backups()).toHaveLength(1);
+});
+
+test("an Import may be larger than other requests, and copies the database first", async () => {
+  const [first, ...others] = example.images;
+  const content = Buffer.alloc(9 * 1024 * 1024, "<svg/>").toString("base64");
+  await importFile({ ...example, images: [{ ...first, content }, ...others] }).expect(200);
+
+  expect(context.backups()).toHaveLength(1);
+});
+
+test("exporting and importing require login, also on an Open Network", async () => {
+  await importFile({
+    ...example,
+    settings: { ...example.settings, openNetworks: ["127.0.0.0/8"], trustedProxies: [] },
+  }).expect(200);
+
+  await request(context.app).get("/api/page").expect(200);
+  await request(context.app).get("/api/export").expect(401);
+  await request(context.app).post("/api/import").send(example).expect(401);
+});

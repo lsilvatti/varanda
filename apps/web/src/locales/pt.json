@@ -368,6 +368,8 @@
   },
   "errors": {
     "already-set-up": "Esta instalação já foi configurada. Recarregue a página para entrar.",
+    "export-not-accepted": "Este arquivo não é uma exportação completa da Varanda, ou foi danificado. Nada foi alterado.",
+    "export-too-new": "Este arquivo é de uma versão mais nova da Varanda. Atualize esta primeiro. Nada foi alterado.",
     "icons-unreachable": "Não foi possível acessar a coleção de ícones. Verifique se o servidor tem acesso à internet, ou use uma imagem sua.",
     "image-not-accepted": "Esta imagem não foi aceita. Use um arquivo PNG, JPEG, WebP ou SVG de até 10 MB.",
     "internal-error": "O servidor não conseguiu responder. Consulte o log para ver os detalhes.",

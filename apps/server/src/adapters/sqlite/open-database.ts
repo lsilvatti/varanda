@@ -50,7 +50,8 @@ function hasPendingMigrations(connection: Database.Database, migrations: string)
   );
 }
 
-function backUp(connection: Database.Database, dataDirectory: string) {
+/** Copies the whole database to a new file in the folder of the backups. */
+export function backUp(connection: Database.Database, dataDirectory: string) {
   const directory = join(dataDirectory, "backups");
   mkdirSync(directory, { recursive: true });
   const timestamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
