@@ -65,6 +65,8 @@ export const server = sqliteTable("server", {
   address: text().notNull(),
   username: text().notNull(),
   password: text(),
+  /** After an Import, until another one is typed. */
+  isPasswordMissing: integer("is_password_missing", { mode: "boolean" }).notNull().default(false),
   acceptsInvalidCertificate: integer("accepts_invalid_certificate", { mode: "boolean" }).notNull(),
   figuresShownAs: text("figures_shown_as")
     .$type<Server["figuresShownAs"]>()

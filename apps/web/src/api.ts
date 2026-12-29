@@ -5,6 +5,7 @@ import {
   type CustomCode,
   citiesSchema,
   type ErrorCode,
+  type Export,
   errorResponseSchema,
   type Identity,
   iconSearchSchema,
@@ -40,12 +41,18 @@ export class ApiError extends Error {
   }
 }
 
+type Method = "GET" | "POST" | "PUT" | "DELETE";
+
 async function send<Schema extends z.ZodType>(
-  method: "GET" | "POST" | "PUT" | "DELETE",
+  method: Method,
   path: string,
   schema: Schema,
   body?: unknown,
 ) {
+  return schema.parse(await (await request(method, path, body)).json());
+}
+
+async function request(method: Method, path: string, body?: unknown) {
   const response = await fetch(path, {
     method,
     ...(body !== undefined && {
@@ -57,7 +64,7 @@ async function send<Schema extends z.ZodType>(
     const failure = errorResponseSchema.safeParse(await response.json().catch(() => undefined));
     throw new ApiError(failure.success ? failure.data.error : "internal-error");
   }
-  return schema.parse(await response.json());
+  return response;
 }
 
 export const fetchAccess = () => send("GET", "/api/access", accessSchema);
@@ -81,6 +88,10 @@ export const fetchSettings = () => send("GET", "/api/settings", settingsSchema);
 export const saveSettings = (body: Settings) => send("PUT", "/api/settings", settingsSchema, body);
 
 export const fetchVisit = () => send("GET", "/api/visit", visitSchema);
+
+/** As a file, because it is only saved and never looked into. */
+export const fetchExport = async () => (await request("GET", "/api/export")).blob();
+export const importExport = (body: Export) => send("POST", "/api/import", z.object({}), body);
 
 export const fetchAppearance = () => send("GET", "/api/appearance", appearanceSchema);
 export const chooseTheme = (body: ThemeChoice) =>

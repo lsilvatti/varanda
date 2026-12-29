@@ -165,6 +165,8 @@ export const figureStyles = ["meter", "history", "ring", "number"] as const;
 const passwordSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("none") }),
   z.object({ kind: z.literal("stored") }),
+  /** There was one, which an Export leaves out. It has to be typed again. */
+  z.object({ kind: z.literal("missing") }),
   z.object({ kind: z.literal("typed"), text: z.string().min(1).max(200) }),
 ]);
 
@@ -510,6 +512,58 @@ export const iconRequestSchema = z.object({ name: z.string().min(1).max(200) });
 /** Two when there is one for light surfaces and one for dark ones, in no particular order. */
 export const storedIconSchema = z.object({ imageIds: z.array(idSchema).min(1).max(2) });
 
+/** Raise it whenever the Configuration changes. See docs/development.md. */
+export const exportFormat = 1;
+export const maximumExportBytes = 200 * 1024 * 1024;
+
+/** The whole Configuration in one file, without any password. */
+export const exportSchema = z
+  .object({
+    format: z.literal(exportFormat),
+    exportedAt: z.iso.datetime(),
+    page: pageSchema,
+    settings: settingsSchema,
+    appearance: appearanceSchema,
+    /** Those in use. */
+    images: z.array(
+      z.object({
+        id: idSchema,
+        type: z.enum(imageTypes),
+        content: z.base64().max(Math.ceil(maximumImageBytes / 3) * 4),
+      }),
+    ),
+  })
+  .refine(({ page, appearance: { identity, choice, themes }, images }) => {
+    const imageIds = images.map(({ id }) => id);
+    const themeIds = [...builtInThemeIds, ...themes.map(({ id }) => id)];
+    const icons = groupsOf(page).flatMap(({ services }) => services.map(({ icon }) => icon));
+    const usedImageIds = [
+      identity.logoId,
+      identity.faviconId,
+      ...icons.flatMap((icon) => [icon?.imageId, icon?.onDarkImageId]),
+      ...themes.map(({ background }) => background.kind === "image" && background.imageId),
+    ];
+    const usedThemeIds = [choice.themeId, ...choice.changes.map(({ themeId }) => themeId)];
+    return (
+      areUnique(imageIds) &&
+      areUnique(themeIds) &&
+      usedImageIds.every((id) => !id || imageIds.includes(id)) &&
+      usedThemeIds.every((id) => themeIds.includes(id))
+    );
+  });
+
+const areUnique = (ids: string[]) => new Set(ids).size === ids.length;
+
+/** Tells a file from a later version of Varanda from one that is not an Export at all. */
+export function parseExport(
+  file: unknown,
+): { content: Export } | { refusal: "export-too-new" | "export-not-accepted" } {
+  const { data } = z.object({ format: z.int() }).safeParse(file);
+  if (data && data.format > exportFormat) return { refusal: "export-too-new" };
+  const parsed = exportSchema.safeParse(file);
+  return parsed.success ? { content: parsed.data } : { refusal: "export-not-accepted" };
+}
+
 /** How Varanda sees whoever asks, so that the Administrator can tell why a login is required. */
 export const visitSchema = z.object({
   /** From where the connection comes, which is the proxy when there is one. */
@@ -534,6 +588,8 @@ export const visitSchema = z.object({
 export const errorResponseSchema = z.object({
   error: z.enum([
     "already-set-up",
+    "export-not-accepted",
+    "export-too-new",
     "icons-unreachable",
     "image-not-accepted",
     "internal-error",
@@ -592,6 +648,7 @@ export type CustomCode = z.infer<typeof customCodeSchema>[number];
 export type Language = z.infer<typeof languageSchema>;
 export type Identity = z.infer<typeof identitySchema>;
 export type Appearance = z.infer<typeof appearanceSchema>;
+export type Export = z.infer<typeof exportSchema>;
 export type ImageType = (typeof imageTypes)[number];
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;
 export type ErrorCode = ErrorResponse["error"];

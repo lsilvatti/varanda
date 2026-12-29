@@ -3,10 +3,8 @@ import { asc, notInArray } from "drizzle-orm";
 import type { PageStore } from "../../page/ports.ts";
 import { completeHeader } from "./complete-header.ts";
 import { deletingReplacedImages } from "./image-store.ts";
-import type { AppDatabase } from "./open-database.ts";
+import type { AppDatabase, Transaction } from "./open-database.ts";
 import { group, page, server, service } from "./schema.ts";
-
-type Transaction = Parameters<Parameters<AppDatabase["transaction"]>[0]>[0];
 
 export function createPageStore(database: AppDatabase): PageStore {
   return {
@@ -26,7 +24,7 @@ export function createPageStore(database: AppDatabase): PageStore {
   };
 }
 
-function readPage(transaction: Transaction): Page {
+export function readPage(transaction: Transaction): Page {
   const groups = transaction.select().from(group).all();
   const services = transaction.select().from(service).orderBy(asc(service.position)).all();
   const servers = transaction.select().from(server).all();
@@ -40,12 +38,12 @@ function readPage(transaction: Transaction): Page {
         services: services.filter(({ groupId }) => groupId === group.id).map(toService),
       },
     })),
-    ...servers.map(({ position, password, ...server }) => ({
+    ...servers.map(({ position, password, isPasswordMissing, ...server }) => ({
       position,
       block: {
         kind: "server" as const,
         ...server,
-        password: { kind: password === null ? ("none" as const) : ("stored" as const) },
+        password: toPassword(password, isPasswordMissing),
       },
     })),
   ];
@@ -56,6 +54,11 @@ function readPage(transaction: Transaction): Page {
   };
 }
 
+function toPassword(password: string | null, isMissing: boolean): Server["password"] {
+  if (password !== null) return { kind: "stored" };
+  return { kind: isMissing ? "missing" : "none" };
+}
+
 function toService(row: typeof service.$inferSelect): Service {
   const { groupId: _groupId, position: _position, ...values } = row;
   const { iconImageId: imageId, iconOnDarkImageId: onDarkImageId, ...details } = values;
@@ -63,7 +66,7 @@ function toService(row: typeof service.$inferSelect): Service {
 }
 
 /** Updates rows instead of recreating them, so data that refers to a Service survives an edit. */
-function writePage(transaction: Transaction, changed: Page) {
+export function writePage(transaction: Transaction, changed: Page) {
   const { width, header } = changed;
   const groups = groupsOf(changed);
   transaction
@@ -116,7 +119,10 @@ function writeServer(transaction: Transaction, block: Server, position: number) 
   const newPassword =
     password.kind === "stored"
       ? {}
-      : { password: password.kind === "typed" ? password.text : null };
+      : {
+          password: password.kind === "typed" ? password.text : null,
+          isPasswordMissing: password.kind === "missing",
+        };
   transaction
     .insert(server)
     .values({ id, ...values, ...newPassword })

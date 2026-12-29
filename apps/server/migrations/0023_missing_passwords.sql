@@ -1,0 +1,1 @@
+ALTER TABLE `server` ADD `is_password_missing` integer DEFAULT false NOT NULL;

@@ -25,7 +25,7 @@ export function createAppearanceStore(database: AppDatabase): AppearanceStore {
   };
 }
 
-function readAppearance(transaction: Transaction): Appearance {
+export function readAppearance(transaction: Transaction): Appearance {
   const savedIdentity = transaction
     .select({
       language: identity.language,
@@ -58,7 +58,7 @@ function toTheme(row: typeof theme.$inferSelect): Theme {
   return themeSchema.parse({ ...values, background: { kind, color, imageId } });
 }
 
-function writeAppearance(transaction: Transaction, appearance: Appearance) {
+export function writeAppearance(transaction: Transaction, appearance: Appearance) {
   const { choice, themes } = appearance;
   transaction
     .insert(identity)

@@ -43,7 +43,7 @@ export function deleteUnusedImages(database: AppDatabase) {
   });
 }
 
-function usedImageIds(transaction: Transaction) {
+export function usedImageIds(transaction: Transaction) {
   const rows = [
     ...transaction.select({ a: identity.logoId, b: identity.faviconId }).from(identity).all(),
     ...transaction.select({ a: theme.imageId, b: theme.imageId }).from(theme).all(),

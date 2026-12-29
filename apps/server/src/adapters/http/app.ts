@@ -3,6 +3,7 @@ import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
 import type { AppearanceStore, ImageStore } from "../../appearance/ports.ts";
 import type { Auth } from "../../auth/auth.ts";
+import type { Configurations } from "../../configuration/configuration.ts";
 import { RefusedError } from "../../errors.ts";
 import type { Icons } from "../../icons/icons.ts";
 import type { Visits } from "../../network/visits.ts";
@@ -13,6 +14,7 @@ import type { Monitor } from "../../status/monitor.ts";
 import type { Weather } from "../../weather/weather.ts";
 import { createAppearanceRoutes, createPublicAppearanceRoutes } from "./appearance-routes.ts";
 import { createAuthRoutes, requireAdministrator } from "./auth-routes.ts";
+import { createConfigurationRoutes, importPath } from "./configuration-routes.ts";
 import { handleError } from "./errors.ts";
 import { createIconRoutes } from "./icon-routes.ts";
 import { createPageRoutes } from "./page-routes.ts";
@@ -29,6 +31,7 @@ type Dependencies = {
   settingsStore: SettingsStore;
   appearances: AppearanceStore;
   images: ImageStore;
+  configurations: Configurations;
   icons: Icons;
   monitor: Pick<Monitor, "getStatuses">;
   servers: Servers;
@@ -42,7 +45,7 @@ type Dependencies = {
 export function createApp(dependencies: Dependencies) {
   const { auth, visits, pages, settingsStore, appearances, images, icons, monitor, servers } =
     dependencies;
-  const { weather, checkHealth, webDirectory, logger } = dependencies;
+  const { configurations, weather, checkHealth, webDirectory, logger } = dependencies;
   const app = express();
   app.disable("x-powered-by");
   app.use(
@@ -70,7 +73,7 @@ export function createApp(dependencies: Dependencies) {
     next();
   });
 
-  app.use("/api", requireSafeBody, express.json({ limit: "1mb" }), preventCaching);
+  app.use("/api", requireSafeBody, readBody, preventCaching);
   app.use("/api", createAuthRoutes(auth, visits));
   app.use("/api", createPublicAppearanceRoutes(appearances, images));
 
@@ -85,6 +88,7 @@ export function createApp(dependencies: Dependencies) {
   app.use("/api", createPageRoutes(pages, images));
   app.use("/api", createSettingsRoutes(settingsStore, visits));
   app.use("/api", createAppearanceRoutes(appearances, images));
+  app.use("/api", createConfigurationRoutes(configurations));
   app.use("/api", createIconRoutes(icons));
   app.use("/api", createStatusRoutes(monitor));
   app.use("/api", createServerRoutes(servers));
@@ -117,6 +121,11 @@ const requireSafeBody: RequestHandler = (request, _response, next) => {
   }
   next();
 };
+
+const readJson = express.json({ limit: "1mb" });
+
+const readBody: RequestHandler = (request, response, next) =>
+  request.path === importPath ? next() : readJson(request, response, next);
 
 const preventCaching: RequestHandler = (_request, response, next) => {
   response.set("Cache-Control", "no-store");

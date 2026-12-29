@@ -22,6 +22,7 @@
       "includes": [
         "apps/server/src/appearance/**",
         "apps/server/src/auth/**",
+        "apps/server/src/configuration/**",
         "apps/server/src/icons/**",
         "apps/server/src/network/**",
         "apps/server/src/page/**",

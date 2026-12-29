@@ -122,9 +122,14 @@
     "login": "Senha do Glances",
     "username": "Usuário",
     "password": "Senha",
-    "passwordHelp": "Só se o Glances pedir uma.",
-    "passwordStored": "Há uma guardada. Digite para trocar.",
+    "passwordHelp": {
+      "none": "Só se o Glances pedir uma.",
+      "stored": "Há uma guardada. Digite para trocar.",
+      "missing": "Ela não vem em uma importação. Digite de novo."
+    },
+    "passwordMissing": "O Glances precisa da senha de novo. Digite em “Editar página”.",
     "removePassword": "Remover a senha",
+    "noPassword": "Não tem senha",
     "test": "Testar a conexão",
     "testing": "Testando…",
     "connected": "Conectado.",
@@ -366,8 +371,29 @@
     "saveHelp": "Passa a valer quando você salvar as configurações.",
     "done": "Concluir"
   },
+  "export": {
+    "title": "Cópia de tudo",
+    "help": "Exportar salva a página, as configurações, os temas, o código personalizado e as imagens em um arquivo, para guardar ou levar a outra instalação. Ele tem seus endereços, sua cidade e seu JavaScript, então não o publique. As senhas nunca vão nele.",
+    "export": "Exportar",
+    "import": "Importar",
+    "saveFirst": "Salve as alterações primeiro."
+  },
+  "import": {
+    "title": "Substituir tudo por este arquivo?",
+    "exportedAt": "Exportado em {{exportedAt}}.",
+    "content": "Grupos: {{groups}}. Serviços: {{services}}. Servidores: {{servers}}.",
+    "replaces": "A página, as configurações, os temas, o código personalizado e as imagens atuais serão substituídos. A sua senha de acesso continua a mesma.",
+    "withoutPassword": "Será preciso digitar de novo a senha do Glances de: {{servers}}.",
+    "javaScript": "Este arquivo tem JavaScript, que roda com o seu login. Importe só se confiar na origem dele.",
+    "takesNetworks": "Usar as redes do arquivo",
+    "networksHelp": "Desmarcado, o acesso sem login fica como está agora.",
+    "exportCurrent": "Exportar a atual antes",
+    "replace": "Substituir tudo"
+  },
   "errors": {
     "already-set-up": "Esta instalação já foi configurada. Recarregue a página para entrar.",
+    "export-not-accepted": "Este arquivo não é uma exportação completa da Varanda, ou foi danificado. Nada foi alterado.",
+    "export-too-new": "Este arquivo é de uma versão mais nova da Varanda. Atualize esta primeiro. Nada foi alterado.",
     "icons-unreachable": "Não foi possível acessar a coleção de ícones. Verifique se o servidor tem acesso à internet, ou use uma imagem sua.",
     "image-not-accepted": "Esta imagem não foi aceita. Use um arquivo PNG, JPEG, WebP ou SVG de até 10 MB.",
     "internal-error": "O servidor não conseguiu responder. Consulte o log para ver os detalhes.",

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pino } from "pino";
@@ -7,6 +7,7 @@ import { cookieName } from "./adapters/http/auth-routes.ts";
 import { openSqliteStorage } from "./adapters/sqlite/storage.ts";
 import { createAuth, resetPassword } from "./auth/auth.ts";
 import type { Passwords } from "./auth/ports.ts";
+import { createConfigurations } from "./configuration/configuration.ts";
 import { createIcons } from "./icons/icons.ts";
 import type { IconSource } from "./icons/ports.ts";
 import { createVisits } from "./network/visits.ts";
@@ -91,6 +92,7 @@ export function createTestApp() {
       ...storage,
       auth,
       visits,
+      configurations: createConfigurations(dependencies),
       icons,
       monitor,
       servers,
@@ -101,6 +103,10 @@ export function createTestApp() {
     monitor,
     storage,
     setupCode,
+    backups() {
+      const backups = join(directory, "backups");
+      return existsSync(backups) ? readdirSync(backups) : [];
+    },
     logs: () => logLines.join(""),
     passTime(milliseconds: number) {
       time += milliseconds;

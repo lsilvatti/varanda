@@ -23,6 +23,7 @@ import { CobogoBlock, LeaveGuard, QueryStatus, Screen, TitleBar } from "../shell
 import { useAppearance, useAppearanceChange } from "../theme/use-appearance.ts";
 import { CodeList, withoutKey } from "./code-list.tsx";
 import { type Draft, draftOf, withoutTheme } from "./draft.ts";
+import { ExportPanel } from "./export-panel.tsx";
 import { ImageField, type PickedImage } from "./image-field.tsx";
 import { NetworkFields } from "./network-fields.tsx";
 import { invalidNetworksIn, networksIn } from "./networks.ts";
@@ -258,6 +259,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
           onChange={(customJavaScript) => update({ customJavaScript })}
         />
       </Panel>
+      <ExportPanel settings={settings} hasUnsavedChanges={isChanged} />
     </Screen>
   );
 }

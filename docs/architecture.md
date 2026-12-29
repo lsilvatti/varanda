@@ -61,7 +61,7 @@ flowchart LR
     I[Icon adapter: Dashboard Icons] -->|implements ports| C
     G[Server adapter: Glances] -->|implements ports| C
     W[Weather adapter: Open-Meteo] -->|implements ports| C
-    C[Core: appearance, auth, icons, network, page, servers, settings, status, visitors and weather]
+    C[Core: appearance, auth, configuration, icons, network, page, servers, settings, status, visitors and weather]
 ```
 
 Arrows show who knows whom: the core knows none of its adapters. See [ADR 0004](adr/0004-core-logic-owns-its-interfaces.md).
@@ -223,6 +223,20 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - These limits protect from mistakes, not from malice: the JavaScript can do anything the logged-in Administrator can, and the Settings say so next to the list.
 - The CSS is public, because the login screen uses it. The JavaScript is sent only after login, since it may hold keys to other services.
 
+## Export and Import
+
+- An Export is one JSON file with the whole Configuration, images included, so that it recreates an installation without anything else and without the internet. One large wallpaper makes it several megabytes long.
+- Private values such as addresses, the city and the custom JavaScript are in it, because a copy without them would not be complete. The Settings say to keep it private. It has no password of its own, so that it stays simple and readable.
+- The passwords for Glances are not in it, nor the password of the Administrator, so that a leaked file does not open anything. A Server that had one is marked as missing it, and says so on the Page until it is typed again or given up. Keys used by Integrations will follow the same rule.
+- An Import forgets the stored passwords too, even for Servers that are also in the file. The file could name another address, which would then receive them.
+- An Import replaces everything at once. Any mistake in the file refuses all of it, and nothing changes. The server copies the database first.
+- The way back is an Export of the current Configuration, which the dialog offers before replacing it. The copy of the database is for emergencies, because putting it back needs a terminal, but only that copy has the passwords.
+- The networks without login are in the file, but belong to the place where it was made. The dialog lists them and can leave the current ones as they are.
+- Whoever imports stays logged in, and their password does not change.
+- The dialog warns about JavaScript in the file, because it runs with the login of the Administrator.
+- The file says which format it has. A newer Varanda accepts older ones and fills in what they lack. An older Varanda refuses newer ones, because it would silently lose what it does not know.
+- Exporting waits until the Settings are saved, because the file only has what is saved. Importing waits too, because the unsaved changes would be lost.
+
 ## Status checks
 
 - Checks use HTTP or HTTPS only. Any response below 500 means online: a 401 or 404 still proves the server is answering.
@@ -242,13 +256,13 @@ GitHub Actions runs lint, type checks, all tests and the image builds on every p
 
 ## First version
 
-Done: organized links in resizable Blocks, figures of servers, a Header to arrange, the weather, status with latency, one Administrator, Open Networks, search, the visual identity, Themes, custom code and Service icons.
+Done: organized links in resizable Blocks, figures of servers, a Header to arrange, the weather, status with latency, one Administrator, Open Networks, search, the visual identity, Themes, custom code, Service icons, Export and Import.
 
-Still to build: Export and Import, and the richer Page below.
+Still to build: the richer Page below.
 
 Planned for the Page:
 
 - The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
-- Keys used by Integrations, and the passwords for Glances, are stored in the database, never sent back to the browser and left out of an Export, so that a leaked file does not open the Services. After an Import the Administrator types them again.
+- Keys used by Integrations are stored in the database, never sent back to the browser and left out of an Export, like the passwords for Glances.
 
 Out of scope: container discovery ([ADR 0003](adr/0003-no-docker-socket-access.md)), multiple users and SSO.

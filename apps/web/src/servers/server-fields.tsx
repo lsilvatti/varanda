@@ -79,7 +79,7 @@ export function ServerFields({ server, onChange, onDelete }: Props) {
         />
         <InputField
           label={t("server.password")}
-          help={password.kind === "stored" ? t("server.passwordStored") : t("server.passwordHelp")}
+          help={t(`server.passwordHelp.${password.kind === "typed" ? "none" : password.kind}`)}
           type="password"
           value={password.kind === "typed" ? password.text : ""}
           placeholder={password.kind === "stored" ? "••••••••" : undefined}
@@ -89,12 +89,12 @@ export function ServerFields({ server, onChange, onDelete }: Props) {
             onChange({ password: text ? { kind: "typed", text } : { kind: "none" } }, "password")
           }
         />
-        {password.kind === "stored" && (
+        {(password.kind === "stored" || password.kind === "missing") && (
           <Button
             className="self-start"
             onClick={() => onChange({ password: { kind: "none" } }, "noPassword")}
           >
-            {t("server.removePassword")}
+            {t(password.kind === "stored" ? "server.removePassword" : "server.noPassword")}
           </Button>
         )}
       </Disclosure>

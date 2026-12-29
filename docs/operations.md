@@ -100,9 +100,20 @@ This replaces the password and logs out every session:
 docker compose exec varanda node apps/server/src/reset-password.ts
 ```
 
+## Export and Import
+
+"Export", at the end of the Settings, saves the whole configuration in one JSON file. "Import" replaces everything with such a file, in the same installation or in another.
+
+- Keep the file private: it has your addresses, your city and your custom JavaScript.
+- Passwords are not in it. After an import, type those of Glances again. The one you log in with stays as it is.
+- Before replacing anything, the dialog offers to export the current configuration. To undo an import, import that file.
+- The server also copies the database to `/data/backups` before each import. To put a copy back, follow the steps below.
+- A file may have up to 200 MB. A proxy in front of Varanda can have a lower limit, such as `client_max_body_size` in plain Nginx, which is 1 MB unless changed. In that case, open Varanda directly to import.
+- A file from a newer version is refused. Update Varanda first.
+
 ## Backups and updates
 
-When an update changes the database, the server first saves a copy in `/data/backups`. These copies are never deleted automatically. They contain the whole database, including the password hash, so keep them private.
+When an update changes the database, the server first saves a copy in `/data/backups`. An import does the same. These copies are never deleted automatically. They contain the whole database, including the password hash, so keep them private.
 
 To undo an update:
 
