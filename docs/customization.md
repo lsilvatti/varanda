@@ -204,6 +204,8 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-choice`             | A few options side by side, of which one is chosen      |                              |
 | `varanda-choice-option`      | One of them                                             |                              |
 | `varanda-choice-mark`        | Dot on an option that differs, as a changed Surface     |                              |
+| `varanda-surface-group`      | Fill, Border, or Corners and shadow of a Surface        |                              |
+| `varanda-surface-actions`    | Apply, copy and Undo for the Surfaces of a Theme        |                              |
 | `varanda-disclosure`         | Fields that stay closed until they are needed           | `open`                       |
 | `varanda-disclosure-label`   | What opens them                                         |                              |
 | `varanda-disclosure-content` | The fields                                              |                              |

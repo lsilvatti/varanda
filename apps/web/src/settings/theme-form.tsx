@@ -30,6 +30,7 @@ import { builtInThemes } from "../theme/built-in-themes.ts";
 import { createPalette, type Look } from "../theme/palette.ts";
 import { useAppearanceChange } from "../theme/use-appearance.ts";
 import { isOnlySpaces } from "./names.ts";
+import { SurfaceActions, useSurfaceChanges } from "./surface-actions.tsx";
 import { type SurfaceTarget, surfaceTargets } from "./theme-options.ts";
 import { ThemePreview } from "./theme-preview.tsx";
 
@@ -78,6 +79,7 @@ export function ThemeForm({
   const { background } = look;
   const palette = createPalette(look);
   const update = (values: Partial<Look>) => setLook((current) => ({ ...current, ...values }));
+  const surfaceChanges = useSurfaceChanges(look, setLook);
 
   // The address of a file that was only chosen, not uploaded, is taken back when it is replaced.
   useEffect(() => {
@@ -500,9 +502,15 @@ export function ThemeForm({
                           usualRadius={
                             usualRadiusInPixels[target === "header" ? "headerPart" : "block"]
                           }
-                          onChange={(surface) => update({ [`${target}Surface`]: surface })}
+                          onChange={(surface, field) => {
+                            const values = { [`${target}Surface`]: surface };
+                            if (field !== "reset") return update(values);
+                            const name = t(`theme.surfaceTargets.${target}`);
+                            surfaceChanges.overwrite(values, t("theme.backToDefault", { name }));
+                          }}
                         />
                       </fieldset>
+                      <SurfaceActions look={look} target={target} changes={surfaceChanges} />
                     </>
                   ),
                 },

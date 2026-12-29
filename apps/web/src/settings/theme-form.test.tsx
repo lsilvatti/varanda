@@ -554,3 +554,117 @@ test("tells whether there are changes that leaving the screen would lose", () =>
   unmount();
   expect(onChangedChange).toHaveBeenLastCalledWith(false);
 });
+
+const radius = (name: string) =>
+  fieldsOf(name).getByLabelText<HTMLInputElement>(/^Rounded corners:/).value;
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const copyFrom = (name: string) => {
+  press("Copy from…");
+  fireEvent.click(
+    within(screen.getByRole("group", { name: "Copy from" })).getByRole("button", { name }),
+  );
+};
+const undoButton = () => screen.queryByRole("button", { name: "Undo" });
+const savedLook = async (request: ReturnType<typeof vi.fn>) => {
+  press("Save Theme");
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+  return request.mock.calls[0]?.[0];
+};
+
+function renderSurfaces(surfaces: Partial<(typeof builtInThemes)["morning"]["look"]>) {
+  const request = vi.fn(() => new Promise<Appearance>(() => {}));
+  renderForm({
+    request,
+    name: "Ocean",
+    initialLook: { ...builtInThemes.morning.look, ...surfaces },
+  });
+  openTab("Surfaces");
+  return request;
+}
+
+test("applies the shown Surface to all, leaving each its usual corners", async () => {
+  const request = renderSurfaces({});
+  target("Groups");
+  fireEvent.change(fieldsOf("Groups").getByLabelText(/^Opacity:/), { target: { value: "65" } });
+  press("Apply to all Surfaces");
+  // Nothing that had a choice of its own was replaced.
+  expect(undoButton()).toBeNull();
+
+  target("Header");
+  expect(radius("Header")).toBe("16");
+  target("Services");
+  expect(radius("Services")).toBe("20");
+
+  const changed = { opacityInPercent: 65 };
+  expect(await savedLook(request)).toMatchObject({
+    headerSurface: changed,
+    groupSurface: changed,
+    serviceSurface: changed,
+    serverSurface: changed,
+  });
+});
+
+test("carries chosen corners over to the Header", () => {
+  renderSurfaces({ groupSurface: { radiusInPixels: 4 } });
+  copyFrom("Groups");
+  expect(radius("Header")).toBe("4");
+});
+
+test("copies one of the other three Surfaces onto the shown one", async () => {
+  const request = renderSurfaces({ serverSurface: { shadow: "soft" } });
+  target("Services");
+  press("Copy from…");
+  const sources = within(screen.getByRole("group", { name: "Copy from" })).getAllByRole("button");
+  expect(sources.map(({ textContent }) => textContent)).toEqual(["Header", "Groups", "Servers"]);
+  fireEvent.click(sources[2] as HTMLElement);
+
+  expect(screen.queryByRole("group", { name: "Copy from" })).toBeNull();
+  expect(undoButton()).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Copy from…" }));
+  expect(await savedLook(request)).toMatchObject({
+    serviceSurface: { shadow: "soft" },
+    serverSurface: { shadow: "soft" },
+  });
+});
+
+test.each([
+  ["copying", () => copyFrom("Servers")],
+  ["applying to all", () => press("Apply to all Surfaces")],
+  ["going back to the default", () => press("Back to the default")],
+])("takes back %s over a changed Surface with one Undo", async (_, overwrite) => {
+  const surfaces = {
+    headerSurface: { shadow: "medium" as const },
+    groupSurface: { opacityInPercent: 65 },
+    serviceSurface: {},
+    serverSurface: { shadow: "soft" as const },
+  };
+  const request = renderSurfaces(surfaces);
+  overwrite();
+  expect(document.activeElement).toBe(undoButton());
+
+  press("Undo");
+  expect(undoButton()).toBeNull();
+  expect(await savedLook(request)).toMatchObject(surfaces);
+});
+
+test("offers Undo only until the next change", () => {
+  renderSurfaces({ headerSurface: { shadow: "medium" } });
+  press("Back to the default");
+  expect(undoButton()).toBeTruthy();
+  fireEvent.change(fieldsOf("Header").getByLabelText("Shadow"), { target: { value: "soft" } });
+  expect(undoButton()).toBeNull();
+});
+
+test("groups the fields of a Surface and shows blur only below full opacity", () => {
+  renderSurfaces({});
+  const header = fieldsOf("Header");
+  const group = (name: string) => within(header.getByRole("group", { name }));
+  expect(group("Fill").getByLabelText(/^Opacity:/)).toBeTruthy();
+  expect(group("Border").getByLabelText(/^Border:/)).toBeTruthy();
+  expect(group("Corners and shadow").getByLabelText(/^Rounded corners:/)).toBeTruthy();
+  expect(group("Corners and shadow").getByLabelText("Shadow")).toBeTruthy();
+
+  expect(header.queryByLabelText(/^Blur behind:/)).toBeNull();
+  fireEvent.change(header.getByLabelText(/^Opacity:/), { target: { value: "95" } });
+  expect(group("Fill").getByLabelText(/^Blur behind:/)).toBeTruthy();
+});

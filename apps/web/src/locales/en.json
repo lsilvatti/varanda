@@ -211,7 +211,6 @@
     "opacity": "Opacity: {{value}}%",
     "opacityHelp": "Text may be hard to read on some parts of the background.",
     "blur": "Blur behind: {{value}}%",
-    "blurHelp": "Appears with an opacity below 100%.",
     "border": "Border: {{value}} px",
     "borderStyle": "Border style",
     "borderStyles": {
@@ -245,7 +244,12 @@
       "strong": "Strong",
       "glow": "Glow"
     },
-    "reset": "Back to the default"
+    "reset": "Back to the default",
+    "groups": {
+      "fill": "Fill",
+      "border": "Border",
+      "cornersAndShadow": "Corners and shadow"
+    }
   },
   "actions": {
     "save": "Save",
@@ -467,7 +471,13 @@
       "status": "Online, 12 ms",
       "description": "Movies, music and photos on the network.",
       "open": "Open"
-    }
+    },
+    "applyToAll": "Apply to all Surfaces",
+    "copyFrom": "Copy from…",
+    "copyFromLabel": "Copy from",
+    "appliedToAll": "Applied to all Surfaces.",
+    "copiedFrom": "Copied from {{name}}.",
+    "backToDefault": "{{name}}: back to the default."
   },
   "customCode": {
     "title": "Custom code",
