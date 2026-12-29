@@ -165,3 +165,26 @@ test("a button in the panel moves it to the other side, except on a phone", () =
   fireEvent.click(button("Move panel to the right"));
   expect(side()).toBe("right");
 });
+
+test("the editor tips open above the Blocks, and grips are described without opening them", () => {
+  showEditor({ ...samplePage, blocks: [{ ...newGroup(), name: "Media" }] });
+
+  const tips = screen.getByText("Editing tips").closest("details");
+  const block = screen.getByRole("heading", { name: "Media" });
+  expect(tips?.open).toBe(false);
+  expect(tips?.compareDocumentPosition(block)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(tips?.textContent).not.toMatch(/click/i);
+
+  const grip = screen.getByRole("button", { name: "Move Media" });
+  const help = document.getElementById(grip.getAttribute("aria-describedby") ?? "");
+  expect(help?.textContent).toMatch(/arrow keys/);
+  expect(help?.closest("details")).toBeNull();
+});
+
+test("the Header preview says that a part can be selected", () => {
+  showEditor();
+  fireEvent.click(screen.getByRole("button", { name: "Header" }));
+
+  const preview = screen.getByRole("region", { name: "The Header on the page" });
+  expect(within(preview).getByText("Select a part of the Header to change it.")).toBeTruthy();
+});

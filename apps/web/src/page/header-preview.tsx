@@ -1,7 +1,7 @@
 import type { HeaderPartKind, Page } from "@varanda/contract";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Bar } from "../components/index.ts";
+import { Bar, Plate } from "../components/index.ts";
 import { Brand, HeaderFrame, MenuButton } from "../shell/index.ts";
 import { WeatherNow } from "../weather/weather.tsx";
 import { Clock } from "./clock.tsx";
@@ -37,6 +37,9 @@ export function HeaderPreview({ page, selected, onSelect }: Props) {
   };
   return (
     <section aria-label={t("header.preview")} className="varanda-header-preview">
+      <Plate className="varanda-header-preview-hint mx-auto mb-2 text-muted text-sm">
+        {t("header.previewHint")}
+      </Plate>
       <HeaderFrame
         header={page.header}
         parts={page.header.parts

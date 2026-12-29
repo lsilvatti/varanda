@@ -21,7 +21,7 @@ test("the panel moves aside, closes by a click on empty space and not by a drag"
   await editNewGroup(page, "Covered");
   const panel = page.locator(".varanda-editor-panel");
   const edit = page.getByRole("button", { name: "Edit Covered" });
-  const help = page.locator("#editor-help");
+  const tips = page.locator(".varanda-editor-tips");
   await edit.click();
 
   const side = await panel.getAttribute("data-side");
@@ -49,9 +49,10 @@ test("the panel moves aside, closes by a click on empty space and not by a drag"
   await expect(panel).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Edit Still covered" })).toBeFocused();
 
-  // The help under the Page is empty space too.
+  // The text of the tips is empty space too.
+  await tips.getByText("Editing tips").click();
   await page.getByRole("button", { name: "Edit Still covered" }).click();
-  await help.click({ position: { x: 5, y: 5 } });
+  await tips.locator("p").click({ position: { x: 5, y: 5 } });
   await expect(panel).toHaveCount(0);
 });
 

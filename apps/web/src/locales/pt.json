@@ -35,7 +35,9 @@
     "addFirstService": "Adicionar primeiro serviço",
     "editing": "Editando a página",
     "back": "Voltar para a página",
-    "editorHelp": "Clique em um serviço, ou no lápis de um bloco, para mudá-lo. Arraste pelos pontos, ou selecione os pontos e use as setas do teclado. Em uma tela larga, puxe a borda direita de um bloco para mudar a largura.",
+    "editorTips": "Dicas de edição",
+    "editorHelp": "Selecione um serviço, ou o lápis de um bloco, para mudá-lo. Arraste pelos pontos, ou selecione os pontos e use as setas do teclado.",
+    "editorEdgeHelp": "Puxe a borda direita de um bloco para mudar a largura.",
     "width": "Largura da página",
     "widthHelp": "Quanto de uma tela grande a Varanda ocupa, em todas as partes. Uma tela menor é sempre preenchida.",
     "widths": {
@@ -54,6 +56,7 @@
     "title": "Cabeçalho",
     "partList": "Peças do cabeçalho, em ordem",
     "preview": "O cabeçalho na página",
+    "previewHint": "Selecione uma peça do cabeçalho para mudá-la.",
     "parts": {
       "brand": "Logo e nome",
       "shortcuts": "Atalhos",
@@ -161,6 +164,7 @@
       "number": "Número"
     },
     "historyHelp": "Os últimos {{minutes}} minutos, enquanto alguém estiver com a página aberta. Os discos continuam em barra, porque mudam devagar.",
+    "historySummary": "Mínimo de {{lowest}} e máximo de {{highest}} nos últimos {{minutes}} minutos.",
     "shown": "O que mostrar",
     "kinds": {
       "processor": "Processador",

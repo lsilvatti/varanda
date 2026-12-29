@@ -604,6 +604,38 @@
     }
   }
 
+  /* Closed above the Blocks, on the wallpaper. */
+  .varanda-editor-tips.varanda-disclosure {
+    width: fit-content;
+    max-width: 100%;
+    margin-bottom: var(--varanda-gap);
+    padding-inline: 0.875rem;
+    border-top: 0;
+    border-radius: var(--varanda-control-radius);
+    background-color: var(--varanda-panel);
+
+    & .varanda-disclosure-label {
+      gap: 0.75rem;
+      padding-top: 0;
+    }
+    & .varanda-disclosure-content {
+      max-width: 65ch;
+      color: var(--varanda-muted);
+      font-size: 0.875rem;
+    }
+  }
+
+  /* Only where the right edge of a Block can be pulled, and there is something to pull it with. */
+  .varanda-editor-tips-edge {
+    display: none;
+
+    @container groups (width >= 69rem) {
+      @media (pointer: fine) {
+        display: inline;
+      }
+    }
+  }
+
   /* The panel opens below the top, however tall that is. */
   .varanda-screen:has(.varanda-bar-tools) {
     @media (width >= 40rem) and (width < 64rem) {
@@ -611,7 +643,7 @@
     }
   }
   .varanda-screen:has(.varanda-header-preview) {
-    --preview-height: calc(var(--varanda-bar-height) + 2.25rem);
+    --preview-height: calc(var(--varanda-bar-height) + 4.75rem);
   }
   .varanda-screen:has(> .varanda-header > [data-background="panel"]) {
     --header-extra: 1.5rem;
@@ -620,11 +652,11 @@
     --header-extra: 0.5rem;
   }
   .varanda-screen:has(.varanda-header-preview [data-background]) {
-    --preview-height: calc(var(--varanda-bar-height) + 4.25rem);
+    --preview-height: calc(var(--varanda-bar-height) + 6.75rem);
   }
   .varanda-screen:has(.varanda-header-preview [data-part="shortcuts"]) {
     @media (width < 64rem) {
-      --preview-height: calc(var(--varanda-bar-height) * 2 + 5.25rem);
+      --preview-height: calc(var(--varanda-bar-height) * 2 + 7.75rem);
     }
   }
 

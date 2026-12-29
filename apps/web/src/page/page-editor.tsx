@@ -1,7 +1,7 @@
 import type { Block, Page } from "@varanda/contract";
 import { type CSSProperties, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, classes, Icon, Plate } from "../components/index.ts";
+import { Button, classes, Disclosure, Icon, Plate } from "../components/index.ts";
 import { ServerBlock } from "../servers/server-block.tsx";
 import { useSurfaces } from "../surface/use-surfaces.ts";
 import { AddBlock } from "./add-block.tsx";
@@ -116,6 +116,12 @@ export function PageEditor(props: Props) {
   return (
     <>
       <div className="@container/groups">
+        <Disclosure label={t("page.editorTips")} className="varanda-editor-tips">
+          <p>
+            {t("page.editorHelp")}{" "}
+            <span className="varanda-editor-tips-edge">{t("page.editorEdgeHelp")}</span>
+          </p>
+        </Disclosure>
         <div className="varanda-groups" data-dragging={drag?.dragged.kind}>
           {page.blocks.map((block) => {
             const { id } = block;
@@ -191,9 +197,10 @@ export function PageEditor(props: Props) {
           <AddBlock onAdd={onAddBlock} />
         </div>
       </div>
-      <Plate id="editor-help" className="text-muted text-sm">
+      {/* What describes the grips, also while the tips are closed. */}
+      <p id="editor-help" hidden>
         {t("page.editorHelp")}
-      </Plate>
+      </p>
       {drag && (
         <Plate
           aria-hidden="true"

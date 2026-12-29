@@ -35,7 +35,9 @@
     "addFirstService": "Add the first Service",
     "editing": "Editing the page",
     "back": "Back to the page",
-    "editorHelp": "Click a Service, or the pencil of a Block, to change it. Drag them by the dots, or select the dots and use the arrow keys. On a wide screen, pull the right edge of a Block to change its width.",
+    "editorTips": "Editing tips",
+    "editorHelp": "Select a Service, or the pencil of a Block, to change it. Drag them by the dots, or select the dots and use the arrow keys.",
+    "editorEdgeHelp": "Pull the right edge of a Block to change its width.",
     "width": "Page width",
     "widthHelp": "How much of a large screen every part of Varanda takes. A smaller screen is always filled.",
     "widths": {
@@ -54,6 +56,7 @@
     "title": "Header",
     "partList": "Parts of the Header, in order",
     "preview": "The Header on the page",
+    "previewHint": "Select a part of the Header to change it.",
     "parts": {
       "brand": "Logo and name",
       "shortcuts": "Shortcuts",
@@ -161,6 +164,7 @@
       "number": "Number"
     },
     "historyHelp": "The last {{minutes}} minutes, for as long as someone has the page open. Disks keep the bar, because they change slowly.",
+    "historySummary": "Lowest {{lowest}} and highest {{highest}} in the last {{minutes}} minutes.",
     "shown": "What to show",
     "kinds": {
       "processor": "Processor",
