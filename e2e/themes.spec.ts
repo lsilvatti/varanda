@@ -296,3 +296,50 @@ test("custom CSS wins without !important, on the whole page or on one part", asy
   await expect(page.locator(".varanda-brand-name")).toHaveCSS("color", "rgb(4, 5, 6)");
   await expect(page.getByRole("button", { name: "Log in" })).toHaveCSS("border-radius", "0px");
 });
+
+test("a changed Theme is not lost without asking", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  const create = page.getByRole("button", { name: "Create a Theme" });
+  const dialog = page.getByRole("dialog", { name: "Create a Theme" });
+  const question = page.getByRole("dialog", { name: "Discard the changes to this Theme?" });
+  const name = dialog.getByLabel("Theme name");
+
+  await create.click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(create).toBeFocused();
+
+  await create.click();
+  await name.fill("Never saved");
+  // Repeated, because browsers give in to a second Escape when only the dialog refuses it.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await page.keyboard.press("Escape");
+    await expect(question).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(question).toBeHidden();
+    await expect(name).toHaveValue("Never saved");
+    await expect(name).toBeFocused();
+  }
+
+  const closing = page.waitForEvent("dialog");
+  await page.close({ runBeforeUnload: true });
+  const warning = await closing;
+  expect(warning.type()).toBe("beforeunload");
+  await warning.dismiss();
+
+  await page.goBack();
+  const leaving = page.getByRole("dialog", { name: "Leave without saving the changes?" });
+  await expect(leaving).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(leaving).toBeHidden();
+  await expect(name).toHaveValue("Never saved");
+
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await question.getByRole("button", { name: "Discard" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(create).toBeFocused();
+});

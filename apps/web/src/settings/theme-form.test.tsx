@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { type Appearance, maximumImageBytes } from "@varanda/contract";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { builtInThemes } from "../theme/built-in-themes.ts";
 import { ThemeForm } from "./theme-form.tsx";
 
 // jsdom has no dialogs.
@@ -10,6 +11,18 @@ beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
+  HTMLDialogElement.prototype.close = function (value = "") {
+    this.open = false;
+    this.returnValue = value;
+    this.dispatchEvent(new Event("close"));
+  };
+  // Nor the forms that close them.
+  document.addEventListener("submit", ({ target, submitter }) => {
+    const form = target as HTMLFormElement;
+    if (form.getAttribute("method") === "dialog") {
+      form.closest("dialog")?.close((submitter as HTMLButtonElement).value);
+    }
+  });
 });
 afterEach(cleanup);
 
@@ -314,4 +327,106 @@ test("customizes Header, Groups, Services and Servers independently, including g
     },
     serverSurface: { shadow: "soft" },
   });
+});
+
+const question = () => screen.queryByRole("dialog", { name: "Discard the changes to this Theme?" });
+const pressCancel = () => fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+const pressEscape = () => fireEvent.keyDown(screen.getByLabelText("Theme name"), { key: "Escape" });
+
+test("closes at once when nothing was changed", () => {
+  for (const leave of [pressCancel, pressEscape]) {
+    const onClose = vi.fn();
+    renderForm({ onClose });
+    leave();
+    expect(question()).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    cleanup();
+  }
+});
+
+test.each([
+  ["Cancel", pressCancel],
+  ["Escape", pressEscape],
+])("asks before %s discards a changed name, and keeps it when told to", (_, leave) => {
+  const onClose = vi.fn();
+  renderForm({ onClose });
+  fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Ocean" } });
+
+  leave();
+  fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+
+  expect(question()).toBeNull();
+  expect(onClose).not.toHaveBeenCalled();
+  expect(screen.getByLabelText<HTMLInputElement>("Theme name").value).toBe("Ocean");
+
+  leave();
+  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test("Escape on the question keeps editing", () => {
+  renderForm();
+  fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Ocean" } });
+  pressCancel();
+
+  fireEvent.keyDown(screen.getByRole("button", { name: "Keep editing" }), { key: "Escape" });
+
+  expect(question()).toBeNull();
+  expect(screen.getByRole("dialog", { name: "Create a Theme" })).toBeTruthy();
+});
+
+test("asks about a changed look, but not once it is changed back", () => {
+  renderForm();
+  const scheme = screen.getByLabelText("Color mode");
+  const before = (scheme as HTMLSelectElement).value;
+
+  fireEvent.change(scheme, { target: { value: before === "light" ? "dark" : "light" } });
+  pressEscape();
+  expect(question()).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+
+  fireEvent.change(scheme, { target: { value: before } });
+  pressEscape();
+  expect(question()).toBeNull();
+});
+
+test("asks about a chosen image file", () => {
+  URL.createObjectURL = () => "blob:picked";
+  URL.revokeObjectURL = () => {};
+  renderForm({
+    initialLook: {
+      ...builtInThemes.morning.look,
+      background: { kind: "image", url: "/api/images/a", fill: "cover" },
+    },
+  });
+
+  fireEvent.change(screen.getByLabelText("Image file"), {
+    target: { files: [new File(["x"], "sea.png", { type: "image/png" })] },
+  });
+  pressCancel();
+
+  expect(question()).toBeTruthy();
+});
+
+test("leaves the Theme open when only the file picker is cancelled", () => {
+  const onClose = vi.fn();
+  renderForm({ onClose });
+  fireEvent.change(screen.getByLabelText("Background"), { target: { value: "image" } });
+
+  fireEvent(screen.getByLabelText("Image file"), new Event("cancel", { bubbles: true }));
+
+  expect(question()).toBeNull();
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+test("tells whether there are changes that leaving the screen would lose", () => {
+  const onChangedChange = vi.fn();
+  const { unmount } = renderForm({ onChangedChange });
+  expect(onChangedChange).toHaveBeenLastCalledWith(false);
+
+  fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Ocean" } });
+  expect(onChangedChange).toHaveBeenLastCalledWith(true);
+
+  unmount();
+  expect(onChangedChange).toHaveBeenLastCalledWith(false);
 });

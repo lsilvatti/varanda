@@ -111,6 +111,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
   const [draft, setDraft] = useState(saved);
   // Held by the code dialog, outside the draft, until it is applied.
   const [hasTypedCode, setHasTypedCode] = useState(false);
+  const [hasThemeChanges, setHasThemeChanges] = useState(false);
   const [openThemeForm, setOpenThemeForm] = useState<ThemeId | "new">();
   const [deletingTheme, setDeletingTheme] = useState<Theme>();
   const removeTheme = useAppearanceChange(deleteTheme);
@@ -217,7 +218,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
         ),
       }}
     >
-      <LeaveGuard isChanged={isChanged || hasTypedCode} />
+      <LeaveGuard isChanged={isChanged || hasTypedCode || hasThemeChanges} />
       <SectionNav label={t("settings.sections")} sections={sectionLinks} />
       <form
         id={formId}
@@ -363,6 +364,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
           initialLook={resolveTheme(editedTheme.id, appearance.themes).look}
           request={(values) => updateTheme(editedTheme.id, values)}
           onClose={() => setOpenThemeForm(undefined)}
+          onChangedChange={setHasThemeChanges}
         />
       )}
       {openThemeForm === "new" && (
@@ -370,6 +372,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
           title={t("theme.create")}
           request={addTheme}
           onClose={() => setOpenThemeForm(undefined)}
+          onChangedChange={setHasThemeChanges}
         />
       )}
       {deletingTheme && (

@@ -9,6 +9,8 @@ type Props = Omit<ComponentProps<"dialog">, "onClose" | "title"> & {
   footer?: ReactNode;
   /** Receives the value of the button that closed it, or nothing after Escape. */
   onClose: (value: string) => void;
+  /** Takes over Escape and the back gesture, which then close nothing by themselves. */
+  onDismiss?: (dialog: HTMLDialogElement) => void;
 };
 
 /**
@@ -20,6 +22,7 @@ export function Dialog({
   size = "small",
   footer,
   onClose,
+  onDismiss,
   className,
   children,
   ...props
@@ -36,6 +39,19 @@ export function Dialog({
       data-size={size}
       className={classes("varanda-dialog", className)}
       onClose={(event) => onClose(event.currentTarget.returnValue)}
+      // Stopped at the key, because browsers do not let a second Escape be refused later.
+      onKeyDown={(event) => {
+        if (!onDismiss || event.key !== "Escape" || event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        onDismiss(event.currentTarget);
+      }}
+      // What asks to close without a key, such as the back gesture of a phone.
+      onCancel={(event) => {
+        // A file picker that is closed sends the same event, which passes through here.
+        if (!onDismiss || event.target !== event.currentTarget) return;
+        event.preventDefault();
+        onDismiss(event.currentTarget);
+      }}
     >
       {footer ? (
         <>

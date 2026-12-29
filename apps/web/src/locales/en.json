@@ -375,6 +375,7 @@
     "removeImage": "Remove {{image}}"
   },
   "theme": {
+    "confirmDiscard": "Discard the changes to this Theme?",
     "title": "Theme",
     "choose": "Choose a theme",
     "changesWithTime": "Change with the time of day",
