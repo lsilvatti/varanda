@@ -9,3 +9,4 @@ export { MenuButton } from "./main-menu.tsx";
 export { QueryStatus } from "./query-status.tsx";
 export { Screen } from "./screen.tsx";
 export { TitleBar } from "./title-bar.tsx";
+export { useHeader } from "./use-header.ts";

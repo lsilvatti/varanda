@@ -1,11 +1,14 @@
 import {
   accessSchema,
   appearanceSchema,
+  type City,
   type CustomCode,
+  citiesSchema,
   type ErrorCode,
   errorResponseSchema,
   type Identity,
   iconSearchSchema,
+  type Language,
   type LoginRequest,
   maximumImageBytes,
   type PageRequest,
@@ -21,6 +24,7 @@ import {
   storedImageSchema,
   type ThemeChoice,
   type ThemeRequest,
+  weatherSchema,
 } from "@varanda/contract";
 import type { z } from "zod";
 
@@ -86,6 +90,10 @@ export const saveCustomCss = (customCss: CustomCode[]) =>
 
 export const searchIcons = (text: string) =>
   send("GET", `/api/icons?${new URLSearchParams({ search: text })}`, iconSearchSchema);
+export const searchCities = (search: string, language: Language) =>
+  send("GET", `/api/cities?${new URLSearchParams({ search, language })}`, citiesSchema);
+export const fetchWeather = ({ latitude, longitude }: City) =>
+  send("GET", `/api/weather?latitude=${latitude}&longitude=${longitude}`, weatherSchema);
 export const storeIcon = (name: string) => send("POST", "/api/icons", storedIconSchema, { name });
 
 /** Answers with the identifier of the stored image. */

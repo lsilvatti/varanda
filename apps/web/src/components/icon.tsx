@@ -1,17 +1,31 @@
 import type { ComponentProps, ReactNode } from "react";
 import { classes } from "./classes.ts";
 
+/** With room below for what falls from it. */
+const highCloud = "M7 15a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17.3 8 3.5 3.5 0 0 1 17 15Z";
+
 /** Line drawings on a 24 by 24 grid. */
 const drawings = {
   add: <path d="M12 5v14M5 12h14" />,
   back: <path d="M19 12H5M11 6l-6 6 6 6" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
+  cloud: <path d="M7 19a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 11.2 4 4 0 0 1 17.5 19Z" />,
+  cloudMoon: (
+    <path d="M9 21a4 4 0 0 1-.3-8 5 5 0 0 1 9.5 1.4A3.3 3.3 0 0 1 17.8 21ZM5.5 11A5 5 0 0 1 10 3a4 4 0 0 0 5.5 5" />
+  ),
+  cloudSun: (
+    <path d="M9 21a4 4 0 0 1-.3-8 5 5 0 0 1 9.5 1.4A3.3 3.3 0 0 1 17.8 21ZM5.3 10.7A3.5 3.5 0 1 1 11.4 7.5M8 2v.8M2 8h.8M3.8 3.8l.6.6M12.2 3.8l-.6.6" />
+  ),
   down: <path d="m6 10 6 6 6-6" />,
+  drizzle: <path d={`${highCloud}M9 18v1M15 18v1M12 20.5v1`} />,
   edit: <path d="m4 20 1-4L16 5l3 3L8 19Z" />,
+  fog: <path d={`${highCloud}M5 18.5h14M8 21.5h8`} />,
   grip: <path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01" strokeWidth="3" />,
   header: <path d="M4 5h16v14H4zM4 10h16M8 7.5v.01" />,
   logOut: <path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  moon: <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5Z" />,
+  rain: <path d={`${highCloud}M8.5 18l-1 3M12.5 18l-1 3M16.5 18l-1 3`} />,
   redo: <path d="M15 5l4 4-4 4M19 9H9a5 5 0 0 0 0 10h3" />,
   remove: <path d="M5 12h14" />,
   search: (
@@ -27,6 +41,19 @@ const drawings = {
       <circle cx="8" cy="17" r="3" />
     </>
   ),
+  snow: (
+    <>
+      <path d={highCloud} />
+      <path d="M8 18.5v.01M12 18.5v.01M16 18.5v.01M10 21.5v.01M14 21.5v.01" strokeWidth="3" />
+    </>
+  ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1" />
+    </>
+  ),
+  thunderstorm: <path d={`${highCloud}M13 15l-2.5 3.5h3L11 22`} />,
   undo: <path d="M9 5 5 9l4 4M5 9h10a5 5 0 0 1 0 10h-3" />,
   up: <path d="m6 14 6-6 6 6" />,
   width: <path d="M3 5v14M21 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3" />,

@@ -235,6 +235,37 @@
     "offline": "Offline desde {{since}}",
     "offlineShort": "Offline"
   },
+  "weather": {
+    "title": "Tempo em {{city}}",
+    "conditions": {
+      "clear": "Céu limpo",
+      "partly-cloudy": "Parcialmente nublado",
+      "cloudy": "Nublado",
+      "fog": "Neblina",
+      "drizzle": "Garoa",
+      "rain": "Chuva",
+      "snow": "Neve",
+      "thunderstorm": "Tempestade"
+    },
+    "feelsLike": "Sensação de {{temperature}}.",
+    "day": "Dia",
+    "today": "Hoje",
+    "condition": "Tempo",
+    "rain": "Chance de chuva",
+    "highest": "Máxima",
+    "lowest": "Mínima",
+    "missing": "Sem previsão no momento.",
+    "source": "Dados do tempo por Open-Meteo.com",
+    "noCity": "Nenhuma cidade escolhida",
+    "city": "Cidade",
+    "choose": "Pesquise e escolha na lista.",
+    "chosen": "Escolhida: {{city}}. Pesquise para trocar.",
+    "results": "Cidades encontradas",
+    "noMatch": "Nenhuma cidade com este nome.",
+    "privacy": "O que você digita aqui vai para o Open-Meteo, na internet, assim como a posição da cidade escolhida. Só o servidor do Varanda entra em contato com ele, que não fica sabendo quem está vendo a página.",
+    "showsCityName": "Mostrar o nome da cidade",
+    "unitHelp": "Celsius ou Fahrenheit é escolhido nas Configurações."
+  },
   "settings": {
     "title": "Configurações",
     "searchEngine": "Busca na web",
