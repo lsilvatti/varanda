@@ -47,6 +47,8 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 
 When one message is about several fields, as two Theme changes at the same time, show a single `ErrorText` with an `id` and give each of those controls `aria-invalid` and `aria-describedby`, and the message to `setCustomValidity`. The fields keep what a screen adds to them.
 
+An action that saves several sections, one request after the other, passes `unsaved` to `ErrorMessage`, or to `Screen` for an error at the top. The message then names the sections that failed and those still to be saved.
+
 ## The frame
 
 `Screen` gives the Page, the editor and the Settings the same frame, with everything at the top as tall as `--varanda-bar-height`. Its `top` is one of two things: `parts`, which the Page passes and which go where the Administrator put them, or a `bar`, which always stands between the name and the menu, so that Save never moves. Both take the look of the Header. `e2e/layout.spec.ts` compares the positions between screens, on a computer and on a phone, with real scrollbars.

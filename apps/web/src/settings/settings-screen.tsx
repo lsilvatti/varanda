@@ -1,4 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
 import {
   type Appearance,
   type Language,
@@ -9,7 +8,7 @@ import {
 } from "@varanda/contract";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { chooseTheme, saveCustomCss, saveIdentity, uploadImage } from "../api.ts";
+import { ApiError } from "../api.ts";
 import {
   Button,
   CheckboxField,
@@ -20,18 +19,32 @@ import {
   Panel,
   SelectField,
 } from "../components/index.ts";
-import { CobogoBlock, LeaveGuard, QueryStatus, Screen, TitleBar } from "../shell/index.ts";
-import { useAppearance, useAppearanceChange } from "../theme/use-appearance.ts";
+import {
+  CobogoBlock,
+  ErrorMessage,
+  LeaveGuard,
+  QueryStatus,
+  Screen,
+  TitleBar,
+} from "../shell/index.ts";
+import { useAppearance } from "../theme/use-appearance.ts";
 import { CodeList } from "./code-list.tsx";
-import { type Draft, draftOf, savesTheSame, valuesOf, withoutTheme } from "./draft.ts";
+import {
+  type Draft,
+  draftOf,
+  type Section,
+  savesTheSame,
+  waitingSections,
+  withoutTheme,
+} from "./draft.ts";
 import { ExportPanel } from "./export-panel.tsx";
-import { ImageField, type PickedImage } from "./image-field.tsx";
+import { ImageField } from "./image-field.tsx";
 import { isOnlySpaces } from "./names.ts";
 import { NetworkFields } from "./network-fields.tsx";
 import { OwnThemes } from "./own-themes.tsx";
-import { sortedByTime } from "./theme-changes.ts";
 import { ThemeFields } from "./theme-fields.tsx";
-import { useSettings, useSettingsChange } from "./use-settings.ts";
+import { useSave } from "./use-save.ts";
+import { useSettings } from "./use-settings.ts";
 
 /** Each in its own words, so that it can be found by those who read no other. */
 const languageNames: Record<Language, string> = { en: "English", pt: "Português" };
@@ -62,7 +75,13 @@ export function SettingsScreen() {
   );
 }
 
-const storedId = ({ id, file }: PickedImage) => (file ? uploadImage(file) : id);
+/** Refusals of what was typed or picked. They appear where it can be corrected, not at the top. */
+const isAboutValues = (error: Error | null) =>
+  error instanceof ApiError &&
+  ["network-not-private", "image-not-accepted", "invalid-request"].includes(error.code);
+
+/** The same function every time, so that React calls it only when the element appears. */
+const focus = (element: HTMLElement | null) => element?.focus();
 
 type FormProps = { settings: Settings; appearance: Appearance };
 
@@ -70,46 +89,41 @@ type FormProps = { settings: Settings; appearance: Appearance };
 function SettingsForm({ settings, appearance }: FormProps) {
   const { t } = useTranslation();
   const formId = useId();
-  const [draft, setDraft] = useState(() => draftOf(appearance, settings));
-  const settingsChange = useSettingsChange();
-  const identityChange = useAppearanceChange(saveIdentity);
-  const cssChange = useAppearanceChange(saveCustomCss);
-  const choiceChange = useAppearanceChange(chooseTheme);
-
-  const save = useMutation({
-    mutationFn: async () => {
-      const { settings, identity, customCss, choice } = valuesOf(draft);
-      await settingsChange.mutateAsync(settings);
-      const { language, name, logo, favicon } = identity;
-      const saved = await identityChange.mutateAsync({
-        language,
-        name,
-        logoId: await storedId(logo),
-        faviconId: await storedId(favicon),
-      });
-      await cssChange.mutateAsync(customCss);
-      await choiceChange.mutateAsync(choice);
-      const { logoId, faviconId } = saved.identity;
-      return {
-        changes: sortedByTime(draft.changes),
-        logo: { id: logoId },
-        favicon: { id: faviconId },
-      };
-    },
-    onSuccess: (saved) => setDraft((current) => ({ ...current, ...saved })),
-  });
+  const saved = draftOf(appearance, settings);
+  const [draft, setDraft] = useState(saved);
+  const { save, failed } = useSave(draft, saved, setDraft);
 
   // Saving takes several requests, and until the last one the changes still count as unsaved.
-  const isChanged = save.isPending || !savesTheSame(draft, draftOf(appearance, settings));
+  const isChanged = save.isPending || !savesTheSame(draft, saved);
   const hasBlankName = isOnlySpaces(draft.name);
+
+  const sectionTitles: Record<Section, string> = {
+    identity: t("identity.title"),
+    general: t("settings.general"),
+    networks: t("networks.title"),
+    theme: t("theme.title"),
+    customCode: t("customCode.title"),
+  };
+  const titlesOf = (sections: Section[]) => sections.map((section) => sectionTitles[section]);
+  const unsaved = {
+    failed: titlesOf(failed),
+    waiting: titlesOf(waitingSections(failed, draft, saved)),
+  };
+  const isInSection = isAboutValues(save.error);
+  const failureIn = (section: Section) =>
+    isInSection &&
+    section === failed[0] && (
+      <ErrorMessage ref={focus} tabIndex={-1} error={save.error} unsaved={unsaved} />
+    );
 
   function update(values: Partial<Draft>) {
     setDraft((current) => ({ ...current, ...values }));
-    save.reset();
+    // While it saves, the result is still to come.
+    if (!save.isPending) save.reset();
   }
 
   function discard() {
-    setDraft(draftOf(appearance, settings));
+    setDraft(saved);
     save.reset();
   }
 
@@ -117,7 +131,8 @@ function SettingsForm({ settings, appearance }: FormProps) {
     <Screen
       name="settings"
       hasUnsavedChanges={isChanged}
-      error={save.error}
+      error={isInSection ? null : save.error}
+      unsaved={unsaved}
       top={{
         bar: (
           <TitleBar canGoBack title={t("settings.title")}>
@@ -165,7 +180,8 @@ function SettingsForm({ settings, appearance }: FormProps) {
           save.mutate();
         }}
       >
-        <Panel title={t("identity.title")}>
+        <Panel title={sectionTitles.identity}>
+          {failureIn("identity")}
           <Columns count={3}>
             <InputField
               label={t("identity.name")}
@@ -191,7 +207,8 @@ function SettingsForm({ settings, appearance }: FormProps) {
             />
           </Columns>
         </Panel>
-        <Panel title={t("settings.general")}>
+        <Panel title={sectionTitles.general}>
+          {failureIn("general")}
           <Columns count={3}>
             <SelectField
               label={t("settings.language")}
@@ -247,8 +264,9 @@ function SettingsForm({ settings, appearance }: FormProps) {
             onChange={(event) => update({ opensInNewTab: event.target.checked })}
           />
         </Panel>
-        <NetworkFields draft={draft} onChange={update} />
-        <Panel title={t("theme.title")}>
+        <NetworkFields failure={failureIn("networks")} draft={draft} onChange={update} />
+        <Panel title={sectionTitles.theme}>
+          {failureIn("theme")}
           <ThemeFields draft={draft} themes={appearance.themes} onChange={update} />
         </Panel>
       </form>
@@ -257,7 +275,8 @@ function SettingsForm({ settings, appearance }: FormProps) {
         themes={appearance.themes}
         onDeleted={(id) => setDraft((current) => withoutTheme(current, id))}
       />
-      <Panel title={t("customCode.title")}>
+      <Panel title={sectionTitles.customCode}>
+        {failureIn("customCode")}
         <CodeList
           language="css"
           codes={draft.customCss}

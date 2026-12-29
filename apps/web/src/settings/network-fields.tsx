@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { fetchVisit } from "../api.ts";
 import { Button, Columns, HelpText, Panel, TextAreaField } from "../components/index.ts";
@@ -10,7 +11,7 @@ type Texts = Pick<Draft, "openNetworks" | "trustedProxies">;
 type Props = { draft: Texts; onChange: (values: Partial<Texts>) => void };
 
 /** From where the Page opens without a login. */
-export function NetworkFields({ draft, onChange }: Props) {
+export function NetworkFields({ failure, draft, onChange }: Props & { failure?: ReactNode }) {
   const { t } = useTranslation();
   function errorOf(text: string) {
     const problem = networksProblem(text);
@@ -18,6 +19,7 @@ export function NetworkFields({ draft, onChange }: Props) {
   }
   return (
     <Panel title={t("networks.title")}>
+      {failure}
       <HelpText>{t("networks.help")}</HelpText>
       <Visit draft={draft} onChange={onChange} />
       <Columns count={2}>

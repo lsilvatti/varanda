@@ -1,7 +1,13 @@
 import "../i18n.ts";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { defaultHeader, defaultIdentity } from "@varanda/contract";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  type Appearance,
+  defaultHeader,
+  defaultIdentity,
+  type ErrorCode,
+  type Settings,
+} from "@varanda/contract";
 import { act } from "react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
@@ -10,49 +16,88 @@ import { createQueryClient } from "../query-client.ts";
 import { SettingsScreen } from "./settings-screen.tsx";
 
 window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
+// jsdom has no addresses for files.
+URL.createObjectURL = () => "blob:picked";
+URL.revokeObjectURL = () => {};
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-const responses: Record<string, unknown> = {
-  "/api/access": { state: "administrator" },
-  "/api/page": { width: "normal", header: defaultHeader, blocks: [] },
-  "/api/settings": {
-    checkIntervalInSeconds: 60,
-    searchEngine: "google",
-    opensInNewTab: false,
-    temperatureUnit: "celsius",
-    openNetworks: [],
-    trustedProxies: [],
-    customJavaScript: [],
-  },
-  "/api/appearance": {
-    identity: defaultIdentity,
-    customCss: [],
-    choice: {
-      themeId: "morning",
-      changesWithTime: false,
-      changes: [
-        { startsAt: "06:00", themeId: "morning" },
-        { startsAt: "18:00", themeId: "night" },
-      ],
-    },
-    themes: [],
-  },
+const savedSettings: Settings = {
+  checkIntervalInSeconds: 60,
+  searchEngine: "google",
+  opensInNewTab: false,
+  temperatureUnit: "celsius",
+  openNetworks: [],
+  trustedProxies: [],
+  customJavaScript: [],
 };
 
-/** Saving never ends, so that the screen can be looked at while it lasts. */
-async function showSettings({ savesTheSettings = false } = {}) {
+const savedAppearance: Appearance = {
+  identity: defaultIdentity,
+  customCss: [
+    { name: "First", content: "a {}" },
+    { name: "Second", content: "b {}" },
+  ],
+  choice: {
+    themeId: "morning",
+    changesWithTime: false,
+    changes: [
+      { startsAt: "06:00", themeId: "morning" },
+      { startsAt: "18:00", themeId: "night" },
+    ],
+  },
+  themes: [],
+};
+
+const imageId = "0b6fd4a2-6c1e-4c39-8a53-0f4f4bb3b0aa";
+
+/** Keeps what is saved, as the real one does, except by the paths in `failures`. */
+function createServer() {
+  let settings = savedSettings;
+  let appearance = savedAppearance;
+  const failures = new Map<string, ErrorCode | "unreachable">();
+  const requests: string[] = [];
+
+  function save(path: string, body: BodyInit | null | undefined) {
+    if (path === "/api/images") return { id: imageId };
+    const values = JSON.parse(String(body));
+    if (path === "/api/settings") {
+      settings = values;
+      return settings;
+    }
+    if (path === "/api/identity") appearance = { ...appearance, identity: values };
+    if (path === "/api/custom-css") appearance = { ...appearance, ...values };
+    if (path === "/api/theme-choice") appearance = { ...appearance, choice: values };
+    return appearance;
+  }
+
+  async function answer(path: string, body: BodyInit | null | undefined) {
+    requests.push(path);
+    const failure = failures.get(path);
+    if (failure === "unreachable") throw new TypeError("Failed to fetch");
+    if (failure) return Response.json({ error: failure }, { status: 400 });
+    return Response.json(save(path, body));
+  }
+
+  return { failures, requests, answer };
+}
+
+type Server = ReturnType<typeof createServer>;
+
+/** Without a server that answers, saving never ends, so the screen can be looked at meanwhile. */
+async function showSettings(server?: Server) {
+  const read: Record<string, unknown> = {
+    "/api/access": { state: "administrator" },
+    "/api/page": { width: "normal", header: defaultHeader, blocks: [] },
+    "/api/settings": savedSettings,
+    "/api/appearance": savedAppearance,
+  };
   vi.stubGlobal("fetch", (path: string, { method, body }: RequestInit) => {
-    if (method === "GET" && path in responses) {
-      return Promise.resolve(Response.json(responses[path]));
-    }
-    // The first of the requests that saving takes.
-    if (savesTheSettings && path === "/api/settings") {
-      return Promise.resolve(new Response(body));
-    }
+    if (method === "GET" && path in read) return Promise.resolve(Response.json(read[path]));
+    if (method !== "GET" && server) return server.answer(path, body);
     return new Promise<Response>(() => {});
   });
   render(
@@ -66,6 +111,19 @@ async function showSettings({ savesTheSettings = false } = {}) {
   const type = (value: string) => fireEvent.change(name, { target: { value } });
   return { name, save, discard, type };
 }
+
+/** Changes a value in every section, and so in every request that saving takes. */
+function changeEverySection() {
+  const change = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  change("Installation name", "Home");
+  change("Seconds between Checks", "30");
+  change("Networks without login", "8.8.8.0/24");
+  fireEvent.click(screen.getByRole("radio", { name: "Night" }));
+  fireEvent.click(screen.getByRole("button", { name: "Move Second up" }));
+}
+
+const section = (name: string) => within(screen.getByRole("region", { name }));
 
 test("there is nothing to save or discard until something differs from what is saved", async () => {
   const { save, discard, type } = await showSettings();
@@ -108,8 +166,14 @@ test("says that it is saving, and takes no other action meanwhile", async () => 
 });
 
 test("the changes count as unsaved until every part of them is saved", async () => {
-  const { save, discard } = await showSettings({ savesTheSettings: true });
+  const server = createServer();
+  const { save, discard, type } = await showSettings({
+    ...server,
+    answer: (path, body) =>
+      path === "/api/settings" ? server.answer(path, body) : new Promise(() => {}),
+  });
   fireEvent.change(screen.getByLabelText("Seconds between Checks"), { target: { value: "30" } });
+  type("Home");
 
   fireEvent.click(save);
   await screen.findByRole("button", { name: "Saving…" });
@@ -118,6 +182,147 @@ test("the changes count as unsaved until every part of them is saved", async () 
 
   expect(screen.getByText("Not saved")).toBeTruthy();
   expect(discard()).toBeTruthy();
+});
+
+test("saving sends only what changed", async () => {
+  const server = createServer();
+  const { save, type } = await showSettings(server);
+  type("Home");
+
+  fireEvent.click(save);
+  await screen.findByText("Saved");
+
+  expect(server.requests).toEqual(["/api/identity"]);
+});
+
+test("a failure at the first request leaves everything to be saved again", async () => {
+  const server = createServer();
+  server.failures.set("/api/settings", "network-not-private");
+  const { name, save } = await showSettings(server);
+  changeEverySection();
+
+  fireEvent.click(save);
+
+  const alert = await section("Access without login").findByRole("alert");
+  expect(alert.textContent).toBe(
+    "Could not save: Access without login. Only private networks can be opened, such as 192.168.1.0/24. Still to be saved: Name and logo, General, Theme, and Custom code.",
+  );
+  expect(document.activeElement).toBe(alert);
+  expect(screen.getAllByRole("alert")).toEqual([alert]);
+  expect(name.value).toBe("Home");
+  expect(server.requests).toEqual(["/api/settings"]);
+
+  server.failures.clear();
+  fireEvent.change(screen.getByLabelText("Networks without login"), {
+    target: { value: "192.168.1.0/24" },
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+  fireEvent.click(save);
+
+  await screen.findByText("Saved");
+  expect(server.requests.slice(1)).toEqual([
+    "/api/settings",
+    "/api/identity",
+    "/api/custom-css",
+    "/api/theme-choice",
+  ]);
+});
+
+test("a failure at a middle request keeps what came before it as saved", async () => {
+  const server = createServer();
+  server.failures.set("/api/images", "image-not-accepted");
+  const { save } = await showSettings(server);
+  changeEverySection();
+  const file = new File(["x"], "logo.png", { type: "image/png" });
+  fireEvent.change(screen.getByLabelText("Logo"), { target: { files: [file] } });
+
+  fireEvent.click(save);
+
+  const alert = await section("Name and logo").findByRole("alert");
+  expect(alert.textContent).toMatch(
+    /^Could not save: Name and logo\. This image was not accepted\./,
+  );
+  expect(alert.textContent).toMatch(/Still to be saved: Theme and Custom code\.$/);
+
+  server.failures.clear();
+  fireEvent.click(save);
+
+  await screen.findByText("Saved");
+  expect(server.requests).toEqual([
+    "/api/settings",
+    "/api/images",
+    "/api/images",
+    "/api/identity",
+    "/api/custom-css",
+    "/api/theme-choice",
+  ]);
+});
+
+test("a failure at the last request leaves only that part, also after picking an image", async () => {
+  const server = createServer();
+  server.failures.set("/api/theme-choice", "unreachable");
+  const { name, save, discard } = await showSettings(server);
+  changeEverySection();
+  const file = new File(["x"], "logo.png", { type: "image/png" });
+  fireEvent.change(screen.getByLabelText("Logo"), { target: { files: [file] } });
+
+  fireEvent.click(save);
+
+  // Nothing is wrong with the section itself, so this stays at the top, always in sight.
+  const alert = await within(screen.getByRole("banner")).findByRole("alert");
+  expect(alert.textContent).toBe(
+    "Could not save: Theme. Varanda could not reach its server. Check that it is running.",
+  );
+  expect(screen.getByText("Not saved")).toBeTruthy();
+
+  server.failures.clear();
+  server.requests.length = 0;
+  fireEvent.click(save);
+  await screen.findByText("Saved");
+  expect(server.requests).toEqual(["/api/theme-choice"]);
+  expect(name.value).toBe("Home");
+  expect(discard()).toBeNull();
+});
+
+test("Discard after a failure goes back to what is saved by now", async () => {
+  const server = createServer();
+  server.failures.set("/api/theme-choice", "internal-error");
+  const { name, save } = await showSettings(server);
+  changeEverySection();
+  fireEvent.click(save);
+  await screen.findByRole("alert");
+
+  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+
+  expect(name.value).toBe("Home");
+  expect(screen.getByRole<HTMLInputElement>("radio", { name: "Morning" }).checked).toBe(true);
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(save.disabled).toBe(true);
+});
+
+test("typing while it saves neither hides a failure nor is lost", async () => {
+  const server = createServer();
+  server.failures.set("/api/identity", "internal-error");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const { name, save, type } = await showSettings({
+    ...server,
+    answer: (path, body) => held.then(() => server.answer(path, body)),
+  });
+  type("Home");
+
+  fireEvent.click(save);
+  await screen.findByRole("button", { name: "Saving…" });
+  type("Beach house");
+  expect(save.disabled).toBe(true);
+  release();
+
+  expect((await screen.findByRole("alert")).textContent).toMatch(
+    /^Could not save: Name and logo\./,
+  );
+  expect(name.value).toBe("Beach house");
 });
 
 test("with an invalid value, Save stays clickable and does not save", async () => {

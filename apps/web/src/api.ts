@@ -9,6 +9,7 @@ import {
   errorResponseSchema,
   type Identity,
   iconSearchSchema,
+  imageTypes,
   type Language,
   type LoginRequest,
   maximumImageBytes,
@@ -116,6 +117,8 @@ export const storeIcon = (name: string) => send("POST", "/api/icons", storedIcon
 
 /** Answers with the identifier of the stored image. */
 export async function uploadImage(file: File) {
-  if (file.size > maximumImageBytes) throw new ApiError("image-not-accepted");
+  // The server refuses other types before it looks for an image, so its answer would not say why.
+  const isAccepted = imageTypes.some((type) => type === file.type);
+  if (!isAccepted || file.size > maximumImageBytes) throw new ApiError("image-not-accepted");
   return (await send("POST", "/api/images", storedImageSchema, file)).id;
 }

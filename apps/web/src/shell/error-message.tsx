@@ -1,11 +1,30 @@
+import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api.ts";
 import { ErrorText } from "../components/index.ts";
 
-export function ErrorMessage({ error }: { error: Error | null }) {
+/** By the names they have on the screen. */
+export type UnsavedSections = {
+  /** Where the failure happened. */
+  failed: string[];
+  /** The others, which were not saved either. */
+  waiting: string[];
+};
+
+type Props = Omit<ComponentProps<"p">, "children"> & {
+  error: Error | null;
+  /** For what is saved in several requests, so that it is clear which of them failed. */
+  unsaved?: UnsavedSections | undefined;
+};
+
+export function ErrorMessage({ error, unsaved, ...props }: Props) {
   const { t } = useTranslation();
   if (!error) return null;
-  return (
-    <ErrorText>{t(`errors.${error instanceof ApiError ? error.code : "unreachable"}`)}</ErrorText>
-  );
+  const { failed = [], waiting = [] } = unsaved ?? {};
+  const sentences = [
+    failed.length > 0 && t("notSaved.failed", { sections: failed }),
+    t(`errors.${error instanceof ApiError ? error.code : "unreachable"}`),
+    waiting.length > 0 && t("notSaved.waiting", { sections: waiting }),
+  ];
+  return <ErrorText {...props}>{sentences.filter(Boolean).join(" ")}</ErrorText>;
 }

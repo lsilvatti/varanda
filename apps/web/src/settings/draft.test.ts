@@ -1,6 +1,12 @@
-import { type Appearance, defaultIdentity, type Settings } from "@varanda/contract";
+import {
+  type Appearance,
+  defaultIdentity,
+  maximumCodeLength,
+  type Settings,
+} from "@varanda/contract";
 import { expect, test } from "vitest";
-import { type Draft, draftOf, savesTheSame } from "./draft.ts";
+import { ApiError } from "../api.ts";
+import { type Draft, draftOf, failedSections, savesTheSame, unsavedSections } from "./draft.ts";
 
 const appearance: Appearance = {
   identity: defaultIdentity,
@@ -45,4 +51,41 @@ test("what would be saved the same is not a change", () => {
   expect(isSaved({ customCss: [{ key: 7, name: "Corners ", content: "a {}" }] })).toBe(true);
   // Until its time field loses the focus, a change stands where it was typed.
   expect(isSaved({ changes: saved.changes.toReversed() })).toBe(true);
+});
+
+test("each request answers for the sections with something it would change", () => {
+  const draft: Draft = { ...saved, language: "pt", trustedProxies: "10.0.0.2", customCss: [] };
+
+  expect(unsavedSections("settings", draft, saved)).toEqual(["networks"]);
+  expect(unsavedSections("identity", draft, saved)).toEqual(["general"]);
+  expect(unsavedSections("css", draft, saved)).toEqual(["customCode"]);
+  expect(unsavedSections("choice", draft, saved)).toEqual([]);
+});
+
+test("the sections come in the order they have on the screen", () => {
+  const draft: Draft = { ...saved, name: "Home", language: "pt" };
+  expect(unsavedSections("identity", draft, saved)).toEqual(["identity", "general"]);
+});
+
+test("a failure points at the section the answer is about, or else at all that were not saved", () => {
+  const draft: Draft = {
+    ...saved,
+    checkInterval: "30",
+    openNetworks: "8.8.8.0/24",
+    customJavaScript: [{ key: 0, name: "Long", content: "x".repeat(maximumCodeLength + 1) }],
+    name: "Home",
+    language: "pt",
+  };
+  const failed = (part: "settings" | "identity", error: Error) =>
+    failedSections(part, error, draft, saved);
+
+  expect(failed("settings", new ApiError("network-not-private"))).toEqual(["networks"]);
+  expect(failed("settings", new ApiError("invalid-request"))).toEqual(["customCode"]);
+  expect(failed("settings", new TypeError("Failed to fetch"))).toEqual([
+    "general",
+    "networks",
+    "customCode",
+  ]);
+  expect(failed("identity", new ApiError("image-not-accepted"))).toEqual(["identity"]);
+  expect(failed("identity", new ApiError("invalid-request"))).toEqual(["identity", "general"]);
 });

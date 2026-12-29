@@ -401,6 +401,10 @@
     "exportCurrent": "Export the current one first",
     "replace": "Replace everything"
   },
+  "notSaved": {
+    "failed": "Could not save: {{sections, list}}.",
+    "waiting": "Still to be saved: {{sections, list}}."
+  },
   "errors": {
     "already-set-up": "This installation is already set up. Reload the page to log in.",
     "export-not-accepted": "This file is not a complete Varanda export, or it was damaged. Nothing was changed.",

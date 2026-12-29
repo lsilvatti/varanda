@@ -401,6 +401,10 @@
     "exportCurrent": "Exportar a atual antes",
     "replace": "Substituir tudo"
   },
+  "notSaved": {
+    "failed": "Não foi possível salvar: {{sections, list}}.",
+    "waiting": "Ainda por salvar: {{sections, list}}."
+  },
   "errors": {
     "already-set-up": "Esta instalação já foi configurada. Recarregue a página para entrar.",
     "export-not-accepted": "Este arquivo não é uma exportação completa da Varanda, ou foi danificado. Nada foi alterado.",

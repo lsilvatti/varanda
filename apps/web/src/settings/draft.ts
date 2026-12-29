@@ -1,4 +1,11 @@
-import type { Appearance, Language, Settings, ThemeId } from "@varanda/contract";
+import {
+  type Appearance,
+  type Language,
+  type Settings,
+  settingsSchema,
+  type ThemeId,
+} from "@varanda/contract";
+import { ApiError } from "../api.ts";
 import { type CodeRow, withoutKey } from "./code-list.tsx";
 import type { PickedImage } from "./image-field.tsx";
 import { networksIn } from "./networks.ts";
@@ -47,7 +54,7 @@ export function draftOf({ identity, customCss, choice }: Appearance, settings: S
 
 const savedCode = (row: CodeRow) => ({ ...withoutKey(row), name: row.name.trim() });
 
-/** What saving would send, in the form the server keeps it. */
+/** What saving would send, in the form the server keeps it. Each part is a request of its own. */
 export function valuesOf(draft: Draft) {
   const { themeId, changesWithTime } = draft;
   return {
@@ -66,7 +73,7 @@ export function valuesOf(draft: Draft) {
       logo: draft.logo,
       favicon: draft.favicon,
     },
-    customCss: draft.customCss.map(savedCode),
+    css: { customCss: draft.customCss.map(savedCode) },
     choice: {
       themeId,
       changesWithTime,
@@ -76,8 +83,68 @@ export function valuesOf(draft: Draft) {
 }
 
 /** A file serializes as an empty object, which is enough to tell that an image was picked. */
-export const savesTheSame = (one: Draft, other: Draft) =>
-  JSON.stringify(valuesOf(one)) === JSON.stringify(valuesOf(other));
+const isSame = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
+
+export const savesTheSame = (one: Draft, other: Draft) => isSame(valuesOf(one), valuesOf(other));
+
+type Values = ReturnType<typeof valuesOf>;
+export type Part = keyof Values;
+
+/** In the order they have on the screen. */
+const sections = ["identity", "general", "networks", "theme", "customCode"] as const;
+export type Section = (typeof sections)[number];
+
+/** Where each value stands on the screen, because a part may have values of several sections. */
+const sectionOf: { [Name in Part]: Record<keyof Values[Name], Section> } = {
+  settings: {
+    searchEngine: "general",
+    opensInNewTab: "general",
+    temperatureUnit: "general",
+    checkIntervalInSeconds: "general",
+    openNetworks: "networks",
+    trustedProxies: "networks",
+    customJavaScript: "customCode",
+  },
+  identity: { language: "general", name: "identity", logo: "identity", favicon: "identity" },
+  css: { customCss: "customCode" },
+  choice: { themeId: "theme", changesWithTime: "theme", changes: "theme" },
+};
+
+/** In the order they are saved. */
+export const parts = Object.keys(sectionOf) as Part[];
+
+function sectionsWith(part: Part, isIncluded: (value: string) => boolean): Section[] {
+  const included = Object.entries(sectionOf[part]).filter(([value]) => isIncluded(value));
+  return sections.filter((section) => included.some(([, its]) => its === section));
+}
+
+/** The sections where saving this part would change something. */
+export function unsavedSections(part: Part, draft: Draft, saved: Draft): Section[] {
+  const values: Record<string, unknown> = valuesOf(draft)[part];
+  const savedValues: Record<string, unknown> = valuesOf(saved)[part];
+  return sectionsWith(part, (value) => !isSame(values[value], savedValues[value]));
+}
+
+/** The sections a failure is about, or all that it left unsaved when the answer does not tell. */
+export function failedSections(part: Part, error: unknown, draft: Draft, saved: Draft): Section[] {
+  const code = error instanceof ApiError ? error.code : undefined;
+  if (code === "network-not-private") return ["networks"];
+  if (code === "image-not-accepted") return ["identity"];
+  if (code === "invalid-request" && part === "settings") {
+    const issues = settingsSchema.safeParse(valuesOf(draft).settings).error?.issues ?? [];
+    const invalid = sectionsWith(part, (value) => issues.some(({ path }) => path[0] === value));
+    if (invalid.length > 0) return invalid;
+  }
+  return unsavedSections(part, draft, saved);
+}
+
+/** The sections with something to save, besides those that failed. */
+export const waitingSections = (failed: Section[], draft: Draft, saved: Draft): Section[] =>
+  sections.filter(
+    (section) =>
+      !failed.includes(section) &&
+      parts.some((part) => unsavedSections(part, draft, saved).includes(section)),
+  );
 
 /** For when a Theme is deleted after being chosen, but before that choice was saved. */
 export function withoutTheme(draft: Draft, deletedId: ThemeId): Draft {

@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
 import { test } from "./test.ts";
 
@@ -90,6 +90,13 @@ test("asks before leaving the settings with changes that were not saved", async 
   await expect(page).toHaveURL("/");
 });
 
+/** Not behind the top, which stays in sight while the rest scrolls. */
+async function isBelowTheTop(page: Page, element: Locator) {
+  const bar = await page.locator(".varanda-bar").boundingBox();
+  const box = await element.boundingBox();
+  return Boolean(bar && box && box.y >= bar.y + bar.height);
+}
+
 test("Save leads to the first invalid field, out from under the top", async ({ page }) => {
   await page.goto("/settings");
   await page.getByLabel("Password").fill(password);
@@ -97,11 +104,6 @@ test("Save leads to the first invalid field, out from under the top", async ({ p
   const name = page.getByLabel("Installation name");
   const networks = page.getByLabel("Networks without login");
   const save = page.getByRole("button", { name: "Save", exact: true });
-  const isBelowTheTop = async (field: typeof name) => {
-    const bar = await page.locator(".varanda-bar").boundingBox();
-    const box = await field.boundingBox();
-    return Boolean(bar && box && box.y >= bar.y + bar.height);
-  };
 
   await expect(save).toBeDisabled();
   await networks.fill("home");
@@ -110,14 +112,54 @@ test("Save leads to the first invalid field, out from under the top", async ({ p
   await page.mouse.wheel(0, 5000);
   await save.click();
   await expect(name).toBeFocused();
-  expect(await isBelowTheTop(name)).toBe(true);
+  expect(await isBelowTheTop(page, name)).toBe(true);
 
   await name.fill("Varanda");
   await page.mouse.wheel(0, 5000);
   await save.click();
   await expect(networks).toBeFocused();
-  expect(await isBelowTheTop(networks)).toBe(true);
+  expect(await isBelowTheTop(page, networks)).toBe(true);
   await expect(page.getByRole("status")).toHaveCount(0);
+});
+
+test("when Save fails halfway, leads to the section that failed and keeps the rest", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  const name = page.getByLabel("Installation name");
+  const interval = page.getByLabel("Seconds between Checks");
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  const alert = page.getByRole("region", { name: "Name and logo" }).getByRole("alert");
+  const intervalBefore = await interval.inputValue();
+
+  await interval.fill("45");
+  await name.fill("Beach house");
+  await page.getByLabel("Logo", { exact: true }).setInputFiles({
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Not an image"),
+  });
+  await page.mouse.wheel(0, 5000);
+  await save.click();
+  await expect(alert).toBeFocused();
+  await expect(alert).toContainText("Could not save: Name and logo. This image was not accepted.");
+  expect(await isBelowTheTop(page, alert)).toBe(true);
+  await expect(page.getByText("Not saved", { exact: true })).toBeVisible();
+  const { checkIntervalInSeconds } = await (await page.request.get("/api/settings")).json();
+  expect(checkIntervalInSeconds).toBe(45);
+
+  await page.getByRole("button", { name: "Remove Logo" }).click();
+  await expect(name).toHaveValue("Beach house");
+  await save.click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page).toHaveTitle("Beach house");
+
+  await name.fill("Varanda");
+  await interval.fill(intervalBefore);
+  await save.click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
 });
 
 test("Discard brings the saved values back, also on the narrowest phone", async ({ page }) => {
