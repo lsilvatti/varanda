@@ -1,4 +1,4 @@
-import { pageRequestSchema } from "@varanda/contract";
+import { groupsOf, pageRequestSchema } from "@varanda/contract";
 import { Router } from "express";
 import type { ImageStore } from "../../appearance/ports.ts";
 import { RefusedError } from "../../errors.ts";
@@ -15,7 +15,9 @@ export function createPageRoutes(pages: PageStore, images: ImageStore) {
 
   router.put("/page", async (request, response) => {
     const values = parseBody(pageRequestSchema, request.body);
-    const icons = values.after.groups.flatMap(({ services }) => services.map(({ icon }) => icon));
+    const icons = groupsOf(values.after).flatMap(({ services }) =>
+      services.map(({ icon }) => icon),
+    );
     for (const id of icons.flatMap((icon) => [icon?.imageId, icon?.onDarkImageId])) {
       if (id && !(await images.find(id))) throw new RefusedError("not-found");
     }

@@ -1,0 +1,1 @@
+ALTER TABLE `server` ADD `figures_shown_as` text DEFAULT 'meter' NOT NULL;

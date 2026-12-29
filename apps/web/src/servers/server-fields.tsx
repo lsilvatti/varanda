@@ -1,0 +1,224 @@
+import { useMutation } from "@tanstack/react-query";
+import {
+  type FigureKind,
+  figureKinds,
+  figureStyles,
+  historyInMinutes,
+  type Server,
+  type ServerTest,
+  serverTestRequestSchema,
+} from "@varanda/contract";
+import { useTranslation } from "react-i18next";
+import { testServer } from "../api.ts";
+import {
+  Button,
+  CheckboxField,
+  ChoiceField,
+  Disclosure,
+  ErrorText,
+  HelpText,
+  InputField,
+} from "../components/index.ts";
+import { hasText, webAddress } from "../page/patterns.ts";
+import { WidthSlider } from "../page/width-slider.tsx";
+import { ErrorMessage } from "../shell/index.ts";
+import { SurfaceFields } from "../surface/surface-fields.tsx";
+import { useCurrentTheme } from "../theme/use-appearance.ts";
+import { withAddress, withDisk } from "./server-changes.ts";
+import { useServerReport, useShowFigures } from "./use-server-report.ts";
+
+type Props = {
+  server: Server;
+  /** The action tells which changes are undone together. */
+  onChange: (values: Partial<Server>, action: string) => void;
+  onDelete: () => void;
+};
+
+export function ServerFields({ server, onChange, onDelete }: Props) {
+  const {
+    name,
+    address,
+    columns,
+    surface,
+    figuresShownAs,
+    hiddenFigures,
+    acceptsInvalidCertificate,
+  } = server;
+  const { t } = useTranslation();
+  const { look, palette } = useCurrentTheme();
+  const { username, password } = server;
+  return (
+    <>
+      <InputField
+        label={t("server.name")}
+        value={name}
+        maxLength={100}
+        pattern={hasText}
+        required
+        onChange={(event) => onChange({ name: event.target.value }, "name")}
+      />
+      <InputField
+        label={t("server.address")}
+        help={t("server.addressHelp")}
+        type="url"
+        value={address}
+        placeholder="http://192.168.1.10:61208"
+        pattern={webAddress}
+        maxLength={2048}
+        required
+        onChange={(event) => onChange(withAddress(server, event.target.value), "address")}
+      />
+      <Disclosure label={t("server.login")}>
+        <InputField
+          label={t("server.username")}
+          value={username}
+          placeholder="glances"
+          maxLength={100}
+          autoComplete="off"
+          onChange={(event) => onChange({ username: event.target.value }, "username")}
+        />
+        <InputField
+          label={t("server.password")}
+          help={password.kind === "stored" ? t("server.passwordStored") : t("server.passwordHelp")}
+          type="password"
+          value={password.kind === "typed" ? password.text : ""}
+          placeholder={password.kind === "stored" ? "••••••••" : undefined}
+          maxLength={200}
+          autoComplete="new-password"
+          onChange={({ target: { value: text } }) =>
+            onChange({ password: text ? { kind: "typed", text } : { kind: "none" } }, "password")
+          }
+        />
+        {password.kind === "stored" && (
+          <Button
+            className="self-start"
+            onClick={() => onChange({ password: { kind: "none" } }, "noPassword")}
+          >
+            {t("server.removePassword")}
+          </Button>
+        )}
+      </Disclosure>
+      <CheckboxField
+        label={t("service.acceptsInvalidCertificate")}
+        checked={acceptsInvalidCertificate}
+        onChange={(event) =>
+          onChange({ acceptsInvalidCertificate: event.target.checked }, "acceptsInvalidCertificate")
+        }
+      />
+      <ConnectionTest server={server} />
+      <WidthSlider columns={columns} onChange={(columns) => onChange({ columns }, "columns")} />
+      <ChoiceField
+        label={t("server.shownAs")}
+        help={
+          figuresShownAs === "history"
+            ? t("server.historyHelp", { minutes: historyInMinutes })
+            : undefined
+        }
+        options={figureStyles.map((value) => ({ value, label: t(`server.styles.${value}`) }))}
+        value={figuresShownAs}
+        onChange={(figuresShownAs) => onChange({ figuresShownAs }, "figuresShownAs")}
+      />
+      <Disclosure label={t("server.shown")}>
+        <div>
+          {figureKinds.map((kind) => (
+            <CheckboxField
+              key={kind}
+              label={t(`server.kinds.${kind}`)}
+              checked={!hiddenFigures.includes(kind)}
+              onChange={(event) =>
+                onChange(
+                  { hiddenFigures: toggled(hiddenFigures, kind, !event.target.checked) },
+                  `show ${kind}`,
+                )
+              }
+            />
+          ))}
+        </div>
+        {!hiddenFigures.includes("disks") && <DiskFields server={server} onChange={onChange} />}
+      </Disclosure>
+      <Disclosure label={t("service.surface")}>
+        <SurfaceFields
+          surface={surface}
+          inherited={[look.blockSurface]}
+          palette={palette}
+          onChange={(surface, field) => onChange({ surface }, `surface ${field}`)}
+        />
+      </Disclosure>
+      <Button className="self-start" onClick={onDelete}>
+        {t("server.delete")}
+      </Button>
+    </>
+  );
+}
+
+function ConnectionTest({ server }: { server: Server }) {
+  const { t } = useTranslation();
+  const showFigures = useShowFigures(server.id);
+  const request = serverTestRequestSchema.safeParse(server).data;
+  const { mutate, data, variables, isPending, error } = useMutation({
+    mutationFn: testServer,
+    onSuccess: (result: ServerTest) => result.isReachable && showFigures(result.figures),
+  });
+  // What was found is about what was tested, not about what was typed since.
+  const isAboutThis = JSON.stringify(variables) === JSON.stringify(request);
+  const result = isAboutThis ? data : undefined;
+  return (
+    <>
+      <Button
+        className="self-start"
+        disabled={!request || isPending}
+        onClick={() => request && mutate(request)}
+      >
+        {t(isPending ? "server.testing" : "server.test")}
+      </Button>
+      {result?.isReachable && <p role="status">{t("server.connected")}</p>}
+      {result?.isReachable === false && (
+        <ErrorText>{t(`server.failures.${result.reason}`)}</ErrorText>
+      )}
+      {isAboutThis && <ErrorMessage error={error} />}
+    </>
+  );
+}
+
+function DiskFields({ server, onChange }: Pick<Props, "server" | "onChange">) {
+  const { t } = useTranslation();
+  // The Block is already asking, so this only listens.
+  const known = useServerReport(server.id, false).figures?.disks ?? [];
+  if (known.length === 0) return <HelpText>{t("server.disksHelp")}</HelpText>;
+  return (
+    <fieldset>
+      <legend className="varanda-label">{t("server.kinds.disks")}</legend>
+      <div className="flex flex-col gap-3">
+        {known.map((disk) => {
+          const usualName = disk.name ?? t("server.figures.disk");
+          const choice = server.disks.find(({ id }) => id === disk.id);
+          const { name = "", isShown = true } = choice ?? {};
+          const change = (values: Partial<Server["disks"][number]>, action: string) =>
+            onChange({ disks: withDisk(server.disks, disk.id, values) }, `${action} ${disk.id}`);
+          return (
+            <div key={disk.id}>
+              <CheckboxField
+                label={usualName}
+                checked={isShown}
+                onChange={(event) => change({ isShown: event.target.checked }, "show")}
+              />
+              {isShown && (
+                <input
+                  className="varanda-input"
+                  aria-label={t("server.diskName", { disk: usualName })}
+                  value={name}
+                  placeholder={t("server.diskNamePlaceholder")}
+                  maxLength={100}
+                  onChange={(event) => change({ name: event.target.value }, "name")}
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+const toggled = (kinds: FigureKind[], kind: FigureKind, isIncluded: boolean) =>
+  isIncluded ? [...kinds, kind] : kinds.filter((other) => other !== kind);

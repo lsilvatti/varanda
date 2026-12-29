@@ -61,6 +61,15 @@ Stop it with `docker stop varanda-browser`.
 - **A route**: define its payloads in `packages/contract`, and register it below `requireAdministrator` in `adapters/http/app.ts`.
 - **A refusal**: add its code to `errorResponseSchema`. The type checker then asks for its HTTP status, but not for its text, so add it under `errors` in `en.json`. A text missing only from `pt.json` is caught.
 
+## Trying Servers
+
+Run Glances next to `pnpm dev`, and add a Server with the address `http://localhost:61208`:
+
+```sh
+docker run --rm --name varanda-glances -p 127.0.0.1:61208:61208 -e GLANCES_OPT=-w \
+  --pid host -v /:/rootfs:ro nicolargo/glances:latest-full
+```
+
 ## Documentation
 
 Every change includes the documents it affects. See [Documentation](documentation.md).

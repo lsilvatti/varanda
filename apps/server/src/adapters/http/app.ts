@@ -6,6 +6,7 @@ import type { Auth } from "../../auth/auth.ts";
 import { RefusedError } from "../../errors.ts";
 import type { Icons } from "../../icons/icons.ts";
 import type { PageStore } from "../../page/ports.ts";
+import type { Servers } from "../../servers/servers.ts";
 import type { SettingsStore } from "../../settings/ports.ts";
 import type { Monitor } from "../../status/monitor.ts";
 import { createAppearanceRoutes, createPublicAppearanceRoutes } from "./appearance-routes.ts";
@@ -13,6 +14,7 @@ import { createAuthRoutes, requireAdministrator } from "./auth-routes.ts";
 import { handleError } from "./errors.ts";
 import { createIconRoutes } from "./icon-routes.ts";
 import { createPageRoutes } from "./page-routes.ts";
+import { createServerRoutes } from "./server-routes.ts";
 import { createSettingsRoutes } from "./settings-routes.ts";
 import { createStatusRoutes } from "./status-routes.ts";
 
@@ -24,6 +26,7 @@ type Dependencies = {
   images: ImageStore;
   icons: Icons;
   monitor: Pick<Monitor, "getStatuses">;
+  servers: Servers;
   /** Rejects when the application cannot do its work. */
   checkHealth: () => Promise<void>;
   webDirectory: string;
@@ -31,7 +34,7 @@ type Dependencies = {
 };
 
 export function createApp(dependencies: Dependencies) {
-  const { auth, pages, settingsStore, appearances, images, icons, monitor } = dependencies;
+  const { auth, pages, settingsStore, appearances, images, icons, monitor, servers } = dependencies;
   const { checkHealth, webDirectory, logger } = dependencies;
   const app = express();
   app.disable("x-powered-by");
@@ -64,6 +67,7 @@ export function createApp(dependencies: Dependencies) {
   app.use("/api", createAppearanceRoutes(appearances, images));
   app.use("/api", createIconRoutes(icons));
   app.use("/api", createStatusRoutes(monitor));
+  app.use("/api", createServerRoutes(servers));
   app.use("/api", () => {
     throw new RefusedError("not-found");
   });

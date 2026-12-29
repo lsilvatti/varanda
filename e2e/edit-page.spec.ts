@@ -13,7 +13,8 @@ test("the Administrator builds the page and opens Services from it", async ({ pa
   await expect(page.getByLabel("Group name")).toBeFocused();
   await page.keyboard.type("Media");
   await expect(page.getByRole("region", { name: "Media" })).toBeVisible();
-  await page.getByRole("button", { name: "Add Group" }).click();
+  await page.getByRole("button", { name: "Add Block" }).click();
+  await page.getByRole("button", { name: "Group", exact: true }).click();
   await page.keyboard.type("Network");
 
   const panel = page.locator(".varanda-editor-panel");

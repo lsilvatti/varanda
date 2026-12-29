@@ -1,4 +1,4 @@
-import { minimumGroupColumns, pageColumns } from "@varanda/contract";
+import { minimumBlockColumns, pageColumns } from "@varanda/contract";
 import { useTranslation } from "react-i18next";
 import { InputField } from "../components/index.ts";
 import { namedWidths, useWidthName } from "./width-names.ts";
@@ -13,7 +13,7 @@ export function WidthSlider({ columns, onChange }: Props) {
       <InputField
         label={t("group.width")}
         type="range"
-        min={minimumGroupColumns}
+        min={minimumBlockColumns}
         max={pageColumns}
         value={columns}
         aria-valuetext={nameOf(columns)}
@@ -24,7 +24,7 @@ export function WidthSlider({ columns, onChange }: Props) {
           <span
             key={width.columns}
             className={`-translate-x-1/2 absolute ${width.columns === columns ? "font-bold text-ink" : ""}`}
-            style={{ left: `${(width.columns - minimumGroupColumns) * step}%` }}
+            style={{ left: `${(width.columns - minimumBlockColumns) * step}%` }}
           >
             {width.fraction}
           </span>
@@ -35,4 +35,4 @@ export function WidthSlider({ columns, onChange }: Props) {
   );
 }
 
-const step = 100 / (pageColumns - minimumGroupColumns);
+const step = 100 / (pageColumns - minimumBlockColumns);

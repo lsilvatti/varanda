@@ -1,4 +1,4 @@
-import type { Page, SearchEngine } from "@varanda/contract";
+import type { Block, Page, SearchEngine } from "@varanda/contract";
 
 const engineAddresses: Record<SearchEngine, string> = {
   google: "https://www.google.com/search",
@@ -8,17 +8,19 @@ const engineAddresses: Record<SearchEngine, string> = {
   startpage: "https://www.startpage.com/do/search",
 };
 
-/** Groups without a Service to show are left out. Only the editor shows them. */
+/**
+ * Groups without a Service to show are left out, and so are servers while something is searched.
+ * Only the editor always shows them all.
+ */
 export function withServicesMatching(page: Page, query: string): Page {
   const wanted = simplified(query);
   return {
     ...page,
-    groups: page.groups
-      .map((group) => ({
-        ...group,
-        services: group.services.filter(({ name }) => simplified(name).includes(wanted)),
-      }))
-      .filter(({ services }) => services.length > 0),
+    blocks: page.blocks.flatMap((block): Block[] => {
+      if (block.kind === "server") return wanted ? [] : [block];
+      const services = block.services.filter(({ name }) => simplified(name).includes(wanted));
+      return services.length > 0 ? [{ ...block, services }] : [];
+    }),
   };
 }
 

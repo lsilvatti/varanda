@@ -99,6 +99,16 @@ export function inkOn(
 export const iconBackgroundOn = (behind: string, palette: Palette) =>
   contrast(palette.accent, behind) < 1.15 ? "panel" : "accent";
 
+/** The bars of a server's figures, which must stand out from what they are on. */
+export function meterVariables(behind: string, palette: Palette) {
+  const { primary, error } = palette;
+  const [usual, almostFull] = [primary, error].map((color) => readable(color, behind, 3));
+  return {
+    ...(usual !== primary && { "--surface-meter": usual }),
+    ...(almostFull !== error && { "--surface-meter-full": almostFull }),
+  } as CSSProperties;
+}
+
 /** As #rrggbb, for calculating and for a color field to start from. */
 export const colorOf = (color: ResolvedSurface["color"], palette: Palette) =>
   isOfTheme(color) ? palette[color] : color;

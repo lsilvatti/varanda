@@ -1,4 +1,4 @@
-import { minimumGroupColumns, pageColumns } from "@varanda/contract";
+import { minimumBlockColumns, pageColumns } from "@varanda/contract";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useWidthName } from "./width-names.ts";
@@ -28,7 +28,7 @@ export function WidthHandle({ name, columns, onChange, onSettle }: Props) {
       tabIndex={0}
       className="varanda-width-handle"
       aria-label={t("group.widthOf", { name })}
-      aria-valuemin={minimumGroupColumns}
+      aria-valuemin={minimumBlockColumns}
       aria-valuemax={pageColumns}
       aria-valuenow={columns}
       aria-valuetext={nameOf(columns)}
@@ -57,7 +57,7 @@ export function WidthHandle({ name, columns, onChange, onSettle }: Props) {
   );
 }
 
-const allowed = (columns: number) => Math.min(pageColumns, Math.max(minimumGroupColumns, columns));
+const allowed = (columns: number) => Math.min(pageColumns, Math.max(minimumBlockColumns, columns));
 
 /** Together with the gap beside it. */
 function widthOfColumn(handle: HTMLElement) {

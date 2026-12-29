@@ -11,7 +11,8 @@ export const StatusText = ({ status, isShort }: Props) => useStatusText()(status
 
 /** For where only text fits, such as an attribute. */
 export function useStatusText() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const momentOf = useMoment();
   return ({ state, since, latencyInMilliseconds }: Status, isShort = false) => {
     if (state === "unknown") return t("status.unknown");
     if (state === "online") {
@@ -20,11 +21,16 @@ export function useStatusText() {
         : t("status.onlineWithLatency", { latency: latencyInMilliseconds });
     }
     if (isShort) return t("status.offlineShort");
-    return t("status.offline", { since: since && shortMoment(new Date(since), i18n.language) });
+    return t("status.offline", { since: since && momentOf(since) });
   };
 }
 
 /** Just the time when it was today. */
+export function useMoment() {
+  const { language } = useTranslation().i18n;
+  return (isoDate: string) => shortMoment(new Date(isoDate), language);
+}
+
 function shortMoment(moment: Date, language: string) {
   const isToday = moment.toDateString() === new Date().toDateString();
   return new Intl.DateTimeFormat(language, {

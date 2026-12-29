@@ -1,6 +1,6 @@
 # Server figures come from Glances
 
-The Page will show processor, memory, GPU and disk figures for any GPU vendor. Varanda reads them from the HTTP API of [Glances](https://glances.readthedocs.io), which the Administrator runs on the server being observed. Glances already supports NVIDIA, AMD and Intel GPUs, works when Varanda runs on another machine, and keeps access to the host out of the Varanda container, which also holds the passwords and keys. As with every outside tool, the core declares the interface it needs and Glances is one adapter ([ADR 0004](0004-core-logic-owns-its-interfaces.md)).
+The Page shows processor, memory, GPU and disk figures for any GPU vendor. Varanda reads them from the HTTP API of [Glances](https://glances.readthedocs.io), which the Administrator runs on the server being observed. Glances already supports NVIDIA, AMD and Intel GPUs, works when Varanda runs on another machine, and keeps access to the host out of the Varanda container, which also holds the passwords and keys. As with every outside tool, the core declares the interface it needs and Glances is one adapter ([ADR 0004](0004-core-logic-owns-its-interfaces.md)).
 
 ## Considered Options
 

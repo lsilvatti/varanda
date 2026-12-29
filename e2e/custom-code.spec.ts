@@ -58,13 +58,14 @@ test("custom code changes the Page and stays out of where it could do harm", asy
   const group = {
     id: crypto.randomUUID(),
     name: "Touched",
+    kind: "group" as const,
     columns: 4,
     background: null,
     hasNameBackground: true,
     serviceSurface: {},
     services: [service],
   };
-  const after = { ...before, groups: [...before.groups, group] };
+  const after = { ...before, blocks: [...before.blocks, group] };
   await page.request.put("/api/page", { data: { before, after } });
   await page.reload();
   await add(page, "CSS", "Final", code.css);

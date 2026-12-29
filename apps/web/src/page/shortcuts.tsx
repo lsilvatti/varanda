@@ -1,4 +1,4 @@
-import type { Page } from "@varanda/contract";
+import { groupsOf, type Page } from "@varanda/contract";
 import { useTranslation } from "react-i18next";
 import { ServiceIcon } from "../icons/service-icon.tsx";
 import { useSettings } from "../settings/use-settings.ts";
@@ -6,8 +6,10 @@ import { useSurfaces } from "../surface/use-surfaces.ts";
 import { useStatusText } from "./status-text.tsx";
 import { useStatusOf } from "./use-statuses.ts";
 
-export const shortcutsOf = ({ groups }: Page) =>
-  groups.flatMap(({ services }) => services).filter(({ isShortcut }) => isShortcut);
+export const shortcutsOf = (page: Page) =>
+  groupsOf(page)
+    .flatMap(({ services }) => services)
+    .filter(({ isShortcut }) => isShortcut);
 
 /** Small links to some of the Services, in the order of the Page. */
 export function Shortcuts({ page }: { page: Page }) {

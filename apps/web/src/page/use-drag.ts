@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import type { Place } from "./page-order.ts";
 
-export type Dragged = { kind: "group" | "service"; id: string; name: string };
+export type Dragged = { kind: "block" | "service"; id: string; name: string };
 type Point = { x: number; y: number };
 
 /** Where it would go, and where to draw the line that says so. */
@@ -86,9 +86,12 @@ function stepAt({ y }: Point) {
 
 function targetAt({ kind }: Dragged, point: Point): Target | undefined {
   const under = document.elementFromPoint(point.x, point.y);
+  if (kind === "block") {
+    const block = under?.closest<HTMLElement>(".varanda-block");
+    return block ? besides(block, point) : undefined;
+  }
   const group = under?.closest<HTMLElement>(".varanda-group");
   if (!group) return;
-  if (kind === "group") return besides(group, point);
   const service = under?.closest<HTMLElement>(".varanda-service");
   return service
     ? besides(service, point)

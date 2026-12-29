@@ -10,8 +10,11 @@ import {
   maximumImageBytes,
   type PageRequest,
   pageSchema,
+  type ServerTestRequest,
   type Settings,
   type SetupRequest,
+  serverReportSchema,
+  serverTestSchema,
   settingsSchema,
   statusesSchema,
   storedIconSchema,
@@ -59,6 +62,11 @@ export const fetchPage = () => send("GET", "/api/page", pageSchema);
 export const savePage = (body: PageRequest) => send("PUT", "/api/page", pageSchema, body);
 
 export const fetchStatuses = () => send("GET", "/api/statuses", statusesSchema);
+
+export const fetchServerReport = (id: string) =>
+  send("GET", `/api/servers/${id}/figures`, serverReportSchema);
+export const testServer = (body: ServerTestRequest) =>
+  send("POST", "/api/server-tests", serverTestSchema, body);
 
 export const fetchSettings = () => send("GET", "/api/settings", settingsSchema);
 export const saveSettings = (body: Settings) => send("PUT", "/api/settings", settingsSchema, body);

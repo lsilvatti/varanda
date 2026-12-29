@@ -78,12 +78,13 @@ export const serviceSchema = z.object({
 
 /** The Page is divided into this many columns, on screens wide enough for them. */
 export const pageColumns = 12;
-export const minimumGroupColumns = 3;
+export const minimumBlockColumns = 3;
 
 export const groupSchema = z.object({
+  kind: z.literal("group"),
   id: idSchema,
   name: nameSchema,
-  columns: z.int().min(minimumGroupColumns).max(pageColumns),
+  columns: z.int().min(minimumBlockColumns).max(pageColumns),
   /** Null for a Group without one, whose Services stand directly on the wallpaper. */
   background: surfaceSchema.nullable(),
   hasNameBackground: z.boolean(),
@@ -119,13 +120,67 @@ export const headerSchema = z.object({
 /** How much of a large screen Varanda takes. */
 export const pageWidthSchema = z.enum(["normal", "wide", "full"]);
 
-/** Groups and Services come in the order they are shown. */
+/** What a Block of a server can show. */
+export const figureKinds = [
+  "processor",
+  "memory",
+  "gpu",
+  "disks",
+  "temperature",
+  "uptime",
+] as const;
+
+/** How the share in use is drawn. A disk has no history, because it hardly changes in minutes. */
+export const figureStyles = ["meter", "history", "ring", "number"] as const;
+
+/** Never sent back once stored. The browser only learns that there is one. */
+const passwordSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("none") }),
+  z.object({ kind: z.literal("stored") }),
+  z.object({ kind: z.literal("typed"), text: z.string().min(1).max(200) }),
+]);
+
+export const serverSchema = z.object({
+  kind: z.literal("server"),
+  id: idSchema,
+  name: nameSchema,
+  columns: z.int().min(minimumBlockColumns).max(pageColumns),
+  surface: surfaceSchema,
+  /** Of the Glances that runs on it. */
+  address: webAddressSchema,
+  /** Empty for the one Glances uses unless told otherwise. */
+  username: z.string().trim().max(100),
+  password: passwordSchema,
+  acceptsInvalidCertificate: z.boolean(),
+  figuresShownAs: z.enum(figureStyles),
+  hiddenFigures: z.array(z.enum(figureKinds)).max(figureKinds.length),
+  /** Only those the Administrator named or hid. The others are shown as they come. */
+  disks: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(500),
+        name: z.string().trim().max(100),
+        isShown: z.boolean(),
+      }),
+    )
+    .max(200),
+});
+
+/** Something with a place and a width of its own on the Page. */
+export const blockSchema = z.discriminatedUnion("kind", [groupSchema, serverSchema]);
+
+/** Blocks and Services come in the order they are shown. */
 export const pageSchema = z
-  .object({ width: pageWidthSchema, header: headerSchema, groups: z.array(groupSchema) })
-  .refine(({ groups }) => {
-    const ids = groups.flatMap(({ id, services }) => [id, ...services.map(({ id }) => id)]);
+  .object({ width: pageWidthSchema, header: headerSchema, blocks: z.array(blockSchema) })
+  .refine(({ blocks }) => {
+    const ids = blocks.flatMap((block) => [
+      block.id,
+      ...(block.kind === "group" ? block.services.map(({ id }) => id) : []),
+    ]);
     return new Set(ids).size === ids.length;
   });
+
+export const groupsOf = ({ blocks }: Page) => blocks.filter((block) => block.kind === "group");
 
 export const defaultHeader: Header = {
   staysAtTop: true,
@@ -153,6 +208,75 @@ export const statusesSchema = z.object({
     }),
   ),
 });
+
+const usageSchema = z.number().min(0);
+const temperatureSchema = z.number().nullable();
+
+/** Of one server, now. What it does not say is null or missing. */
+export const figuresSchema = z.object({
+  processor: z
+    .object({ usedPercent: usageSchema, temperatureInCelsius: temperatureSchema })
+    .nullable(),
+  memory: z
+    .object({ usedPercent: usageSchema, usedBytes: z.number(), totalBytes: z.number() })
+    .nullable(),
+  gpus: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      usedPercent: usageSchema.nullable(),
+      memoryUsedPercent: usageSchema.nullable(),
+      temperatureInCelsius: temperatureSchema,
+    }),
+  ),
+  disks: z.array(
+    z.object({
+      id: z.string(),
+      /** Null for the one that holds the system. */
+      name: z.string().nullable(),
+      usedPercent: usageSchema,
+      usedBytes: z.number(),
+      totalBytes: z.number(),
+    }),
+  ),
+  uptimeInSeconds: z.number().nullable(),
+});
+
+export const historyInMinutes = 5;
+
+/** The share in use at one moment. */
+export const usageMomentSchema = z.object({
+  readAt: z.iso.datetime(),
+  processor: usageSchema.nullable(),
+  memory: usageSchema.nullable(),
+  gpus: z.array(z.object({ id: z.string(), usedPercent: usageSchema.nullable() })),
+});
+
+export const serverReportSchema = z.object({
+  state: z.enum(["online", "offline", "unknown"]),
+  /** When it stopped answering. */
+  offlineSince: z.iso.datetime().nullable(),
+  /** Only while it is online. */
+  figures: figuresSchema.nullable(),
+  /** The last minutes, from the oldest. Empty unless it is online. */
+  history: z.array(usageMomentSchema),
+});
+
+export const serverTestRequestSchema = serverSchema.pick({
+  id: true,
+  address: true,
+  username: true,
+  password: true,
+  acceptsInvalidCertificate: true,
+});
+
+export const serverTestSchema = z.discriminatedUnion("isReachable", [
+  z.object({ isReachable: z.literal(true), figures: figuresSchema }),
+  z.object({
+    isReachable: z.literal(false),
+    reason: z.enum(["unreachable", "invalid-certificate", "wrong-password", "not-glances"]),
+  }),
+]);
 
 export const searchEngineSchema = z.enum(["google", "duckduckgo", "bing", "brave", "startpage"]);
 
@@ -291,6 +415,14 @@ export type Icon = z.infer<typeof iconSchema>;
 export type IconSearch = z.infer<typeof iconSearchSchema>;
 export type Service = z.infer<typeof serviceSchema>;
 export type Group = z.infer<typeof groupSchema>;
+export type Server = z.infer<typeof serverSchema>;
+export type FigureKind = (typeof figureKinds)[number];
+export type Figures = z.infer<typeof figuresSchema>;
+export type UsageMoment = z.infer<typeof usageMomentSchema>;
+export type ServerReport = z.infer<typeof serverReportSchema>;
+export type ServerTestRequest = z.infer<typeof serverTestRequestSchema>;
+export type ServerTest = z.infer<typeof serverTestSchema>;
+export type Block = z.infer<typeof blockSchema>;
 export type Page = z.infer<typeof pageSchema>;
 export type Surface = z.infer<typeof surfaceSchema>;
 export type Header = z.infer<typeof headerSchema>;

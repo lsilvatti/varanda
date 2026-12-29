@@ -1,0 +1,139 @@
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import type { ServerTarget } from "../servers/ports.ts";
+import { createGlances } from "./glances.ts";
+
+const disk = (device_name: string, mnt_point: string, values = {}) => ({
+  device_name,
+  mnt_point,
+  fs_type: "ext4",
+  size: 4_000_000_000_000,
+  used: 1_000_000_000_000,
+  percent: 25,
+  ...values,
+});
+const disks = [
+  disk("/dev/sda2", "/etc/hostname"),
+  disk("/dev/sda2", "/rootfs/var/lib/docker"),
+  disk("/dev/sda2", "/rootfs"),
+  disk("/dev/sdb1", "/rootfs/mnt/films"),
+  disk("/dev/loop1", "/rootfs/snap/core", { fs_type: "squashfs", percent: 100 }),
+  disk("/dev/sda1", "/rootfs/boot/efi", { size: 500_000_000 }),
+];
+const gpu = { gpu_id: "amd0", name: "Radeon", proc: 7, mem: null, temperature: 51 };
+const sensors = [
+  { label: "nvme", value: 40, unit: "C" },
+  { label: "Core 0", value: 60, unit: "C" },
+  { label: "Package id 0", value: 62, unit: "C" },
+];
+const memory = { percent: 50, used: 8, total: 16 };
+const inVersion5: Record<string, unknown> = {
+  "/api/5/mem": memory,
+  "/api/5/cpu": { total: 12.5 },
+  "/api/5/gpu": { data: [gpu] },
+  "/api/5/fs": { data: disks },
+  "/api/5/sensors": { data: sensors },
+  "/api/5/uptime": { seconds: 93_784 },
+};
+const inVersion4: Record<string, unknown> = {
+  "/api/4/mem": memory,
+  "/api/4/cpu": { total: 12.5 },
+  "/api/4/gpu": [gpu],
+  "/api/4/fs": disks,
+  "/api/4/sensors": sensors,
+  "/api/4/uptime": "1 day, 2:03:04",
+};
+
+let answers: Record<string, unknown>;
+let password: string | null;
+let paths: string[];
+let server: Server;
+let target: ServerTarget;
+const read = createGlances({ timeoutInMilliseconds: 300 });
+
+beforeEach(async () => {
+  password = null;
+  paths = [];
+  server = createServer((request, response) => {
+    const path = request.url ?? "";
+    paths.push(path);
+    const login = `Basic ${Buffer.from(`glances:${password}`).toString("base64")}`;
+    if (password && request.headers.authorization !== login) return response.writeHead(401).end();
+    const answer = answers[path];
+    if (answer === undefined) return response.writeHead(404).end("{}");
+    response.end(typeof answer === "string" && path === "/" ? answer : JSON.stringify(answer));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as AddressInfo;
+  target = {
+    address: `http://127.0.0.1:${port}/`,
+    username: "",
+    password: null,
+    acceptsInvalidCertificate: false,
+  };
+});
+
+afterEach(() => new Promise((resolve) => server.close(resolve)));
+
+test.each([
+  ["5", inVersion5],
+  ["4", inVersion4],
+])("reads the same figures from version %s", async (_, version) => {
+  answers = version;
+  expect(await read(target)).toEqual({
+    isReachable: true,
+    figures: {
+      processor: { usedPercent: 12.5, temperatureInCelsius: 62 },
+      memory: { usedPercent: 50, usedBytes: 8, totalBytes: 16 },
+      gpus: [
+        {
+          id: "amd0",
+          name: "Radeon",
+          usedPercent: 7,
+          memoryUsedPercent: null,
+          temperatureInCelsius: 51,
+        },
+      ],
+      disks: [
+        { id: "/rootfs", name: null, usedPercent: 25, usedBytes: 1e12, totalBytes: 4e12 },
+        {
+          id: "/rootfs/mnt/films",
+          name: "/mnt/films",
+          usedPercent: 25,
+          usedBytes: 1e12,
+          totalBytes: 4e12,
+        },
+      ],
+      uptimeInSeconds: 93_784,
+    },
+  });
+  // From then on it knows which version answers there.
+  paths = [];
+  await read(target);
+  expect(paths).toHaveLength(6);
+});
+
+test("leaves out what a server does not say", async () => {
+  answers = { "/api/5/mem": memory };
+  expect(await read(target)).toMatchObject({
+    isReachable: true,
+    figures: { processor: null, gpus: [], disks: [], uptimeInSeconds: null },
+  });
+});
+
+test("sends the password, and says when it is wrong", async () => {
+  answers = inVersion5;
+  password = "secret";
+  expect(await read(target)).toEqual({ isReachable: false, reason: "wrong-password" });
+  expect(await read({ ...target, password: "secret" })).toMatchObject({ isReachable: true });
+});
+
+test("tells another program from one that does not answer", async () => {
+  answers = {};
+  expect(await read(target)).toEqual({ isReachable: false, reason: "not-glances" });
+  expect(await read({ ...target, address: "http://127.0.0.1:1" })).toEqual({
+    isReachable: false,
+    reason: "unreachable",
+  });
+});

@@ -1,4 +1,10 @@
-import type { Header, HeaderPart, HeaderPartKind, Page } from "@varanda/contract";
+import {
+  groupsOf,
+  type Header,
+  type HeaderPart,
+  type HeaderPartKind,
+  type Page,
+} from "@varanda/contract";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -175,7 +181,7 @@ type ShortcutProps = { page: Page; onChoose: PartProps["onChooseShortcut"] };
 
 function ShortcutFields({ page, onChoose }: ShortcutProps) {
   const { t } = useTranslation();
-  const groups = page.groups.filter(({ services }) => services.length > 0);
+  const groups = groupsOf(page).filter(({ services }) => services.length > 0);
   if (groups.length === 0) return <HelpText>{t("page.empty")}</HelpText>;
   return (
     <>

@@ -1,9 +1,9 @@
-import { defaultHeader, type Page } from "@varanda/contract";
+import { defaultHeader, groupsOf, type Page } from "@varanda/contract";
 import { expect, test } from "vitest";
 import {
   type Place,
-  withGroupMoved,
-  withGroupPlaced,
+  withBlockMoved,
+  withBlockPlaced,
   withServiceMoved,
   withServicePlaced,
 } from "./page-order.ts";
@@ -24,6 +24,7 @@ const service = (id: string) => ({
 const group = (id: string, ...services: string[]) => ({
   id,
   name: `Group ${id}`,
+  kind: "group" as const,
   columns: 4,
   background: null,
   hasNameBackground: true,
@@ -33,13 +34,13 @@ const group = (id: string, ...services: string[]) => ({
 const page: Page = {
   width: "normal",
   header: defaultHeader,
-  groups: [group("media", "plex", "jellyfin", "sonarr"), group("network", "router"), group("new")],
+  blocks: [group("media", "plex", "jellyfin", "sonarr"), group("network", "router"), group("new")],
 };
-const outline = ({ groups }: Page) =>
-  groups.map(({ id, services }) => [id, ...services.map(({ id }) => id)].join(" "));
+const outline = (page: Page) =>
+  groupsOf(page).map(({ id, services }) => [id, ...services.map(({ id }) => id)].join(" "));
 
 test("moves a Group one place, together with its Services", () => {
-  expect(outline(withGroupMoved(page, "network", -1))).toEqual([
+  expect(outline(withBlockMoved(page, "network", -1))).toEqual([
     "network router",
     "media plex jellyfin sonarr",
     "new",
@@ -48,7 +49,7 @@ test("moves a Group one place, together with its Services", () => {
 
 test("places a Group next to another", () => {
   const place: Place = { id: "new", side: "after" };
-  expect(outline(withGroupPlaced(page, "media", place))).toEqual([
+  expect(outline(withBlockPlaced(page, "media", place))).toEqual([
     "network router",
     "new",
     "media plex jellyfin sonarr",
@@ -65,8 +66,8 @@ test.each<[string, -1 | 1, string[]]>([
 });
 
 test("leaves the first and the last where they are", () => {
-  expect(withGroupMoved(page, "media", -1)).toEqual(page);
-  expect(withGroupMoved(page, "new", 1)).toEqual(page);
+  expect(withBlockMoved(page, "media", -1)).toEqual(page);
+  expect(withBlockMoved(page, "new", 1)).toEqual(page);
   expect(withServiceMoved(page, "plex", -1)).toEqual(page);
 });
 

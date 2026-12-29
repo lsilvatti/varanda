@@ -39,10 +39,11 @@ const startMonitor = () =>
       read: async (): Promise<Page> => ({
         width: "normal",
         header: defaultHeader,
-        groups: [
+        blocks: [
           {
             id: "media",
             name: "Media",
+            kind: "group" as const,
             columns: 4,
             background: null,
             hasNameBackground: true,

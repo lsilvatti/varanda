@@ -13,11 +13,8 @@ import { IconField } from "../icons/icon-field.tsx";
 import { initialBackground } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
+import { hasText, webAddress } from "./patterns.ts";
 import { WidthSlider } from "./width-slider.tsx";
-
-/** What the browser checks, so that it can point at the field when the Page is saved. */
-const hasText = ".*\\S.*";
-const webAddress = "https?://.+";
 
 type PageProps = { page: Page; onChange: (width: PageWidth) => void };
 

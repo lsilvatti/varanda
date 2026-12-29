@@ -1,9 +1,10 @@
-import type { HeaderPartKind, Page } from "@varanda/contract";
+import { type Block, groupsOf, type HeaderPartKind, type Page } from "@varanda/contract";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { Button, Icon, LinkButton } from "../components/index.ts";
 import { useAutomaticIcons } from "../icons/use-automatic-icons.ts";
+import { ServerFields } from "../servers/server-fields.tsx";
 import { LeaveGuard, Screen, TitleBar } from "../shell/index.ts";
 import { GroupFields, PageFields, ServiceFields } from "./editor-fields.tsx";
 import { EditorPanel } from "./editor-panel.tsx";
@@ -12,15 +13,17 @@ import { HeaderPreview } from "./header-preview.tsx";
 import {
   firstIncomplete,
   newGroup,
+  newServer,
   newService,
   type Selection,
-  withGroupAdded,
+  withBlockAdded,
   withGroupChanged,
   withHeaderChanged,
   withHeaderPartChanged,
   withHeaderPartMoved,
-  withoutGroup,
+  withoutBlock,
   withoutService,
+  withServerChanged,
   withServiceAdded,
   withServiceChanged,
 } from "./page-changes.ts";
@@ -60,7 +63,7 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
     setNewId(undefined);
     setComplaints(0);
   }
-  function add(id: string, kind: "group" | "service", change: (page: Page) => Page) {
+  function add(id: string, kind: Block["kind"] | "service", change: (page: Page) => Page) {
     draft.change(change);
     select({ kind, id });
     setNewId(id);
@@ -143,9 +146,9 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
         draft={draft}
         selectedId={selection && "id" in selection ? selection.id : undefined}
         onSelect={select}
-        onAddGroup={() => {
-          const group = newGroup();
-          add(group.id, "group", (page) => withGroupAdded(page, group));
+        onAddBlock={(kind) => {
+          const block = kind === "group" ? newGroup() : newServer();
+          add(block.id, kind, (page) => withBlockAdded(page, block));
         }}
         onAddService={(groupId) => {
           const service = newService();
@@ -239,7 +242,7 @@ function SelectionPanel(props: PanelProps) {
 
   const { id } = selection;
   if (selection.kind === "group") {
-    const group = page.groups.find((group) => group.id === id);
+    const group = groupsOf(page).find((group) => group.id === id);
     if (!group) return null;
     return (
       <EditorPanel {...panel} subjectId={id} title={group.name || t("group.new")}>
@@ -249,7 +252,7 @@ function SelectionPanel(props: PanelProps) {
             change((page) => withGroupChanged(page, id, values), `${id} ${action}`)
           }
           onDelete={() => {
-            change((page) => withoutGroup(page, id));
+            change((page) => withoutBlock(page, id));
             onClose();
           }}
         />
@@ -257,14 +260,35 @@ function SelectionPanel(props: PanelProps) {
     );
   }
 
-  const group = page.groups.find(({ services }) => services.some((service) => service.id === id));
+  if (selection.kind === "server") {
+    const server = page.blocks.find((block) => block.id === id);
+    if (server?.kind !== "server") return null;
+    return (
+      <EditorPanel {...panel} subjectId={id} title={server.name || t("server.new")}>
+        <ServerFields
+          server={server}
+          onChange={(values, action) =>
+            change((page) => withServerChanged(page, id, values), `${id} ${action}`)
+          }
+          onDelete={() => {
+            change((page) => withoutBlock(page, id));
+            onClose();
+          }}
+        />
+      </EditorPanel>
+    );
+  }
+
+  const group = groupsOf(page).find(({ services }) =>
+    services.some((service) => service.id === id),
+  );
   const service = group?.services.find((service) => service.id === id);
   if (!group || !service) return null;
   return (
     <EditorPanel {...panel} subjectId={id} title={service.name || t("service.new")}>
       <ServiceFields
         service={service}
-        groups={page.groups}
+        groups={groupsOf(page)}
         group={group}
         onChange={(values, action) =>
           change((page) => withServiceChanged(page, id, values), `${id} ${action}`)
@@ -283,15 +307,16 @@ function SelectionPanel(props: PanelProps) {
 
 /** The first Group, or the first Service when there is already a Group for it. */
 function withFirstStep(page: Page) {
-  const [firstGroup] = page.groups;
+  const groups = groupsOf(page);
+  const [firstGroup] = groups;
   if (!firstGroup) {
     const group = newGroup();
     return {
-      page: withGroupAdded(page, group),
+      page: withBlockAdded(page, group),
       selection: { kind: "group", id: group.id },
     } as const;
   }
-  if (page.groups.some(({ services }) => services.length > 0)) return undefined;
+  if (groups.some(({ services }) => services.length > 0)) return undefined;
   const service = newService();
   return {
     page: withServiceAdded(page, firstGroup.id, service),

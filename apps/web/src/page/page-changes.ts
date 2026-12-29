@@ -1,17 +1,19 @@
 import {
+  type Block,
+  blockSchema,
   type Group,
-  groupSchema,
   type Header,
   type HeaderPart,
   type HeaderPartKind,
   type Page,
+  type Server,
   type Service,
   serviceSchema,
 } from "@varanda/contract";
 
-/** The Group or Service being edited, the Header or a part of it, or what concerns the whole Page. */
+/** The Block or Service being edited, the Header or a part of it, or what concerns the whole Page. */
 export type Selection =
-  | { kind: "group" | "service"; id: string }
+  | { kind: Block["kind"] | "service"; id: string }
   | { kind: "page" }
   | { kind: "header"; part?: HeaderPartKind };
 
@@ -19,6 +21,7 @@ export type Selection =
 const initialColumns = 4;
 
 export const newGroup = (): Group => ({
+  kind: "group",
   id: newId(),
   name: "",
   columns: initialColumns,
@@ -26,6 +29,21 @@ export const newGroup = (): Group => ({
   hasNameBackground: true,
   serviceSurface: {},
   services: [],
+});
+
+export const newServer = (): Server => ({
+  kind: "server",
+  id: newId(),
+  name: "",
+  columns: initialColumns,
+  surface: {},
+  address: "",
+  username: "",
+  password: { kind: "none" },
+  acceptsInvalidCertificate: false,
+  figuresShownAs: "meter",
+  hiddenFigures: [],
+  disks: [],
 });
 
 export const newService = (): Service => ({
@@ -42,19 +60,28 @@ export const newService = (): Service => ({
   acceptsInvalidCertificate: false,
 });
 
-export const withGroupAdded = (page: Page, group: Group): Page => ({
+export const withBlockAdded = (page: Page, block: Block): Page => ({
   ...page,
-  groups: [...page.groups, group],
+  blocks: [...page.blocks, block],
 });
 
 export const withGroupChanged = (page: Page, id: string, values: Partial<Group>): Page => ({
   ...page,
-  groups: page.groups.map((group) => (group.id === id ? { ...group, ...values } : group)),
+  blocks: page.blocks.map((block) =>
+    block.id === id && block.kind === "group" ? { ...block, ...values } : block,
+  ),
 });
 
-export const withoutGroup = (page: Page, id: string): Page => ({
+export const withServerChanged = (page: Page, id: string, values: Partial<Server>): Page => ({
   ...page,
-  groups: page.groups.filter((group) => group.id !== id),
+  blocks: page.blocks.map((block) =>
+    block.id === id && block.kind === "server" ? { ...block, ...values } : block,
+  ),
+});
+
+export const withoutBlock = (page: Page, id: string): Page => ({
+  ...page,
+  blocks: page.blocks.filter((block) => block.id !== id),
 });
 
 export const withServiceAdded = (page: Page, groupId: string, service: Service) =>
@@ -94,13 +121,13 @@ export function withHeaderPartMoved(page: Page, kind: HeaderPartKind, to: number
 
 /** Whether it still lacks something, or has something the server would refuse. */
 export const isIncomplete = (service: Service) => !serviceSchema.safeParse(service).success;
-export const isGroupIncomplete = (group: Group) =>
-  !groupSchema.safeParse({ ...group, services: [] }).success;
+export const isBlockIncomplete = (block: Block) =>
+  !blockSchema.safeParse(block.kind === "group" ? { ...block, services: [] } : block).success;
 
-export function firstIncomplete({ groups }: Page): Selection | undefined {
-  for (const group of groups) {
-    if (isGroupIncomplete(group)) return { kind: "group", id: group.id };
-    const service = group.services.find(isIncomplete);
+export function firstIncomplete({ blocks }: Page): Selection | undefined {
+  for (const block of blocks) {
+    if (isBlockIncomplete(block)) return { kind: block.kind, id: block.id };
+    const service = block.kind === "group" && block.services.find(isIncomplete);
     if (service) return { kind: "service", id: service.id };
   }
   return undefined;
@@ -111,7 +138,9 @@ const withServices = (
   change: (services: Service[], group: Group) => Service[],
 ): Page => ({
   ...page,
-  groups: page.groups.map((group) => ({ ...group, services: change(group.services, group) })),
+  blocks: page.blocks.map((block) =>
+    block.kind === "group" ? { ...block, services: change(block.services, block) } : block,
+  ),
 });
 
 /** By hand, because browsers offer `crypto.randomUUID` only over HTTPS, which many homelabs lack. */

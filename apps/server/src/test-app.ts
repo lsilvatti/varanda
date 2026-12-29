@@ -9,6 +9,8 @@ import { createAuth, resetPassword } from "./auth/auth.ts";
 import type { Passwords } from "./auth/ports.ts";
 import { createIcons } from "./icons/icons.ts";
 import type { IconSource } from "./icons/ports.ts";
+import type { ReadFigures } from "./servers/ports.ts";
+import { createServers } from "./servers/servers.ts";
 import { createMonitor } from "./status/monitor.ts";
 
 /** Real hashing is slow on purpose, and has its own test. */
@@ -30,6 +32,15 @@ const fakeIconSource: IconSource = {
   },
 };
 
+/** Reachable only with the right password. */
+const fakeGlances: ReadFigures = async ({ password }) =>
+  password === "secret"
+    ? {
+        isReachable: true,
+        figures: { processor: null, memory: null, gpus: [], disks: [], uptimeInSeconds: 60 },
+      }
+    : { isReachable: false, reason: "wrong-password" };
+
 /** Builds the real app on a temporary database, with a clock the test controls. */
 export function createTestApp() {
   const directory = mkdtempSync(join(tmpdir(), "varanda-"));
@@ -43,6 +54,7 @@ export function createTestApp() {
   const storage = openSqliteStorage(directory);
   const dependencies = { ...storage, passwords: fastPasswords, clock: () => new Date(time) };
   const icons = createIcons({ ...dependencies, iconSource: fakeIconSource });
+  const servers = createServers({ ...dependencies, readFigures: fakeGlances });
   const setupCode = "ABCD-EFGH-JKMN";
   const auth = createAuth({ ...dependencies, setupCode });
   const monitor = createMonitor({
@@ -51,7 +63,7 @@ export function createTestApp() {
   });
 
   return {
-    app: createApp({ ...storage, auth, icons, monitor, webDirectory, logger }),
+    app: createApp({ ...storage, auth, icons, monitor, servers, webDirectory, logger }),
     monitor,
     storage,
     setupCode,

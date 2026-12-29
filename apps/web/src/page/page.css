@@ -16,12 +16,22 @@
     }
   }
 
-  .varanda-group {
-    --tiles: 4;
-    --banner: 4;
+  .varanda-block {
     --space-beside: var(--varanda-gap);
     position: relative;
     min-width: 0;
+
+    @container groups (width >= 35rem) {
+      grid-column: span var(--medium-span);
+    }
+    @container groups (width >= 69rem) {
+      grid-column: span var(--wide-span);
+    }
+  }
+
+  .varanda-group {
+    --tiles: 4;
+    --banner: 4;
 
     &[data-has-background] {
       isolation: isolate;
@@ -31,12 +41,10 @@
     @container groups (width >= 35rem) {
       --tiles: var(--medium-tiles);
       --banner: var(--medium-banner);
-      grid-column: span var(--medium-span);
     }
     @container groups (width >= 69rem) {
       --tiles: var(--wide-tiles);
       --banner: var(--wide-banner);
-      grid-column: span var(--wide-span);
     }
     /* On larger screens the same twelve columns are wider, and more Tiles fit in each. */
     @container groups (width >= 98rem) {
@@ -84,6 +92,182 @@
     align-items: center;
     min-height: var(--varanda-control-height);
     margin-bottom: 0.75rem;
+  }
+
+  .varanda-server {
+    padding: 0.875rem 1.125rem 1.125rem;
+
+    &[data-status="offline"] {
+      background-color: var(--varanda-offline);
+      color: var(--varanda-on-offline);
+      backdrop-filter: none;
+    }
+  }
+
+  .varanda-server-name {
+    font-weight: 600;
+    font-size: 1.25rem;
+    overflow-wrap: anywhere;
+
+    /* As tall as in the editor. */
+    .varanda-server > & {
+      display: flex;
+      align-items: center;
+      min-height: var(--varanda-control-height);
+      margin-bottom: 0.5rem;
+    }
+  }
+
+  .varanda-server-note {
+    color: var(--surface-muted, var(--varanda-muted));
+    font-size: 0.875rem;
+
+    .varanda-figures + & {
+      margin-top: 1rem;
+    }
+    [data-status="offline"] > & {
+      color: inherit;
+    }
+  }
+
+  .varanda-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: 1rem 1.5rem;
+  }
+
+  .varanda-figure {
+    --use-color: var(--surface-meter, var(--varanda-primary));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    align-content: start;
+    column-gap: 0.5rem;
+
+    & > :is(.varanda-meter, .varanda-history, .varanda-figure-details) {
+      grid-column: 1 / -1;
+    }
+    [data-shown-as="ring"] & {
+      grid-template-columns: 4rem minmax(0, 1fr);
+      align-content: center;
+      column-gap: 0.75rem;
+    }
+  }
+
+  .varanda-figure[data-is-almost-full] {
+    --use-color: var(--surface-meter-full, var(--varanda-error));
+  }
+
+  .varanda-figure-name {
+    overflow-wrap: anywhere;
+  }
+
+  .varanda-figure-value {
+    font-weight: 600;
+    font-size: 1.125rem;
+    /* So that nothing around it moves when a number changes. */
+    font-variant-numeric: tabular-nums;
+  }
+
+  .varanda-figure-details {
+    margin-top: 0.25rem;
+    color: var(--surface-muted, var(--varanda-muted));
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The number goes inside the ring, with the name and the details beside both. */
+  [data-shown-as="ring"] {
+    & .varanda-figure-name {
+      grid-area: 1 / 2;
+      align-self: end;
+
+      &:nth-last-child(3) {
+        grid-row: 1 / 3;
+        align-self: center;
+      }
+    }
+    & :is(.varanda-ring, .varanda-figure-value) {
+      grid-area: 1 / 1 / 3;
+      align-self: center;
+    }
+    & .varanda-figure-value {
+      font-size: 0.9375rem;
+      text-align: center;
+    }
+    & .varanda-figure-details {
+      grid-area: 2 / 2;
+      align-self: start;
+      margin-top: 0;
+    }
+  }
+
+  [data-shown-as="number"] .varanda-figure-value {
+    grid-area: 2 / 1 / 2 / -1;
+    font-size: 1.75rem;
+    line-height: 1.2;
+  }
+
+  .varanda-meter {
+    height: 0.5rem;
+    margin-top: 0.25rem;
+    border-radius: 0.25rem;
+    background-color: color-mix(in srgb, currentColor 14%, transparent);
+    overflow: hidden;
+
+    & > div {
+      height: 100%;
+      border-radius: inherit;
+      background-color: var(--use-color);
+      transition: width 0.4s;
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+  }
+
+  .varanda-history {
+    display: flex;
+    height: 3rem;
+    margin-top: 0.25rem;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+
+    /* As tall as the chart, so that a low column is as easy to point at. */
+    & > div {
+      display: flex;
+      flex: 1;
+      align-items: flex-end;
+      padding-inline: 1px;
+    }
+    & > div > div {
+      width: 100%;
+      min-height: 2px;
+      border-radius: 2px 2px 0 0;
+      background-color: var(--use-color);
+    }
+  }
+
+  .varanda-ring {
+    & circle {
+      fill: none;
+      stroke: color-mix(in srgb, currentColor 14%, transparent);
+      stroke-width: 3.5;
+    }
+    & circle + circle {
+      stroke: var(--use-color);
+      transform: rotate(-90deg);
+      transform-origin: center;
+      transition: stroke-dasharray 0.4s;
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+    & svg {
+      display: block;
+      overflow: visible;
+    }
   }
 
   .varanda-services {
@@ -334,7 +518,7 @@
   }
 
   /* The columns that widths snap to. */
-  [data-screen="editor"] .varanda-groups {
+  [data-screen="editor"] .varanda-blocks {
     position: relative;
     isolation: isolate;
 
@@ -354,7 +538,7 @@
     }
   }
 
-  [data-screen="editor"] .varanda-group::before {
+  [data-screen="editor"] .varanda-block::before {
     content: "";
     position: absolute;
     inset: -0.375rem;
@@ -363,7 +547,7 @@
     pointer-events: none;
   }
 
-  [data-screen="editor"] .varanda-group[data-selected]::before {
+  [data-screen="editor"] .varanda-block[data-selected]::before {
     border: 3px solid var(--varanda-primary);
   }
 
@@ -372,7 +556,7 @@
     outline-offset: 1px;
   }
 
-  [data-screen="editor"] .varanda-group[data-incomplete]::before {
+  [data-screen="editor"] .varanda-block[data-incomplete]::before {
     border-color: var(--varanda-error);
   }
 
@@ -429,18 +613,26 @@
     }
   }
 
-  .varanda-group-tools {
+  :is(.varanda-group-tools, .varanda-server-tools) {
     display: flex;
     align-items: center;
-    margin-bottom: 0.75rem;
-    border-radius: var(--varanda-control-radius);
-    background-color: var(--varanda-panel);
 
-    & .varanda-group-name {
+    & > h2 {
       flex: 1;
       min-width: 0;
       overflow-wrap: anywhere;
     }
+  }
+
+  .varanda-group-tools {
+    margin-bottom: 0.75rem;
+    border-radius: var(--varanda-control-radius);
+    background-color: var(--varanda-panel);
+  }
+
+  /* Inside the panel of the server, instead of being one. */
+  .varanda-server-tools {
+    margin: 0 -0.75rem 0.5rem;
   }
 
   .varanda-icon-names {
@@ -511,6 +703,8 @@
   }
 
   .varanda-add {
+    display: flex;
+    gap: 0.5rem;
     grid-column: 1 / -1;
 
     .varanda-groups > & {
@@ -522,9 +716,14 @@
       }
     }
     & > .varanda-button {
-      width: 100%;
+      flex: 1;
       border-style: dashed;
     }
+  }
+
+  .varanda-server-tools > .varanda-button {
+    background-color: transparent;
+    color: inherit;
   }
 
   .varanda-group[data-has-bare-name] {

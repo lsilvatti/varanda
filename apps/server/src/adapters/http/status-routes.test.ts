@@ -34,6 +34,7 @@ test("reports the status of a Service, and remembers it", async () => {
   const media = {
     id: randomUUID(),
     name: "Media",
+    kind: "group" as const,
     columns: 4,
     background: null,
     hasNameBackground: true,
@@ -41,8 +42,8 @@ test("reports the status of a Service, and remembers it", async () => {
     services: [plex],
   };
   await send("put", "/page", {
-    before: { width: "normal", header: defaultHeader, groups: [] },
-    after: { width: "normal", header: defaultHeader, groups: [media] },
+    before: { width: "normal", header: defaultHeader, blocks: [] },
+    after: { width: "normal", header: defaultHeader, blocks: [media] },
   }).expect(200);
   await context.monitor.checkAll();
 

@@ -1,4 +1,4 @@
-import type { Statuses } from "@varanda/contract";
+import { groupsOf, type Statuses } from "@varanda/contract";
 import type { Clock } from "../clock.ts";
 import type { PageStore } from "../page/ports.ts";
 import { nothingObserved, type Observation, observe } from "./observation.ts";
@@ -33,8 +33,7 @@ export function createMonitor({ pages, statusStore, runCheck, clock }: Dependenc
   async function readCheckedServices(): Promise<CheckedService[]> {
     restoring ??= restore();
     await restoring;
-    const { groups } = await pages.read();
-    return groups
+    return groupsOf(await pages.read())
       .flatMap(({ services }) => services)
       .filter(({ isChecked }) => isChecked)
       .map(({ id, url, checkAddress, acceptsInvalidCertificate }) => ({

@@ -1,0 +1,181 @@
+import { text } from "node:stream/consumers";
+import type { Figures, ServerTest } from "@varanda/contract";
+import { z } from "zod";
+import type { ReadFigures, ServerTarget } from "../servers/ports.ts";
+import { request } from "./http-client.ts";
+
+/** Versions 5 and 4 of Glances, which differ in their addresses and in the form of some answers. */
+const apis = [5, 4];
+const defaultUsername = "glances";
+
+type Reason = Extract<ServerTest, { isReachable: false }>["reason"];
+
+class GlancesError extends Error {
+  readonly reason: Reason;
+
+  constructor(reason: Reason) {
+    super(reason);
+    this.reason = reason;
+  }
+}
+
+/** Reads the figures of a server from the Glances that runs on it. See ADR 0006. */
+export function createGlances({ timeoutInMilliseconds = 5_000 } = {}): ReadFigures {
+  /** Which one each address answered to, so that the others are not tried every time. */
+  const knownApis = new Map<string, number>();
+
+  /** Undefined for what this Glances does not have, or was told not to collect. */
+  async function get(target: ServerTarget, api: number, plugin: string): Promise<unknown> {
+    const { username, password, acceptsInvalidCertificate } = target;
+    const login = Buffer.from(`${username || defaultUsername}:${password}`).toString("base64");
+    const address = `${target.address.replace(/\/+$/, "")}/api/${api}/${plugin}`;
+    const response = await request(address, {
+      acceptsInvalidCertificate,
+      timeoutInMilliseconds,
+      headers: password === null ? {} : { Authorization: `Basic ${login}` },
+    });
+    const { statusCode = 0 } = response;
+    if (statusCode === 200) return parsed(await text(response));
+    response.destroy();
+    if (statusCode === 401 || statusCode === 403) throw new GlancesError("wrong-password");
+    if (statusCode >= 500) throw new GlancesError("unreachable");
+    return undefined;
+  }
+
+  async function read(target: ServerTarget): Promise<Figures> {
+    const known = knownApis.get(target.address);
+    for (const api of [...apis].sort((a, b) => Number(b === known) - Number(a === known))) {
+      const memory = memorySchema.safeParse(await get(target, api, "mem"));
+      if (!memory.success) continue;
+      knownApis.set(target.address, api);
+      const [processor, gpus, disks, sensors, uptime] = await Promise.all(
+        ["cpu", "gpu", "fs", "sensors", "uptime"].map((plugin) => get(target, api, plugin)),
+      );
+      const { percent, used, total } = memory.data;
+      const usage = processorSchema.safeParse(processor).data;
+      return {
+        processor: usage
+          ? { usedPercent: usage.total, temperatureInCelsius: processorTemperature(sensors) }
+          : null,
+        memory: { usedPercent: percent, usedBytes: used, totalBytes: total },
+        gpus: listOf(gpuSchema, gpus).map(({ gpu_id: id, name, proc, mem, temperature }) => ({
+          id: String(id),
+          name: name || "GPU",
+          usedPercent: proc,
+          memoryUsedPercent: mem,
+          temperatureInCelsius: temperature,
+        })),
+        disks: toDisks(listOf(fileSystemSchema, disks)),
+        uptimeInSeconds: toSeconds(uptime),
+      };
+    }
+    throw new GlancesError("not-glances");
+  }
+
+  return async (target) => {
+    try {
+      return { isReachable: true, figures: await read(target) };
+    } catch (error) {
+      return { isReachable: false, reason: reasonOf(error) };
+    }
+  };
+}
+
+function reasonOf(error: unknown): Reason {
+  if (error instanceof GlancesError) return error.reason;
+  const code = error instanceof Error && "code" in error ? String(error.code) : "";
+  return /CERT|SIGNATURE/.test(code) ? "invalid-certificate" : "unreachable";
+}
+
+function parsed(json: string): unknown {
+  try {
+    return JSON.parse(json);
+  } catch {
+    return undefined;
+  }
+}
+
+const amount = z.number().min(0);
+const optionalAmount = amount.nullable().catch(null);
+
+const processorSchema = z.object({ total: amount });
+const memorySchema = z.object({ percent: amount, used: amount, total: amount });
+const gpuSchema = z.object({
+  gpu_id: z.union([z.string(), z.number()]),
+  name: z.string().nullable().catch(null),
+  proc: optionalAmount,
+  mem: optionalAmount,
+  temperature: optionalAmount,
+});
+const fileSystemSchema = z.object({
+  device_name: z.string(),
+  mnt_point: z.string(),
+  fs_type: z.string(),
+  size: amount,
+  used: amount,
+  percent: amount,
+});
+const sensorSchema = z.object({ label: z.string(), value: z.number(), unit: z.string() });
+
+/** Version 5 wraps every list. What is not in the expected form is left out. */
+function listOf<Schema extends z.ZodType>(schema: Schema, answer: unknown): z.infer<Schema>[] {
+  const list = z.object({ data: z.array(z.unknown()) }).safeParse(answer).data?.data ?? answer;
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((item) => schema.safeParse(item).data ?? []);
+}
+
+/** Read-only images and memory, which are always full or say nothing about a disk. */
+const withoutDisk = new Set(["squashfs", "erofs", "iso9660", "overlay", "tmpfs", "devtmpfs"]);
+/** Below this it is a part of the system, such as the one it starts from. */
+const smallestDisk = 1_000_000_000;
+/** What Docker puts inside every container, from the disk that holds the system. */
+const insideContainer = /^\/etc\//;
+/** Where the disks of the server are usually mounted in the container of Glances. */
+const mountedRoot = /^\/(rootfs|host|hostfs)(?=\/|$)/;
+
+/** Each disk once: a container sees the same one in many places. */
+function toDisks(fileSystems: z.infer<typeof fileSystemSchema>[]): Figures["disks"] {
+  const disks = fileSystems
+    .filter(({ fs_type, size }) => !withoutDisk.has(fs_type) && size >= smallestDisk)
+    .sort((a, b) => preference(a.mnt_point) - preference(b.mnt_point));
+  const devices = new Set<string>();
+  return disks
+    .filter(({ device_name }) => !devices.has(device_name) && devices.add(device_name))
+    .map(({ mnt_point, percent, used, size }) => ({
+      id: mnt_point,
+      name: nameOfDisk(mnt_point),
+      usedPercent: percent,
+      usedBytes: used,
+      totalBytes: size,
+    }));
+}
+
+/** The shortest path is the one that shows the whole disk. */
+const preference = (path: string) => path.length + (insideContainer.test(path) ? 10_000 : 0);
+
+function nameOfDisk(path: string) {
+  const onServer = path.replace(mountedRoot, "");
+  return insideContainer.test(path) || onServer === "" || onServer === "/" ? null : onServer;
+}
+
+/** Of the whole processor when there is one, or of its first core. */
+function processorTemperature(answer: unknown) {
+  const sensors = listOf(sensorSchema, answer).filter(({ unit }) => unit === "C" || unit === "F");
+  const sensor =
+    sensors.find(({ label }) => /package|tctl|tdie|cpu|k10temp|soc/i.test(label)) ??
+    sensors.find(({ label }) => /^core/i.test(label));
+  if (!sensor) return null;
+  return sensor.unit === "F" ? ((sensor.value - 32) * 5) / 9 : sensor.value;
+}
+
+/** A number in version 5. In version 4 a text, such as "3 days, 10:40:04". */
+function toSeconds(answer: unknown) {
+  const seconds = z.object({ seconds: amount }).safeParse(answer).data?.seconds;
+  if (seconds !== undefined) return seconds;
+  const written = typeof answer === "string" && /^(?:(\d+) days?, )?(\d+):(\d+):(\d+)/.exec(answer);
+  if (!written) return null;
+  const [days = 0, hours = 0, minutes = 0, rest = 0] = written
+    .slice(1)
+    .map((part) => Number(part ?? 0));
+  return ((days * 24 + hours) * 60 + minutes) * 60 + rest;
+}

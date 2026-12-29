@@ -1,8 +1,14 @@
-import type { Group, Header, Service, Surface } from "@varanda/contract";
+import type { Group, Header, Server, Service, Surface } from "@varanda/contract";
 import type { CSSProperties } from "react";
 import { textOn } from "../theme/color.ts";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
-import { iconBackgroundOn, inkOn, resolveSurface, surfaceVariables } from "./surface.ts";
+import {
+  iconBackgroundOn,
+  inkOn,
+  meterVariables,
+  resolveSurface,
+  surfaceVariables,
+} from "./surface.ts";
 
 /** Paints the Header, Groups and Services in the current Theme, each with what was chosen for it. */
 export function useSurfaces() {
@@ -30,6 +36,11 @@ export function useSurfaces() {
         style: surfaceVariables(surface, palette, base),
         icon: iconSurroundings(inkOn(surface, palette, base).behind),
       };
+    },
+    ofServer: ({ surface: own }: Server) => {
+      const surface = resolve(own);
+      const { behind } = inkOn(surface, palette);
+      return { ...surfaceVariables(surface, palette), ...meterVariables(behind, palette) };
     },
     ofHeader: ({ background, partSurface, parts }: Header) => {
       const base = inkOnBackground(background?.surface ?? null).behind;

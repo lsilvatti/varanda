@@ -31,13 +31,14 @@ const service = (name: string, values: Partial<Service> = {}): Service => ({
 const group = (name: string, services: Service[] = [], columns = 4): Group => ({
   id: randomUUID(),
   name,
+  kind: "group" as const,
   columns,
   background: null,
   hasNameBackground: true,
   serviceSurface: {},
   services,
 });
-const empty: Page = { width: "normal", header: defaultHeader, groups: [] };
+const empty: Page = { width: "normal", header: defaultHeader, blocks: [] };
 
 const getPage = async (): Promise<Page> =>
   (await request(context.app).get("/api/page").set("Cookie", cookie).expect(200)).body;
@@ -66,7 +67,7 @@ test("keeps everything about the page, in the same order", async () => {
       partSurface: { color: "accent" },
       parts: defaultHeader.parts.toReversed().map((part) => ({ ...part, isShown: true })),
     },
-    groups: [
+    blocks: [
       {
         ...group("Media", [service("Plex"), jellyfin], 6),
         background: { opacityInPercent: 50, shadow: "soft" },
@@ -85,12 +86,12 @@ test("keeps everything about the page, in the same order", async () => {
 test("adds, moves and removes in one request", async () => {
   const [plex, jellyfin, router] = [service("Plex"), service("Jellyfin"), service("Router")];
   const [media, network, old] = [group("Media", [plex, jellyfin]), group("Network"), group("Old")];
-  const before: Page = { ...empty, groups: [media, network, old] };
+  const before: Page = { ...empty, blocks: [media, network, old] };
   await save(empty, before).expect(200);
 
   const after: Page = {
     ...empty,
-    groups: [
+    blocks: [
       { ...network, services: [router, plex] },
       { ...media, services: [] },
     ],
@@ -101,10 +102,10 @@ test("adds, moves and removes in one request", async () => {
 });
 
 test("refuses a page edited while it changed elsewhere", async () => {
-  const saved: Page = { ...empty, groups: [group("Media", [service("Plex")])] };
+  const saved: Page = { ...empty, blocks: [group("Media", [service("Plex")])] };
   await save(empty, saved).expect(200);
 
-  const refused = await save(empty, { ...empty, groups: [group("Network")] }).expect(409);
+  const refused = await save(empty, { ...empty, blocks: [group("Network")] }).expect(409);
 
   expect(refused.body).toEqual({ error: "page-changed" });
   expect(await getPage()).toEqual(saved);
@@ -120,8 +121,8 @@ test.each([
   ["a link that runs code", [group("Media", [service("Plex", { url: "javascript:alert(1)" })])]],
   ["a link that is not for the web", [group("Media", [service("Plex", { url: "ftp://nas" })])]],
   ["the same Service twice", [group("Media", [plex]), group("Network", [plex])]],
-] as [string, object[]][])("refuses %s", async (_, groups) => {
-  await save(empty, { ...empty, groups }).expect(400);
+] as [string, object[]][])("refuses %s", async (_, blocks) => {
+  await save(empty, { ...empty, blocks }).expect(400);
   expect(await getPage()).toEqual(empty);
 });
 
@@ -144,7 +145,7 @@ test("an icon stays while its Service uses it, and goes with it", async () => {
   const [imageId, onDarkImageId] = stored.body.imageIds;
   const withIcon: Page = {
     ...empty,
-    groups: [group("Code", [service("GitHub", { icon: { imageId, onDarkImageId } })])],
+    blocks: [group("Code", [service("GitHub", { icon: { imageId, onDarkImageId } })])],
   };
   await save(empty, withIcon).expect(200);
   expect(await getPage()).toEqual(withIcon);
@@ -165,7 +166,7 @@ test("an icon stays while its Service uses it, and goes with it", async () => {
 
 test("refuses an icon that is not stored", async () => {
   const icon = { imageId: randomUUID(), onDarkImageId: null };
-  await save(empty, { ...empty, groups: [group("Media", [service("Plex", { icon })])] }).expect(
+  await save(empty, { ...empty, blocks: [group("Media", [service("Plex", { icon })])] }).expect(
     404,
   );
   expect(await getPage()).toEqual(empty);

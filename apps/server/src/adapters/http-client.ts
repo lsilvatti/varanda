@@ -1,0 +1,26 @@
+import * as http from "node:http";
+import * as https from "node:https";
+
+type Options = {
+  acceptsInvalidCertificate: boolean;
+  timeoutInMilliseconds: number;
+  headers?: http.OutgoingHttpHeaders;
+};
+
+/**
+ * Resolves as soon as the answer begins, without following redirects. Node's fetch cannot accept an
+ * invalid certificate for a single request, unlike this API.
+ */
+export function request(address: string, options: Options) {
+  const { acceptsInvalidCertificate, timeoutInMilliseconds, headers } = options;
+  return new Promise<http.IncomingMessage>((resolve, reject) => {
+    const url = new URL(address);
+    const settings = {
+      agent: false,
+      headers: { "User-Agent": "Varanda", ...headers },
+      rejectUnauthorized: !acceptsInvalidCertificate,
+      signal: AbortSignal.timeout(timeoutInMilliseconds),
+    };
+    (url.protocol === "https:" ? https : http).get(url, settings, resolve).on("error", reject);
+  });
+}
