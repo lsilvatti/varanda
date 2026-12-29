@@ -137,6 +137,7 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 | `varanda-editor-panel`      | Editor: panel with the fields of what is selected                                           | `data-side`                                                                         |
 | `varanda-header-preview`    | Editor: the top as the page will show it                                                    |                                                                                     |
 | `varanda-header-target`     | Editor: what selects one of its parts                                                       | `data-selected`                                                                     |
+| `varanda-icon-names`        | Editor: icons found in the collection                                                       |                                                                                     |
 
 - `data-screen` is `page`, `editor`, `settings`, `login`, `setup` or `loading`.
 - `data-part` is `brand`, `shortcuts`, `search`, `clock` or `menu`, and `title` in place of the search in the editor and the Settings. `data-background` is `panel` or `band`, and absent without a background. `data-stays-at-top` is absent when the top scrolls with the page.

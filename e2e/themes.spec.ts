@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { test } from "./test.ts";
 
 // The browser may run in another place than the tests, so its time zone is fixed.
 test.use({ timezoneId: "UTC" });

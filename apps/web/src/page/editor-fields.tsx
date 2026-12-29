@@ -9,6 +9,7 @@ import {
   InputField,
   SelectField,
 } from "../components/index.ts";
+import { IconField } from "../icons/icon-field.tsx";
 import { initialBackground } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
@@ -181,6 +182,7 @@ export function ServiceFields(props: ServiceProps) {
           onChange({ acceptsInvalidCertificate: event.target.checked }, "acceptsInvalidCertificate")
         }
       />
+      <IconField service={service} onChange={onChange} />
       <Disclosure label={t("service.surface")}>
         <SurfaceFields
           surface={service.surface}

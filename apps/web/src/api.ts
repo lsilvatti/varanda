@@ -5,6 +5,7 @@ import {
   type ErrorCode,
   errorResponseSchema,
   type Identity,
+  iconSearchSchema,
   type LoginRequest,
   maximumImageBytes,
   type PageRequest,
@@ -13,6 +14,7 @@ import {
   type SetupRequest,
   settingsSchema,
   statusesSchema,
+  storedIconSchema,
   storedImageSchema,
   type ThemeChoice,
   type ThemeRequest,
@@ -73,6 +75,10 @@ export const saveIdentity = (body: Identity) =>
 
 export const saveCustomCss = (customCss: CustomCode[]) =>
   send("PUT", "/api/custom-css", appearanceSchema, { customCss });
+
+export const searchIcons = (text: string) =>
+  send("GET", `/api/icons?${new URLSearchParams({ search: text })}`, iconSearchSchema);
+export const storeIcon = (name: string) => send("POST", "/api/icons", storedIconSchema, { name });
 
 /** Answers with the identifier of the stored image. */
 export async function uploadImage(file: File) {
