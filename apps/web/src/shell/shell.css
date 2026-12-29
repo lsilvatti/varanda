@@ -1,13 +1,16 @@
 /* The frame around every screen. */
 @layer components {
   .varanda-header {
-    position: sticky;
-    top: 0;
+    position: relative;
     z-index: 20;
-    padding-top: 1.5rem;
+
+    &[data-stays-at-top] {
+      position: sticky;
+      top: 0;
+    }
   }
 
-  .varanda-header,
+  .varanda-header-inner,
   .varanda-content {
     width: 100%;
     max-width: var(--varanda-width);
@@ -31,9 +34,41 @@
     background-color: var(--varanda-background);
     mask-image: linear-gradient(black calc(100% - 1.5rem), transparent);
     pointer-events: none;
+
+    /* Nothing scrolls behind a top that scrolls too. */
+    .varanda-header:not([data-stays-at-top]) > & {
+      display: none;
+    }
+    /* A band has an edge of its own, where the content ends. */
+    .varanda-header:has(> [data-background="band"]) > & {
+      bottom: 0;
+      mask-image: linear-gradient(black, black);
+    }
+  }
+
+  .varanda-header-frame {
+    position: relative;
+    padding-top: 1.5rem;
+
+    &[data-background="band"] {
+      padding-block: 1rem;
+    }
+  }
+
+  .varanda-header-background {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+
+    [data-background="band"] > & {
+      border-top-width: 0;
+      border-inline-width: 0;
+      border-radius: 0;
+    }
   }
 
   .varanda-header-row {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -41,20 +76,99 @@
     gap: 1rem;
 
     @media (width >= 40rem) {
-      flex-wrap: nowrap;
-      gap: 1.75rem;
+      gap: 1rem 1.75rem;
+
+      &:not(:has([data-part="shortcuts"])) {
+        flex-wrap: nowrap;
+      }
+    }
+    [data-background="panel"] & {
+      padding: 0.75rem;
     }
   }
 
-  /* On a phone, a line of its own below the name and the menu. */
-  .varanda-header-bar {
-    order: 1;
-    width: 100%;
+  .varanda-header-part {
+    position: relative;
+    flex: none;
     min-width: 0;
+    height: var(--varanda-bar-height);
+    border-radius: calc(var(--varanda-control-radius) + 0.25rem);
+    color: var(--surface-ink, var(--varanda-ink));
 
+    /* What it holds fills it, and stands on its surface instead of one of its own. */
+    & :is(.varanda-brand, .varanda-search, .varanda-search form, .varanda-bar) {
+      height: 100%;
+      border-radius: inherit;
+      background-color: transparent;
+    }
+    & .varanda-button[data-variant="quiet"] {
+      background-color: transparent;
+      color: inherit;
+    }
+    & .varanda-search .varanda-icon,
+    & .varanda-search ::placeholder {
+      color: var(--surface-muted, var(--varanda-muted));
+    }
+    /* Keeps the edge of the main action in sight on a surface of the same color. */
+    & .varanda-button[data-variant="primary"] {
+      border-color: color-mix(in srgb, var(--surface-ink, transparent) 60%, transparent);
+    }
+
+    &[data-part="menu"] {
+      width: var(--varanda-bar-height);
+    }
+    &[data-part="brand"] {
+      /* Shortens the name before anything else goes to another line. */
+      flex: 1 1 0;
+      min-width: 6rem;
+      max-width: max-content;
+
+      @media (width >= 40rem) {
+        flex: none;
+        max-width: 20rem;
+      }
+    }
+    /* On a phone, lines of their own below the others. */
+    &:is([data-part="title"], [data-part="search"], [data-part="shortcuts"]) {
+      order: 1;
+      width: 100%;
+    }
     @media (width >= 40rem) {
-      flex: 1;
-      order: 0;
+      &:is([data-part="title"], [data-part="search"]) {
+        flex: 1 1 12rem;
+        order: 0;
+        width: auto;
+      }
+    }
+    @media (width >= 64rem) {
+      &[data-part="shortcuts"] {
+        flex: 0 1 auto;
+        order: 0;
+        width: auto;
+      }
+    }
+  }
+
+  @media (width >= 64rem) {
+    .varanda-header-row {
+      flex-wrap: nowrap;
+    }
+  }
+
+  .varanda-header-part .varanda-brand {
+    padding: 0.375rem 1rem 0.375rem 0.375rem;
+  }
+
+  .varanda-brand-name {
+    font-weight: 700;
+    font-size: 1.875rem;
+    line-height: 1.25;
+
+    /* A phone has room for the whole name beside a clock only when it is smaller. */
+    .varanda-header-row:has([data-part="clock"]) & {
+      @media (width < 40rem) {
+        font-size: 1.25rem;
+      }
     }
   }
 
@@ -65,24 +179,12 @@
     padding-block: 2.25rem 3rem;
   }
 
-  .varanda-header .varanda-brand {
-    flex: none;
-    max-width: calc(100% - var(--varanda-bar-height) - 1rem);
-    height: var(--varanda-bar-height);
-    padding: 0.375rem 1rem 0.375rem 0.375rem;
-    /* On a panel, so that the name can be read on any wallpaper. */
-    border-radius: calc(var(--varanda-control-radius) + 0.25rem);
-    background-color: var(--varanda-panel);
-
-    @media (width >= 40rem) {
-      max-width: 20rem;
-    }
-  }
-
   .varanda-menu-button.varanda-button {
-    width: var(--varanda-bar-height);
-    height: var(--varanda-bar-height);
-    border-radius: calc(var(--varanda-control-radius) + 0.25rem);
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border: 0;
+    border-radius: inherit;
     anchor-name: --menu-button;
   }
 
@@ -101,6 +203,8 @@
     @supports (anchor-name: --a) {
       position-anchor: --menu-button;
       inset: calc(anchor(bottom) + 0.5rem) anchor(right) auto auto;
+      /* When the menu stands on the left, it opens to the right. */
+      position-try-fallbacks: flip-inline;
     }
   }
 

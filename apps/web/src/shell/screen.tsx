@@ -1,50 +1,80 @@
+import type { HeaderPartKind } from "@varanda/contract";
 import type { ReactNode } from "react";
 import { useAccessChange } from "../access.ts";
 import { logOut } from "../api.ts";
 import { Panel } from "../components/index.ts";
+import { useIdentity } from "../theme/use-appearance.ts";
 import { Brand } from "./brand.tsx";
 import { ErrorMessage } from "./error-message.tsx";
+import { HeaderFrame } from "./header-frame.tsx";
 import { MainMenu } from "./main-menu.tsx";
+import { useHeader } from "./use-header.ts";
 
 export type ScreenName = "page" | "editor" | "settings";
 
 type Props = {
   /** Tells the screens apart in custom CSS. */
   name: ScreenName;
-  /** What stands between the name and the menu: a `Bar`, so that every top is equally tall. */
-  bar: ReactNode;
-  /** Shown below the bar, for an action that started there. */
+  /**
+   * What stands at the top besides the name and the menu. A `Bar` always goes between them, for the
+   * screens whose actions must stay in one place. Parts go where the Administrator put them.
+   */
+  top: { bar: ReactNode } | { parts: Partial<Record<HeaderPartKind, ReactNode>> };
+  /** Shown below the top, and in sight as long as it is. */
+  belowTop?: ReactNode;
+  /** For an action that started at the top. */
   error?: Error | null;
   /** Asks before logging out, which would lose them. */
   hasUnsavedChanges?: boolean;
   children: ReactNode;
 };
 
-/**
- * The same frame around every screen after login, so that nothing jumps from one to the next. The
- * top stays in sight while the content scrolls out of view behind it.
- */
-export function Screen({ name, bar, error = null, hasUnsavedChanges = false, children }: Props) {
+/** The same frame around every screen after login, so that nothing jumps from one to the next. */
+export function Screen(props: Props) {
+  const { name, top, belowTop, error = null, hasUnsavedChanges = false, children } = props;
   const logout = useAccessChange(logOut);
   const shownError = error ?? logout.error;
+  const header = useHeader();
+  const { name: installationName } = useIdentity();
+
+  const brand = <Brand />;
+  const menu = (
+    <MainMenu
+      screen={name}
+      hasUnsavedChanges={hasUnsavedChanges}
+      onLogOut={() => logout.mutate()}
+    />
+  );
+  const parts =
+    "bar" in top
+      ? [
+          { kind: "brand", content: brand },
+          { kind: "title", content: top.bar },
+          { kind: "menu", content: menu },
+        ]
+      : header.parts
+          .filter(({ isShown }) => isShown)
+          .map(({ kind }) => ({ kind, content: { brand, menu, ...top.parts }[kind] }))
+          .filter(({ content }) => content);
+
   return (
     <div data-screen={name} className="varanda-screen">
-      <header className="varanda-header">
+      <header
+        className="varanda-header"
+        data-stays-at-top={"bar" in top || header.staysAtTop || undefined}
+      >
         <div aria-hidden="true" className="varanda-header-backdrop" />
-        <div className="varanda-header-row">
-          <Brand />
-          <div className="varanda-header-bar">{bar}</div>
-          <MainMenu
-            screen={name}
-            hasUnsavedChanges={hasUnsavedChanges}
-            onLogOut={() => logout.mutate()}
-          />
-        </div>
-        {shownError && (
-          <Panel className="mt-3">
-            <ErrorMessage error={shownError} />
-          </Panel>
+        {!parts.some(({ kind }) => kind === "brand") && (
+          <h1 className="sr-only">{installationName}</h1>
         )}
+        <HeaderFrame header={header} parts={parts}>
+          {shownError && (
+            <Panel className="mt-3">
+              <ErrorMessage error={shownError} />
+            </Panel>
+          )}
+        </HeaderFrame>
+        {belowTop}
       </header>
       <main className="varanda-content">{children}</main>
     </div>

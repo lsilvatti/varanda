@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Icon, Plate } from "../components/index.ts";
+import { useSurfaces } from "../surface/use-surfaces.ts";
 import { Grip } from "./grip.tsx";
 import { GroupBlock, headingId } from "./group-block.tsx";
 import {
@@ -19,7 +20,6 @@ import { ServiceItem } from "./service-item.tsx";
 import type { DraftPage } from "./use-draft-page.ts";
 import { type Drag, useDrag } from "./use-drag.ts";
 import { useStatusOf } from "./use-statuses.ts";
-import { useSurfaces } from "./use-surfaces.ts";
 import { WidthHandle } from "./width-handle.tsx";
 
 type Props = {

@@ -40,6 +40,35 @@
     "noMatch": "Nenhum serviço tem esse nome. Pressione Enter para buscar na web.",
     "web": "Buscar “{{query}}” na web"
   },
+  "header": {
+    "title": "Cabeçalho",
+    "partList": "Peças do cabeçalho, em ordem",
+    "preview": "O cabeçalho na página",
+    "parts": {
+      "brand": "Logo e nome",
+      "shortcuts": "Atalhos",
+      "search": "Pesquisa",
+      "clock": "Relógio e data",
+      "menu": "Menu"
+    },
+    "editPart": "Aparência de {{name}}",
+    "allParts": "Cabeçalho todo",
+    "isShown": "Mostrar na página",
+    "menuHelp": "O menu não pode ser escondido, porque é ele que leva até aqui e às configurações.",
+    "brandHelp": "O logo e o nome são escolhidos nas configurações.",
+    "shortcutsHelp": "Os serviços escolhidos aqui continuam também nos seus grupos.",
+    "noShortcuts": "Nenhum atalho escolhido",
+    "staysAtTop": "Manter à vista ao rolar",
+    "staysAtTopHelp": "No editor e nas configurações ele sempre fica à vista.",
+    "background": "Fundo do cabeçalho",
+    "hasBackground": "Fundo atrás do cabeçalho todo",
+    "shape": "Formato",
+    "shapes": {
+      "panel": "Painel",
+      "band": "De ponta a ponta"
+    },
+    "partSurface": "Aparência das peças"
+  },
   "group": {
     "add": "Adicionar grupo",
     "name": "Nome do grupo",
@@ -191,7 +220,7 @@
     "blur": "Desfoque do fundo",
     "moveChange": "Mover {{time}}",
     "save": "Salvar tema",
-    "blockSurface": "Aparência de grupos e serviços"
+    "blockSurface": "Aparência do cabeçalho, grupos e serviços"
   },
   "customCode": {
     "title": "Código personalizado",

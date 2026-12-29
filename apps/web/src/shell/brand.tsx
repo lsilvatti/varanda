@@ -14,7 +14,7 @@ export function Brand() {
       ) : (
         <CobogoBlock className="varanda-brand-icon size-10 flex-none" />
       )}
-      <h1 title={name} className="varanda-brand-name truncate font-bold text-3xl leading-tight">
+      <h1 title={name} className="varanda-brand-name truncate">
         {name}
       </h1>
     </div>

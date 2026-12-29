@@ -6,7 +6,7 @@ type Props = {
   title: string;
   /** Leave out where the main action already leads back. */
   canGoBack?: boolean;
-  /** Leaves the title out on a phone, where the actions need its room. */
+  /** Leaves the title out on a phone or tablet, where the actions need its room. */
   isTitleOptional?: boolean;
   /** The main action of the screen, and what there is to say about it. */
   children?: ReactNode;
@@ -16,7 +16,7 @@ type Props = {
 export function TitleBar({ title, canGoBack = false, isTitleOptional = false, children }: Props) {
   const { t } = useTranslation();
   return (
-    <Bar>
+    <Bar className="justify-end">
       {canGoBack && (
         <LinkButton to="/" replace variant="quiet" shape="square" aria-label={t("page.back")}>
           <Icon name="back" />
@@ -27,7 +27,7 @@ export function TitleBar({ title, canGoBack = false, isTitleOptional = false, ch
         className={classes(
           "mr-auto min-w-0 truncate max-sm:text-lg",
           !canGoBack && "pl-4",
-          isTitleOptional && "max-sm:sr-only",
+          isTitleOptional && "max-lg:sr-only",
         )}
       >
         {title}

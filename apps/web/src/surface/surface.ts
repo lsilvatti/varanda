@@ -14,8 +14,8 @@ const initialSurface: ResolvedSurface = {
   shadow: "none",
 };
 
-/** What a Group's background starts with. Its Services, usually opaque, stand out on it. */
-export const initialGroupBackground: Surface = { opacityInPercent: 50 };
+/** For a background behind other surfaces, which are usually opaque and so stand out on it. */
+export const initialBackground: Surface = { opacityInPercent: 50 };
 
 /** Below this, a wallpaper with strong contrasts can make text hard to read. */
 export const safeOpacityInPercent = 50;

@@ -4,21 +4,24 @@ import { useTranslation } from "react-i18next";
 type Props = {
   status: Status;
   /** Leaves out since when a Service is offline. */
-  isShort?: boolean;
+  isShort?: boolean | undefined;
 };
 
-export function StatusText({ status, isShort = false }: Props) {
-  const { t, i18n } = useTranslation();
-  const { state, since, latencyInMilliseconds } = status;
+export const StatusText = ({ status, isShort }: Props) => useStatusText()(status, isShort);
 
-  if (state === "unknown") return t("status.unknown");
-  if (state === "online") {
-    return latencyInMilliseconds === null
-      ? t("status.online")
-      : t("status.onlineWithLatency", { latency: latencyInMilliseconds });
-  }
-  if (isShort) return t("status.offlineShort");
-  return t("status.offline", { since: since && shortMoment(new Date(since), i18n.language) });
+/** For where only text fits, such as an attribute. */
+export function useStatusText() {
+  const { t, i18n } = useTranslation();
+  return ({ state, since, latencyInMilliseconds }: Status, isShort = false) => {
+    if (state === "unknown") return t("status.unknown");
+    if (state === "online") {
+      return latencyInMilliseconds === null
+        ? t("status.online")
+        : t("status.onlineWithLatency", { latency: latencyInMilliseconds });
+    }
+    if (isShort) return t("status.offlineShort");
+    return t("status.offline", { since: since && shortMoment(new Date(since), i18n.language) });
+  };
 }
 
 /** Just the time when it was today. */

@@ -1,4 +1,4 @@
-import type { Page } from "@varanda/contract";
+import type { HeaderPartKind, Page } from "@varanda/contract";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -6,6 +6,8 @@ import { Button, Icon, LinkButton } from "../components/index.ts";
 import { LeaveGuard, Screen, TitleBar } from "../shell/index.ts";
 import { GroupFields, PageFields, ServiceFields } from "./editor-fields.tsx";
 import { EditorPanel } from "./editor-panel.tsx";
+import { HeaderFields, HeaderPartFields } from "./header-fields.tsx";
+import { HeaderPreview } from "./header-preview.tsx";
 import {
   firstIncomplete,
   newGroup,
@@ -13,6 +15,9 @@ import {
   type Selection,
   withGroupAdded,
   withGroupChanged,
+  withHeaderChanged,
+  withHeaderPartChanged,
+  withHeaderPartMoved,
   withoutGroup,
   withoutService,
   withServiceAdded,
@@ -71,42 +76,64 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
       name="editor"
       hasUnsavedChanges={isChanged}
       error={save.error}
-      bar={
-        <TitleBar isTitleOptional title={t("page.editing")}>
-          <Button
-            shape="square"
-            variant="quiet"
-            aria-label={t("actions.undo")}
-            disabled={!undo}
-            onClick={undo}
-          >
-            <Icon name="undo" />
-          </Button>
-          <Button
-            shape="square"
-            variant="quiet"
-            aria-label={t("actions.redo")}
-            disabled={!redo}
-            onClick={redo}
-          >
-            <Icon name="redo" />
-          </Button>
-          <Button
-            variant="quiet"
-            className="max-sm:hidden"
-            aria-pressed={selection?.kind === "page"}
-            onClick={() => select(selection?.kind === "page" ? undefined : { kind: "page" })}
-          >
-            <Icon name="width" />
-            {t("page.width")}
-          </Button>
-          <LinkButton to="/" replace>
-            {t("actions.cancel")}
-          </LinkButton>
-          <Button variant="primary" disabled={save.isPending} onClick={submit}>
-            {t("actions.save")}
-          </Button>
-        </TitleBar>
+      top={{
+        bar: (
+          <TitleBar isTitleOptional title={t("page.editing")}>
+            <Button
+              shape="square"
+              variant="quiet"
+              aria-label={t("actions.undo")}
+              disabled={!undo}
+              onClick={undo}
+            >
+              <Icon name="undo" />
+            </Button>
+            <Button
+              shape="square"
+              variant="quiet"
+              aria-label={t("actions.redo")}
+              disabled={!redo}
+              onClick={redo}
+            >
+              <Icon name="redo" />
+            </Button>
+            <Button
+              variant="quiet"
+              className="max-lg:w-11 max-lg:p-0"
+              aria-label={t("header.title")}
+              aria-pressed={selection?.kind === "header"}
+              onClick={() => select(selection?.kind === "header" ? undefined : { kind: "header" })}
+            >
+              <Icon name="header" />
+              <span className="max-lg:hidden">{t("header.title")}</span>
+            </Button>
+            <Button
+              variant="quiet"
+              className="max-lg:w-11 max-lg:p-0 max-sm:hidden"
+              aria-label={t("page.width")}
+              aria-pressed={selection?.kind === "page"}
+              onClick={() => select(selection?.kind === "page" ? undefined : { kind: "page" })}
+            >
+              <Icon name="width" />
+              <span className="max-lg:hidden">{t("page.width")}</span>
+            </Button>
+            <LinkButton to="/" replace>
+              {t("actions.cancel")}
+            </LinkButton>
+            <Button variant="primary" disabled={save.isPending} onClick={submit}>
+              {t("actions.save")}
+            </Button>
+          </TitleBar>
+        ),
+      }}
+      belowTop={
+        selection?.kind === "header" && (
+          <HeaderPreview
+            page={page}
+            selected={selection.part}
+            onSelect={(part) => select({ kind: "header", part })}
+          />
+        )
       }
     >
       <LeaveGuard isChanged={isChanged && !isSuccess} />
@@ -130,6 +157,7 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
           selection={selection}
           isNew={"id" in selection && selection.id === newId}
           complaints={complaints}
+          onSelect={select}
           onClose={() => select(undefined)}
         />
       )}
@@ -138,18 +166,23 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
 }
 
 const keyOf = (selection: Selection | undefined) =>
-  selection && ("id" in selection ? selection.id : selection.kind);
+  selection &&
+  ("id" in selection
+    ? selection.id
+    : [selection.kind, "part" in selection && selection.part].join());
 
 type PanelProps = {
   draft: DraftPage;
   selection: Selection;
   isNew: boolean;
   complaints: number;
+  onSelect: (selection: Selection) => void;
   onClose: () => void;
 };
 
 /** Nothing when what was selected no longer exists, as after undoing its creation. */
-function SelectionPanel({ draft, selection, isNew, complaints, onClose }: PanelProps) {
+function SelectionPanel(props: PanelProps) {
+  const { draft, selection, isNew, complaints, onSelect, onClose } = props;
   const { t } = useTranslation();
   const { page, change, settle } = draft;
   const panel = { complaints, startsInField: isNew, onSettle: settle, onClose };
@@ -158,6 +191,46 @@ function SelectionPanel({ draft, selection, isNew, complaints, onClose }: PanelP
     return (
       <EditorPanel {...panel} title={t("page.title")}>
         <PageFields page={page} onChange={(width) => change((page) => ({ ...page, width }))} />
+      </EditorPanel>
+    );
+  }
+
+  if (selection.kind === "header") {
+    const part = page.header.parts.find(({ kind }) => kind === selection.part);
+    const changePart = (
+      kind: HeaderPartKind,
+      values: Parameters<typeof withHeaderPartChanged>[2],
+      action: string,
+    ) => change((page) => withHeaderPartChanged(page, kind, values), `${kind} ${action}`);
+    if (part) {
+      const { kind } = part;
+      return (
+        <EditorPanel {...panel} title={t(`header.parts.${kind}`)}>
+          <HeaderPartFields
+            page={page}
+            part={part}
+            onChange={(values, action) => changePart(kind, values, action)}
+            onChooseShortcut={(id, isShortcut) =>
+              change((page) => withServiceChanged(page, id, { isShortcut }))
+            }
+            onBack={() => onSelect({ kind: "header" })}
+          />
+        </EditorPanel>
+      );
+    }
+    return (
+      <EditorPanel {...panel} title={t("header.title")}>
+        <HeaderFields
+          header={page.header}
+          onChange={(values, action) =>
+            change((page) => withHeaderChanged(page, values), `header ${action}`)
+          }
+          onChangePart={changePart}
+          onMovePart={(kind, to) =>
+            change((page) => withHeaderPartMoved(page, kind, to), `move ${kind}`)
+          }
+          onSelectPart={(part) => onSelect({ kind: "header", part })}
+        />
       </EditorPanel>
     );
   }

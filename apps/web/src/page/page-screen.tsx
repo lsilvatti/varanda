@@ -6,10 +6,12 @@ import { Button, Panel, Plate } from "../components/index.ts";
 import { CustomJavaScript } from "../custom-code/custom-javascript.tsx";
 import { useSettings } from "../settings/use-settings.ts";
 import { QueryStatus, Screen } from "../shell/index.ts";
+import { Clock } from "./clock.tsx";
 import { EditorScreen } from "./editor-screen.tsx";
 import { PageView } from "./page-view.tsx";
 import { webSearchUrl, withServicesMatching } from "./search.ts";
 import { SearchBox } from "./search-box.tsx";
+import { Shortcuts, shortcutsOf } from "./shortcuts.tsx";
 import { usePage } from "./use-page.ts";
 
 export function PageScreen() {
@@ -51,9 +53,20 @@ function SearchablePage({ page }: { page: Page | undefined }) {
   return (
     <Screen
       name="page"
-      bar={
-        <SearchBox query={query} disabled={!page} onChange={setQuery} onSubmit={openFirstResult} />
-      }
+      top={{
+        parts: {
+          search: (
+            <SearchBox
+              query={query}
+              disabled={!page}
+              onChange={setQuery}
+              onSubmit={openFirstResult}
+            />
+          ),
+          clock: <Clock />,
+          shortcuts: page && shortcutsOf(page).length > 0 && <Shortcuts page={page} />,
+        },
+      }}
     >
       {page ? <CustomJavaScript /> : <PageStatus />}
       {isSearching && !firstService && <Plate role="status">{t("search.noMatch")}</Plate>}

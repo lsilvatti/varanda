@@ -1,10 +1,10 @@
 import type { Page } from "@varanda/contract";
 import { Plate } from "../components/index.ts";
 import { useSettings } from "../settings/use-settings.ts";
+import { useSurfaces } from "../surface/use-surfaces.ts";
 import { GroupBlock, headingId } from "./group-block.tsx";
 import { ServiceItem } from "./service-item.tsx";
 import { useStatusOf } from "./use-statuses.ts";
-import { useSurfaces } from "./use-surfaces.ts";
 
 export function PageView({ page }: { page: Page }) {
   const statusOf = useStatusOf();

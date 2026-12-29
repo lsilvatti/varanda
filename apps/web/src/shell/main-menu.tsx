@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Button, Icon } from "../components/index.ts";
@@ -18,15 +18,7 @@ export function MainMenu({ screen, hasUnsavedChanges, onLogOut }: Props) {
   const [isAsking, setIsAsking] = useState(false);
   return (
     <>
-      <Button
-        variant="quiet"
-        shape="square"
-        popoverTarget="main-menu"
-        aria-label={t("page.menu")}
-        className="varanda-menu-button"
-      >
-        <Icon name="menu" />
-      </Button>
+      <MenuButton popoverTarget="main-menu" />
       <div id="main-menu" popover="auto" className="varanda-menu">
         {screen !== "editor" && (
           <Link to="/" state={{ isEditing: true }} className="varanda-menu-item">
@@ -59,5 +51,21 @@ export function MainMenu({ screen, hasUnsavedChanges, onLogOut }: Props) {
         />
       )}
     </>
+  );
+}
+
+/** By itself it does nothing, which is what the editor needs to show it. */
+export function MenuButton(props: ComponentProps<"button">) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      {...props}
+      variant="quiet"
+      shape="square"
+      aria-label={t("page.menu")}
+      className="varanda-menu-button"
+    >
+      <Icon name="menu" />
+    </Button>
   );
 }

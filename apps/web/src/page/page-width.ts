@@ -1,5 +1,6 @@
 import { type PageWidth, pageWidthSchema } from "@varanda/contract";
 import { useEffect } from "react";
+import { recall, remember } from "../storage.ts";
 import { usePage } from "./use-page.ts";
 
 const storageKey = "varanda-page-width";
@@ -8,11 +9,7 @@ let saved: PageWidth = "normal";
 
 /** Before the server answers, so that nothing changes width while a screen opens. */
 export function applyRememberedPageWidth() {
-  try {
-    saved = pageWidthSchema.catch("normal").parse(localStorage.getItem(storageKey));
-  } catch {
-    // Storage is turned off.
-  }
+  saved = recall(storageKey, pageWidthSchema) ?? "normal";
   show(saved);
 }
 
@@ -23,11 +20,7 @@ export function useAppliedPageWidth(isAdministrator: boolean) {
     if (!width) return;
     saved = width;
     show(width);
-    try {
-      localStorage.setItem(storageKey, width);
-    } catch {
-      // Storage is full or turned off. The width still arrives with the server's answer.
-    }
+    remember(storageKey, width);
   }, [width]);
 }
 

@@ -40,6 +40,35 @@
     "noMatch": "No Service has this name. Press Enter to search the web.",
     "web": "Search the web for “{{query}}”"
   },
+  "header": {
+    "title": "Header",
+    "partList": "Parts of the Header, in order",
+    "preview": "The Header on the page",
+    "parts": {
+      "brand": "Logo and name",
+      "shortcuts": "Shortcuts",
+      "search": "Search",
+      "clock": "Clock and date",
+      "menu": "Menu"
+    },
+    "editPart": "Look of {{name}}",
+    "allParts": "Whole Header",
+    "isShown": "Show on the page",
+    "menuHelp": "The menu cannot be hidden, because it leads back here and to the Settings.",
+    "brandHelp": "The logo and the name are chosen in the Settings.",
+    "shortcutsHelp": "The Services chosen here also stay in their Groups.",
+    "noShortcuts": "No Shortcuts chosen",
+    "staysAtTop": "Keep in sight while scrolling",
+    "staysAtTopHelp": "In the editor and the Settings it always stays in sight.",
+    "background": "Header background",
+    "hasBackground": "Background behind the whole Header",
+    "shape": "Shape",
+    "shapes": {
+      "panel": "Panel",
+      "band": "Edge to edge"
+    },
+    "partSurface": "Look of its parts"
+  },
   "group": {
     "add": "Add Group",
     "name": "Group name",
@@ -191,7 +220,7 @@
     "blur": "Background blur",
     "moveChange": "Move {{time}}",
     "save": "Save Theme",
-    "blockSurface": "Look of Groups and Services"
+    "blockSurface": "Look of the Header, Groups and Services"
   },
   "customCode": {
     "title": "Custom code",

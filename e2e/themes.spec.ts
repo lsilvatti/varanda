@@ -73,7 +73,7 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   await expect(document).toHaveAttribute("data-theme", "afternoon-light");
 
   const times = page.getByLabel("Starts at");
-  const themes = page.locator("[data-change]").getByLabel("Theme");
+  const themes = page.locator("[data-place]").getByLabel("Theme");
   await page.getByRole("button", { name: "Add a change" }).click();
   await expect(times.last()).toHaveValue("21:00");
   await expect(times.last()).toBeFocused();

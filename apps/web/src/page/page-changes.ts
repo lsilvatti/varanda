@@ -1,7 +1,19 @@
-import { type Group, groupSchema, type Page, type Service, serviceSchema } from "@varanda/contract";
+import {
+  type Group,
+  groupSchema,
+  type Header,
+  type HeaderPart,
+  type HeaderPartKind,
+  type Page,
+  type Service,
+  serviceSchema,
+} from "@varanda/contract";
 
-/** The Group or Service being edited, or what concerns the whole Page. */
-export type Selection = { kind: "group" | "service"; id: string } | { kind: "page" };
+/** The Group or Service being edited, the Header or a part of it, or what concerns the whole Page. */
+export type Selection =
+  | { kind: "group" | "service"; id: string }
+  | { kind: "page" }
+  | { kind: "header"; part?: HeaderPartKind };
 
 /** Three to a line. */
 const initialColumns = 4;
@@ -55,6 +67,28 @@ export const withServiceChanged = (page: Page, id: string, values: Partial<Servi
 
 export const withoutService = (page: Page, id: string) =>
   withServices(page, (services) => services.filter((service) => service.id !== id));
+
+export const withHeaderChanged = (page: Page, values: Partial<Header>): Page => ({
+  ...page,
+  header: { ...page.header, ...values },
+});
+
+export const withHeaderPartChanged = (
+  page: Page,
+  kind: HeaderPartKind,
+  values: Partial<HeaderPart>,
+) =>
+  withHeaderChanged(page, {
+    parts: page.header.parts.map((part) => (part.kind === kind ? { ...part, ...values } : part)),
+  });
+
+export function withHeaderPartMoved(page: Page, kind: HeaderPartKind, to: number) {
+  const { parts } = page.header;
+  const from = parts.findIndex((part) => part.kind === kind);
+  const part = parts[from];
+  if (!part || to === from || !parts[to]) return page;
+  return withHeaderChanged(page, { parts: parts.toSpliced(from, 1).toSpliced(to, 0, part) });
+}
 
 /** Whether it still lacks something, or has something the server would refuse. */
 export const isIncomplete = (service: Service) => !serviceSchema.safeParse(service).success;

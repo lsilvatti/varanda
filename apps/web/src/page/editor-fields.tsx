@@ -9,7 +9,7 @@ import {
   InputField,
   SelectField,
 } from "../components/index.ts";
-import { initialGroupBackground } from "../surface/surface.ts";
+import { initialBackground } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
 import { WidthSlider } from "./width-slider.tsx";
@@ -76,7 +76,7 @@ export function GroupFields({ group, onChange, onDelete }: GroupProps) {
           onChange={({ target: { checked } }) =>
             // One surface behind the name is enough.
             onChange(
-              { background: checked ? initialGroupBackground : null, hasNameBackground: !checked },
+              { background: checked ? initialBackground : null, hasNameBackground: !checked },
               "hasBackground",
             )
           }

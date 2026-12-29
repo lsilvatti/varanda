@@ -1,8 +1,8 @@
 import { type Group, pageColumns } from "@varanda/contract";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { classes } from "../components/index.ts";
+import type { GroupSurface } from "../surface/use-surfaces.ts";
 import { insideOf } from "./block-layout.ts";
-import type { GroupSurface } from "./use-surfaces.ts";
 
 type Props = ComponentProps<"section"> & {
   group: Group;

@@ -9,6 +9,7 @@ const drawings = {
   down: <path d="m6 10 6 6 6-6" />,
   edit: <path d="m4 20 1-4L16 5l3 3L8 19Z" />,
   grip: <path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01" strokeWidth="3" />,
+  header: <path d="M4 5h16v14H4zM4 10h16M8 7.5v.01" />,
   logOut: <path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   redo: <path d="M15 5l4 4-4 4M19 9H9a5 5 0 0 0 0 10h3" />,
