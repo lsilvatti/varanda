@@ -29,12 +29,10 @@ function readPage(transaction: Transaction): Page {
   const services = transaction.select().from(service).orderBy(asc(service.position)).all();
   return {
     width: transaction.select().from(page).get()?.width ?? "normal",
-    groups: groups.map(({ id, name, columns }) => ({
-      id,
-      name,
-      columns,
+    groups: groups.map(({ position: _position, ...group }) => ({
+      ...group,
       services: services
-        .filter(({ groupId }) => groupId === id)
+        .filter(({ groupId }) => groupId === group.id)
         .map(({ groupId: _groupId, position: _position, ...service }) => service),
     })),
   };
@@ -47,8 +45,8 @@ function writePage(transaction: Transaction, { width, groups }: Page) {
     .values({ width })
     .onConflictDoUpdate({ target: page.id, set: { width } })
     .run();
-  for (const [position, { id, name, columns }] of groups.entries()) {
-    const values = { name, columns, position };
+  for (const [position, { id, services: _services, ...details }] of groups.entries()) {
+    const values = { ...details, position };
     transaction
       .insert(group)
       .values({ id, ...values })

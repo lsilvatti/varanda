@@ -10,6 +10,9 @@ export const newGroup = (): Group => ({
   id: newId(),
   name: "",
   columns: initialColumns,
+  background: null,
+  hasNameBackground: true,
+  serviceSurface: {},
   services: [],
 });
 
@@ -18,6 +21,7 @@ export const newService = (): Service => ({
   name: "",
   url: "",
   shownAs: "banner",
+  surface: {},
   isChecked: true,
   checkAddress: null,
   acceptsInvalidCertificate: false,

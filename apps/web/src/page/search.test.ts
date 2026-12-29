@@ -7,6 +7,7 @@ const service = (name: string) => ({
   name,
   url: "http://service",
   shownAs: "banner" as const,
+  surface: {},
   isChecked: true,
   checkAddress: null,
   acceptsInvalidCertificate: false,
@@ -18,9 +19,20 @@ const page: Page = {
       id: "1",
       name: "Media",
       columns: 4,
+      background: null,
+      hasNameBackground: true,
+      serviceSurface: {},
       services: [service("Jellyfin"), service("Rádio Sonarr")],
     },
-    { id: "2", name: "Network", columns: 4, services: [service("Pi-hole")] },
+    {
+      id: "2",
+      name: "Network",
+      columns: 4,
+      background: null,
+      hasNameBackground: true,
+      serviceSurface: {},
+      services: [service("Pi-hole")],
+    },
   ],
 };
 const namesFor = (query: string) =>
@@ -39,7 +51,18 @@ test.each([
 test("shows every Service, but no empty Group, while nothing is typed", () => {
   const withEmptyGroup: Page = {
     ...page,
-    groups: [...page.groups, { id: "3", name: "New", columns: 4, services: [] }],
+    groups: [
+      ...page.groups,
+      {
+        id: "3",
+        name: "New",
+        columns: 4,
+        background: null,
+        hasNameBackground: true,
+        serviceSurface: {},
+        services: [],
+      },
+    ],
   };
   expect(withServicesMatching(withEmptyGroup, " ")).toEqual(page);
 });

@@ -19,6 +19,7 @@ const service = (name: string, values: Partial<Service> = {}): Service => ({
   name,
   url: `http://${name.toLowerCase()}:8080`,
   shownAs: "banner",
+  surface: {},
   isChecked: true,
   checkAddress: null,
   acceptsInvalidCertificate: false,
@@ -28,6 +29,9 @@ const group = (name: string, services: Service[] = [], columns = 4): Group => ({
   id: randomUUID(),
   name,
   columns,
+  background: null,
+  hasNameBackground: true,
+  serviceSurface: {},
   services,
 });
 const empty: Page = { width: "normal", groups: [] };
@@ -48,10 +52,19 @@ test("keeps everything about the page, in the same order", async () => {
     isChecked: false,
     checkAddress: "http://jellyfin:8096",
     acceptsInvalidCertificate: true,
+    surface: { color: "#112233", opacityInPercent: 40, blurInPercent: 100 },
   });
   const page: Page = {
     width: "wide",
-    groups: [group("Media", [service("Plex"), jellyfin], 6), group("Network")],
+    groups: [
+      {
+        ...group("Media", [service("Plex"), jellyfin], 6),
+        background: { opacityInPercent: 50, shadow: "soft" },
+        hasNameBackground: false,
+        serviceSurface: { color: "accent", borderInPixels: 2, borderColor: "primary" },
+      },
+      group("Network"),
+    ],
   };
 
   await save(empty, page).expect(200);
@@ -91,11 +104,13 @@ const plex = service("Plex");
 test.each([
   ["a Group too narrow", [group("Media", [], 2)]],
   ["a Group too wide", [group("Media", [], 13)]],
+  ["a color that is not one", [{ ...group("Media"), background: { color: "red;" } }]],
+  ["an opacity out of range", [{ ...group("Media"), serviceSurface: { opacityInPercent: 101 } }]],
   ["a Group without a name", [group("  ")]],
   ["a link that runs code", [group("Media", [service("Plex", { url: "javascript:alert(1)" })])]],
   ["a link that is not for the web", [group("Media", [service("Plex", { url: "ftp://nas" })])]],
   ["the same Service twice", [group("Media", [plex]), group("Network", [plex])]],
-])("refuses %s", async (_, groups) => {
+] as [string, object[]][])("refuses %s", async (_, groups) => {
   await save(empty, { ...empty, groups }).expect(400);
   expect(await getPage()).toEqual(empty);
 });

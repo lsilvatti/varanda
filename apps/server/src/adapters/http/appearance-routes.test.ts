@@ -34,6 +34,7 @@ const ocean = {
   accentColor: "#ffcc00",
   background: { kind: "color", color: "#001122" },
   blurInPixels: 0,
+  blockSurface: { opacityInPercent: 70, blurInPercent: 25 },
 };
 
 async function addTheme(values: object = ocean) {

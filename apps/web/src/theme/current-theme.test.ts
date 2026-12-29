@@ -10,6 +10,7 @@ const ocean: Theme = {
   accentColor: "#ffcc00",
   background: { kind: "image", imageId: "0b6fd4a2-6c1e-4c39-8a53-0f4f4bb3b0aa" },
   blurInPixels: 8,
+  blockSurface: {},
 };
 
 const appearance: Appearance = {

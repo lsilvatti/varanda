@@ -10,6 +10,7 @@ export const builtInThemes: Record<BuiltInThemeId, { look: Look; palette: Palett
       accentColor: "#a5d5ee",
       background: { kind: "cobogo", color: "#efdfbf" },
       blurInPixels: 0,
+      blockSurface: {},
     },
     palette: {
       background: "#efdfbf",
@@ -38,6 +39,7 @@ export const builtInThemes: Record<BuiltInThemeId, { look: Look; palette: Palett
       accentColor: "#f8c88a",
       background: { kind: "cobogo", color: "#f5ddb9" },
       blurInPixels: 0,
+      blockSurface: {},
     },
     palette: {
       background: "#f5ddb9",
@@ -66,6 +68,7 @@ export const builtInThemes: Record<BuiltInThemeId, { look: Look; palette: Palett
       accentColor: "#f0a88c",
       background: { kind: "cobogo", color: "#3b2742" },
       blurInPixels: 0,
+      blockSurface: {},
     },
     palette: {
       background: "#3b2742",
@@ -94,6 +97,7 @@ export const builtInThemes: Record<BuiltInThemeId, { look: Look; palette: Palett
       accentColor: "#efdda2",
       background: { kind: "cobogo", color: "#111c33" },
       blurInPixels: 0,
+      blockSurface: {},
     },
     palette: {
       background: "#111c33",

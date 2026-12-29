@@ -13,6 +13,7 @@ const service = (id: string) => ({
   name: `Service ${id}`,
   url: "http://service",
   shownAs: "banner" as const,
+  surface: {},
   isChecked: true,
   checkAddress: null,
   acceptsInvalidCertificate: false,
@@ -21,6 +22,9 @@ const group = (id: string, ...services: string[]) => ({
   id,
   name: `Group ${id}`,
   columns: 4,
+  background: null,
+  hasNameBackground: true,
+  serviceSurface: {},
   services: services.map(service),
 });
 const page: Page = {

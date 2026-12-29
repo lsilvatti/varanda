@@ -22,11 +22,20 @@ test("reports the status of a Service, and remembers it", async () => {
     name: "Plex",
     url: "http://plex",
     shownAs: "banner",
+    surface: {},
     isChecked: true,
     checkAddress: null,
     acceptsInvalidCertificate: false,
   };
-  const media = { id: randomUUID(), name: "Media", columns: 4, services: [plex] };
+  const media = {
+    id: randomUUID(),
+    name: "Media",
+    columns: 4,
+    background: null,
+    hasNameBackground: true,
+    serviceSurface: {},
+    services: [plex],
+  };
   await send("put", "/page", {
     before: { width: "normal", groups: [] },
     after: { width: "normal", groups: [media] },

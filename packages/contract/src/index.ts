@@ -24,6 +24,30 @@ const nameSchema = z.string().trim().min(1).max(100);
 /** Limited to web addresses, because a "javascript:" link would run code when clicked. */
 const webAddressSchema = z.url({ protocol: /^https?$/ }).max(2048);
 
+const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
+const percentSchema = z.int().min(0).max(100);
+
+/** The first three follow the Theme. A color of one's own stays the same in all of them. */
+const surfaceColorSchema = z.union([z.enum(["panel", "primary", "accent"]), colorSchema]);
+
+export const maximumBorderInPixels = 8;
+
+/**
+ * What a Group or a Service stands on. Whatever is left out comes from the level above: a Service
+ * follows its Group, and a Group follows the Theme.
+ */
+export const surfaceSchema = z
+  .object({
+    color: surfaceColorSchema,
+    opacityInPercent: percentSchema,
+    /** Of what lies behind, so it shows only through a surface that is not opaque. */
+    blurInPercent: percentSchema,
+    borderInPixels: z.int().min(0).max(maximumBorderInPixels),
+    borderColor: surfaceColorSchema,
+    shadow: z.enum(["none", "soft", "medium", "strong"]),
+  })
+  .partial();
+
 export const serviceSchema = z.object({
   id: idSchema,
   name: nameSchema,
@@ -33,6 +57,7 @@ export const serviceSchema = z.object({
   /** Where Checks go when that differs from the link. */
   checkAddress: webAddressSchema.nullable(),
   acceptsInvalidCertificate: z.boolean(),
+  surface: surfaceSchema,
 });
 
 /** The Page is divided into this many columns, on screens wide enough for them. */
@@ -43,6 +68,11 @@ export const groupSchema = z.object({
   id: idSchema,
   name: nameSchema,
   columns: z.int().min(minimumGroupColumns).max(pageColumns),
+  /** Null for a Group without one, whose Services stand directly on the wallpaper. */
+  background: surfaceSchema.nullable(),
+  hasNameBackground: z.boolean(),
+  /** For all of its Services, unless one has its own. */
+  serviceSurface: surfaceSchema,
   services: z.array(serviceSchema),
 });
 
@@ -101,7 +131,6 @@ export const settingsSchema = z.object({
 export const builtInThemeIds = ["morning", "afternoon-light", "afternoon-dark", "night"] as const;
 
 const themeIdSchema = z.union([z.enum(builtInThemeIds), idSchema]);
-const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
 
 /** What the Administrator decides in a Theme. The remaining colors are calculated from it. */
 export const themeRequestSchema = z.object({
@@ -116,6 +145,8 @@ export const themeRequestSchema = z.object({
     z.object({ kind: z.literal("image"), imageId: idSchema }),
   ]),
   blurInPixels: z.int().min(0).max(40),
+  /** For the backgrounds of Groups and Services. */
+  blockSurface: surfaceSchema,
 });
 
 export const themeSchema = themeRequestSchema.extend({ id: idSchema });
@@ -195,6 +226,7 @@ export type LoginRequest = z.infer<typeof loginRequestSchema>;
 export type Service = z.infer<typeof serviceSchema>;
 export type Group = z.infer<typeof groupSchema>;
 export type Page = z.infer<typeof pageSchema>;
+export type Surface = z.infer<typeof surfaceSchema>;
 export type PageWidth = z.infer<typeof pageWidthSchema>;
 export type PageRequest = z.infer<typeof pageRequestSchema>;
 export type Statuses = z.infer<typeof statusesSchema>;
