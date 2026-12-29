@@ -32,6 +32,10 @@ _Avoid_: Category, folder, section, tag
 A part of the Page that the Administrator can move and resize. It holds either a Group or the figures of one server. Its width is counted in columns.
 _Avoid_: Widget, panel, section
 
+**Surface**:
+What a Group or Service stands on: its color, opacity, blur, border and shadow. A Service takes what it does not set from its Group, and a Group from the Theme.
+_Avoid_: Style, card, skin
+
 **Banner**:
 The larger of the two ways a Service can appear on the Page: its icon, name and Status, plus the figures from its Integration when it has one.
 _Avoid_: Widget, card
@@ -65,7 +69,7 @@ The part of the Configuration that is not on the Page, such as the time between 
 _Avoid_: Preferences, options
 
 **Theme**:
-A named look for the whole installation: background, colors, blur, and a light or dark scheme. Some come with Varanda, and the Administrator can create others.
+A named look for the whole installation: background, colors, blur, a light or dark scheme, and the Surface of Groups and Services. Some come with Varanda, and the Administrator can create others.
 _Avoid_: Skin, style, palette
 
 **Identity**:
