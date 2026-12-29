@@ -33,7 +33,7 @@ export function ThemeFields({ draft, themes, onChange }: Props) {
         />
       ) : (
         <fieldset className="relative">
-          <legend className="sr-only">{t("theme.title")}</legend>
+          <legend className="sr-only">{t("theme.choose")}</legend>
           <Columns count={4}>
             {options.map(({ id, name }) => (
               <label

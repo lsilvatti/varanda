@@ -25,7 +25,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | Fields side by side                       | `Columns`                                                             |
 | Buttons side by side                      | `Actions`, with the main one last                                     |
 | Named things with actions for each        | `ItemList` and `ItemRow`                                              |
-| A short list ordered by dragging          | `useReorder`, which also moves items with the arrow keys              |
+| A short list ordered by dragging          | `useReorder`: handle and arrow keys. Add buttons that move items too  |
 | A window                                  | `Dialog`, or `ConfirmDialog` before what cannot be undone             |
 | A deletion                                | `DeleteButton`, which asks first                                      |
 | One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`                     |

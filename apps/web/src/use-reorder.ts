@@ -15,9 +15,13 @@ const steps: Record<string, number> = {
 
 /**
  * Changes the order of a short list while dragging, which suits items of the same size. Each item
- * needs `data-place` with its index, and a handle with what `handleOf` gives.
+ * needs `data-place` with its index, and a handle with what `handleOf` gives. Moving with the keys can
+ * do more than dragging, such as announcing the new place.
  */
-export function useReorder<Key>(move: (key: Key, to: number) => void) {
+export function useReorder<Key>(
+  move: (key: Key, to: number) => void,
+  moveWithKeys: (key: Key, to: number) => void = move,
+) {
   const [draggedKey, setDraggedKey] = useState<Key>();
 
   useEffect(() => {
@@ -49,7 +53,7 @@ export function useReorder<Key>(move: (key: Key, to: number) => void) {
         if (!step) return;
         event.preventDefault();
         const handle = event.currentTarget;
-        flushSync(() => move(key, index + step));
+        flushSync(() => moveWithKeys(key, index + step));
         // Moving it in the document may have taken the focus away.
         handle.focus();
       },

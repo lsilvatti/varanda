@@ -320,11 +320,16 @@
   },
   "theme": {
     "title": "Tema",
+    "choose": "Escolha um tema",
     "changesWithTime": "Mudar conforme o horário",
     "startsAt": "Começa às",
     "addChange": "Adicionar troca",
-    "removeChange": "Remover {{time}}",
-    "changesHelp": "De {{minimumThemeChanges}} a {{maximumThemeChanges}} trocas por dia. Cada uma vale até a próxima. Arraste um bloco, ou use as setas do teclado, para passá-lo a outro horário do dia.",
+    "change": "Troca {{place}}",
+    "removeChange": "Remover {{name}}",
+    "moveEarlier": "Mover {{name}} para mais cedo",
+    "moveLater": "Mover {{name}} para mais tarde",
+    "changeMoved": "{{name}} agora é a troca {{place}}.",
+    "changesHelp": "De {{minimumThemeChanges}} a {{maximumThemeChanges}} trocas por dia. Cada uma vale até a próxima. Para passar uma delas a outro horário do dia, use os botões de seta, arraste-a pela alça ou pressione as setas do teclado na alça.",
     "repeatedTime": "Duas trocas começam no mesmo horário. Escolha outro para uma delas.",
     "names": {
       "morning": "Manhã",
@@ -354,7 +359,6 @@
     "image": "Arquivo da imagem",
     "imageHelp": "PNG, JPEG, WebP ou SVG, com até 10 MB.",
     "blur": "Desfoque do fundo",
-    "moveChange": "Mover {{time}}",
     "save": "Salvar tema",
     "blockSurface": "Aparência do cabeçalho, grupos e serviços"
   },

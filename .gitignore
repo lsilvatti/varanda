@@ -6,3 +6,4 @@ playwright-report/
 .env
 *.log
 .claude/settings.local.json
+.mcp.json

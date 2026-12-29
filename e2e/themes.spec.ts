@@ -22,7 +22,10 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
 
-  await page.getByRole("radio", { name: "Night" }).check();
+  await page
+    .getByRole("group", { name: "Choose a theme" })
+    .getByRole("radio", { name: "Night" })
+    .check();
   await save(page);
   await expect(document).toHaveAttribute("data-theme", "night");
 
@@ -83,22 +86,29 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   await expect(page.getByRole("alert")).toHaveText(/same time/);
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
 
-  // A block goes to its place in the day once its time is filled in.
+  // A change goes to its place in the day once its time is filled in.
   await times.last().fill("09:00");
   await times.last().blur();
   await expect(themes.nth(1)).toHaveValue("night");
   await expect(times.nth(1)).toHaveValue("09:00");
-  await page.getByRole("button", { name: "Remove 09:00" }).click();
-  await page.getByRole("button", { name: "Remove 18:00" }).click();
+  await page.getByRole("button", { name: "Remove Night (9:00 AM)" }).click();
+  await page.getByRole("button", { name: "Remove Night (6:00 PM)" }).click();
   await expect(page.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
 
-  // A block that is moved takes the time of its new place.
+  // A change that is moved takes the time of its new place.
   await page
-    .getByRole("button", { name: "Move 12:00" })
-    .dragTo(page.getByRole("button", { name: "Move 06:00" }));
+    .getByRole("button", { name: "Move Afternoon, light (12:00 PM)", exact: true })
+    .dragTo(page.getByRole("button", { name: "Move Morning (6:00 AM)", exact: true }));
   await expect(themes.first()).toHaveValue("afternoon-light");
   await expect(times.first()).toHaveValue("06:00");
-  await page.getByRole("button", { name: "Move 06:00" }).press("ArrowRight");
+  await page
+    .getByRole("button", { name: "Move Afternoon, light (6:00 AM)", exact: true })
+    .press("ArrowRight");
+  await expect(themes.first()).toHaveValue("morning");
+  await page.getByRole("button", { name: "Move Morning (6:00 AM) later" }).click();
+  await expect(themes.first()).toHaveValue("afternoon-light");
+  await expect(times.first()).toHaveValue("06:00");
+  await page.getByRole("button", { name: "Move Morning (12:00 PM) earlier" }).click();
   await expect(themes.first()).toHaveValue("morning");
 
   await times.last().fill("12:45");

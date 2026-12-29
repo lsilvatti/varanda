@@ -320,11 +320,16 @@
   },
   "theme": {
     "title": "Theme",
+    "choose": "Choose a theme",
     "changesWithTime": "Change with the time of day",
     "startsAt": "Starts at",
     "addChange": "Add a change",
-    "removeChange": "Remove {{time}}",
-    "changesHelp": "From {{minimumThemeChanges}} to {{maximumThemeChanges}} changes a day. Each one lasts until the next. Drag a block, or use the arrow keys, to give it another time of the day.",
+    "change": "Change {{place}}",
+    "removeChange": "Remove {{name}}",
+    "moveEarlier": "Move {{name}} earlier",
+    "moveLater": "Move {{name}} later",
+    "changeMoved": "{{name}} is now change {{place}}.",
+    "changesHelp": "From {{minimumThemeChanges}} to {{maximumThemeChanges}} changes a day. Each one lasts until the next. To give one another time of the day, use its arrow buttons, drag it by its handle, or press the arrow keys on the handle.",
     "repeatedTime": "Two changes start at the same time. Choose another time for one of them.",
     "names": {
       "morning": "Morning",
@@ -354,7 +359,6 @@
     "image": "Image file",
     "imageHelp": "PNG, JPEG, WebP or SVG, up to 10 MB.",
     "blur": "Background blur",
-    "moveChange": "Move {{time}}",
     "save": "Save Theme",
     "blockSurface": "Look of the Header, Groups and Services"
   },
