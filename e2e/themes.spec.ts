@@ -244,7 +244,7 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   const codeDialog = page.getByRole("dialog", { name: "CSS" });
   await expect(codeDialog).toBeVisible();
   await expect(codeDialog.locator(".varanda-dialog-footer")).toHaveCount(0);
-  await codeDialog.getByRole("button", { name: "Done" }).click();
+  await codeDialog.getByRole("button", { name: "Apply" }).click();
 });
 
 test("custom CSS wins without !important, on the whole page or on one part", async ({ page }) => {

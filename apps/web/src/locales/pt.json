@@ -391,7 +391,8 @@
     "used": "Todo o {{language}} somado: {{used}} de {{limit}} caracteres.",
     "overLimit": "Todo o {{language}} somado passa do limite de {{limit}} caracteres em {{excess}}. Encurte ou exclua código para salvar.",
     "saveHelp": "Passa a valer quando você salvar as configurações.",
-    "done": "Concluir"
+    "apply": "Aplicar",
+    "confirmDiscard": "Descartar o código que você digitou?"
   },
   "export": {
     "title": "Exportar e importar",

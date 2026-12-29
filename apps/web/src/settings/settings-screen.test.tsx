@@ -26,6 +26,11 @@ beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
+  HTMLDialogElement.prototype.close = function (value = "") {
+    this.open = false;
+    this.returnValue = value;
+    this.dispatchEvent(new Event("close"));
+  };
 });
 afterEach(() => {
   cleanup();
@@ -401,17 +406,20 @@ test("lists jump links to all seven sections, moves focus, and does not trigger 
 test("code over the limit blocks Save, and each language is counted by itself", async () => {
   const server = createServer();
   const { save } = await showSettings(server);
-  // jsdom does not close a dialog from its form.
-  const close = () => fireEvent(screen.getByRole("dialog"), new Event("close"));
+  // jsdom validates the form despite `formNoValidate`, so it is submitted directly.
+  const apply = () => {
+    const form = screen.getByLabelText("Code").closest("form");
+    if (form) fireEvent.submit(form);
+  };
   const write = (name: string, length: number) => {
     fireEvent.click(screen.getByRole("button", { name }));
     fireEvent.change(screen.getByLabelText("Code"), { target: { value: "a".repeat(length) } });
-    close();
+    apply();
   };
 
   write("Edit First", maximumCodeLength);
   fireEvent.click(screen.getByRole("button", { name: "Add JavaScript" }));
-  close();
+  apply();
   write("Edit JavaScript 1", maximumCodeLength);
   await act(async () => fireEvent.click(save));
 
@@ -420,4 +428,14 @@ test("code over the limit blocks Save, and each language is counted by itself", 
   expect(error.textContent).toMatch(/All CSS together is over the limit/);
   expect(document.activeElement).toBe(error);
   expect(server.requests).toEqual([]);
+});
+
+test("asks before leaving with code typed that was not applied", async () => {
+  await showSettings();
+  const isLeaveBlocked = () => !fireEvent(window, new Event("beforeunload", { cancelable: true }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Add CSS" }));
+  expect(isLeaveBlocked()).toBe(false);
+  fireEvent.change(screen.getByLabelText("Code"), { target: { value: "a {}" } });
+  expect(isLeaveBlocked()).toBe(true);
 });

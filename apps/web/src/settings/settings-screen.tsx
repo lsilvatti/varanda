@@ -106,6 +106,8 @@ function SettingsForm({ settings, appearance }: FormProps) {
   const formId = useId();
   const saved = draftOf(appearance, settings);
   const [draft, setDraft] = useState(saved);
+  // Held by the code dialog, outside the draft, until it is applied.
+  const [hasTypedCode, setHasTypedCode] = useState(false);
   const { save, failed } = useSave(draft, saved, setDraft);
 
   // Saving takes several requests, and until the last one the changes still count as unsaved.
@@ -208,7 +210,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
         ),
       }}
     >
-      <LeaveGuard isChanged={isChanged} />
+      <LeaveGuard isChanged={isChanged || hasTypedCode} />
       <SectionNav label={t("settings.sections")} sections={sectionLinks} />
       <form
         id={formId}
@@ -330,11 +332,13 @@ function SettingsForm({ settings, appearance }: FormProps) {
           language="css"
           codes={draft.customCss}
           onChange={(customCss) => update({ customCss })}
+          onTypedChange={setHasTypedCode}
         />
         <CodeList
           language="javaScript"
           codes={draft.customJavaScript}
           onChange={(customJavaScript) => update({ customJavaScript })}
+          onTypedChange={setHasTypedCode}
         />
       </Panel>
       <ExportPanel id={sectionIds.export} settings={settings} hasUnsavedChanges={isChanged} />

@@ -12,7 +12,7 @@ async function add(page: Page, language: "CSS" | "JavaScript", name: string, con
   const dialog = page.getByRole("dialog", { name: language });
   await dialog.getByLabel("Name").fill(name);
   await dialog.getByLabel("Code").fill(content);
-  await dialog.getByRole("button", { name: "Done" }).click();
+  await dialog.getByRole("button", { name: "Apply" }).click();
 }
 
 async function remove(page: Page, name: string) {
@@ -103,6 +103,47 @@ test("custom code changes the Page and stays out of where it could do harm", asy
   await expect(page.getByLabel("Password")).toBeVisible();
   await expect(name).toHaveCSS("color", color);
   await expect.poll(runs).toBeUndefined();
+});
+
+test("the code dialog keeps what is typed only when applied", async ({ page }) => {
+  await page.goto("/settings");
+  await logIn(page);
+  const addCss = page.getByRole("button", { name: "Add CSS" });
+  const list = page.getByRole("list", { name: "CSS" });
+  const pieces = list.getByRole("listitem");
+  await expect(addCss).toBeVisible();
+  const count = await pieces.count();
+  const dialog = page.getByRole("dialog", { name: "CSS" });
+  const question = page.getByRole("dialog", { name: "Discard the code you typed?" });
+
+  await addCss.click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(addCss).toBeFocused();
+  await expect(pieces).toHaveCount(count);
+
+  await addCss.click();
+  await dialog.getByLabel("Code").fill("a {}");
+  // Repeated, because browsers give in to a second Escape when only the dialog refuses it.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await page.keyboard.press("Escape");
+    await expect(question).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(question).toBeHidden();
+    await expect(dialog.getByLabel("Code")).toHaveValue("a {}");
+  }
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await question.getByRole("button", { name: "Discard" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(pieces).toHaveCount(count);
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+
+  // Over the limit it still applies.
+  await addCss.click();
+  await dialog.getByLabel("Code").fill("a".repeat(200_001));
+  await dialog.getByRole("button", { name: "Apply" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(pieces).toHaveCount(count + 1);
 });
 
 test("CSS that hides everything can be undone, even without a session", async ({ page }) => {
