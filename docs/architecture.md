@@ -61,7 +61,7 @@ flowchart LR
     I[Icon adapter: Dashboard Icons] -->|implements ports| C
     G[Server adapter: Glances] -->|implements ports| C
     W[Weather adapter: Open-Meteo] -->|implements ports| C
-    C[Core: appearance, auth, icons, page, servers, settings, status and weather]
+    C[Core: appearance, auth, icons, network, page, servers, settings, status, visitors and weather]
 ```
 
 Arrows show who knows whom: the core knows none of its adapters. See [ADR 0004](adr/0004-core-logic-owns-its-interfaces.md).
@@ -80,7 +80,28 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Login allows 10 attempts per minute, counted for all callers together: there is one password to protect, and callers behind a proxy often share an address.
 - Requests that change data must send JSON or, for uploads, an image. Browsers do not let other sites do that without permission, which prevents forged requests.
 - A forgotten password is reset by a command run inside the container, which also ends every session. Whoever controls the container already controls the data, and this avoids depending on email.
-- Planned: a "public page" option, off by default, that lets Visitors look. See [ADR 0002](adr/0002-viewing-requires-login-by-default.md).
+- Seeing the Page requires login too, except on the Open Networks. See "Open Networks" below and [ADR 0008](adr/0008-open-networks-skip-the-login.md).
+
+## Open Networks
+
+- At home and on a VPN the Page opens without the password, and from anywhere else it requires login. The Administrator lists the networks in the Settings. The list starts empty, and then everybody logs in.
+- Whoever comes from an Open Network is a Visitor, who only looks. Changing anything requires the password there too, because otherwise any device on the Wi-Fi could change everything.
+- A Visitor sees the whole Page. Choosing what they see for each Block was built and removed: people at home are trusted to look, and it was one more thing to keep in order.
+- `network/visits.ts` decides, and in doubt it requires login. Each reason has a name, and the Settings show how Varanda sees the visit of the Administrator, because the address that arrives is often a surprise.
+- Only private ranges are accepted, including the one of Tailscale. An open range of the internet would be a public Page, which was built and dropped as not what Varanda is for.
+- An address inside the list is not enough:
+  - A request that was passed on requires login, unless it came through a trusted proxy and every address it names is on the lists.
+  - What carries the mark of Cloudflare or Tailscale Funnel always requires login. Nginx Proxy Manager believes the `X-Real-IP` it receives from a private address, so behind a tunnel a stranger could claim to be at home. The mark cannot be taken out.
+  - The gateway of the machine requires login, because Docker and some routers show it in place of whoever is behind it.
+  - A direct visit must use an IP address or a local name. Another site could otherwise point its own name at Varanda and read the Page through the browser of someone at home.
+- What cannot be detected is a proxy inside an Open Network that does not say on behalf of whom it asks, which plain Nginx does not. The Settings say so.
+- The server builds what a Visitor receives. Check Addresses, and the address and login of Glances, never leave it, nor do the figures and disks that the Administrator hid.
+- Visitors use the same addresses of the API, in `visitor-routes.ts`. Whatever is not listed there requires login, so something new is closed until someone opens it on purpose.
+- A Visitor gets the forecast of the chosen city alone, so that nobody uses the server to ask about others.
+- A request that carries a session cookie is never answered as if it came from a Visitor. When the session has ended it is refused. The browser then asks who it is, loses the old cookie and goes on as a Visitor or to the login screen.
+- A Visitor sees "Log in" in place of the menu, which cannot be hidden. After logging out on an Open Network, the Administrator stays on the Page as a Visitor.
+- The custom CSS applies to Visitors, being public already. The custom JavaScript is neither sent nor run, because it may hold keys to other services.
+- Every answer asks search engines not to list Varanda. Serious ones comply, but it is a request and protects nothing.
 
 ## Page and editing
 
@@ -198,7 +219,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - The Settings accept custom CSS and custom JavaScript, so that an installation can be changed as far as its owner wants. See [Customization](customization.md).
 - Each kind is a list of pieces with a name and an order, so that one can be changed, moved or removed without touching the rest. A piece is edited in a dialog, and what is typed there goes to the unsaved Settings at once, so closing the dialog loses nothing. The Save button of the Settings saves the lists too.
 - The CSS applies to every screen except the Settings, so that a mistake can always be undone there. Without a session, `/settings` shows the login form at that same address, also without the CSS. Otherwise CSS that hides the login form would lock the Administrator out.
-- The JavaScript runs only on the Page: never on setup or login, where the password is typed, nor in the Settings. Code that started cannot be stopped, so leaving the Page loads a new document when some has run.
+- The JavaScript runs only on the Page: never on setup or login, where the password is typed, nor in the Settings. Nor does it run for Visitors. Code that started cannot be stopped, so leaving the Page loads a new document when some has run.
 - These limits protect from mistakes, not from malice: the JavaScript can do anything the logged-in Administrator can, and the Settings say so next to the list.
 - The CSS is public, because the login screen uses it. The JavaScript is sent only after login, since it may hold keys to other services.
 
@@ -221,14 +242,13 @@ GitHub Actions runs lint, type checks, all tests and the image builds on every p
 
 ## First version
 
-Done: organized links in resizable Blocks, figures of servers, a Header to arrange, the weather, status with latency, one Administrator, search, the visual identity, Themes, custom code and Service icons.
+Done: organized links in resizable Blocks, figures of servers, a Header to arrange, the weather, status with latency, one Administrator, Open Networks, search, the visual identity, Themes, custom code and Service icons.
 
-Still to build: the public page, Export and Import, and the richer Page below.
+Still to build: Export and Import, and the richer Page below.
 
 Planned for the Page:
 
 - The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
 - Keys used by Integrations, and the passwords for Glances, are stored in the database, never sent back to the browser and left out of an Export, so that a leaked file does not open the Services. After an Import the Administrator types them again.
-- On a public Page, a Visitor sees "Log in" in place of the menu.
 
 Out of scope: container discovery ([ADR 0003](adr/0003-no-docker-socket-access.md)), multiple users and SSO.
