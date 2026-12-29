@@ -34,7 +34,27 @@ const ocean = {
   accentColor: "#ffcc00",
   background: { kind: "color", color: "#001122" },
   blurInPixels: 0,
-  blockSurface: { opacityInPercent: 70, blurInPercent: 25 },
+  headerSurface: {
+    opacityInPercent: 85,
+    shadow: "soft",
+    shadowColor: "black",
+  },
+  groupSurface: {
+    opacityInPercent: 60,
+  },
+  serviceSurface: {
+    opacityInPercent: 70,
+    blurInPercent: 25,
+    borderInPixels: 2,
+    borderStyle: "dashed",
+    borderOpacityInPercent: 80,
+    shadow: "glow",
+    shadowColor: "primary",
+  },
+  serverSurface: {
+    shadow: "medium",
+    shadowColor: "accent",
+  },
 };
 
 async function addTheme(values: object = ocean) {
@@ -85,12 +105,32 @@ test("Themes can be created, changed, chosen and deleted", async () => {
 });
 
 test("remembers each kind of background", async () => {
-  const image = { kind: "image", imageId: await uploadImage() };
+  const image = {
+    kind: "image",
+    imageId: await uploadImage(),
+    fill: "contain",
+    color: "#112233",
+  };
   const cobogo = { kind: "cobogo", color: "#efdfbf" };
-  for (const background of [image, cobogo]) await addTheme({ ...ocean, background });
+  const customCobogo = {
+    kind: "cobogo",
+    color: "#1b2838",
+    openingColors: ["#66c0f4", "#2a475e", "#171a21"],
+  };
+  const gradient = {
+    kind: "gradient",
+    style: "linear",
+    angleInDegrees: 135,
+    colors: ["#112233", "#445566", "#778899"],
+  };
+  for (const background of [image, cobogo, customCobogo, gradient]) {
+    await addTheme({ ...ocean, background });
+  }
   expect((await getAppearance()).themes.map(({ background }) => background)).toEqual([
     image,
     cobogo,
+    customCobogo,
+    gradient,
   ]);
 });
 
@@ -115,13 +155,25 @@ test("refuses what does not exist or is not valid", async () => {
   await send("put", `/themes/${randomUUID()}`, ocean).expect(404);
   await send("delete", `/themes/${randomUUID()}`).expect(404);
   await send("post", "/themes", { ...ocean, primaryColor: "red;}" }).expect(400);
-  const background = { kind: "image", imageId: randomUUID() };
+  await send("post", "/themes", {
+    ...ocean,
+    background: { kind: "gradient", style: "linear", angleInDegrees: 135, colors: ["#112233"] },
+  }).expect(400);
+  await send("post", "/themes", {
+    ...ocean,
+    background: {
+      kind: "cobogo",
+      color: "#112233",
+      openingColors: ["#445566", "#778899"],
+    },
+  }).expect(400);
+  const background = { kind: "image", imageId: randomUUID(), fill: "cover" };
   await send("post", "/themes", { ...ocean, background }).expect(404);
 });
 
 test("keeps an image only while a Theme uses it", async () => {
   const imageId = await uploadImage();
-  const id = await addTheme({ ...ocean, background: { kind: "image", imageId } });
+  const id = await addTheme({ ...ocean, background: { kind: "image", imageId, fill: "repeat" } });
 
   const image = await request(context.app).get(`/api/images/${imageId}`).expect(200);
   expect(image.type).toBe("image/png");

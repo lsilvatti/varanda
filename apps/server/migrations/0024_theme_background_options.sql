@@ -1,0 +1,1 @@
+ALTER TABLE `theme` ADD `background_options` text;

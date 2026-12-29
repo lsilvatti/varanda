@@ -1,0 +1,1 @@
+ALTER TABLE `theme` ADD `header_surface` text DEFAULT '{}' NOT NULL;

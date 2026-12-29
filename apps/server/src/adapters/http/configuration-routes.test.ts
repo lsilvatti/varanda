@@ -6,9 +6,10 @@ import request from "supertest";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createTestApp } from "../../test-app.ts";
 
-/** Installations have files like this one. If it is refused, theirs are too. */
+/** Installations have files like these. If any is refused, theirs are too. */
+const format1 = JSON.parse(readFileSync(join(import.meta.dirname, "export-format-1.json"), "utf8"));
 const example: Export = JSON.parse(
-  readFileSync(join(import.meta.dirname, "export-format-1.json"), "utf8"),
+  readFileSync(join(import.meta.dirname, "export-format-2.json"), "utf8"),
 );
 
 let context: ReturnType<typeof createTestApp>;
@@ -44,6 +45,24 @@ test("an Export recreates the whole Configuration, images included", async () =>
   expect(new Set(exported.images)).toEqual(new Set(example.images));
   // Still logged in, with the same password as before.
   await send("get", "/settings").expect(200, example.settings);
+});
+
+test("an Export from an older format still imports and fills in new fields", async () => {
+  await importFile(format1).expect(200);
+
+  const exported = await readExport();
+  expect(exported.format).toBe(2);
+  expect(exported.appearance.themes[0]?.background).toEqual({
+    kind: "image",
+    imageId: "3f2b8c1e-5d4a-4f6b-8a7c-000000000014",
+    fill: "cover",
+  });
+  expect(exported.appearance.themes[0]).toMatchObject({
+    headerSurface: { borderInPixels: 1 },
+    groupSurface: { borderInPixels: 1 },
+    serviceSurface: { borderInPixels: 1 },
+    serverSurface: { borderInPixels: 1 },
+  });
 });
 
 test("an installation that nobody changed can be exported and imported", async () => {
@@ -95,7 +114,7 @@ test("a file with any mistake changes nothing", async () => {
   const { appearance, settings } = example;
 
   const refused: [object, string][] = [
-    [{ ...example, format: 2, page: "unknown" }, "export-too-new"],
+    [{ ...example, format: 3, page: "unknown" }, "export-too-new"],
     [{ name: "another program" }, "export-not-accepted"],
     [{ ...example, page: { ...example.page, width: "huge" } }, "export-not-accepted"],
     [{ ...example, images: [first] }, "export-not-accepted"],

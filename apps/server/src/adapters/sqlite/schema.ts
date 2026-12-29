@@ -152,14 +152,21 @@ export const theme = sqliteTable("theme", {
   scheme: text({ enum: ["light", "dark"] }).notNull(),
   primaryColor: text("primary_color").notNull(),
   accentColor: text("accent_color").notNull(),
-  backgroundKind: text("background_kind", { enum: ["cobogo", "color", "image"] })
+  backgroundKind: text("background_kind", { enum: ["cobogo", "color", "gradient", "image"] })
     .notNull()
     .default("cobogo"),
-  /** Set unless the background is an image. */
+  /** Wall or plain color, or the backdrop behind a contained/centered image. */
   backgroundColor: text("background_color"),
+  /** Extra options per background kind: cobogó openings, gradient stops/angle, or image fill. */
+  backgroundOptions: text("background_options", { mode: "json" }).$type<Record<string, unknown>>(),
   imageId: text("image_id").references(() => image.id, { onDelete: "restrict" }),
   blurInPixels: integer("blur_in_pixels").notNull(),
+  /** Kept for older rows; migration 0026 copied it into the four element surfaces below. */
   blockSurface: surface("block_surface").notNull().default({}),
+  headerSurface: surface("header_surface").notNull().default({}),
+  groupSurface: surface("group_surface").notNull().default({}),
+  serviceSurface: surface("service_surface").notNull().default({}),
+  serverSurface: surface("server_surface").notNull().default({}),
 });
 
 export const themeChoice = sqliteTable(
