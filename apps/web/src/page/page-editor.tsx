@@ -90,9 +90,9 @@ export function PageEditor(props: Props) {
           onGrab={(point) => start({ kind: "block", id, name }, point)}
           onMove={(offset) => moveWithKeys(id, (page) => withBlockMoved(page, id, offset))}
         />
-        <h2 id={headingId(id)} className={isGroup ? "varanda-group-name" : "varanda-server-name"}>
+        <h3 id={headingId(id)} className={isGroup ? "varanda-group-name" : "varanda-server-name"}>
           {name}
-        </h2>
+        </h3>
         <Button
           shape="square"
           variant="quiet"

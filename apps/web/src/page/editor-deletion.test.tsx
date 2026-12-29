@@ -164,5 +164,5 @@ test("a press on the status does not count as a click on empty space", () => {
   const text = within(status()).getByText("Deleted Plex");
   fireEvent.pointerDown(text, { button: 0 });
   fireEvent.click(text);
-  expect(screen.getByRole("form", { name: "Media" })).toBeTruthy();
+  expect(screen.getByRole("form", { name: "Edit Media" })).toBeTruthy();
 });

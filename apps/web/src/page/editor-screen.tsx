@@ -352,7 +352,13 @@ function SelectionPanel(props: PanelProps) {
     if (!group) return null;
     const name = group.name || t("group.new");
     return (
-      <EditorPanel {...panel} subjectId={id} isIncomplete={isBlockIncomplete(group)} title={name}>
+      <EditorPanel
+        {...panel}
+        subjectId={id}
+        isIncomplete={isBlockIncomplete(group)}
+        // Not only the name, which the Block's own heading already is.
+        title={t("actions.editNamed", { name })}
+      >
         <GroupFields
           group={group}
           onChange={(values, action) =>
@@ -370,7 +376,13 @@ function SelectionPanel(props: PanelProps) {
     if (server?.kind !== "server") return null;
     const name = server.name || t("server.new");
     return (
-      <EditorPanel {...panel} subjectId={id} isIncomplete={isBlockIncomplete(server)} title={name}>
+      <EditorPanel
+        {...panel}
+        subjectId={id}
+        isIncomplete={isBlockIncomplete(server)}
+        // Not only the name, which the Block's own heading already is.
+        title={t("actions.editNamed", { name })}
+      >
         <ServerFields
           server={server}
           onChange={(values, action) =>

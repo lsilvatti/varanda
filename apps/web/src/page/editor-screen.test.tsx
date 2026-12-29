@@ -7,7 +7,7 @@ import { RouterProvider } from "react-router/dom";
 import { afterEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "../query-client.ts";
 import { EditorScreen } from "./editor-screen.tsx";
-import { newGroup } from "./page-changes.ts";
+import { newGroup, newServer } from "./page-changes.ts";
 
 window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
 Element.prototype.scrollIntoView ??= () => {};
@@ -137,7 +137,7 @@ test("a press on the panel, on a Block or on a control keeps the panel open", ()
   press(screen.getByRole("heading", { name: "Network" }));
   press(button("Undo"));
 
-  expect(screen.getByRole("form", { name: "Media" })).toBeTruthy();
+  expect(screen.getByRole("form", { name: "Edit Media" })).toBeTruthy();
 });
 
 test("dragging, or pulling a width, keeps the panel open when it ends on empty space", () => {
@@ -187,4 +187,18 @@ test("the Header preview says that a part can be selected", () => {
 
   const preview = screen.getByRole("region", { name: "The Header on the page" });
   expect(within(preview).getByText("Select a part of the Header to change it.")).toBeTruthy();
+});
+
+test("Block headings sit under the editor's own, and the panel says what it does to one", () => {
+  const group = { ...newGroup(), name: "Media" };
+  const server = { ...newServer(), name: "NAS" };
+  showEditor({ ...samplePage, blocks: [group, server] });
+
+  expect(screen.getByRole("heading", { level: 2, name: "Editing the page" })).toBeTruthy();
+  for (const name of ["Media", "NAS"]) {
+    expect(screen.getByRole("heading", { level: 3, name })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: `Edit ${name}` }));
+    expect(screen.getByRole("heading", { level: 2, name: `Edit ${name}` })).toBeTruthy();
+    expect(screen.getByRole("form", { name: `Edit ${name}` })).toBeTruthy();
+  }
 });
