@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, expect, test } from "vitest";
 import { InputField, Tabs } from "./index.ts";
 
@@ -67,5 +68,35 @@ test("a refused submit opens the tab of the first invalid field", () => {
 
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ocean" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(openTab()).toBe("Second");
+});
+
+function Owner() {
+  const [openId, setOpenId] = useState("second");
+  return (
+    <>
+      <Tabs
+        label="Sections"
+        openId={openId}
+        onOpenChange={setOpenId}
+        tabs={[
+          { id: "first", label: "First", content: "One" },
+          { id: "second", label: "Second", content: "Two" },
+        ]}
+      />
+      <button type="button" onClick={() => setOpenId("second")}>
+        Go to {openId}
+      </button>
+    </>
+  );
+}
+
+test("the owner can open a tab, and learns which one is opened", () => {
+  render(<Owner />);
+  expect(openTab()).toBe("Second");
+
+  fireEvent.click(tab("First"));
+  expect(openTab()).toBe("First");
+  fireEvent.click(screen.getByRole("button", { name: "Go to first" }));
   expect(openTab()).toBe("Second");
 });

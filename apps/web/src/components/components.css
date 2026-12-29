@@ -187,6 +187,18 @@
     }
   }
 
+  /* In the corner, so that the names stay in place when it appears. */
+  .varanda-choice-mark {
+    position: absolute;
+    top: 0.3125rem;
+    right: 0.3125rem;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background-color: currentColor;
+    pointer-events: none;
+  }
+
   .varanda-panel {
     display: flex;
     flex-direction: column;

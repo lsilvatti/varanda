@@ -1,4 +1,21 @@
 @layer components {
+  /* The shadow keeps the outline visible on any wallpaper, beside the one of the Surface itself. */
+  .varanda-preview-target {
+    cursor: pointer;
+
+    &:hover {
+      outline: 2px dashed var(--varanda-ink);
+      outline-offset: 2px;
+    }
+    &[data-selected] {
+      outline: 2px solid var(--varanda-ink);
+      outline-offset: 2px;
+      box-shadow:
+        0 0 0 2px var(--varanda-panel),
+        var(--surface-shadow, 0 0 transparent);
+    }
+  }
+
   .varanda-import-summary {
     display: flex;
     flex-direction: column;

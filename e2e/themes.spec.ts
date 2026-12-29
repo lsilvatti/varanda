@@ -233,8 +233,8 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   await expect.poll(sticksOut).toEqual([]);
   await page.setViewportSize({ width: 375, height: 812 });
 
-  // Open the Surface disclosure so the body scrolls well past the viewport height.
-  await dialog.getByText("Services look").click();
+  // The fields of a Surface are longer than the screen.
+  await dialog.getByRole("radio", { name: "Services" }).check();
   await body.evaluate((element) => {
     element.scrollTop = element.scrollHeight;
   });
@@ -253,7 +253,7 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
     Math.abs((scrolledMobile.footer?.top ?? 0) - (initialMobile.footer?.top ?? 0)),
   ).toBeLessThanOrEqual(1);
 
-  const services = dialog.locator("details", { hasText: "Services look" });
+  const services = dialog.getByRole("group", { name: "Services look" });
   // Focusing fields from bottom to top and top to bottom never hides them behind the preview or footer.
   const expectInSight = async (field: Locator) => {
     await field.focus();
@@ -265,6 +265,18 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   };
   await expectInSight(services.getByLabel(/^Border:/));
   await expectInSight(services.getByLabel(/Opacity/));
+
+  // A changed Surface says so without moving the names, also on the narrowest phones.
+  await page.setViewportSize({ width: 320, height: 640 });
+  const services320 = dialog.locator("label", { hasText: "Services" });
+  const boxBefore = await services320.boundingBox();
+  await services.getByLabel(/^Border:/).fill("2");
+  await expect(dialog.getByRole("radio", { name: "Services (changed)" })).toBeChecked();
+  expect((await services320.boundingBox())?.width).toBe(boxBefore?.width);
+  await expect.poll(sticksOut).toEqual([]);
+  await services.getByRole("button", { name: "Back to the default" }).click();
+  await expect(dialog.getByRole("radio", { name: "Services", exact: true })).toBeChecked();
+  await page.setViewportSize({ width: 375, height: 812 });
   await tab("Background").click();
   await expectInSight(dialog.getByLabel(/^Background blur/));
   await expectInSight(dialog.getByRole("radio", { name: "Cobogó wall" }));
@@ -302,7 +314,15 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   await tab("Surfaces").click();
   expect(await tab("Surfaces").boundingBox()).toEqual(tabsBefore);
 
-  await dialog.getByText("Services look").click();
+  // A click on a part of the preview leads to its fields, and marks both.
+  const part = (name: string) => preview.locator(`[data-surface="${name}"]:visible`);
+  await preview.getByText("Media").click();
+  await expect(dialog.getByRole("radio", { name: "Groups" })).toBeChecked();
+  await expect(part("group")).toHaveAttribute("data-selected", "true");
+  await preview.getByText("Online, 12 ms").click();
+  await expect(dialog.getByRole("radio", { name: "Services" })).toBeFocused();
+  await expect(part("service")).toHaveAttribute("data-selected", "true");
+  await expect(part("group")).not.toHaveAttribute("data-selected");
   const footerDesktopBefore = await footer.boundingBox();
   const previewDesktopBefore = await preview.boundingBox();
   await body.evaluate((element) => {

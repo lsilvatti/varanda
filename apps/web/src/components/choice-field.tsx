@@ -5,7 +5,8 @@ import { HelpText } from "./text.tsx";
 type Props<Value extends string> = Omit<ComponentProps<"fieldset">, "onChange"> & {
   label: string;
   help?: string;
-  options: { value: Value; label: string }[];
+  /** A `mark` sets an option apart from the others: seen as a dot, and read after its name. */
+  options: { value: Value; label: string; mark?: string | undefined }[];
   value: Value;
   onChange: (value: Value) => void;
 };
@@ -31,6 +32,14 @@ export function ChoiceField<Value extends string>(props: Props<Value>) {
               onChange={() => onChange(option.value)}
             />
             {option.label}
+            {option.mark && (
+              <>
+                {" "}
+                <span className="varanda-choice-mark">
+                  <span className="sr-only">({option.mark})</span>
+                </span>
+              </>
+            )}
           </label>
         ))}
       </div>

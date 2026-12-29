@@ -7,6 +7,7 @@ import {
   type ThemeRequest,
 } from "@varanda/contract";
 import { useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { uploadImage } from "../api.ts";
 import {
@@ -16,7 +17,6 @@ import {
   Columns,
   ConfirmDialog,
   Dialog,
-  Disclosure,
   FileField,
   Icon,
   InputField,
@@ -30,6 +30,7 @@ import { builtInThemes } from "../theme/built-in-themes.ts";
 import { createPalette, type Look } from "../theme/palette.ts";
 import { useAppearanceChange } from "../theme/use-appearance.ts";
 import { isOnlySpaces } from "./names.ts";
+import { type SurfaceTarget, surfaceTargets } from "./theme-options.ts";
 import { ThemePreview } from "./theme-preview.tsx";
 
 type Props = {
@@ -68,6 +69,9 @@ export function ThemeForm({
   const [opened] = useState(() => JSON.stringify([name, initialLook]));
   const hasChanges = file !== undefined || JSON.stringify([themeName, look]) !== opened;
   const [isAsking, setIsAsking] = useState(false);
+  const [openTab, setOpenTab] = useState("palette");
+  const [target, setTarget] = useState<SurfaceTarget>("header");
+  const targetField = useRef<HTMLFieldSetElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const hasBlankName = isOnlySpaces(themeName);
@@ -109,6 +113,16 @@ export function ThemeForm({
   const save = useAppearanceChange(async (themeName: string) =>
     request({ ...look, name: themeName, background: await toStored(background, file) }),
   );
+
+  // The focus also brings the switcher into sight, wherever the fields were scrolled to. It can only
+  // go there once the tab is open.
+  function openTarget(chosen: SurfaceTarget) {
+    flushSync(() => {
+      setOpenTab("surfaces");
+      setTarget(chosen);
+    });
+    targetField.current?.querySelector<HTMLInputElement>(":checked")?.focus();
+  }
 
   function changeKind(kind: (typeof backgroundKinds)[number]) {
     setFile(undefined);
@@ -183,6 +197,8 @@ export function ThemeForm({
           <Columns count={2} className="lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
             <Tabs
               label={t("theme.tabs.label")}
+              openId={openTab}
+              onOpenChange={setOpenTab}
               tabs={[
                 {
                   id: "palette",
@@ -457,46 +473,48 @@ export function ThemeForm({
                   label: t("theme.tabs.surfaces"),
                   content: (
                     <>
-                      <Disclosure label={t("theme.headerSurface")} className="border-t-0">
+                      <ChoiceField
+                        ref={targetField}
+                        label={t("theme.surfaceTarget")}
+                        help={t("theme.surfaceTargetHelp")}
+                        options={surfaceTargets.map((value) => ({
+                          value,
+                          label: t(`theme.surfaceTargets.${value}`),
+                          mark:
+                            Object.keys(look[`${value}Surface`]).length > 0
+                              ? t("theme.surfaceChanged")
+                              : undefined,
+                        }))}
+                        value={target}
+                        onChange={setTarget}
+                      />
+                      <fieldset
+                        key={target}
+                        aria-label={t(`theme.${target}Surface`)}
+                        className="flex min-w-0 flex-col gap-4"
+                      >
                         <SurfaceFields
-                          surface={look.headerSurface}
+                          surface={look[`${target}Surface`]}
                           inherited={[]}
                           palette={palette}
-                          usualRadius={usualRadiusInPixels.headerPart}
-                          onChange={(headerSurface) => update({ headerSurface })}
+                          usualRadius={
+                            usualRadiusInPixels[target === "header" ? "headerPart" : "block"]
+                          }
+                          onChange={(surface) => update({ [`${target}Surface`]: surface })}
                         />
-                      </Disclosure>
-                      <Disclosure label={t("theme.groupSurface")}>
-                        <SurfaceFields
-                          surface={look.groupSurface}
-                          inherited={[]}
-                          palette={palette}
-                          onChange={(groupSurface) => update({ groupSurface })}
-                        />
-                      </Disclosure>
-                      <Disclosure label={t("theme.serviceSurface")}>
-                        <SurfaceFields
-                          surface={look.serviceSurface}
-                          inherited={[]}
-                          palette={palette}
-                          onChange={(serviceSurface) => update({ serviceSurface })}
-                        />
-                      </Disclosure>
-                      <Disclosure label={t("theme.serverSurface")}>
-                        <SurfaceFields
-                          surface={look.serverSurface}
-                          inherited={[]}
-                          palette={palette}
-                          onChange={(serverSurface) => update({ serverSurface })}
-                        />
-                      </Disclosure>
+                      </fieldset>
                     </>
                   ),
                 },
               ]}
             />
             <div className="order-first sticky top-0 z-10 -mx-6 border-line border-b bg-panel px-6 pb-3 sm:order-last sm:mx-0 sm:self-start sm:border-b-0 sm:bg-transparent sm:p-0">
-              <ThemePreview look={look} detailed />
+              <ThemePreview
+                look={look}
+                detailed
+                selected={openTab === "surfaces" ? target : undefined}
+                onSelect={openTarget}
+              />
             </div>
           </Columns>
         </form>

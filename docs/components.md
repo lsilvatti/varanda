@@ -31,8 +31,8 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | A window                                  | `Dialog` (`footer` keeps actions in sight, `onDismiss` guards Escape); `ConfirmDialog` before a loss |
 | A deletion                                | `DeleteButton`, which asks first                                                                     |
 | A deletion that can be undone             | A `subtle-danger` `Button` that does not ask, followed by a way back, as `DeletedStatus` in `page`   |
-| Parts of a long form, one at a time       | `Tabs`. All stay on the page, so nothing typed is lost                                               |
-| One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`                                                    |
+| Parts of a long form, one at a time       | `Tabs`. All stay on the page, so nothing typed is lost. `openId` lets something else open one        |
+| One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`. A `mark` sets an option apart, also when read     |
 | Fields most people never need             | `Disclosure`, closed at first                                                                        |
 | Fields for a Surface                      | `SurfaceFields` in `surface`, for the editor and the Theme form                                      |
 | A name or an address in the editor        | `NameField` and `AddressField` in `page`, which say what is missing                                  |

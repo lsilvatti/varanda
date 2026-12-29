@@ -3,22 +3,35 @@ import { useTranslation } from "react-i18next";
 import { resolveSurface, surfaceVariables } from "../surface/surface.ts";
 import { createPalette, type Look, type Palette } from "../theme/palette.ts";
 import { themeVariables } from "../theme/variables.ts";
+import type { SurfaceTarget } from "./theme-options.ts";
 
 type Props = {
   look: Look;
   palette?: Palette | undefined;
   /** Shows sample text and buttons on wide screens so colors and Surface can be judged. */
   detailed?: boolean;
+  /** The part being styled, which is marked. */
+  selected?: SurfaceTarget | undefined;
+  /** Lets a click choose a part. The keyboard needs another way, because all of it is decorative. */
+  onSelect?: (target: SurfaceTarget) => void;
 };
 
 /** A small drawing of the page. It sets the variables of the Theme for itself alone. */
-export function ThemePreview({ look, palette = createPalette(look), detailed = false }: Props) {
+export function ThemePreview(props: Props) {
+  const { look, palette = createPalette(look), detailed = false, selected, onSelect } = props;
   const { t } = useTranslation();
   const variables = themeVariables(look, palette);
   const headerSurface = surfaceVariables(resolveSurface(look.headerSurface), palette);
   const groupSurface = surfaceVariables(resolveSurface(look.groupSurface), palette);
   const serviceSurface = surfaceVariables(resolveSurface(look.serviceSurface), palette);
   const serverSurface = surfaceVariables(resolveSurface(look.serverSurface), palette);
+  const partProps = (target: SurfaceTarget) =>
+    onSelect && {
+      "data-surface": target,
+      "data-selected": target === selected || undefined,
+      onClick: () => onSelect(target),
+    };
+  const partClass = onSelect ? "varanda-preview-target" : "";
 
   return (
     <span
@@ -36,8 +49,9 @@ export function ThemePreview({ look, palette = createPalette(look), detailed = f
         }}
       />
       <span
-        className={`varanda-surface relative flex items-center gap-2 rounded-[var(--surface-radius,0.5rem)] p-2 ${detailed ? "sm:hidden" : ""}`}
+        className={`${partClass} varanda-surface relative flex items-center gap-2 rounded-[var(--surface-radius,0.5rem)] p-2 ${detailed ? "sm:hidden" : ""}`}
         style={serviceSurface}
+        {...partProps("service")}
       >
         <span className="size-6 flex-none rounded-md bg-[var(--surface-icon,var(--varanda-accent))]" />
         <span className="flex flex-1 flex-col gap-1.5">
@@ -49,8 +63,9 @@ export function ThemePreview({ look, palette = createPalette(look), detailed = f
       {detailed && (
         <span className="relative hidden flex-col gap-3 sm:flex">
           <span
-            className="varanda-surface flex items-center justify-between gap-3 px-3.5 py-2.5"
+            className={`${partClass} varanda-surface flex items-center justify-between gap-3 px-3.5 py-2.5`}
             style={headerSurface}
+            {...partProps("header")}
           >
             <span className="flex items-center gap-2 font-bold text-sm text-[var(--surface-ink,var(--varanda-ink))]">
               <span className="size-5 flex-none rounded-md bg-primary" />
@@ -62,12 +77,17 @@ export function ThemePreview({ look, palette = createPalette(look), detailed = f
           </span>
           <span className="flex flex-col gap-2">
             <span
-              className="varanda-plate varanda-surface font-semibold text-sm text-[var(--surface-ink,var(--varanda-ink))]"
+              className={`${partClass} varanda-plate varanda-surface font-semibold text-sm text-[var(--surface-ink,var(--varanda-ink))]`}
               style={groupSurface}
+              {...partProps("group")}
             >
               {t("theme.preview.heading")}
             </span>
-            <span className="varanda-surface flex flex-col gap-3 p-4" style={serviceSurface}>
+            <span
+              className={`${partClass} varanda-surface flex flex-col gap-3 p-4`}
+              style={serviceSurface}
+              {...partProps("service")}
+            >
               <span className="flex items-center gap-3">
                 <span className="flex size-10 flex-none items-center justify-center rounded-[min(var(--surface-radius,100vmax),var(--varanda-control-radius))] bg-[var(--surface-icon,var(--varanda-accent))] font-bold text-base text-[var(--surface-on-icon,var(--varanda-on-accent))]">
                   M
@@ -94,7 +114,11 @@ export function ThemePreview({ look, palette = createPalette(look), detailed = f
               </span>
             </span>
           </span>
-          <span className="varanda-surface flex flex-col gap-2 p-3.5" style={serverSurface}>
+          <span
+            className={`${partClass} varanda-surface flex flex-col gap-2 p-3.5`}
+            style={serverSurface}
+            {...partProps("server")}
+          >
             <span className="flex items-baseline justify-between gap-2 text-sm">
               <span className="font-semibold text-[var(--surface-ink,var(--varanda-ink))]">
                 {t("theme.preview.server")}

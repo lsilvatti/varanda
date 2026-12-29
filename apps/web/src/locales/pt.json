@@ -447,6 +447,15 @@
     },
     "blur": "Desfoque do fundo: {{value}} px",
     "save": "Salvar tema",
+    "surfaceTarget": "Parte a personalizar",
+    "surfaceTargetHelp": "Um ponto marca as partes que você mudou.",
+    "surfaceTargets": {
+      "header": "Cabeçalho",
+      "group": "Grupos",
+      "service": "Serviços",
+      "server": "Servidores"
+    },
+    "surfaceChanged": "alterado",
     "headerSurface": "Aparência do cabeçalho",
     "groupSurface": "Aparência dos grupos",
     "serviceSurface": "Aparência dos serviços",

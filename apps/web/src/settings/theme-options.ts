@@ -8,3 +8,7 @@ export function useThemeOptions(themes: Theme[]): ThemeOption[] {
   const { t } = useTranslation();
   return [...builtInThemeIds.map((id) => ({ id, name: t(`theme.names.${id}`) })), ...themes];
 }
+
+/** What a Theme gives a Surface to, in the order of the page. */
+export const surfaceTargets = ["header", "group", "service", "server"] as const;
+export type SurfaceTarget = (typeof surfaceTargets)[number];

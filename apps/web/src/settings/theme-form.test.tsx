@@ -43,6 +43,11 @@ const openTab = (name: string) => fireEvent.click(screen.getByRole("tab", { name
 const choose = (group: string, name: string) =>
   fireEvent.click(within(screen.getByRole("group", { name: group })).getByRole("radio", { name }));
 
+const targets = () => within(screen.getByRole("group", { name: "Part to style" }));
+const target = (name: string) =>
+  fireEvent.click(targets().getByRole("radio", { name: new RegExp(`^${name}`) }));
+const fieldsOf = (name: string) => within(screen.getByRole("group", { name: `${name} look` }));
+
 test("sorts its fields into the Palette, Background and Surfaces tabs", () => {
   renderForm();
   const panel = (name: string) => within(screen.getByRole("tabpanel", { name }));
@@ -63,7 +68,7 @@ test("sorts its fields into the Palette, Background and Surfaces tabs", () => {
   expect(panel("Background").getByLabelText(/^Background blur/)).toBeTruthy();
 
   openTab("Surfaces");
-  expect(panel("Surfaces").getByText("Servers look")).toBeTruthy();
+  expect(panel("Surfaces").getByRole("group", { name: "Part to style" })).toBeTruthy();
 });
 
 test("Save opens the tab of the field that keeps it from saving", () => {
@@ -339,37 +344,22 @@ test("customizes Header, Groups, Services and Servers independently, including g
   fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Neon" } });
   openTab("Surfaces");
 
-  const headerDisclosure = screen.getByText("Header look").closest("details");
-  const groupsDisclosure = screen.getByText("Groups look").closest("details");
-  const servicesDisclosure = screen.getByText("Services look").closest("details");
-  const serversDisclosure = screen.getByText("Servers look").closest("details");
-  if (!headerDisclosure || !groupsDisclosure || !servicesDisclosure || !serversDisclosure) {
-    throw new Error("Expected surface disclosures");
-  }
-
-  fireEvent.change(within(headerDisclosure).getByLabelText("Shadow"), {
-    target: { value: "medium" },
-  });
-  fireEvent.change(within(groupsDisclosure).getByLabelText(/^Opacity:/), {
-    target: { value: "65" },
-  });
-  fireEvent.change(within(servicesDisclosure).getByLabelText(/^Border:/), {
-    target: { value: "2" },
-  });
-  fireEvent.click(within(servicesDisclosure).getByRole("radio", { name: "Dashed" }));
-  fireEvent.change(within(servicesDisclosure).getByLabelText(/^Border opacity:/), {
-    target: { value: "80" },
-  });
-  fireEvent.change(within(servicesDisclosure).getByLabelText("Shadow"), {
-    target: { value: "glow" },
-  });
-  const shadowColor = within(servicesDisclosure).getByRole("group", { name: "Shadow color" });
+  target("Header");
+  fireEvent.change(fieldsOf("Header").getByLabelText("Shadow"), { target: { value: "medium" } });
+  target("Groups");
+  fireEvent.change(fieldsOf("Groups").getByLabelText(/^Opacity:/), { target: { value: "65" } });
+  target("Services");
+  const services = fieldsOf("Services");
+  fireEvent.change(services.getByLabelText(/^Border:/), { target: { value: "2" } });
+  fireEvent.click(services.getByRole("radio", { name: "Dashed" }));
+  fireEvent.change(services.getByLabelText(/^Border opacity:/), { target: { value: "80" } });
+  fireEvent.change(services.getByLabelText("Shadow"), { target: { value: "glow" } });
+  const shadowColor = services.getByRole("group", { name: "Shadow color" });
   expect(
     within(shadowColor).getByRole<HTMLInputElement>("radio", { name: "Primary" }).checked,
   ).toBe(true);
-  fireEvent.change(within(serversDisclosure).getByLabelText("Shadow"), {
-    target: { value: "soft" },
-  });
+  target("Servers");
+  fireEvent.change(fieldsOf("Servers").getByLabelText("Shadow"), { target: { value: "soft" } });
 
   fireEvent.click(screen.getByRole("button", { name: "Save Theme" }));
   await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
@@ -386,6 +376,83 @@ test("customizes Header, Groups, Services and Servers independently, including g
     },
     serverSurface: { shadow: "soft" },
   });
+});
+
+test("shows the fields of one Surface at a time", () => {
+  renderForm();
+  openTab("Surfaces");
+  const shown = () =>
+    screen.getAllByRole("group", { name: / look$/ }).map((group) => group.ariaLabel);
+  expect(shown()).toEqual(["Header look"]);
+
+  for (const name of ["Groups", "Services", "Servers", "Header"]) {
+    target(name);
+    expect(shown()).toEqual([`${name} look`]);
+  }
+});
+
+test("names the changed Surfaces, and one going back to the default leaves the others", async () => {
+  const request = vi.fn(() => new Promise<Appearance>(() => {}));
+  const { look } = builtInThemes.morning;
+  renderForm({
+    request,
+    name: "Ocean",
+    initialLook: { ...look, serviceSurface: { shadow: "soft" } },
+  });
+  openTab("Surfaces");
+  const names = () =>
+    targets()
+      .getAllByRole("radio")
+      .map((radio) => radio.closest("label")?.textContent);
+  expect(names()).toEqual(["Header", "Groups", "Services (changed)", "Servers"]);
+
+  target("Groups");
+  fireEvent.change(fieldsOf("Groups").getByLabelText(/^Opacity:/), { target: { value: "65" } });
+  expect(targets().getByRole("radio", { name: "Groups (changed)" })).toBeTruthy();
+
+  target("Services");
+  fireEvent.click(fieldsOf("Services").getByRole("button", { name: "Back to the default" }));
+  expect(names()).toEqual(["Header", "Groups (changed)", "Services", "Servers"]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Save Theme" }));
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+  expect(request).toHaveBeenCalledWith(
+    expect.objectContaining({
+      headerSurface: {},
+      groupSurface: { opacityInPercent: 65 },
+      serviceSurface: {},
+      serverSurface: {},
+    }),
+  );
+});
+
+test("a click on a part of the preview opens the Surfaces tab on it and marks the part", () => {
+  const { container } = renderForm();
+  const marked = () =>
+    [...container.querySelectorAll<HTMLElement>("[data-surface][data-selected]")].map(
+      ({ dataset }) => dataset.surface,
+    );
+  // The heading stands for the Group, and the big drawing of a Service has the button Open.
+  for (const [text, name, surface] of [
+    ["Server", "Servers", "server"],
+    ["Varanda", "Header", "header"],
+    ["Media", "Groups", "group"],
+    ["Open", "Services", "service"],
+  ] as const) {
+    openTab("Palette");
+    expect(marked()).toEqual([]);
+
+    const preview = container.querySelector<HTMLElement>('span[aria-hidden="true"]');
+    fireEvent.click(within(preview as HTMLElement).getByText(text));
+    expect(screen.getByRole("tabpanel", { name: "Surfaces" })).toBeTruthy();
+    expect(fieldsOf(name)).toBeTruthy();
+    expect(new Set(marked())).toEqual(new Set([surface]));
+    // Where the keyboard goes on from, and what scrolls into sight.
+    expect(document.activeElement).toBe(targets().getByRole("radio", { name }));
+  }
+
+  target("Servers");
+  expect(marked()).toEqual(["server"]);
 });
 
 const question = () => screen.queryByRole("dialog", { name: "Discard the changes to this Theme?" });

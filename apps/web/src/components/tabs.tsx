@@ -16,16 +16,25 @@ type Props = Omit<ComponentProps<"div">, "children"> & {
   /** What the tabs are parts of, read aloud before their names. */
   label: string;
   tabs: readonly [Tab, ...Tab[]];
+  /** The open one, when something other than its name can open it too. Otherwise Tabs keeps it. */
+  openId?: string;
+  onOpenChange?: (id: string) => void;
 };
 
 /**
  * Parts of one form or window, of which one is shown. The others stay on the page, hidden, so that
  * they keep their state and still take part in the validation of their form.
  */
-export function Tabs({ label, tabs, className, ...props }: Props) {
+export function Tabs(allProps: Props) {
+  const { label, tabs, openId: givenId, onOpenChange, className, ...props } = allProps;
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
-  const [openId, setOpenId] = useState(tabs[0].id);
+  const [ownId, setOwnId] = useState(tabs[0].id);
+  const openId = givenId ?? ownId;
+  function setOpenId(next: string) {
+    setOwnId(next);
+    onOpenChange?.(next);
+  }
   const tabId = (name: string) => `${id}${name}-tab`;
   const panelId = (name: string) => `${id}${name}-panel`;
 

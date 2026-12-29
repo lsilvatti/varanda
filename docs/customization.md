@@ -171,6 +171,7 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 | `varanda-header-preview-hint` | Editor: text above it, saying that a part can be selected                                             |                                                                                     |
 | `varanda-city-names`          | Editor: cities found                                                                                  |                                                                                     |
 | `varanda-icon-names`          | Editor: icons found in the collection                                                                 |                                                                                     |
+| `varanda-preview-target`      | Settings: part of the preview of a Theme that a click chooses                                         | `data-surface`, `data-selected`                                                     |
 | `varanda-import-summary`      | Settings: export date and counts in the import dialog                                                 |                                                                                     |
 | `varanda-import-warnings`     | Settings: warnings callout in the import dialog                                                       |                                                                                     |
 
@@ -178,6 +179,7 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 - `data-part` is `brand`, `shortcuts`, `search`, `clock`, `weather` or `menu`, and `title` in place of the search in the editor and the Settings. `data-background` is `panel` or `band`, and absent without a background. `data-stays-at-top` is absent when the top scrolls with the page.
 - `data-columns` is the width of a Block, from 3 to 12. `data-shown-as` is `banner` or `tile` on a Service, and `meter`, `history`, `ring` or `number` on a server.
 - In the editor, a Block or Service has `data-selected` while its panel is open, and `data-incomplete` while it lacks a name or a valid link. `data-side` is `left` or `right`.
+- `data-surface` is `header`, `group`, `service` or `server`. The part whose look is being edited has `data-selected`.
 - `data-has-background` marks a Group with a background of its own, or the icon of a Service with the colored square behind it. `data-has-bare-name` marks a Group without a background behind its name.
 - The look chosen in the editor for the top, a Block or a Service reaches `varanda-surface` as variables, so a rule of yours for that class, `varanda-header-part`, `varanda-server` or `varanda-service`, wins over it.
 - `data-status` is `online`, `offline` or `unknown`. It is absent when the Service is not checked.
@@ -201,6 +203,7 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-checkbox`           | A checkbox with its label                               |                              |
 | `varanda-choice`             | A few options side by side, of which one is chosen      |                              |
 | `varanda-choice-option`      | One of them                                             |                              |
+| `varanda-choice-mark`        | Dot on an option that differs, as a changed Surface     |                              |
 | `varanda-disclosure`         | Fields that stay closed until they are needed           | `open`                       |
 | `varanda-disclosure-label`   | What opens them                                         |                              |
 | `varanda-disclosure-content` | The fields                                              |                              |
