@@ -215,6 +215,8 @@
   },
   "actions": {
     "save": "Salvar",
+    "saving": "Salvando…",
+    "discard": "Descartar",
     "delete": "Excluir {{name}}",
     "moveUp": "Mover {{name}} para cima",
     "moveDown": "Mover {{name}} para baixo",
@@ -342,6 +344,7 @@
       "night": "Noite"
     },
     "own": "Seus temas",
+    "ownHelp": "Os temas que você criar, editar ou excluir aqui são salvos na hora.",
     "startFrom": "Começar a partir de",
     "create": "Criar um tema",
     "edit": "Editar {{name}}",
@@ -384,7 +387,7 @@
     "help": "Exportar salva a página, as configurações, os temas, o código personalizado e as imagens em um arquivo, para guardar ou levar a outra instalação. Ele tem seus endereços, sua cidade e seu JavaScript, então não o publique. As senhas nunca vão nele.",
     "export": "Exportar",
     "import": "Importar",
-    "saveFirst": "Salve as alterações primeiro."
+    "saveFirst": "Salve ou descarte as alterações primeiro."
   },
   "import": {
     "title": "Substituir tudo por este arquivo?",

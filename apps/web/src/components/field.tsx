@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, useId } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useId } from "react";
 import { classes } from "./classes.ts";
 import { ErrorText, HelpText } from "./text.tsx";
 
@@ -26,6 +26,16 @@ export function Field({ label, help, error, className, children }: FieldProps) {
   const id = useId();
   const helpId = `${id}help`;
   const errorId = `${id}error`;
+
+  // So that the form does not submit, and the browser leads to the control instead.
+  useEffect(() => {
+    // An input, a select or a textarea. Anything else has no validity to set.
+    const control = document.getElementById(id) as HTMLInputElement | null;
+    if (!error || !control?.setCustomValidity) return;
+    control.setCustomValidity(error);
+    return () => control.setCustomValidity("");
+  }, [id, error]);
+
   return (
     <div className={classes("varanda-field", className)}>
       <label htmlFor={id} className="varanda-label">

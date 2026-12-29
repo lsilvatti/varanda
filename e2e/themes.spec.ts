@@ -84,11 +84,13 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   await expect(page.getByRole("button", { name: "Add a change" })).toHaveCount(0);
   await times.last().fill("12:00");
   await expect(page.getByRole("alert")).toHaveText(/same time/);
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  // Leaving the field put the added change beside the one with the same time.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(times.nth(1)).toBeFocused();
 
   // A change goes to its place in the day once its time is filled in.
-  await times.last().fill("09:00");
-  await times.last().blur();
+  await times.nth(2).fill("09:00");
+  await times.nth(2).blur();
   await expect(themes.nth(1)).toHaveValue("night");
   await expect(times.nth(1)).toHaveValue("09:00");
   await page.getByRole("button", { name: "Remove Night (9:00 AM)" }).click();

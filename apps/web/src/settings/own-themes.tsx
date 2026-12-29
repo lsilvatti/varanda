@@ -2,7 +2,7 @@ import type { Theme, ThemeId } from "@varanda/contract";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { addTheme, deleteTheme, updateTheme } from "../api.ts";
-import { Button, ItemList, ItemRow, Panel, SelectField } from "../components/index.ts";
+import { Button, HelpText, ItemList, ItemRow, Panel, SelectField } from "../components/index.ts";
 import { DeleteButton, ErrorMessage } from "../shell/index.ts";
 import { resolveTheme } from "../theme/current-theme.ts";
 import { useAppearanceChange } from "../theme/use-appearance.ts";
@@ -22,6 +22,7 @@ export function OwnThemes({ themes, onDeleted }: Props) {
 
   return (
     <Panel title={t("theme.own")}>
+      <HelpText>{t("theme.ownHelp")}</HelpText>
       {themes.length > 0 && (
         <ItemList>
           {themes.map(({ id, name }) => (

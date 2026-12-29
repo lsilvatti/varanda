@@ -130,3 +130,16 @@ test("both changes at the same time are invalid and described by the error", () 
   expect(third?.getAttribute("aria-invalid")).toBeNull();
   expect(third?.getAttribute("aria-describedby")).toBeNull();
 });
+
+test("changes at the same time are invalid to the form", () => {
+  render(<Schedule />);
+  const [first, second] = screen.getAllByLabelText<HTMLInputElement>("Starts at");
+  expect(first?.validity.valid).toBe(true);
+
+  fireEvent.change(second as HTMLInputElement, { target: { value: "06:00" } });
+  expect(first?.validationMessage).toMatch(/^Two changes start at the same time/);
+  expect(second?.validity.valid).toBe(false);
+
+  fireEvent.change(second as HTMLInputElement, { target: { value: "12:00" } });
+  expect(first?.validity.valid).toBe(true);
+});

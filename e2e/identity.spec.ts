@@ -26,7 +26,9 @@ test("the Administrator gives the installation its own name, logo and favicon", 
   await name.fill("   ");
   await expect(name).toHaveAttribute("aria-invalid", "true");
   await expect(name).toHaveAccessibleDescription("Write more than spaces.");
-  await expect(save).toBeDisabled();
+  await save.click();
+  await expect(name).toBeFocused();
+  await expect(page.getByRole("status")).toHaveCount(0);
 
   await page.getByLabel("Installation name").fill("Beach house");
   await page.getByLabel("Logo", { exact: true }).setInputFiles(picture("teal"));

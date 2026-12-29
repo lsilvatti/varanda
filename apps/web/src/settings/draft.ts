@@ -1,7 +1,8 @@
 import type { Appearance, Language, Settings, ThemeId } from "@varanda/contract";
-import type { CodeRow } from "./code-list.tsx";
+import { type CodeRow, withoutKey } from "./code-list.tsx";
 import type { PickedImage } from "./image-field.tsx";
-import type { ChangeRow } from "./theme-changes.ts";
+import { networksIn } from "./networks.ts";
+import { type ChangeRow, sortedByTime } from "./theme-changes.ts";
 
 /** Everything the settings form holds until it is saved. */
 export type Draft = {
@@ -43,6 +44,40 @@ export function draftOf({ identity, customCss, choice }: Appearance, settings: S
     changes: choice.changes.map((change, key) => ({ ...change, key })),
   };
 }
+
+const savedCode = (row: CodeRow) => ({ ...withoutKey(row), name: row.name.trim() });
+
+/** What saving would send, in the form the server keeps it. */
+export function valuesOf(draft: Draft) {
+  const { themeId, changesWithTime } = draft;
+  return {
+    settings: {
+      searchEngine: draft.searchEngine,
+      opensInNewTab: draft.opensInNewTab,
+      temperatureUnit: draft.temperatureUnit,
+      openNetworks: networksIn(draft.openNetworks),
+      trustedProxies: networksIn(draft.trustedProxies),
+      customJavaScript: draft.customJavaScript.map(savedCode),
+      checkIntervalInSeconds: Number(draft.checkInterval),
+    },
+    identity: {
+      language: draft.language,
+      name: draft.name.trim(),
+      logo: draft.logo,
+      favicon: draft.favicon,
+    },
+    customCss: draft.customCss.map(savedCode),
+    choice: {
+      themeId,
+      changesWithTime,
+      changes: sortedByTime(draft.changes).map(({ startsAt, themeId }) => ({ startsAt, themeId })),
+    },
+  };
+}
+
+/** A file serializes as an empty object, which is enough to tell that an image was picked. */
+export const savesTheSame = (one: Draft, other: Draft) =>
+  JSON.stringify(valuesOf(one)) === JSON.stringify(valuesOf(other));
 
 /** For when a Theme is deleted after being chosen, but before that choice was saved. */
 export function withoutTheme(draft: Draft, deletedId: ThemeId): Draft {

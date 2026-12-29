@@ -215,6 +215,8 @@
   },
   "actions": {
     "save": "Save",
+    "saving": "Saving…",
+    "discard": "Discard",
     "delete": "Delete {{name}}",
     "moveUp": "Move {{name}} up",
     "moveDown": "Move {{name}} down",
@@ -342,6 +344,7 @@
       "night": "Night"
     },
     "own": "Your Themes",
+    "ownHelp": "Themes you create, edit or delete here are saved immediately.",
     "startFrom": "Start from",
     "create": "Create a Theme",
     "edit": "Edit {{name}}",
@@ -384,7 +387,7 @@
     "help": "Exporting saves the page, settings, themes, custom code and images in one file, to keep or to take to another installation. It has your addresses, your city and your JavaScript, so keep it private. Passwords are never in it.",
     "export": "Export",
     "import": "Import",
-    "saveFirst": "Save your changes first."
+    "saveFirst": "Save or discard your changes first."
   },
   "import": {
     "title": "Replace everything with this file?",

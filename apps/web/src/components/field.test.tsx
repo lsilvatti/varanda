@@ -30,3 +30,12 @@ test("without an error the control keeps what the screen says about it", () => {
   expect(input.getAttribute("aria-invalid")).toBe("true");
   expect(describedBy(input)).toEqual(["Of the day.", "Taken."]);
 });
+
+test("a control with an error is invalid to its form, until the error is gone", () => {
+  const { rerender } = render(<InputField label="Port" error="Not a number." />);
+  const input = screen.getByLabelText<HTMLInputElement>("Port");
+  expect(input.validationMessage).toBe("Not a number.");
+
+  rerender(<InputField label="Port" />);
+  expect(input.validity.valid).toBe(true);
+});

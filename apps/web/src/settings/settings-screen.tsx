@@ -15,21 +15,21 @@ import {
   CheckboxField,
   ChoiceField,
   Columns,
+  Icon,
   InputField,
   Panel,
   SelectField,
 } from "../components/index.ts";
 import { CobogoBlock, LeaveGuard, QueryStatus, Screen, TitleBar } from "../shell/index.ts";
 import { useAppearance, useAppearanceChange } from "../theme/use-appearance.ts";
-import { CodeList, withoutKey } from "./code-list.tsx";
-import { type Draft, draftOf, withoutTheme } from "./draft.ts";
+import { CodeList } from "./code-list.tsx";
+import { type Draft, draftOf, savesTheSame, valuesOf, withoutTheme } from "./draft.ts";
 import { ExportPanel } from "./export-panel.tsx";
 import { ImageField, type PickedImage } from "./image-field.tsx";
 import { isOnlySpaces } from "./names.ts";
 import { NetworkFields } from "./network-fields.tsx";
-import { networksIn, networksProblem } from "./networks.ts";
 import { OwnThemes } from "./own-themes.tsx";
-import { hasRepeatedTime, sortedByTime } from "./theme-changes.ts";
+import { sortedByTime } from "./theme-changes.ts";
 import { ThemeFields } from "./theme-fields.tsx";
 import { useSettings, useSettingsChange } from "./use-settings.ts";
 
@@ -71,7 +71,6 @@ function SettingsForm({ settings, appearance }: FormProps) {
   const { t } = useTranslation();
   const formId = useId();
   const [draft, setDraft] = useState(() => draftOf(appearance, settings));
-  const [isChanged, setIsChanged] = useState(false);
   const settingsChange = useSettingsChange();
   const identityChange = useAppearanceChange(saveIdentity);
   const cssChange = useAppearanceChange(saveCustomCss);
@@ -79,47 +78,38 @@ function SettingsForm({ settings, appearance }: FormProps) {
 
   const save = useMutation({
     mutationFn: async () => {
-      await settingsChange.mutateAsync({
-        searchEngine: draft.searchEngine,
-        opensInNewTab: draft.opensInNewTab,
-        temperatureUnit: draft.temperatureUnit,
-        openNetworks: networksIn(draft.openNetworks),
-        trustedProxies: networksIn(draft.trustedProxies),
-        customJavaScript: draft.customJavaScript.map(withoutKey),
-        checkIntervalInSeconds: Number(draft.checkInterval),
+      const { settings, identity, customCss, choice } = valuesOf(draft);
+      await settingsChange.mutateAsync(settings);
+      const { language, name, logo, favicon } = identity;
+      const saved = await identityChange.mutateAsync({
+        language,
+        name,
+        logoId: await storedId(logo),
+        faviconId: await storedId(favicon),
       });
-      const { identity } = await identityChange.mutateAsync({
-        language: draft.language,
-        name: draft.name,
-        logoId: await storedId(draft.logo),
-        faviconId: await storedId(draft.favicon),
-      });
-      await cssChange.mutateAsync(draft.customCss.map(withoutKey));
-      const changes = sortedByTime(draft.changes);
-      const { themeId, changesWithTime } = draft;
-      await choiceChange.mutateAsync({
-        themeId,
-        changesWithTime,
-        changes: changes.map(({ startsAt, themeId }) => ({ startsAt, themeId })),
-      });
-      return { changes, logo: { id: identity.logoId }, favicon: { id: identity.faviconId } };
+      await cssChange.mutateAsync(customCss);
+      await choiceChange.mutateAsync(choice);
+      const { logoId, faviconId } = saved.identity;
+      return {
+        changes: sortedByTime(draft.changes),
+        logo: { id: logoId },
+        favicon: { id: faviconId },
+      };
     },
-    onSuccess: (saved) => {
-      setDraft((current) => ({ ...current, ...saved }));
-      setIsChanged(false);
-    },
+    onSuccess: (saved) => setDraft((current) => ({ ...current, ...saved })),
   });
 
-  const hasNetworkProblem = [draft.openNetworks, draft.trustedProxies].some(networksProblem);
+  // Saving takes several requests, and until the last one the changes still count as unsaved.
+  const isChanged = save.isPending || !savesTheSame(draft, draftOf(appearance, settings));
   const hasBlankName = isOnlySpaces(draft.name);
-  const canSave =
-    !hasNetworkProblem &&
-    !hasBlankName &&
-    !(draft.changesWithTime && hasRepeatedTime(draft.changes));
 
   function update(values: Partial<Draft>) {
     setDraft((current) => ({ ...current, ...values }));
-    setIsChanged(true);
+    save.reset();
+  }
+
+  function discard() {
+    setDraft(draftOf(appearance, settings));
     save.reset();
   }
 
@@ -132,9 +122,23 @@ function SettingsForm({ settings, appearance }: FormProps) {
         bar: (
           <TitleBar canGoBack title={t("settings.title")}>
             {isChanged && (
-              <p className="whitespace-nowrap px-1 text-muted text-sm">{t("settings.unsaved")}</p>
+              <>
+                <p className="whitespace-nowrap px-1 text-muted text-sm @max-lg:sr-only">
+                  {t("settings.unsaved")}
+                </p>
+                <Button
+                  variant="quiet"
+                  className="@max-lg:w-11 @max-lg:p-0"
+                  aria-label={t("actions.discard")}
+                  disabled={save.isPending}
+                  onClick={discard}
+                >
+                  <Icon name="undo" />
+                  <span className="@max-lg:hidden">{t("actions.discard")}</span>
+                </Button>
+              </>
             )}
-            {save.isSuccess && (
+            {save.isSuccess && !isChanged && (
               <p role="status" className="whitespace-nowrap px-1 text-sm">
                 {t("settings.saved")}
               </p>
@@ -143,9 +147,10 @@ function SettingsForm({ settings, appearance }: FormProps) {
               type="submit"
               variant="primary"
               form={formId}
-              disabled={save.isPending || !canSave}
+              disabled={save.isPending || !isChanged}
+              aria-busy={save.isPending || undefined}
             >
-              {t("actions.save")}
+              {save.isPending ? t("actions.saving") : t("actions.save")}
             </Button>
           </TitleBar>
         ),

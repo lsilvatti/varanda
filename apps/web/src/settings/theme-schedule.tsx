@@ -133,6 +133,7 @@ export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
                 <InputField
                   label={t("theme.startsAt")}
                   ref={(input) => {
+                    input?.setCustomValidity(isRepeated ? t("theme.repeatedTime") : "");
                     if (!input || addedKey.current !== key) return;
                     addedKey.current = undefined;
                     input.focus();

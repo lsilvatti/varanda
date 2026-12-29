@@ -89,3 +89,57 @@ test("asks before leaving the settings with changes that were not saved", async 
   await back.click();
   await expect(page).toHaveURL("/");
 });
+
+test("Save leads to the first invalid field, out from under the top", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  const name = page.getByLabel("Installation name");
+  const networks = page.getByLabel("Networks without login");
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  const isBelowTheTop = async (field: typeof name) => {
+    const bar = await page.locator(".varanda-bar").boundingBox();
+    const box = await field.boundingBox();
+    return Boolean(bar && box && box.y >= bar.y + bar.height);
+  };
+
+  await expect(save).toBeDisabled();
+  await networks.fill("home");
+  await name.fill("   ");
+  await page.keyboard.press("End");
+  await page.mouse.wheel(0, 5000);
+  await save.click();
+  await expect(name).toBeFocused();
+  expect(await isBelowTheTop(name)).toBe(true);
+
+  await name.fill("Varanda");
+  await page.mouse.wheel(0, 5000);
+  await save.click();
+  await expect(networks).toBeFocused();
+  expect(await isBelowTheTop(networks)).toBe(true);
+  await expect(page.getByRole("status")).toHaveCount(0);
+});
+
+test("Discard brings the saved values back, also on the narrowest phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  const name = page.getByLabel("Installation name");
+  await expect(name).toHaveValue("Varanda");
+
+  await name.fill("Never saved");
+  const bar = page.locator(".varanda-bar");
+  const discard = page.getByRole("button", { name: "Discard" });
+  await expect(discard).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+  expect(await bar.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+
+  await discard.click();
+  await expect(name).toHaveValue("Varanda");
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await page.getByRole("link", { name: "Back to the page" }).click();
+  await expect(page).toHaveURL("/");
+});

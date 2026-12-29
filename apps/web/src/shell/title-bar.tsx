@@ -16,7 +16,8 @@ type Props = {
 export function TitleBar({ title, canGoBack = false, isTitleOptional = false, children }: Props) {
   const { t } = useTranslation();
   return (
-    <Bar className="justify-end">
+    // A container, so that the actions can take less room in a narrow one.
+    <Bar className="@container justify-end">
       {canGoBack && (
         <LinkButton to="/" replace variant="quiet" shape="square" aria-label={t("page.back")}>
           <Icon name="back" />
