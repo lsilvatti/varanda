@@ -37,3 +37,17 @@ test("a name of only spaces is flagged and cannot be saved", () => {
   expect(name.getAttribute("aria-invalid")).toBeNull();
   expect(save.disabled).toBe(false);
 });
+
+test("the blur slider shows its value in pixels", () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ThemeForm
+        title="Create a Theme"
+        startingPoint={resolveTheme("morning", [])}
+        request={() => new Promise(() => {})}
+        onClose={() => {}}
+      />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByLabelText("Background blur: 0 px")).toBeTruthy();
+});

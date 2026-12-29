@@ -130,7 +130,7 @@ export function ThemeForm({ title, name = "", startingPoint, request, onClose }:
             )}
             {background.kind !== "color" && (
               <InputField
-                label={t("theme.blur")}
+                label={t("theme.blur", { value: look.blurInPixels })}
                 type="range"
                 min={0}
                 max={40}

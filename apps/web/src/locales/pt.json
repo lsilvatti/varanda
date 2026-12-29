@@ -280,7 +280,7 @@
     "checkInterval": "Segundos entre as verificações",
     "saved": "Salvo",
     "general": "Geral",
-    "unsaved": "Não salvo",
+    "unsaved": "Alterações não salvas",
     "opensInNewTab": "Abrir serviços em uma nova aba",
     "language": "Idioma",
     "browserLanguage": "O mesmo do navegador",
@@ -296,7 +296,7 @@
   "networks": {
     "title": "Acesso sem login",
     "help": "Quem está nestas redes vê a página sem a senha. Mudar qualquer coisa sempre pede a senha, e tudo o que vem da internet também.",
-    "seenAt": "O Varanda vê você em {{address}}.",
+    "seenAt": "A Varanda vê você em {{address}}.",
     "verdicts": {
       "open": "Daqui a página abre sem login.",
       "not-listed": "Daqui a página pede login, porque a rede não está na lista.",
@@ -308,9 +308,9 @@
     "add": "Liberar {{suggestion}}",
     "addProxy": "Confiar no proxy {{suggestion}}",
     "open": "Redes sem login",
-    "openHelp": "Uma em cada linha, como 192.168.1.0/24. Vazio, todos fazem login.",
+    "openHelp": "Um endereço ou faixa por linha, como 192.168.1.0/24. Deixe vazio e todos precisam fazer login.",
     "proxies": "Proxies confiáveis",
-    "proxiesHelp": "Só para abrir a página também por um proxy, como o Nginx. O endereço dele, um em cada linha. Um proxy dentro de uma rede liberada que não diz em nome de quem pede abre a página para todos que ele atende.",
+    "proxiesHelp": "Só é preciso quando um proxy, como o Nginx, também abre a página: informe o endereço dele, um por linha. Um proxy dentro de uma rede liberada precisa dizer em nome de quem pede, ou abre a página para todos que ele atende.",
     "invalid": "Não é uma rede: {{networks}}. Escreva um endereço ou uma faixa, como 192.168.1.0/24.",
     "tooMany": "No máximo {{maximumNetworks}} redes. Há {{total}}."
   },
@@ -349,7 +349,7 @@
     "create": "Criar um tema",
     "edit": "Editar {{name}}",
     "name": "Nome do tema",
-    "scheme": "Esquema",
+    "scheme": "Modo",
     "schemes": {
       "light": "Claro",
       "dark": "Escuro"
@@ -365,16 +365,18 @@
     "backgroundColor": "Cor do fundo",
     "image": "Arquivo da imagem",
     "imageHelp": "PNG, JPEG, WebP ou SVG, com até 10 MB.",
-    "blur": "Desfoque do fundo",
+    "blur": "Desfoque do fundo: {{value}} px",
     "save": "Salvar tema",
     "blockSurface": "Aparência do cabeçalho, grupos e serviços"
   },
   "customCode": {
     "title": "Código personalizado",
     "css": "CSS",
-    "cssHelp": "Carrega nesta ordem, em todas as telas menos nas configurações. Pode ser visto antes do login, então não coloque segredos nele.",
+    "cssHelp": "Vale em todas as telas, menos nas configurações. Pode ser visto antes do login, então não coloque segredos nele.",
+    "cssOrder": "Carrega nesta ordem.",
     "javaScript": "JavaScript",
-    "javaScriptHelp": "Roda nesta ordem, só na página. Ele pode fazer tudo o que você pode na Varanda depois de entrar, então use apenas código em que confia.",
+    "javaScriptHelp": "Roda só na página. Ele pode fazer tudo o que você pode na Varanda depois de entrar, então use apenas código em que confia.",
+    "javaScriptOrder": "Roda nesta ordem.",
     "add": "Adicionar {{language}}",
     "edit": "Editar {{name}}",
     "name": "Nome",
@@ -383,8 +385,8 @@
     "done": "Concluir"
   },
   "export": {
-    "title": "Cópia de tudo",
-    "help": "Exportar salva a página, as configurações, os temas, o código personalizado e as imagens em um arquivo, para guardar ou levar a outra instalação. Ele tem seus endereços, sua cidade e seu JavaScript, então não o publique. As senhas nunca vão nele.",
+    "title": "Exportar e importar",
+    "help": "Exportar salva a página, as configurações, os temas, o código personalizado e as imagens em um arquivo. Ele inclui os endereços dos seus serviços e servidores, sua cidade e seu JavaScript, então mantenha-o privado. As senhas nunca são incluídas.",
     "export": "Exportar",
     "import": "Importar",
     "saveFirst": "Salve ou descarte as alterações primeiro."

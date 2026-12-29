@@ -146,7 +146,7 @@ test("when Save fails halfway, leads to the section that failed and keeps the re
   await expect(alert).toBeFocused();
   await expect(alert).toContainText("Could not save: Name and logo. This image was not accepted.");
   expect(await isBelowTheTop(page, alert)).toBe(true);
-  await expect(page.getByText("Not saved", { exact: true })).toBeVisible();
+  await expect(page.getByText("Unsaved changes", { exact: true })).toBeVisible();
   const { checkIntervalInSeconds } = await (await page.request.get("/api/settings")).json();
   expect(checkIntervalInSeconds).toBe(45);
 

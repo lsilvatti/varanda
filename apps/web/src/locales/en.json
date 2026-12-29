@@ -280,7 +280,7 @@
     "checkInterval": "Seconds between Checks",
     "saved": "Saved",
     "general": "General",
-    "unsaved": "Not saved",
+    "unsaved": "Unsaved changes",
     "opensInNewTab": "Open Services in a new tab",
     "language": "Language",
     "browserLanguage": "Same as the browser",
@@ -308,9 +308,9 @@
     "add": "Allow {{suggestion}}",
     "addProxy": "Trust the proxy {{suggestion}}",
     "open": "Networks without login",
-    "openHelp": "One on each line, such as 192.168.1.0/24. Empty, everyone logs in.",
+    "openHelp": "One address or range per line, such as 192.168.1.0/24. Leave it empty and everyone has to log in.",
     "proxies": "Trusted proxies",
-    "proxiesHelp": "Only to open the page through a proxy too, such as Nginx. Its address, one on each line. A proxy inside an allowed network that does not say on behalf of whom it asks opens the page to everyone it serves.",
+    "proxiesHelp": "Needed only when a proxy, such as Nginx, opens the page too: list its address, one per line. A proxy inside an allowed network must say on whose behalf it asks, or it opens the page to everyone it serves.",
     "invalid": "Not a network: {{networks}}. Write an address or a range, such as 192.168.1.0/24.",
     "tooMany": "At most {{maximumNetworks}} networks. There are {{total}}."
   },
@@ -349,7 +349,7 @@
     "create": "Create a Theme",
     "edit": "Edit {{name}}",
     "name": "Theme name",
-    "scheme": "Scheme",
+    "scheme": "Color mode",
     "schemes": {
       "light": "Light",
       "dark": "Dark"
@@ -365,16 +365,18 @@
     "backgroundColor": "Background color",
     "image": "Image file",
     "imageHelp": "PNG, JPEG, WebP or SVG, up to 10 MB.",
-    "blur": "Background blur",
+    "blur": "Background blur: {{value}} px",
     "save": "Save Theme",
     "blockSurface": "Look of the Header, Groups and Services"
   },
   "customCode": {
     "title": "Custom code",
     "css": "CSS",
-    "cssHelp": "Loads in this order, on every screen except the Settings. It can be seen before login, so keep secrets out of it.",
+    "cssHelp": "Applies on every screen except Settings. It can be seen before login, so keep secrets out of it.",
+    "cssOrder": "Loads in this order.",
     "javaScript": "JavaScript",
-    "javaScriptHelp": "Runs in this order, only on the page. It can do anything you can do in Varanda while logged in, so use only code you trust.",
+    "javaScriptHelp": "Runs only on the Page. It can do anything you can do in Varanda while logged in, so use only code you trust.",
+    "javaScriptOrder": "Runs in this order.",
     "add": "Add {{language}}",
     "edit": "Edit {{name}}",
     "name": "Name",
@@ -383,8 +385,8 @@
     "done": "Done"
   },
   "export": {
-    "title": "Copy of everything",
-    "help": "Exporting saves the page, settings, themes, custom code and images in one file, to keep or to take to another installation. It has your addresses, your city and your JavaScript, so keep it private. Passwords are never in it.",
+    "title": "Export and Import",
+    "help": "Exporting saves the page, settings, themes, custom code and images in one file. It includes your service and server addresses, your city and your JavaScript, so keep it private. Passwords are never included.",
     "export": "Export",
     "import": "Import",
     "saveFirst": "Save or discard your changes first."

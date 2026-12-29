@@ -45,7 +45,10 @@ export function CodeList({ language, codes, onChange }: Props) {
           <Title as="h4" size="small">
             {title}
           </Title>
-          <HelpText>{t(`customCode.${language}Help`)}</HelpText>
+          <HelpText>
+            {t(`customCode.${language}Help`)}
+            {codes.length > 1 && ` ${t(`customCode.${language}Order`)}`}
+          </HelpText>
         </div>
         <Button onClick={add}>{t("customCode.add", { language: title })}</Button>
       </div>

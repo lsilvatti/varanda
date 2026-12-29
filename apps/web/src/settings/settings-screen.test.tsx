@@ -180,7 +180,7 @@ test("the changes count as unsaved until every part of them is saved", async () 
   // Time for the answer about the settings to arrive.
   await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 
-  expect(screen.getByText("Not saved")).toBeTruthy();
+  expect(screen.getByText("Unsaved changes")).toBeTruthy();
   expect(discard()).toBeTruthy();
 });
 
@@ -273,7 +273,7 @@ test("a failure at the last request leaves only that part, also after picking an
   expect(alert.textContent).toBe(
     "Could not save: Theme. Varanda could not reach its server. Check that it is running.",
   );
-  expect(screen.getByText("Not saved")).toBeTruthy();
+  expect(screen.getByText("Unsaved changes")).toBeTruthy();
 
   server.failures.clear();
   server.requests.length = 0;

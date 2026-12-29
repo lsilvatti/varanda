@@ -31,7 +31,7 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
 
   await page.getByRole("button", { name: "Create a Theme" }).click();
   await page.getByLabel("Theme name").fill("Ocean");
-  await page.getByLabel("Scheme").selectOption("Dark");
+  await page.getByLabel("Color mode").selectOption("Dark");
   await page.getByLabel("Primary color").fill("#00aaff");
   await page.getByLabel("Background", { exact: true }).selectOption("Image");
   await page
