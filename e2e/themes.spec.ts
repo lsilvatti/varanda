@@ -124,6 +124,129 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   await save(page);
 });
 
+test("the Theme dialog keeps its preview and actions in sight on phone and desktop", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("button", { name: "Create a Theme" })).toBeVisible();
+
+  // Phone: sticky preview above fields, solid background, pinned footer, and focused fields visible.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByRole("button", { name: "Create a Theme" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create a Theme" });
+  const body = dialog.locator(".varanda-dialog-body");
+  const footer = dialog.locator(".varanda-dialog-footer");
+  const preview = dialog.locator('span[aria-hidden="true"]');
+  const previewBar = preview.locator("..");
+  const nameField = dialog.getByLabel("Theme name");
+
+  await expect(preview).toBeVisible();
+  await expect(footer.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await expect(footer.getByRole("button", { name: "Save Theme" })).toBeVisible();
+
+  const initialMobile = await page.evaluate(() => {
+    const dialog = document.querySelector<HTMLElement>(".varanda-dialog");
+    const body = document.querySelector<HTMLElement>(".varanda-dialog-body");
+    const footer = document.querySelector<HTMLElement>(".varanda-dialog-footer");
+    const preview = document.querySelector<HTMLElement>('dialog span[aria-hidden="true"]');
+    const previewBar = preview?.parentElement;
+    const name = document.querySelector<HTMLElement>("dialog input[required]");
+    return {
+      dialog: dialog?.getBoundingClientRect(),
+      body: body?.getBoundingClientRect(),
+      footer: footer?.getBoundingClientRect(),
+      previewBar: previewBar?.getBoundingClientRect(),
+      previewBg: previewBar ? getComputedStyle(previewBar).backgroundColor : "",
+      name: name?.getBoundingClientRect(),
+      overflowX: body ? body.scrollWidth - body.clientWidth : 0,
+    };
+  });
+  expect(initialMobile.previewBar?.bottom ?? 0).toBeLessThanOrEqual(initialMobile.name?.top ?? 0);
+  expect(initialMobile.previewBg).not.toBe("rgba(0, 0, 0, 0)");
+  expect(initialMobile.previewBg).not.toBe("transparent");
+  expect(initialMobile.overflowX).toBeLessThanOrEqual(0);
+
+  // Open the Surface disclosure so the body scrolls well past the viewport height.
+  await dialog.getByText("Look of the Header, Groups and Services").click();
+  await body.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  const scrolledMobile = await page.evaluate(() => ({
+    scrollTop: document.querySelector<HTMLElement>(".varanda-dialog-body")?.scrollTop ?? 0,
+    previewBar: document
+      .querySelector<HTMLElement>('dialog span[aria-hidden="true"]')
+      ?.parentElement?.getBoundingClientRect(),
+    footer: document.querySelector<HTMLElement>(".varanda-dialog-footer")?.getBoundingClientRect(),
+  }));
+  expect(scrolledMobile.scrollTop).toBeGreaterThan(100);
+  expect(
+    Math.abs((scrolledMobile.previewBar?.top ?? 0) - (initialMobile.previewBar?.top ?? 0)),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs((scrolledMobile.footer?.top ?? 0) - (initialMobile.footer?.top ?? 0)),
+  ).toBeLessThanOrEqual(1);
+
+  // Focusing fields from bottom to top and top to bottom never hides them behind the preview or footer.
+  const mobileFields = [
+    dialog.getByLabel("Theme name"),
+    dialog.getByLabel("Color mode"),
+    dialog.getByLabel("Background", { exact: true }),
+    dialog.getByLabel(/Opacity/),
+    dialog.getByLabel(/Border/),
+  ];
+  for (const field of mobileFields) {
+    await field.focus();
+    const box = await field.boundingBox();
+    const barBox = await previewBar.boundingBox();
+    const footerBox = await footer.boundingBox();
+    expect(box?.y ?? 0).toBeGreaterThanOrEqual((barBox?.y ?? 0) + (barBox?.height ?? 0) - 1);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual((footerBox?.y ?? 0) + 1);
+  }
+  await footer.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // Desktop: detailed preview beside the fields, stays visible while scrolling, footer pinned.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "Create a Theme" }).click();
+  await expect(preview.getByText("Media")).toBeVisible();
+  await expect(preview.getByText("Online, 12 ms")).toBeVisible();
+  await expect(preview.getByText("Edit")).toBeVisible();
+  await expect(preview.getByText("Open")).toBeVisible();
+
+  const nameDesktop = await nameField.boundingBox();
+  const previewDesktop = await preview.boundingBox();
+  expect(previewDesktop?.x ?? 0).toBeGreaterThan((nameDesktop?.x ?? 0) + (nameDesktop?.width ?? 0));
+
+  await dialog.getByText("Look of the Header, Groups and Services").click();
+  const footerDesktopBefore = await footer.boundingBox();
+  const previewDesktopBefore = await preview.boundingBox();
+  await body.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  const scrollTopDesktop = await body.evaluate((element) => element.scrollTop);
+  expect(scrollTopDesktop).toBeGreaterThan(100);
+  const previewDesktopAfter = await preview.boundingBox();
+  const footerDesktopAfter = await footer.boundingBox();
+  expect(
+    Math.abs((previewDesktopAfter?.y ?? 0) - (previewDesktopBefore?.y ?? 0)),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs((footerDesktopAfter?.y ?? 0) - (footerDesktopBefore?.y ?? 0)),
+  ).toBeLessThanOrEqual(1);
+  await footer.getByRole("button", { name: "Cancel" }).click();
+
+  // Other dialogs do not get the body/footer wrapper and stay unchanged.
+  await page.getByRole("button", { name: "Add CSS" }).click();
+  const codeDialog = page.getByRole("dialog", { name: "CSS" });
+  await expect(codeDialog).toBeVisible();
+  await expect(codeDialog.locator(".varanda-dialog-footer")).toHaveCount(0);
+  await codeDialog.getByRole("button", { name: "Done" }).click();
+});
+
 test("custom CSS wins without !important, on the whole page or on one part", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();

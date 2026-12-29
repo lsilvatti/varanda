@@ -1,31 +1,40 @@
 import type { CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
 import { resolveSurface, surfaceVariables } from "../surface/surface.ts";
 import { createPalette, type Look, type Palette } from "../theme/palette.ts";
 import { themeVariables } from "../theme/variables.ts";
 
-type Props = { look: Look; palette?: Palette | undefined };
+type Props = {
+  look: Look;
+  palette?: Palette | undefined;
+  /** Shows sample text and buttons on wide screens so colors and Surface can be judged. */
+  detailed?: boolean;
+};
 
 /** A small drawing of the page. It sets the variables of the Theme for itself alone. */
-export function ThemePreview({ look, palette = createPalette(look) }: Props) {
+export function ThemePreview({ look, palette = createPalette(look), detailed = false }: Props) {
+  const { t } = useTranslation();
   const variables = themeVariables(look, palette);
+  const surface = surfaceVariables(resolveSurface(look.blockSurface), palette);
+
   return (
     <span
       aria-hidden="true"
       style={variables as CSSProperties}
-      className="relative flex h-32 flex-col justify-center gap-2 overflow-hidden rounded-xl border border-line bg-background px-6 text-ink"
+      className={`relative flex h-32 flex-col justify-center gap-2 overflow-hidden rounded-xl border border-line bg-background px-6 text-ink ${detailed ? "sm:h-auto sm:justify-start sm:gap-3.5 sm:p-5 sm:[--preview-blur-divisor:2]" : ""}`}
     >
       <span
         className="absolute inset-[calc(var(--varanda-wallpaper-blur)*-1)]"
         style={{
           background: "var(--varanda-wallpaper)",
-          // The page is about four times larger than this drawing.
-          filter: "blur(calc(var(--varanda-wallpaper-blur) / 4))",
+          // The compact drawing is about a quarter of the page; the detailed one is about half.
+          filter: "blur(calc(var(--varanda-wallpaper-blur) / var(--preview-blur-divisor, 4)))",
           ...(look.background.kind === "cobogo" && { backgroundSize: "auto 100%" }),
         }}
       />
       <span
-        className="varanda-surface relative flex items-center gap-2 rounded-[var(--surface-radius,0.5rem)] p-2"
-        style={surfaceVariables(resolveSurface(look.blockSurface), palette)}
+        className={`varanda-surface relative flex items-center gap-2 rounded-[var(--surface-radius,0.5rem)] p-2 ${detailed ? "sm:hidden" : ""}`}
+        style={surface}
       >
         <span className="size-6 flex-none rounded-md bg-[var(--surface-icon,var(--varanda-accent))]" />
         <span className="flex flex-1 flex-col gap-1.5">
@@ -34,6 +43,48 @@ export function ThemePreview({ look, palette = createPalette(look) }: Props) {
         </span>
         <span className="h-4 w-8 flex-none rounded-md bg-primary" />
       </span>
+      {detailed && (
+        <span className="relative hidden flex-col gap-3.5 sm:flex">
+          <span
+            className="varanda-surface flex items-center justify-between gap-3 px-3.5 py-2.5"
+            style={surface}
+          >
+            <span className="flex items-center gap-2 font-bold text-sm text-[var(--surface-ink,var(--varanda-ink))]">
+              <span className="size-5 flex-none rounded-md bg-primary" />
+              <span>Varanda</span>
+            </span>
+            <span className="rounded-[var(--varanda-control-radius)] border border-control bg-field px-2.5 py-1 text-muted text-xs">
+              {t("search.label")}
+            </span>
+          </span>
+          <span className="varanda-surface flex flex-col gap-3.5 p-4" style={surface}>
+            <span className="flex items-center gap-3">
+              <span className="flex size-10 flex-none items-center justify-center rounded-[min(var(--surface-radius,100vmax),var(--varanda-control-radius))] bg-[var(--surface-icon,var(--varanda-accent))] font-bold text-base text-[var(--surface-on-icon,var(--varanda-on-accent))]">
+                M
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="font-semibold text-base text-[var(--surface-ink,var(--varanda-ink))] leading-snug">
+                  {t("theme.preview.heading")}
+                </span>
+                <span className="text-[var(--surface-muted,var(--varanda-muted))] text-sm">
+                  {t("theme.preview.status")}
+                </span>
+              </span>
+            </span>
+            <span className="text-[var(--surface-muted,var(--varanda-muted))] text-sm">
+              {t("theme.preview.description")}
+            </span>
+            <span className="flex flex-wrap items-center justify-end gap-2 border-[color-mix(in_srgb,currentColor_18%,transparent)] border-t pt-3">
+              <span className="inline-flex min-h-9 items-center rounded-[var(--varanda-control-radius)] border border-control bg-panel px-3.5 font-medium text-ink text-sm">
+                {t("actions.edit")}
+              </span>
+              <span className="inline-flex min-h-9 items-center rounded-[var(--varanda-control-radius)] border border-[color-mix(in_srgb,var(--surface-ink,transparent)_45%,transparent)] bg-primary px-3.5 font-semibold text-on-primary text-sm">
+                {t("theme.preview.open")}
+              </span>
+            </span>
+          </span>
+        </span>
+      )}
     </span>
   );
 }

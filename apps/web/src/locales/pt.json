@@ -368,7 +368,13 @@
     "imageHelp": "PNG, JPEG, WebP ou SVG, com até 10 MB.",
     "blur": "Desfoque do fundo: {{value}} px",
     "save": "Salvar tema",
-    "blockSurface": "Aparência do cabeçalho, grupos e serviços"
+    "blockSurface": "Aparência do cabeçalho, grupos e serviços",
+    "preview": {
+      "heading": "Mídia",
+      "status": "Online, 12 ms",
+      "description": "Filmes, música e fotos na rede.",
+      "open": "Abrir"
+    }
   },
   "customCode": {
     "title": "Código personalizado",

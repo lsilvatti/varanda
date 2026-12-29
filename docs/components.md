@@ -14,26 +14,26 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 
 ## Choosing a component
 
-| Need                                      | Use                                                                   |
-| ----------------------------------------- | --------------------------------------------------------------------- |
-| An action                                 | `Button`. One `primary` per screen or dialog, `danger` for a deletion |
-| A way to another screen                   | `LinkButton`                                                          |
-| A form control                            | `InputField`, `SelectField`, `TextAreaField`, `CheckboxField`         |
-| A label around any other control          | `Field`, which hands the control the attributes that connect them     |
-| A surface around related things           | `Panel`, with a `title` when it is a section                          |
-| Links to the sections of a long screen    | `SectionNav`, shown only on wide screens                              |
-| A short text that stands on the wallpaper | `Plate`                                                               |
-| Fields side by side                       | `Columns`                                                             |
-| Buttons side by side                      | `Actions`, with the main one last                                     |
-| Named things with actions for each        | `ItemList` and `ItemRow`                                              |
-| A short list ordered by dragging          | `useReorder`: handle and arrow keys. Add buttons that move items too  |
-| A window                                  | `Dialog`, or `ConfirmDialog` before what cannot be undone             |
-| A deletion                                | `DeleteButton`, which asks first                                      |
-| One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`                     |
-| Fields most people never need             | `Disclosure`, closed at first                                         |
-| Fields for a Surface                      | `SurfaceFields` in `surface`, for the editor and the Theme form       |
-| Fields for what is selected on the Page   | `EditorPanel` in `page`, which leaves the Page in sight               |
-| A whole screen                            | `Screen` with a `Bar` or `TitleBar`, or `EntryScreen` before login    |
+| Need                                      | Use                                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| An action                                 | `Button`. One `primary` per screen or dialog, `danger` for a deletion                                         |
+| A way to another screen                   | `LinkButton`                                                                                                  |
+| A form control                            | `InputField`, `SelectField`, `TextAreaField`, `CheckboxField`                                                 |
+| A label around any other control          | `Field`, which hands the control the attributes that connect them                                             |
+| A surface around related things           | `Panel`, with a `title` when it is a section                                                                  |
+| Links to the sections of a long screen    | `SectionNav`, shown only on wide screens                                                                      |
+| A short text that stands on the wallpaper | `Plate`                                                                                                       |
+| Fields side by side                       | `Columns`                                                                                                     |
+| Buttons side by side                      | `Actions`, with the main one last                                                                             |
+| Named things with actions for each        | `ItemList` and `ItemRow`                                                                                      |
+| A short list ordered by dragging          | `useReorder`: handle and arrow keys. Add buttons that move items too                                          |
+| A window                                  | `Dialog` (with `footer` when its actions must stay in sight), or `ConfirmDialog` before what cannot be undone |
+| A deletion                                | `DeleteButton`, which asks first                                                                              |
+| One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`                                                             |
+| Fields most people never need             | `Disclosure`, closed at first                                                                                 |
+| Fields for a Surface                      | `SurfaceFields` in `surface`, for the editor and the Theme form                                               |
+| Fields for what is selected on the Page   | `EditorPanel` in `page`, which leaves the Page in sight                                                       |
+| A whole screen                            | `Screen` with a `Bar` or `TitleBar`, or `EntryScreen` before login                                            |
 
 ## Rules for a component
 

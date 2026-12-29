@@ -368,7 +368,13 @@
     "imageHelp": "PNG, JPEG, WebP or SVG, up to 10 MB.",
     "blur": "Background blur: {{value}} px",
     "save": "Save Theme",
-    "blockSurface": "Look of the Header, Groups and Services"
+    "blockSurface": "Look of the Header, Groups and Services",
+    "preview": {
+      "heading": "Media",
+      "status": "Online, 12 ms",
+      "description": "Movies, music and photos on the network.",
+      "open": "Open"
+    }
   },
   "customCode": {
     "title": "Custom code",

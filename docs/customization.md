@@ -204,6 +204,8 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-list-row`           | One of them                                             |                              |
 | `varanda-list-name`          | Its name                                                |                              |
 | `varanda-dialog`             | Window above the screen                                 | `data-size`                  |
+| `varanda-dialog-body`        | Scrollable content of a dialog with a footer            |                              |
+| `varanda-dialog-footer`      | Actions kept at the bottom of a dialog                  |                              |
 | `varanda-icon`               | Line drawing in a button                                |                              |
 | `varanda-error`              | Error message                                           |                              |
 | `varanda-loading`            | What appears while waiting, after a moment              |                              |

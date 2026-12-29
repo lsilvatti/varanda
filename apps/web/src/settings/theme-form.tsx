@@ -1,5 +1,5 @@
 import { type Appearance, imageTypes, type ThemeRequest } from "@varanda/contract";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { uploadImage } from "../api.ts";
 import {
@@ -31,6 +31,7 @@ const backgroundKinds = ["cobogo", "color", "image"] as const;
 
 export function ThemeForm({ title, name = "", startingPoint, request, onClose }: Props) {
   const { t } = useTranslation();
+  const formId = useId();
   const [look, setLook] = useState(startingPoint.look);
   const [file, setFile] = useState<File>();
   const [themeName, setThemeName] = useState(name);
@@ -61,9 +62,30 @@ export function ThemeForm({ title, name = "", startingPoint, request, onClose }:
   }
 
   return (
-    <Dialog title={title} size="large" onClose={onClose}>
+    <Dialog
+      title={title}
+      size="large"
+      className="[--dialog-scroll-top:12rem] sm:[--dialog-scroll-top:1rem]"
+      onClose={onClose}
+      footer={
+        <>
+          <ErrorMessage error={save.error} />
+          <Actions>
+            <Button onClick={onClose}>{t("actions.cancel")}</Button>
+            <Button
+              type="submit"
+              form={formId}
+              variant="primary"
+              disabled={save.isPending || hasBlankName}
+            >
+              {t("theme.save")}
+            </Button>
+          </Actions>
+        </>
+      }
+    >
       <form
-        className="flex flex-col gap-5"
+        id={formId}
         onSubmit={(event) => {
           event.preventDefault();
           save.mutate(themeName, { onSuccess: onClose });
@@ -147,17 +169,10 @@ export function ThemeForm({ title, name = "", startingPoint, request, onClose }:
               />
             </Disclosure>
           </div>
-          <div className="self-start sm:sticky sm:top-0">
-            <ThemePreview look={look} />
+          <div className="order-first sticky top-0 z-10 -mx-6 border-line border-b bg-panel px-6 pb-3 sm:order-last sm:mx-0 sm:self-start sm:border-b-0 sm:bg-transparent sm:p-0">
+            <ThemePreview look={look} detailed />
           </div>
         </Columns>
-        <ErrorMessage error={save.error} />
-        <Actions>
-          <Button onClick={onClose}>{t("actions.cancel")}</Button>
-          <Button type="submit" variant="primary" disabled={save.isPending || hasBlankName}>
-            {t("theme.save")}
-          </Button>
-        </Actions>
       </form>
     </Dialog>
   );
