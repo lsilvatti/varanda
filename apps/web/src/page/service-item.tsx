@@ -15,7 +15,7 @@ export const ServiceItem = ({ service, status, children, ...props }: Props) => (
     data-name={service.name}
     data-shown-as={service.shownAs}
     data-status={status?.state}
-    className="varanda-service"
+    className="varanda-service varanda-surface"
   >
     <span aria-hidden="true" className="varanda-service-icon">
       {Array.from(service.name)[0]}

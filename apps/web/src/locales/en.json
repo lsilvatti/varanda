@@ -56,7 +56,11 @@
       "8": "Two thirds of the page",
       "9": "Three quarters of the page",
       "12": "The whole page"
-    }
+    },
+    "background": "Group background",
+    "hasNameBackground": "Background behind the name",
+    "hasBackground": "Background behind the whole Group",
+    "serviceSurface": "Look of its Services"
   },
   "service": {
     "add": "Add Service",
@@ -72,7 +76,33 @@
     "banner": "Banner",
     "tile": "Tile",
     "new": "New Service",
-    "delete": "Delete Service"
+    "delete": "Delete Service",
+    "surface": "Look"
+  },
+  "surface": {
+    "color": "Color",
+    "ownColor": "Chosen color",
+    "opacity": "Opacity: {{value}}%",
+    "opacityHelp": "Text may be hard to read on some parts of the background.",
+    "blur": "Blur behind: {{value}}%",
+    "blurHelp": "Appears with an opacity below 100%.",
+    "border": "Border: {{value}} px",
+    "borderColor": "Border color",
+    "ownBorderColor": "Chosen border color",
+    "shadow": "Shadow",
+    "colors": {
+      "panel": "Panel",
+      "primary": "Primary",
+      "accent": "Accent",
+      "own": "Other"
+    },
+    "shadows": {
+      "none": "None",
+      "soft": "Soft",
+      "medium": "Medium",
+      "strong": "Strong"
+    },
+    "reset": "Back to the default"
   },
   "actions": {
     "save": "Save",
@@ -160,7 +190,8 @@
     "imageHelp": "PNG, JPEG, WebP or SVG, up to 10 MB.",
     "blur": "Background blur",
     "moveChange": "Move {{time}}",
-    "save": "Save Theme"
+    "save": "Save Theme",
+    "blockSurface": "Look of Groups and Services"
   },
   "customCode": {
     "title": "Custom code",

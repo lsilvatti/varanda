@@ -19,6 +19,7 @@ import { ServiceItem } from "./service-item.tsx";
 import type { DraftPage } from "./use-draft-page.ts";
 import { type Drag, useDrag } from "./use-drag.ts";
 import { useStatusOf } from "./use-statuses.ts";
+import { useSurfaces } from "./use-surfaces.ts";
 import { WidthHandle } from "./width-handle.tsx";
 
 type Props = {
@@ -35,6 +36,7 @@ export function PageEditor({ draft, selectedId, onSelect, onAddGroup, onAddServi
   const { page, change, settle } = draft;
   const movedId = useRef<string>(undefined);
   const statusOf = useStatusOf();
+  const surfaces = useSurfaces();
 
   // Drawing something in another place loses the focus. Returned once, or it would be taken from
   // whatever is used next.
@@ -69,6 +71,7 @@ export function PageEditor({ draft, selectedId, onSelect, onAddGroup, onAddServi
               <GroupBlock
                 key={id}
                 group={group}
+                surface={surfaces.ofGroup(group)}
                 {...stateOf(id)}
                 data-incomplete={isGroupIncomplete(group) || undefined}
                 heading={
@@ -108,6 +111,7 @@ export function PageEditor({ draft, selectedId, onSelect, onAddGroup, onAddServi
                       key={id}
                       service={service}
                       status={statusOf(id)}
+                      style={surfaces.ofService(group, service)}
                       {...stateOf(id)}
                       data-incomplete={isIncomplete(service) || undefined}
                     >

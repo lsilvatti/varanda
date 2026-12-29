@@ -56,7 +56,11 @@
       "8": "Dois terços da página",
       "9": "Três quartos da página",
       "12": "A página toda"
-    }
+    },
+    "background": "Fundo do grupo",
+    "hasNameBackground": "Fundo atrás do nome",
+    "hasBackground": "Fundo atrás do grupo todo",
+    "serviceSurface": "Aparência dos serviços"
   },
   "service": {
     "add": "Adicionar serviço",
@@ -72,7 +76,33 @@
     "banner": "Banner",
     "tile": "Ícone",
     "new": "Novo serviço",
-    "delete": "Excluir serviço"
+    "delete": "Excluir serviço",
+    "surface": "Aparência"
+  },
+  "surface": {
+    "color": "Cor",
+    "ownColor": "Cor escolhida",
+    "opacity": "Opacidade: {{value}}%",
+    "opacityHelp": "O texto pode ficar difícil de ler sobre algumas partes do fundo.",
+    "blur": "Desfoque atrás: {{value}}%",
+    "blurHelp": "Aparece com opacidade abaixo de 100%.",
+    "border": "Borda: {{value}} px",
+    "borderColor": "Cor da borda",
+    "ownBorderColor": "Cor escolhida para a borda",
+    "shadow": "Sombra",
+    "colors": {
+      "panel": "Painel",
+      "primary": "Primária",
+      "accent": "Acento",
+      "own": "Outra"
+    },
+    "shadows": {
+      "none": "Nenhuma",
+      "soft": "Leve",
+      "medium": "Média",
+      "strong": "Forte"
+    },
+    "reset": "Voltar ao padrão"
   },
   "actions": {
     "save": "Salvar",
@@ -160,7 +190,8 @@
     "imageHelp": "PNG, JPEG, WebP ou SVG, com até 10 MB.",
     "blur": "Desfoque do fundo",
     "moveChange": "Mover {{time}}",
-    "save": "Salvar tema"
+    "save": "Salvar tema",
+    "blockSurface": "Aparência de grupos e serviços"
   },
   "customCode": {
     "title": "Código personalizado",

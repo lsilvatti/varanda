@@ -7,6 +7,7 @@ import { acceptsCustomCss, applyCustomCss } from "../custom-code/custom-css.ts";
 import { applyIdentity } from "./apply-identity.ts";
 import { applyTheme } from "./apply-theme.ts";
 import { currentTheme, resolveTheme } from "./current-theme.ts";
+import { createPalette } from "./palette.ts";
 
 const queryKey = ["appearance"];
 
@@ -27,16 +28,30 @@ export function useAppearanceChange<Values>(request: (values: Values) => Promise
 export const useIdentity = () =>
   useAppearance().data?.identity ?? remembered?.identity ?? defaultIdentity;
 
-/** Keeps the document in the current look, also when the time of day changes the Theme. */
-export function useAppliedAppearance() {
-  const { pathname } = useLocation();
-  const { data: appearance } = useAppearance();
-  const [now, setNow] = useState(() => new Date());
+/** The Theme shown right now, with its colors, for what has to be calculated from them. */
+export function useCurrentTheme() {
+  const appearance = useAppearance().data ?? remembered;
+  const now = useMinute();
+  const { look, palette } = appearance
+    ? currentTheme(appearance, now)
+    : resolveTheme("morning", []);
+  return { look, palette: palette ?? createPalette(look) };
+}
 
+function useMinute() {
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(timer);
   }, []);
+  return now;
+}
+
+/** Keeps the document in the current look, also when the time of day changes the Theme. */
+export function useAppliedAppearance() {
+  const { pathname } = useLocation();
+  const { data: appearance } = useAppearance();
+  const now = useMinute();
 
   useEffect(() => {
     if (!appearance) return;

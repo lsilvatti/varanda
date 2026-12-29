@@ -147,6 +147,44 @@ test("edits can be canceled, and the page can be made wider", async ({ page }) =
   await expect.poll(widthOf).toBeGreaterThan(normal * 1.2);
 });
 
+test("Groups and Services can look different from the Theme", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Edit page" }).click();
+  const panel = page.locator(".varanda-editor-panel");
+  const plex = page.locator('[data-name="Plex"]');
+  const jellyfin = page.locator('[data-name="Jellyfin"]');
+
+  await page.getByRole("button", { name: "Edit Media" }).click();
+  await panel.getByText("Group background").click();
+  await panel.getByLabel("Background behind the whole Group").check();
+  await expect(page.locator(".varanda-group-background")).toHaveCount(1);
+  await expect(panel.getByLabel("Background behind the name")).not.toBeChecked();
+  await panel.getByText("Group background").click();
+  await panel.getByText("Look of its Services").click();
+  await panel.getByRole("radio", { name: "Other" }).check();
+  await panel.getByLabel("Chosen color").fill("#102030");
+  await expect(jellyfin).toHaveCSS("background-color", "color(srgb 0.0627451 0.12549 0.188235)");
+  await expect(jellyfin).toHaveCSS("color", "rgb(255, 255, 255)");
+  await page.keyboard.press("Escape");
+
+  // A Service follows its Group, except in what it has of its own.
+  await page.getByRole("button", { name: "Edit Plex" }).click();
+  await panel.getByText("Look", { exact: true }).click();
+  await panel.getByLabel("Opacity").fill("50");
+  await panel.getByLabel("Blur").fill("25");
+  await panel.getByLabel("Border").fill("2");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("searchbox")).toBeVisible();
+  await page.reload();
+  await expect(plex).toHaveCSS("background-color", /0\.188235 \/ 0\.5/);
+  await expect(plex).toHaveCSS("backdrop-filter", "blur(10px)");
+  await expect(plex).toHaveCSS("border-width", "2px");
+  await expect(jellyfin).toHaveCSS("backdrop-filter", "none");
+});
+
 test("Services open in a new tab when the Administrator prefers it", async ({ page }) => {
   await page.goto("/settings");
   await page.getByLabel("Password").fill(password);

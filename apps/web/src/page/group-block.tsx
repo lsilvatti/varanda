@@ -2,26 +2,39 @@ import { type Group, pageColumns } from "@varanda/contract";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { classes } from "../components/index.ts";
 import { insideOf } from "./block-layout.ts";
+import type { GroupSurface } from "./use-surfaces.ts";
 
 type Props = ComponentProps<"section"> & {
   group: Group;
+  surface: GroupSurface;
   /** The name, with whatever goes beside it. */
   heading: ReactNode;
 };
 
 /** A Group in its place on the Page. The children are the items of its list. */
-export function GroupBlock({ group, heading, className, style, children, ...props }: Props) {
+export function GroupBlock(props: Props) {
+  const { group, surface, heading, className, style, children, ...others } = props;
   const { id, name, columns } = group;
+  const nameInk = { "--group-ink": surface.nameInk } as CSSProperties;
   return (
     <section
-      {...props}
+      {...others}
       aria-labelledby={headingId(id)}
       data-id={id}
       data-name={name}
       data-columns={columns}
+      data-has-background={surface.background !== null || undefined}
+      data-has-bare-name={!group.hasNameBackground || undefined}
       className={classes("varanda-group", className)}
-      style={{ ...layoutOf(columns), ...style }}
+      style={{ ...layoutOf(columns), ...nameInk, ...style }}
     >
+      {surface.background && (
+        <div
+          aria-hidden="true"
+          className="varanda-group-background varanda-surface"
+          style={surface.background}
+        />
+      )}
       {heading}
       <ul className="varanda-services">{children}</ul>
     </section>

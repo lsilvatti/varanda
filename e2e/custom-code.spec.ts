@@ -46,11 +46,20 @@ test("custom code changes the Page and stays out of where it could do harm", asy
     name: "Touched",
     url: "http://localhost:3100/api/health",
     shownAs: "banner",
+    surface: {},
     isChecked: false,
     checkAddress: null,
     acceptsInvalidCertificate: false,
   };
-  const group = { id: crypto.randomUUID(), name: "Touched", columns: 4, services: [service] };
+  const group = {
+    id: crypto.randomUUID(),
+    name: "Touched",
+    columns: 4,
+    background: null,
+    hasNameBackground: true,
+    serviceSurface: {},
+    services: [service],
+  };
   const after = { ...before, groups: [...before.groups, group] };
   await page.request.put("/api/page", { data: { before, after } });
   await page.reload();

@@ -190,7 +190,7 @@ function SelectionPanel({ draft, selection, isNew, complaints, onClose }: PanelP
       <ServiceFields
         service={service}
         groups={page.groups}
-        groupId={group.id}
+        group={group}
         onChange={(values, action) =>
           change((page) => withServiceChanged(page, id, values), `${id} ${action}`)
         }

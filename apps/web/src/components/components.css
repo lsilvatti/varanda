@@ -123,9 +123,10 @@
     align-items: center;
     justify-content: center;
     min-height: calc(var(--varanda-control-height) - 0.625rem);
-    padding-inline: 0.5rem;
+    padding-inline: 0.25rem;
     border-radius: calc(var(--varanda-control-radius) - 0.25rem);
     font-weight: 500;
+    font-size: 0.875rem;
     text-align: center;
 
     /* Still there for the keyboard and the pointer, over the whole option. */
@@ -279,6 +280,34 @@
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+
+  .varanda-disclosure {
+    border-top: 1px solid var(--varanda-line);
+  }
+
+  .varanda-disclosure-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--varanda-control-height);
+    padding-top: 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+    [open] > & .varanda-icon {
+      rotate: 180deg;
+    }
+  }
+
+  .varanda-disclosure-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-block: 0.5rem;
   }
 
   @keyframes varanda-appear {

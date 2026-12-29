@@ -4,9 +4,11 @@ import { useSettings } from "../settings/use-settings.ts";
 import { GroupBlock, headingId } from "./group-block.tsx";
 import { ServiceItem } from "./service-item.tsx";
 import { useStatusOf } from "./use-statuses.ts";
+import { useSurfaces } from "./use-surfaces.ts";
 
 export function PageView({ page }: { page: Page }) {
   const statusOf = useStatusOf();
+  const surfaces = useSurfaces();
   const opensInNewTab = useSettings().data?.opensInNewTab;
 
   return (
@@ -16,6 +18,7 @@ export function PageView({ page }: { page: Page }) {
           <GroupBlock
             key={group.id}
             group={group}
+            surface={surfaces.ofGroup(group)}
             heading={
               <Plate as="h2" id={headingId(group.id)} className="varanda-group-name">
                 {group.name}
@@ -23,7 +26,12 @@ export function PageView({ page }: { page: Page }) {
             }
           >
             {group.services.map((service) => (
-              <ServiceItem key={service.id} service={service} status={statusOf(service.id)}>
+              <ServiceItem
+                key={service.id}
+                service={service}
+                status={statusOf(service.id)}
+                style={surfaces.ofService(group, service)}
+              >
                 <a
                   href={service.url}
                   target={opensInNewTab ? "_blank" : undefined}

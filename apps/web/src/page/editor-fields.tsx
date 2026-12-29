@@ -4,10 +4,14 @@ import {
   Button,
   CheckboxField,
   ChoiceField,
+  Disclosure,
   HelpText,
   InputField,
   SelectField,
 } from "../components/index.ts";
+import { initialGroupBackground } from "../surface/surface.ts";
+import { SurfaceFields } from "../surface/surface-fields.tsx";
+import { useCurrentTheme } from "../theme/use-appearance.ts";
 import { WidthSlider } from "./width-slider.tsx";
 
 /** What the browser checks, so that it can point at the field when the Page is saved. */
@@ -43,6 +47,7 @@ type GroupProps = {
 export function GroupFields({ group, onChange, onDelete }: GroupProps) {
   const { t } = useTranslation();
   const hasServices = group.services.length > 0;
+  const { look, palette } = useCurrentTheme();
   return (
     <>
       <InputField
@@ -57,6 +62,42 @@ export function GroupFields({ group, onChange, onDelete }: GroupProps) {
         columns={group.columns}
         onChange={(columns) => onChange({ columns }, "columns")}
       />
+      <Disclosure label={t("group.background")}>
+        <CheckboxField
+          label={t("group.hasNameBackground")}
+          checked={group.hasNameBackground}
+          onChange={(event) =>
+            onChange({ hasNameBackground: event.target.checked }, "hasNameBackground")
+          }
+        />
+        <CheckboxField
+          label={t("group.hasBackground")}
+          checked={group.background !== null}
+          onChange={({ target: { checked } }) =>
+            // One surface behind the name is enough.
+            onChange(
+              { background: checked ? initialGroupBackground : null, hasNameBackground: !checked },
+              "hasBackground",
+            )
+          }
+        />
+        {group.background && (
+          <SurfaceFields
+            surface={group.background}
+            inherited={[look.blockSurface]}
+            palette={palette}
+            onChange={(background, field) => onChange({ background }, `background ${field}`)}
+          />
+        )}
+      </Disclosure>
+      <Disclosure label={t("group.serviceSurface")}>
+        <SurfaceFields
+          surface={group.serviceSurface}
+          inherited={[look.blockSurface]}
+          palette={palette}
+          onChange={(serviceSurface, field) => onChange({ serviceSurface }, `services ${field}`)}
+        />
+      </Disclosure>
       <Button disabled={hasServices} className="self-start" onClick={onDelete}>
         {t("group.delete")}
       </Button>
@@ -68,15 +109,16 @@ export function GroupFields({ group, onChange, onDelete }: GroupProps) {
 type ServiceProps = {
   service: Service;
   groups: Group[];
-  groupId: string;
+  group: Group;
   onChange: (values: Partial<Service>, action: string) => void;
   onMove: (groupId: string) => void;
   onDelete: () => void;
 };
 
 export function ServiceFields(props: ServiceProps) {
-  const { service, groups, groupId, onChange, onMove, onDelete } = props;
+  const { service, groups, group, onChange, onMove, onDelete } = props;
   const { t } = useTranslation();
+  const { look, palette } = useCurrentTheme();
   return (
     <>
       <InputField
@@ -108,7 +150,7 @@ export function ServiceFields(props: ServiceProps) {
       />
       <SelectField
         label={t("service.group")}
-        value={groupId}
+        value={group.id}
         onChange={(event) => onMove(event.target.value)}
       >
         {groups.map(({ id, name }) => (
@@ -139,6 +181,14 @@ export function ServiceFields(props: ServiceProps) {
           onChange({ acceptsInvalidCertificate: event.target.checked }, "acceptsInvalidCertificate")
         }
       />
+      <Disclosure label={t("service.surface")}>
+        <SurfaceFields
+          surface={service.surface}
+          inherited={[look.blockSurface, group.serviceSurface]}
+          palette={palette}
+          onChange={(surface, field) => onChange({ surface }, `surface ${field}`)}
+        />
+      </Disclosure>
       <Button className="self-start" onClick={onDelete}>
         {t("service.delete")}
       </Button>

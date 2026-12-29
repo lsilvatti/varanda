@@ -23,6 +23,11 @@
     position: relative;
     min-width: 0;
 
+    &[data-has-background] {
+      isolation: isolate;
+      padding: 0.875rem;
+    }
+
     @container groups (width >= 35rem) {
       --tiles: var(--medium-tiles);
       --banner: var(--medium-banner);
@@ -53,6 +58,26 @@
     font-size: 1.25rem;
   }
 
+  /*
+   * What a Group or a Service stands on. The variables come from surface.ts, and only for what was
+   * chosen.
+   */
+  .varanda-surface {
+    border: var(--surface-border, 0 solid transparent);
+    border-radius: var(--varanda-panel-radius);
+    background-color: var(--surface-color, var(--varanda-panel));
+    box-shadow: var(--surface-shadow, none);
+    color: var(--surface-ink, inherit);
+    backdrop-filter: var(--surface-blur, none);
+  }
+
+  /* Not the Group itself, or its blur would hide the wallpaper from the blur of its Services. */
+  .varanda-group-background {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
   /* As tall as in the editor, so that the Services below stay in the same place. */
   .varanda-group > .varanda-group-name {
     display: flex;
@@ -73,8 +98,6 @@
     display: flex;
     align-items: center;
     min-width: 0;
-    border-radius: var(--varanda-panel-radius);
-    background-color: var(--varanda-panel);
 
     &[data-shown-as="banner"] {
       grid-column: span var(--banner);
@@ -90,6 +113,7 @@
     &[data-status="offline"] {
       background-color: var(--varanda-offline);
       color: var(--varanda-on-offline);
+      backdrop-filter: none;
     }
   }
 
@@ -101,8 +125,8 @@
     width: 2.75rem;
     height: 2.75rem;
     border-radius: var(--varanda-control-radius);
-    background-color: var(--varanda-accent);
-    color: var(--varanda-on-accent);
+    background-color: var(--surface-icon, var(--varanda-accent));
+    color: var(--surface-on-icon, var(--varanda-on-accent));
     font-weight: 700;
     font-size: 1.5rem;
     text-transform: uppercase;
@@ -143,7 +167,7 @@
   }
 
   .varanda-service-status {
-    color: var(--varanda-muted);
+    color: var(--surface-muted, var(--varanda-muted));
     font-size: 0.875rem;
 
     [data-status="offline"] & {
@@ -335,6 +359,17 @@
     & > .varanda-button {
       width: 100%;
       border-style: dashed;
+    }
+  }
+
+  .varanda-group[data-has-bare-name] {
+    & > .varanda-group-name {
+      padding-inline: 0;
+    }
+    & > :is(.varanda-group-name, .varanda-group-tools),
+    & > .varanda-group-tools > .varanda-button {
+      background-color: transparent;
+      color: var(--group-ink);
     }
   }
 

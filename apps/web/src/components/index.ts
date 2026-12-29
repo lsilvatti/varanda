@@ -7,6 +7,7 @@ export { classes } from "./classes.ts";
 export { Columns } from "./columns.tsx";
 export { ConfirmDialog } from "./confirm-dialog.tsx";
 export { Dialog } from "./dialog.tsx";
+export { Disclosure } from "./disclosure.tsx";
 export { CheckboxField, Field, InputField, SelectField, TextAreaField } from "./field.tsx";
 export { Icon } from "./icon.tsx";
 export { ItemList, ItemRow } from "./item-list.tsx";

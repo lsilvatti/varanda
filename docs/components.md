@@ -28,6 +28,8 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | A window                                  | `Dialog`, or `ConfirmDialog` before what cannot be undone             |
 | A deletion                                | `DeleteButton`, which asks first                                      |
 | One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`                     |
+| Fields most people never need             | `Disclosure`, closed at first                                         |
+| Fields for a Surface                      | `SurfaceFields` in `surface`, for the editor and the Theme form       |
 | Fields for what is selected on the Page   | `EditorPanel` in `page`, which leaves the Page in sight               |
 | A whole screen                            | `Screen` with a `Bar` or `TitleBar`, or `EntryScreen` before login    |
 
