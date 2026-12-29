@@ -1,7 +1,7 @@
 import "../i18n.ts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { Appearance } from "@varanda/contract";
+import { type Appearance, maximumImageBytes } from "@varanda/contract";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { ThemeForm } from "./theme-form.tsx";
 
@@ -189,6 +189,44 @@ test("lets image backgrounds choose fill mode and backdrop color when contained 
       color: "#101010",
     },
   });
+});
+
+test("rejects an image over 10 MB on selection without loading it", () => {
+  const createObjectURL = vi.fn(() => "blob:picked");
+  const revokeObjectURL = vi.fn();
+  const previousCreate = URL.createObjectURL;
+  const previousRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = createObjectURL;
+  URL.revokeObjectURL = revokeObjectURL;
+
+  try {
+    renderForm();
+    fireEvent.change(screen.getByLabelText("Background"), { target: { value: "image" } });
+    const input = screen.getByLabelText<HTMLInputElement>("Image file");
+
+    const huge = new File(["x"], "huge.png", { type: "image/png" });
+    Object.defineProperty(huge, "size", { value: maximumImageBytes + 1 });
+    fireEvent.change(input, { target: { files: [huge] } });
+
+    expect(createObjectURL).not.toHaveBeenCalled();
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByRole("alert").textContent).toMatch(/10 MB/);
+
+    const text = new File(["hi"], "notes.txt", { type: "text/plain" });
+    fireEvent.change(input, { target: { files: [text] } });
+    expect(createObjectURL).not.toHaveBeenCalled();
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+
+    const valid = new File(["x"], "small.png", { type: "image/png" });
+    fireEvent.change(input, { target: { files: [valid] } });
+
+    expect(createObjectURL).toHaveBeenCalledWith(valid);
+    expect(input.getAttribute("aria-invalid")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  } finally {
+    URL.createObjectURL = previousCreate;
+    URL.revokeObjectURL = previousRevoke;
+  }
 });
 
 test("customizes Header, Groups, Services and Servers independently, including glow and border style", async () => {

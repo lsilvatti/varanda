@@ -1,3 +1,4 @@
+import { maximumImageBytes } from "@varanda/contract";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Field } from "../components/index.ts";
@@ -19,6 +20,7 @@ export function ImageField({ label, help, image, fallback, onChange }: Props) {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const [fileUrl, setFileUrl] = useState<string>();
+  const [error, setError] = useState<string>();
   const { file } = image;
 
   useEffect(() => {
@@ -32,7 +34,7 @@ export function ImageField({ label, help, image, fallback, onChange }: Props) {
 
   const url = fileUrl ?? (image.id && imageUrl(image.id));
   return (
-    <Field label={label} help={help}>
+    <Field label={label} help={help} error={error}>
       {(control) => (
         <div className="flex flex-wrap items-center gap-3">
           {url ? <img src={url} alt="" className="size-12 flex-none object-contain" /> : fallback}
@@ -44,13 +46,22 @@ export function ImageField({ label, help, image, fallback, onChange }: Props) {
             className="varanda-input min-w-0 flex-1"
             onChange={(event) => {
               const chosen = event.target.files?.[0];
+              if (chosen && chosen.size > maximumImageBytes) {
+                event.target.value = "";
+                setError(t("errors.image-not-accepted"));
+                return;
+              }
+              setError(undefined);
               onChange(chosen ? { id: image.id, file: chosen } : { id: image.id });
             }}
           />
           {url && (
             <Button
               aria-label={t("identity.removeImage", { image: label })}
-              onClick={() => onChange({ id: null })}
+              onClick={() => {
+                setError(undefined);
+                onChange({ id: null });
+              }}
             >
               {t("identity.remove")}
             </Button>

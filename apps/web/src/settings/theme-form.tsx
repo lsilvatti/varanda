@@ -3,6 +3,7 @@ import {
   gradientStyles,
   imageFillModes,
   imageTypes,
+  maximumImageBytes,
   type ThemeRequest,
 } from "@varanda/contract";
 import { useEffect, useId, useState } from "react";
@@ -51,6 +52,7 @@ export function ThemeForm({
   const formId = useId();
   const [look, setLook] = useState(initialLook);
   const [file, setFile] = useState<File>();
+  const [imageError, setImageError] = useState<string>();
   const [themeName, setThemeName] = useState(name);
   const [stopIds, setStopIds] = useState(() =>
     initialLook.background.kind === "gradient"
@@ -87,6 +89,7 @@ export function ThemeForm({
 
   function changeKind(kind: (typeof backgroundKinds)[number]) {
     setFile(undefined);
+    setImageError(undefined);
     if (kind === initialLook.background.kind) {
       if (initialLook.background.kind === "gradient") {
         setStopIds(initialLook.background.colors.map((_, id) => id));
@@ -330,10 +333,24 @@ export function ThemeForm({
                 <InputField
                   label={t("theme.image")}
                   help={t("theme.imageHelp")}
+                  error={imageError}
                   type="file"
                   accept={imageTypes.join()}
                   required={background.url === ""}
-                  onChange={(event) => setFile(event.target.files?.[0])}
+                  onChange={(event) => {
+                    const chosen = event.target.files?.[0];
+                    if (
+                      chosen &&
+                      (!imageTypes.some((type) => type === chosen.type) ||
+                        chosen.size > maximumImageBytes)
+                    ) {
+                      event.target.value = "";
+                      setImageError(t("errors.image-not-accepted"));
+                      return;
+                    }
+                    setImageError(undefined);
+                    setFile(chosen);
+                  }}
                 />
                 <SelectField
                   label={t("theme.imageFill")}
