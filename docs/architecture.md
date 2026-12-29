@@ -215,6 +215,8 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - The choice belongs to the installation, not to the browser, and it also applies to the login screen. For that reason the look and its images are public.
 - The browser remembers the last look, so that opening the page does not flash another one first.
 - A Theme in use, including at another time of day, cannot be deleted.
+- Planned, from the UX audit of the Theme editor: it stays a dialog, made wider and split into tabs for the palette, the background and the Surfaces, because one narrow column was too long to work in. A new Theme starts from a built-in Theme or one of the Administrator's own, without extra presets. An image background can be dimmed or tinted, so that the Page stays readable over a busy picture. The remaining colors stay calculated and cannot be edited, so that text can still be read.
+- Planned too: creating a Theme offers to use it at once, which saves the choice of it without the rest of the Settings, because activating a new Theme takes two more steps.
 - Images, including the logo and favicon, are stored in the database, up to 10 MB each, so that a backup is still one file. An image is deleted when a saved change stops using it. One that was chosen but never saved goes the next time the server starts, because until then it may belong to an open editor.
 - The variables and names behind the look are a public interface, meant for people who customize their installation. See [Customization](customization.md) and [ADR 0007](adr/0007-public-names-for-customization.md).
 
