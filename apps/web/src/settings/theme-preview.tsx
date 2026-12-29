@@ -6,10 +6,13 @@ import { themeVariables } from "../theme/variables.ts";
 import type { SurfaceTarget } from "./theme-options.ts";
 
 type Props = {
+  id?: string | undefined;
   look: Look;
   palette?: Palette | undefined;
-  /** Shows sample text and buttons on wide screens so colors and Surface can be judged. */
+  /** Shows sample text and buttons on wide screens (or when expanded on phones) so colors and Surface can be judged. */
   detailed?: boolean;
+  /** Shows the full preview below 40rem instead of the compact strip. */
+  expanded?: boolean;
   /** The part being styled, which is marked. */
   selected?: SurfaceTarget | undefined;
   /** Lets a click choose a part. The keyboard needs another way, because all of it is decorative. */
@@ -18,7 +21,15 @@ type Props = {
 
 /** A small drawing of the page. It sets the variables of the Theme for itself alone. */
 export function ThemePreview(props: Props) {
-  const { look, palette = createPalette(look), detailed = false, selected, onSelect } = props;
+  const {
+    id,
+    look,
+    palette = createPalette(look),
+    detailed = false,
+    expanded = false,
+    selected,
+    onSelect,
+  } = props;
   const { t } = useTranslation();
   const variables = themeVariables(look, palette);
   const headerSurface = surfaceVariables(resolveSurface(look.headerSurface), palette);
@@ -32,12 +43,18 @@ export function ThemePreview(props: Props) {
       onClick: () => onSelect(target),
     };
   const partClass = onSelect ? "varanda-preview-target" : "";
+  const frameClass = detailed
+    ? expanded
+      ? "h-auto justify-start gap-3.5 p-4 [--preview-blur-divisor:2] sm:p-5"
+      : "h-11 justify-center px-2.5 sm:h-auto sm:justify-start sm:gap-3.5 sm:p-5 sm:[--preview-blur-divisor:2]"
+    : "h-32 justify-center gap-2 px-6";
 
   return (
     <span
+      id={id}
       aria-hidden="true"
       style={variables as CSSProperties}
-      className={`relative flex h-32 flex-col justify-center gap-2 overflow-hidden rounded-xl border border-line bg-background px-6 text-ink ${detailed ? "sm:h-auto sm:justify-start sm:gap-3.5 sm:p-5 sm:[--preview-blur-divisor:2]" : ""}`}
+      className={`relative flex flex-col overflow-hidden rounded-xl border border-line bg-background text-ink ${frameClass}`}
     >
       <span
         className="absolute inset-[calc(var(--varanda-wallpaper-blur)*-1)]"
@@ -49,19 +66,23 @@ export function ThemePreview(props: Props) {
         }}
       />
       <span
-        className={`${partClass} varanda-surface relative flex items-center gap-2 rounded-[var(--surface-radius,0.5rem)] p-2 ${detailed ? "sm:hidden" : ""}`}
+        className={`${partClass} varanda-surface relative flex items-center rounded-[var(--surface-radius,0.5rem)] ${detailed ? (expanded ? "hidden" : "gap-1.5 px-2 py-1 sm:hidden") : "gap-2 p-2"}`}
         style={serviceSurface}
         {...partProps("service")}
       >
-        <span className="size-6 flex-none rounded-md bg-[var(--surface-icon,var(--varanda-accent))]" />
-        <span className="flex flex-1 flex-col gap-1.5">
+        <span
+          className={`flex-none bg-[var(--surface-icon,var(--varanda-accent))] ${detailed ? "size-4 rounded" : "size-6 rounded-md"}`}
+        />
+        <span className={`flex flex-1 flex-col ${detailed ? "gap-1" : "gap-1.5"}`}>
           <span className="h-1.5 w-3/5 rounded-full bg-[var(--surface-ink,var(--varanda-ink))]" />
           <span className="h-1 w-2/5 rounded-full bg-[var(--surface-muted,var(--varanda-muted))]" />
         </span>
-        <span className="h-4 w-8 flex-none rounded-md bg-primary" />
+        <span
+          className={`flex-none bg-primary ${detailed ? "h-3 w-6 rounded" : "h-4 w-8 rounded-md"}`}
+        />
       </span>
       {detailed && (
-        <span className="relative hidden flex-col gap-3 sm:flex">
+        <span className={`relative flex-col gap-3 ${expanded ? "flex" : "hidden sm:flex"}`}>
           <span
             className={`${partClass} varanda-surface flex items-center justify-between gap-3 px-3.5 py-2.5`}
             style={headerSurface}

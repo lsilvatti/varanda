@@ -58,6 +58,7 @@ export function ThemeForm({
 }: Props) {
   const { t } = useTranslation();
   const formId = useId();
+  const previewId = useId();
   const [look, setLook] = useState(initialLook);
   const [file, setFile] = useState<File>();
   const [imageError, setImageError] = useState<string>();
@@ -70,9 +71,11 @@ export function ThemeForm({
   const [opened] = useState(() => JSON.stringify([name, initialLook]));
   const hasChanges = file !== undefined || JSON.stringify([themeName, look]) !== opened;
   const [isAsking, setIsAsking] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [openTab, setOpenTab] = useState("palette");
   const [target, setTarget] = useState<SurfaceTarget>("header");
   const targetField = useRef<HTMLFieldSetElement>(null);
+  const previewToggle = useRef<HTMLButtonElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const hasBlankName = isOnlySpaces(themeName);
@@ -108,9 +111,28 @@ export function ThemeForm({
   // The dialog would focus the tabs, which come first.
   useEffect(() => nameInput.current?.focus(), []);
 
+  // Widening to desktop shows the full preview beside the form, so clear the phone toggle state.
+  useEffect(() => {
+    if (!isPreviewOpen || typeof window.matchMedia !== "function") return;
+    const wide = window.matchMedia("(min-width: 40rem)");
+    const closeIfWide = (event: MediaQueryListEvent) => {
+      if (event.matches) setIsPreviewOpen(false);
+    };
+    wide.addEventListener("change", closeIfWide);
+    return () => wide.removeEventListener("change", closeIfWide);
+  }, [isPreviewOpen]);
+
   // Closed by the browser, which then returns the focus to where it was.
   const close = () => form.current?.closest("dialog")?.close();
   const cancel = () => (hasChanges ? setIsAsking(true) : close());
+  const dismiss = () => {
+    if (isPreviewOpen) {
+      setIsPreviewOpen(false);
+      previewToggle.current?.focus();
+      return;
+    }
+    cancel();
+  };
 
   const save = useAppearanceChange(async (themeName: string) =>
     request({ ...look, name: themeName, background: await toStored(background, file) }),
@@ -120,6 +142,7 @@ export function ThemeForm({
   // go there once the tab is open.
   function openTarget(chosen: SurfaceTarget) {
     flushSync(() => {
+      setIsPreviewOpen(false);
       setOpenTab("surfaces");
       setTarget(chosen);
     });
@@ -173,9 +196,9 @@ export function ThemeForm({
       <Dialog
         title={title}
         size="wide"
-        className="[--dialog-scroll-top:12rem] sm:[--dialog-scroll-top:1rem]"
+        className="[--dialog-scroll-top:5rem] sm:[--dialog-scroll-top:1rem]"
         onClose={onClose}
-        onDismiss={cancel}
+        onDismiss={dismiss}
         footer={
           <>
             <ErrorMessage error={save.error} />
@@ -191,6 +214,7 @@ export function ThemeForm({
         <form
           ref={form}
           id={formId}
+          onInvalidCapture={() => setIsPreviewOpen(false)}
           onSubmit={(event) => {
             event.preventDefault();
             save.mutate(themeName, { onSuccess: onClose });
@@ -516,13 +540,26 @@ export function ThemeForm({
                 },
               ]}
             />
-            <div className="order-first sticky top-0 z-10 -mx-6 border-line border-b bg-panel px-6 pb-3 sm:order-last sm:mx-0 sm:self-start sm:border-b-0 sm:bg-transparent sm:p-0">
-              <ThemePreview
-                look={look}
-                detailed
-                selected={openTab === "surfaces" ? target : undefined}
-                onSelect={openTarget}
-              />
+            <div className="varanda-preview-bar" data-expanded={isPreviewOpen || undefined}>
+              <div>
+                <ThemePreview
+                  id={previewId}
+                  look={look}
+                  detailed
+                  expanded={isPreviewOpen}
+                  selected={openTab === "surfaces" ? target : undefined}
+                  onSelect={openTarget}
+                />
+              </div>
+              <Button
+                ref={previewToggle}
+                aria-expanded={isPreviewOpen}
+                aria-controls={previewId}
+                onClick={() => setIsPreviewOpen((open) => !open)}
+              >
+                {t(isPreviewOpen ? "theme.preview.hide" : "theme.preview.show")}
+                <Icon name={isPreviewOpen ? "up" : "down"} />
+              </Button>
             </div>
           </Columns>
         </form>

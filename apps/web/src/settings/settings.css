@@ -1,4 +1,62 @@
 @layer components {
+  .varanda-preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    order: -1;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-inline: -1.5rem;
+    padding: 0 1.5rem 0.625rem;
+    border-bottom: 1px solid var(--varanda-line);
+    background-color: var(--varanda-panel);
+
+    &[data-expanded] {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    & > :first-child {
+      flex: 1;
+      min-width: 0;
+    }
+
+    &[data-expanded] > :first-child {
+      flex: initial;
+      max-height: max(8rem, calc(100dvh - 16rem));
+      overflow-y: auto;
+    }
+
+    & > .varanda-button {
+      flex: none;
+    }
+
+    &[data-expanded] > .varanda-button {
+      order: -1;
+      align-self: flex-end;
+    }
+
+    @media (width >= 40rem) {
+      order: 9999;
+      display: block;
+      align-self: start;
+      margin-inline: 0;
+      padding: 0;
+      border-bottom: 0;
+      background-color: transparent;
+
+      & > .varanda-button {
+        display: none;
+      }
+
+      &[data-expanded] > :first-child {
+        max-height: none;
+        overflow-y: visible;
+      }
+    }
+  }
+
   /* The shadow keeps the outline visible on any wallpaper, beside the one of the Surface itself. */
   .varanda-preview-target {
     cursor: pointer;

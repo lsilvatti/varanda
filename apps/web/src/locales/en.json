@@ -465,6 +465,8 @@
     "serviceSurface": "Services look",
     "serverSurface": "Servers look",
     "preview": {
+      "show": "Preview",
+      "hide": "Hide preview",
       "heading": "Media",
       "service": "Jellyfin",
       "server": "Server",

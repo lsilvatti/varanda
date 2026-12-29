@@ -455,6 +455,43 @@ test("a click on a part of the preview opens the Surfaces tab on it and marks th
   expect(marked()).toEqual(["server"]);
 });
 
+test("lets phones open the full preview and close it by button, Escape, or choosing a part", () => {
+  const onClose = vi.fn();
+  const { container } = renderForm({ onClose });
+  const bar = () => container.querySelector<HTMLElement>(".varanda-preview-bar");
+  const toggle = () => screen.getByRole("button", { name: /preview/i });
+
+  expect(toggle().getAttribute("aria-expanded")).toBe("false");
+  expect(bar()?.hasAttribute("data-expanded")).toBe(false);
+
+  // Open the full preview.
+  fireEvent.click(toggle());
+  expect(toggle().textContent).toBe("Hide preview");
+  expect(toggle().getAttribute("aria-expanded")).toBe("true");
+  expect(bar()?.hasAttribute("data-expanded")).toBe(true);
+
+  // Close it with the button.
+  fireEvent.click(toggle());
+  expect(toggle().textContent).toBe("Preview");
+  expect(toggle().getAttribute("aria-expanded")).toBe("false");
+  expect(bar()?.hasAttribute("data-expanded")).toBe(false);
+
+  // Escape closes the expanded preview instead of closing the dialog.
+  fireEvent.click(toggle());
+  expect(bar()?.hasAttribute("data-expanded")).toBe(true);
+  fireEvent.keyDown(toggle(), { key: "Escape" });
+  expect(bar()?.hasAttribute("data-expanded")).toBe(false);
+  expect(onClose).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(toggle());
+
+  // Choosing a part in the expanded preview closes it so the Surface fields are in sight.
+  fireEvent.click(toggle());
+  const preview = container.querySelector<HTMLElement>('span[aria-hidden="true"]');
+  fireEvent.click(within(preview as HTMLElement).getByText("Server"));
+  expect(bar()?.hasAttribute("data-expanded")).toBe(false);
+  expect(fieldsOf("Servers")).toBeTruthy();
+});
+
 const question = () => screen.queryByRole("dialog", { name: "Discard the changes to this Theme?" });
 const pressCancel = () => fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 const pressEscape = () => fireEvent.keyDown(screen.getByLabelText("Theme name"), { key: "Escape" });

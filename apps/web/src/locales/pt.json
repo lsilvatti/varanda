@@ -465,6 +465,8 @@
     "serviceSurface": "Aparência dos serviços",
     "serverSurface": "Aparência dos servidores",
     "preview": {
+      "show": "Prévia",
+      "hide": "Ocultar prévia",
       "heading": "Mídia",
       "service": "Jellyfin",
       "server": "Servidor",

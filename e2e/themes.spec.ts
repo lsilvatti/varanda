@@ -179,7 +179,7 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   const body = dialog.locator(".varanda-dialog-body");
   const footer = dialog.locator(".varanda-dialog-footer");
   const preview = dialog.locator('span[aria-hidden="true"]');
-  const previewBar = preview.locator("..");
+  const previewBar = dialog.locator(".varanda-preview-bar");
   const nameField = dialog.getByLabel("Theme name");
 
   await expect(preview).toBeVisible();
@@ -190,8 +190,7 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
     const dialog = document.querySelector<HTMLElement>(".varanda-dialog");
     const body = document.querySelector<HTMLElement>(".varanda-dialog-body");
     const footer = document.querySelector<HTMLElement>(".varanda-dialog-footer");
-    const preview = document.querySelector<HTMLElement>('dialog span[aria-hidden="true"]');
-    const previewBar = preview?.parentElement;
+    const previewBar = document.querySelector<HTMLElement>(".varanda-preview-bar");
     const name = document.querySelector<HTMLElement>("dialog input[required]");
     return {
       dialog: dialog?.getBoundingClientRect(),
@@ -222,8 +221,41 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
         .filter((element) => element.scrollWidth > element.clientWidth && element.clientWidth > 0)
         .map((element) => element.className),
     );
-  await page.setViewportSize({ width: 320, height: 640 });
+  await page.setViewportSize({ width: 320, height: 568 });
+  // The collapsed strip is much shorter than the old 128px preview, leaving room for fields.
+  expect((await previewBar.boundingBox())?.height ?? 0).toBeLessThan(80);
   await expect.poll(sticksOut).toEqual([]);
+
+  // Phones can expand the full preview (Header, Group, Service, Server) and close it without trapping the form.
+  const previewButton = dialog.getByRole("button", { name: "Preview" });
+  await expect(preview.getByText("Varanda")).toBeHidden();
+  await previewButton.click();
+  const hidePreviewButton = dialog.getByRole("button", { name: "Hide preview" });
+  await expect(hidePreviewButton).toBeVisible();
+  await expect(preview.getByText("Varanda")).toBeVisible();
+  await expect(preview.getByText("Media")).toBeVisible();
+  await expect(preview.getByText("Online, 12 ms")).toBeVisible();
+  await expect(preview.getByText("Server")).toBeVisible();
+  await expect(footer.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await expect.poll(sticksOut).toEqual([]);
+  await hidePreviewButton.click();
+  await expect(preview.getByText("Varanda")).toBeHidden();
+
+  // Escape closes the expanded preview instead of dismissing the dialog.
+  await previewButton.click();
+  await expect(hidePreviewButton).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(previewButton).toBeFocused();
+  await expect(preview.getByText("Varanda")).toBeHidden();
+  await expect(dialog).toBeVisible();
+
+  // Tapping a part in the expanded preview closes it and jumps to that Surface.
+  await previewButton.click();
+  await preview.getByText("Server").click();
+  await expect(previewButton).toBeVisible();
+  await expect(dialog.getByRole("radio", { name: "Servers" })).toBeChecked();
+
+  await tab("Palette").click();
   await tab("Background").click();
   for (const kind of ["Plain color", "Gradient", "Image", "Cobogó wall"]) {
     await dialog.getByRole("radio", { name: kind }).check();
@@ -241,8 +273,8 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   const scrolledMobile = await page.evaluate(() => ({
     scrollTop: document.querySelector<HTMLElement>(".varanda-dialog-body")?.scrollTop ?? 0,
     previewBar: document
-      .querySelector<HTMLElement>('dialog span[aria-hidden="true"]')
-      ?.parentElement?.getBoundingClientRect(),
+      .querySelector<HTMLElement>(".varanda-preview-bar")
+      ?.getBoundingClientRect(),
     footer: document.querySelector<HTMLElement>(".varanda-dialog-footer")?.getBoundingClientRect(),
   }));
   expect(scrolledMobile.scrollTop).toBeGreaterThan(100);
@@ -298,6 +330,7 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   // Desktop: detailed preview beside the fields, stays visible while scrolling, footer pinned.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "Create a Theme" }).click();
+  await expect(dialog.getByRole("button", { name: "Preview" })).toBeHidden();
   await expect(preview.getByText("Media")).toBeVisible();
   await expect(preview.getByText("Online, 12 ms")).toBeVisible();
   await expect(preview.getByText("Edit")).toBeVisible();
