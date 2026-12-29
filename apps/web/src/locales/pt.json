@@ -16,6 +16,8 @@
     "submit": "Entrar"
   },
   "page": {
+    "moved": "{{name}} agora está na posição {{place}}.",
+    "movedInGroup": "{{name}} agora está na posição {{place}} em {{group}}.",
     "step": {
       "undo": "Alteração desfeita",
       "redo": "Alteração refeita"
@@ -60,6 +62,7 @@
     "editPart": "Aparência de {{name}}",
     "allParts": "Cabeçalho todo",
     "isShown": "Mostrar na página",
+    "orderHelp": "Arraste uma peça pelos pontos, ou selecione os pontos e use as setas do teclado. Os dois botões de seta de cada peça também a movem.",
     "menuHelp": "O menu não pode ser escondido, porque é ele que leva até aqui e às configurações.",
     "brandHelp": "O logo e o nome são escolhidos nas configurações.",
     "shortcutsHelp": "Os serviços escolhidos aqui continuam também nos seus grupos.",

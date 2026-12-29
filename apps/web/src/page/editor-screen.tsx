@@ -29,7 +29,7 @@ import {
   withServiceChanged,
 } from "./page-changes.ts";
 import { PageEditor } from "./page-editor.tsx";
-import { withBlockMoved, withServiceMoved, withServicePlaced } from "./page-order.ts";
+import { placeOf, withBlockMoved, withServiceMoved, withServicePlaced } from "./page-order.ts";
 import { usePageWidthPreview } from "./page-width.ts";
 import { type DraftPage, useDraftPage } from "./use-draft-page.ts";
 import { usePageSave } from "./use-page.ts";
@@ -50,6 +50,7 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
   const [newId, setNewId] = useState(first?.selection.id);
   const [complaints, setComplaints] = useState(0);
   const save = usePageSave();
+  const [announcement, setAnnouncement] = useState({ text: "", count: 0 });
   usePageWidthPreview(page.width);
   useAutomaticIcons(draft);
 
@@ -59,6 +60,24 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
     if (isSuccess) navigate("/", { replace: true });
   }, [isSuccess, navigate]);
 
+  // Counted, so that the same words are read again after an undone move.
+  const announce = (text: string) => setAnnouncement(({ count }) => ({ text, count: count + 1 }));
+  function announceMove(moved: Page, id: string) {
+    const found = placeOf(moved, id);
+    if (!found) return;
+    const { place, group } = found;
+    const isService = group !== undefined;
+    const name = found.name || t(isService ? "service.new" : `${kindOf(moved, id)}.new`);
+    announce(
+      isService
+        ? t("page.movedInGroup", { name, place, group: group || t("group.new") })
+        : t("page.moved", { name, place }),
+    );
+  }
+  function announcePartMove(moved: Page, kind: HeaderPartKind) {
+    const place = moved.header.parts.findIndex((part) => part.kind === kind) + 1;
+    announce(t("page.moved", { name: t(`header.parts.${kind}`), place }));
+  }
   function select(next: Selection | undefined) {
     setSelection(next);
     setNewId(undefined);
@@ -157,6 +176,7 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
         draft={draft}
         selectedId={selection && "id" in selection ? selection.id : undefined}
         onSelect={select}
+        onMoved={announceMove}
         onAddBlock={(kind) => {
           const block = kind === "group" ? newGroup() : newServer();
           add(block.id, kind, (page) => withBlockAdded(page, block));
@@ -175,15 +195,24 @@ export function EditorScreen({ page: saved, isAdding }: Props) {
           complaints={complaints}
           onSelect={select}
           onClose={() => select(undefined)}
+          onMoved={announceMove}
+          onPartMoved={announcePartMove}
         />
       )}
       {/* Always there, so that what appears in it is read aloud, also when it repeats. */}
       <p role="status" className="sr-only">
         {step && <span key={step.count}>{t(`page.step.${step.direction}`)}</span>}
       </p>
+      {/* Its own, so that a move and an undone change do not replace each other. */}
+      <p role="status" className="sr-only">
+        {announcement.text && <span key={announcement.count}>{announcement.text}</span>}
+      </p>
     </Screen>
   );
 }
+
+const kindOf = (page: Page, id: string) =>
+  page.blocks.find((block) => block.id === id)?.kind ?? "group";
 
 const keyOf = (selection: Selection | undefined) =>
   selection &&
@@ -198,11 +227,13 @@ type PanelProps = {
   complaints: number;
   onSelect: (selection: Selection) => void;
   onClose: () => void;
+  onMoved: (moved: Page, id: string) => void;
+  onPartMoved: (moved: Page, kind: HeaderPartKind) => void;
 };
 
 /** Nothing when what was selected no longer exists, as after undoing its creation. */
 function SelectionPanel(props: PanelProps) {
-  const { draft, selection, isNew, complaints, onSelect, onClose } = props;
+  const { draft, selection, isNew, complaints, onSelect, onClose, onMoved, onPartMoved } = props;
   const { t } = useTranslation();
   const { page, change, settle } = draft;
   const panel = { complaints, startsInField: isNew, onSettle: settle, onClose };
@@ -254,7 +285,11 @@ function SelectionPanel(props: PanelProps) {
           }
           onChangePart={changePart}
           // Without an action, so that each move is undone by itself.
-          onMovePart={(kind, to) => change((page) => withHeaderPartMoved(page, kind, to))}
+          onMovePart={(kind, to) => {
+            const moved = withHeaderPartMoved(page, kind, to);
+            change(() => moved);
+            if (moved !== page) onPartMoved(moved, kind);
+          }}
           onDragPart={(kind, to) =>
             change((page) => withHeaderPartMoved(page, kind, to), `move ${kind}`)
           }
@@ -267,7 +302,11 @@ function SelectionPanel(props: PanelProps) {
   const { id } = selection;
   const movesWith = (withMoved: typeof withBlockMoved): Moves => ({
     canMove: (offset) => withMoved(page, id, offset) !== page,
-    onMove: (offset) => change((page) => withMoved(page, id, offset)),
+    onMove: (offset) => {
+      const moved = withMoved(page, id, offset);
+      change(() => moved);
+      if (moved !== page) onMoved(moved, id);
+    },
   });
   if (selection.kind === "group") {
     const group = groupsOf(page).find((group) => group.id === id);

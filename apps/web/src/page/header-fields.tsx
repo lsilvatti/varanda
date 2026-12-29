@@ -5,7 +5,7 @@ import {
   type HeaderPartKind,
   type Page,
 } from "@varanda/contract";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useId } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -41,6 +41,7 @@ export function HeaderFields(props: HeaderProps) {
   const { t } = useTranslation();
   const { look, palette } = useCurrentTheme();
   const { draggedKey, handleOf } = useReorder(onDragPart, onMovePart);
+  const helpId = useId();
   return (
     <>
       <ItemList aria-label={t("header.partList")}>
@@ -58,7 +59,7 @@ export function HeaderFields(props: HeaderProps) {
                 variant="quiet"
                 className="varanda-grip"
                 aria-label={t("actions.move", { name })}
-                aria-describedby="editor-help"
+                aria-describedby={helpId}
                 {...handleOf(kind, index)}
               >
                 <Icon name="grip" />
@@ -91,6 +92,7 @@ export function HeaderFields(props: HeaderProps) {
           );
         })}
       </ItemList>
+      <HelpText id={helpId}>{t("header.orderHelp")}</HelpText>
       <HelpText>{t("header.menuHelp")}</HelpText>
       <div>
         <CheckboxField

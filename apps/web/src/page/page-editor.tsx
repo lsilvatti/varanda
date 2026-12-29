@@ -1,4 +1,4 @@
-import type { Block } from "@varanda/contract";
+import type { Block, Page } from "@varanda/contract";
 import { type CSSProperties, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, classes, Icon, Plate } from "../components/index.ts";
@@ -31,12 +31,15 @@ type Props = {
   draft: DraftPage;
   selectedId: string | undefined;
   onSelect: (selection: Selection) => void;
+  /** With the arrow keys. Whoever drags sees where it goes. */
+  onMoved: (moved: Page, id: string) => void;
   onAddBlock: (kind: Block["kind"]) => void;
   onAddService: (groupId: string) => void;
 };
 
 /** The Page as it looks, with handles on it. */
-export function PageEditor({ draft, selectedId, onSelect, onAddBlock, onAddService }: Props) {
+export function PageEditor(props: Props) {
+  const { draft, selectedId, onSelect, onMoved, onAddBlock, onAddService } = props;
   const { t } = useTranslation();
   const { before, page, change, settle } = draft;
   const movedId = useRef<string>(undefined);
@@ -55,6 +58,11 @@ export function PageEditor({ draft, selectedId, onSelect, onAddBlock, onAddServi
   function move(id: string, moved: Parameters<typeof change>[0]) {
     movedId.current = id;
     change(moved);
+  }
+  function moveWithKeys(id: string, moved: (page: Page) => Page) {
+    const next = moved(page);
+    move(id, moved);
+    if (next !== page) onMoved(next, id);
   }
   const { drag, start } = useDrag(({ kind, id }, place) => {
     const withPlaced = kind === "block" ? withBlockPlaced : withServicePlaced;
@@ -80,7 +88,7 @@ export function PageEditor({ draft, selectedId, onSelect, onAddBlock, onAddServi
         <Grip
           name={name}
           onGrab={(point) => start({ kind: "block", id, name }, point)}
-          onMove={(offset) => move(id, (page) => withBlockMoved(page, id, offset))}
+          onMove={(offset) => moveWithKeys(id, (page) => withBlockMoved(page, id, offset))}
         />
         <h2 id={headingId(id)} className={isGroup ? "varanda-group-name" : "varanda-server-name"}>
           {name}
@@ -161,7 +169,9 @@ export function PageEditor({ draft, selectedId, onSelect, onAddBlock, onAddServi
                       <Grip
                         name={name}
                         onGrab={(point) => start({ kind: "service", id, name }, point)}
-                        onMove={(offset) => move(id, (page) => withServiceMoved(page, id, offset))}
+                        onMove={(offset) =>
+                          moveWithKeys(id, (page) => withServiceMoved(page, id, offset))
+                        }
                       />
                     </ServiceItem>
                   );

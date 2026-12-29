@@ -16,6 +16,8 @@
     "submit": "Log in"
   },
   "page": {
+    "moved": "{{name}} is now at position {{place}}.",
+    "movedInGroup": "{{name}} is now at position {{place}} in {{group}}.",
     "step": {
       "undo": "Change undone",
       "redo": "Change redone"
@@ -60,6 +62,7 @@
     "editPart": "Look of {{name}}",
     "allParts": "Whole Header",
     "isShown": "Show on the page",
+    "orderHelp": "Drag a part by its dots, or select the dots and use the arrow keys. The two arrow buttons of each part move it too.",
     "menuHelp": "The menu cannot be hidden, because it leads back here and to the Settings.",
     "brandHelp": "The logo and the name are chosen in the Settings.",
     "shortcutsHelp": "The Services chosen here also stay in their Groups.",
