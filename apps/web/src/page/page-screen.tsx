@@ -70,8 +70,8 @@ function SearchablePage({ page }: { page: Page | undefined }) {
     >
       {page ? <CustomJavaScript /> : <PageStatus />}
       {isSearching && !firstService && <Plate role="status">{t("search.noMatch")}</Plate>}
-      {page && !isSearching && !firstService && <Invitation page={page} />}
-      {firstService && <PageView page={found} />}
+      {page && found.blocks.length === 0 && !isSearching && <Invitation page={page} />}
+      {found.blocks.length > 0 && <PageView page={found} />}
       {webUrl && (
         <Plate>
           <a href={webUrl} className="underline">

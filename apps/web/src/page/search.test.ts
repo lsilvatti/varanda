@@ -1,5 +1,6 @@
 import { defaultHeader, groupsOf, type Page } from "@varanda/contract";
 import { expect, test } from "vitest";
+import { newServer } from "./page-changes.ts";
 import { webSearchUrl, withServicesMatching } from "./search.ts";
 
 const service = (name: string) => ({
@@ -74,6 +75,13 @@ test("shows every Service, but no empty Group, while nothing is typed", () => {
     ],
   };
   expect(withServicesMatching(withEmptyGroup, " ")).toEqual(page);
+});
+
+test("servers give way to what is found, and are there while nothing is typed", () => {
+  const server = { ...newServer(), name: "Jellyfin server" };
+  const withServer: Page = { ...page, blocks: [server, ...page.blocks] };
+  expect(withServicesMatching(withServer, "").blocks).toEqual(withServer.blocks);
+  expect(withServicesMatching(withServer, "jelly").blocks).toHaveLength(1);
 });
 
 test("sends the exact words to the chosen search engine", () => {

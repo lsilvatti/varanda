@@ -25,7 +25,7 @@
     "addFirstService": "Add the first Service",
     "editing": "Editing the page",
     "back": "Back to the page",
-    "editorHelp": "Click a Service, or the pencil of a Group, to change it. Drag them by the dots, or select the dots and use the arrow keys. On a wide screen, pull the right edge of a Group to change its width.",
+    "editorHelp": "Click a Service, or the pencil of a Block, to change it. Drag them by the dots, or select the dots and use the arrow keys. On a wide screen, pull the right edge of a Block to change its width.",
     "width": "Page width",
     "widthHelp": "How much of a large screen every part of Varanda takes. A smaller screen is always filled.",
     "widths": {
@@ -69,6 +69,13 @@
     },
     "partSurface": "Look of its parts"
   },
+  "block": {
+    "add": "Add Block",
+    "kinds": {
+      "group": "Group",
+      "server": "Server"
+    }
+  },
   "group": {
     "add": "Add Group",
     "name": "Group name",
@@ -107,6 +114,61 @@
     "new": "New Service",
     "delete": "Delete Service",
     "surface": "Look"
+  },
+  "server": {
+    "name": "Name",
+    "address": "Address of Glances",
+    "addressHelp": "Glances must be running on that server. Varanda reaches it from where Varanda itself runs, where “localhost” may be another place.",
+    "login": "Glances password",
+    "username": "User",
+    "password": "Password",
+    "passwordHelp": "Only if Glances asks for one.",
+    "passwordStored": "One is stored. Type to replace it.",
+    "removePassword": "Remove the password",
+    "test": "Test the connection",
+    "testing": "Testing…",
+    "connected": "Connected.",
+    "failures": {
+      "unreachable": "Nothing answered at this address. Check it, and whether Glances is running as a web server.",
+      "invalid-certificate": "The certificate at this address is not valid. Accept it above if you trust it.",
+      "wrong-password": "Glances refused the user or the password.",
+      "not-glances": "Something answered, but it is not Glances 4 or 5."
+    },
+    "shownAs": "Show use as",
+    "styles": {
+      "meter": "Bar",
+      "history": "History",
+      "ring": "Ring",
+      "number": "Number"
+    },
+    "historyHelp": "The last {{minutes}} minutes, for as long as someone has the page open. Disks keep the bar, because they change slowly.",
+    "shown": "What to show",
+    "kinds": {
+      "processor": "Processor",
+      "memory": "Memory",
+      "gpu": "GPU",
+      "disks": "Disks",
+      "temperature": "Temperatures",
+      "uptime": "Time since it started"
+    },
+    "figures": {
+      "processor": "Processor",
+      "memory": "Memory",
+      "gpu": "GPU",
+      "disk": "System disk"
+    },
+    "disksHelp": "Test the connection to choose the disks.",
+    "diskName": "Name of {{disk}}",
+    "diskNamePlaceholder": "Another name",
+    "amount": "{{used}} of {{total}}",
+    "gpuMemory": "Memory {{value}}",
+    "almostFull": "Almost full",
+    "uptime": "On for {{duration}}",
+    "offline": "No answer since {{since}}",
+    "waiting": "Waiting for the figures…",
+    "untested": "Test the connection to see the figures here.",
+    "new": "New server",
+    "delete": "Delete server"
   },
   "icon": {
     "title": "Icon",

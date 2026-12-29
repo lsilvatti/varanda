@@ -1,8 +1,10 @@
-import { groupsOf, type Page } from "@varanda/contract";
+import type { Page } from "@varanda/contract";
 import { Plate } from "../components/index.ts";
+import { ServerBlock } from "../servers/server-block.tsx";
 import { useSettings } from "../settings/use-settings.ts";
 import { useSurfaces } from "../surface/use-surfaces.ts";
-import { GroupBlock, headingId } from "./group-block.tsx";
+import { headingId } from "./block-layout.ts";
+import { GroupBlock } from "./group-block.tsx";
 import { ServiceItem } from "./service-item.tsx";
 import { useStatusOf } from "./use-statuses.ts";
 
@@ -14,36 +16,49 @@ export function PageView({ page }: { page: Page }) {
   return (
     <div className="@container/groups">
       <div className="varanda-groups">
-        {groupsOf(page).map((group) => (
-          <GroupBlock
-            key={group.id}
-            group={group}
-            surface={surfaces.ofGroup(group)}
-            heading={
-              <Plate as="h2" id={headingId(group.id)} className="varanda-group-name">
-                {group.name}
-              </Plate>
-            }
-          >
-            {group.services.map((service) => (
-              <ServiceItem
-                key={service.id}
-                service={service}
-                status={statusOf(service.id)}
-                surface={surfaces.ofService(group, service)}
-              >
-                <a
-                  href={service.url}
-                  target={opensInNewTab ? "_blank" : undefined}
-                  rel="noopener"
-                  className="varanda-service-name"
+        {page.blocks.map((block) =>
+          block.kind === "server" ? (
+            <ServerBlock
+              key={block.id}
+              server={block}
+              surface={surfaces.ofServer(block)}
+              heading={
+                <h2 id={headingId(block.id)} className="varanda-server-name">
+                  {block.name}
+                </h2>
+              }
+            />
+          ) : (
+            <GroupBlock
+              key={block.id}
+              group={block}
+              surface={surfaces.ofGroup(block)}
+              heading={
+                <Plate as="h2" id={headingId(block.id)} className="varanda-group-name">
+                  {block.name}
+                </Plate>
+              }
+            >
+              {block.services.map((service) => (
+                <ServiceItem
+                  key={service.id}
+                  service={service}
+                  status={statusOf(service.id)}
+                  surface={surfaces.ofService(block, service)}
                 >
-                  {service.name}
-                </a>
-              </ServiceItem>
-            ))}
-          </GroupBlock>
-        ))}
+                  <a
+                    href={service.url}
+                    target={opensInNewTab ? "_blank" : undefined}
+                    rel="noopener"
+                    className="varanda-service-name"
+                  >
+                    {service.name}
+                  </a>
+                </ServiceItem>
+              ))}
+            </GroupBlock>
+          ),
+        )}
       </div>
     </div>
   );

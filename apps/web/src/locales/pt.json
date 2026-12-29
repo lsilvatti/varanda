@@ -25,7 +25,7 @@
     "addFirstService": "Adicionar primeiro serviço",
     "editing": "Editando a página",
     "back": "Voltar para a página",
-    "editorHelp": "Clique em um serviço, ou no lápis de um grupo, para mudá-lo. Arraste pelos pontos, ou selecione os pontos e use as setas do teclado. Em uma tela larga, puxe a borda direita de um grupo para mudar a largura.",
+    "editorHelp": "Clique em um serviço, ou no lápis de um bloco, para mudá-lo. Arraste pelos pontos, ou selecione os pontos e use as setas do teclado. Em uma tela larga, puxe a borda direita de um bloco para mudar a largura.",
     "width": "Largura da página",
     "widthHelp": "Quanto de uma tela grande a Varanda ocupa, em todas as partes. Uma tela menor é sempre preenchida.",
     "widths": {
@@ -69,6 +69,13 @@
     },
     "partSurface": "Aparência das peças"
   },
+  "block": {
+    "add": "Adicionar bloco",
+    "kinds": {
+      "group": "Grupo",
+      "server": "Servidor"
+    }
+  },
   "group": {
     "add": "Adicionar grupo",
     "name": "Nome do grupo",
@@ -107,6 +114,61 @@
     "new": "Novo serviço",
     "delete": "Excluir serviço",
     "surface": "Aparência"
+  },
+  "server": {
+    "name": "Nome",
+    "address": "Endereço do Glances",
+    "addressHelp": "O Glances precisa estar rodando nesse servidor. O Varanda o acessa de onde ele mesmo roda, onde “localhost” pode ser outro lugar.",
+    "login": "Senha do Glances",
+    "username": "Usuário",
+    "password": "Senha",
+    "passwordHelp": "Só se o Glances pedir uma.",
+    "passwordStored": "Há uma guardada. Digite para trocar.",
+    "removePassword": "Remover a senha",
+    "test": "Testar a conexão",
+    "testing": "Testando…",
+    "connected": "Conectado.",
+    "failures": {
+      "unreachable": "Nada respondeu neste endereço. Verifique-o, e se o Glances está rodando como servidor web.",
+      "invalid-certificate": "O certificado deste endereço não é válido. Aceite-o acima se confiar nele.",
+      "wrong-password": "O Glances recusou o usuário ou a senha.",
+      "not-glances": "Algo respondeu, mas não é o Glances 4 nem o 5."
+    },
+    "shownAs": "Mostrar o uso como",
+    "styles": {
+      "meter": "Barra",
+      "history": "Histórico",
+      "ring": "Anel",
+      "number": "Número"
+    },
+    "historyHelp": "Os últimos {{minutes}} minutos, enquanto alguém estiver com a página aberta. Os discos continuam em barra, porque mudam devagar.",
+    "shown": "O que mostrar",
+    "kinds": {
+      "processor": "Processador",
+      "memory": "Memória",
+      "gpu": "GPU",
+      "disks": "Discos",
+      "temperature": "Temperaturas",
+      "uptime": "Tempo ligado"
+    },
+    "figures": {
+      "processor": "Processador",
+      "memory": "Memória",
+      "gpu": "GPU",
+      "disk": "Disco do sistema"
+    },
+    "disksHelp": "Teste a conexão para escolher os discos.",
+    "diskName": "Nome de {{disk}}",
+    "diskNamePlaceholder": "Outro nome",
+    "amount": "{{used}} de {{total}}",
+    "gpuMemory": "Memória {{value}}",
+    "almostFull": "Quase cheio",
+    "uptime": "Ligado há {{duration}}",
+    "offline": "Sem resposta desde {{since}}",
+    "waiting": "Aguardando os números…",
+    "untested": "Teste a conexão para ver os números aqui.",
+    "new": "Novo servidor",
+    "delete": "Excluir servidor"
   },
   "icon": {
     "title": "Ícone",

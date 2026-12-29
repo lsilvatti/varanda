@@ -3,8 +3,9 @@ import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Icon, Plate } from "../components/index.ts";
 import { useSurfaces } from "../surface/use-surfaces.ts";
+import { headingId } from "./block-layout.ts";
 import { Grip } from "./grip.tsx";
-import { GroupBlock, headingId } from "./group-block.tsx";
+import { GroupBlock } from "./group-block.tsx";
 import {
   isBlockIncomplete,
   isIncomplete,

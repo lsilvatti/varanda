@@ -6,11 +6,12 @@ import {
   type HeaderPart,
   type HeaderPartKind,
   type Page,
+  type Server,
   type Service,
   serviceSchema,
 } from "@varanda/contract";
 
-/** The Group or Service being edited, the Header or a part of it, or what concerns the whole Page. */
+/** The Block or Service being edited, the Header or a part of it, or what concerns the whole Page. */
 export type Selection =
   | { kind: Block["kind"] | "service"; id: string }
   | { kind: "page" }
@@ -28,6 +29,21 @@ export const newGroup = (): Group => ({
   hasNameBackground: true,
   serviceSurface: {},
   services: [],
+});
+
+export const newServer = (): Server => ({
+  kind: "server",
+  id: newId(),
+  name: "",
+  columns: initialColumns,
+  surface: {},
+  address: "",
+  username: "",
+  password: { kind: "none" },
+  acceptsInvalidCertificate: false,
+  figuresShownAs: "meter",
+  hiddenFigures: [],
+  disks: [],
 });
 
 export const newService = (): Service => ({
@@ -53,6 +69,13 @@ export const withGroupChanged = (page: Page, id: string, values: Partial<Group>)
   ...page,
   blocks: page.blocks.map((block) =>
     block.id === id && block.kind === "group" ? { ...block, ...values } : block,
+  ),
+});
+
+export const withServerChanged = (page: Page, id: string, values: Partial<Server>): Page => ({
+  ...page,
+  blocks: page.blocks.map((block) =>
+    block.id === id && block.kind === "server" ? { ...block, ...values } : block,
   ),
 });
 

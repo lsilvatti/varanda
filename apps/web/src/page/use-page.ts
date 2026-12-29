@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchPage, savePage } from "../api.ts";
+import { serversQueryKey } from "../servers/use-server-report.ts";
 import { statusesQueryKey } from "./use-statuses.ts";
 
 const queryKey = ["page"];
@@ -13,6 +14,7 @@ export function usePageSave() {
     onSuccess: (page) => {
       queryClient.setQueryData(queryKey, page);
       queryClient.invalidateQueries({ queryKey: statusesQueryKey });
+      queryClient.invalidateQueries({ queryKey: serversQueryKey });
     },
   });
 }
