@@ -54,7 +54,7 @@ test("keeps everything about the page, in the same order", async () => {
     isShortcut: true,
     checkAddress: "http://jellyfin:8096",
     acceptsInvalidCertificate: true,
-    surface: { color: "#112233", opacityInPercent: 40, blurInPercent: 100 },
+    surface: { color: "#112233", radiusInPixels: 0, opacityInPercent: 40, blurInPercent: 100 },
   });
   const page: Page = {
     width: "wide",

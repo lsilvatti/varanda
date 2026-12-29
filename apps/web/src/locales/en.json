@@ -118,6 +118,7 @@
     "border": "Border: {{value}} px",
     "borderColor": "Border color",
     "ownBorderColor": "Chosen border color",
+    "radius": "Rounded corners: {{value}} px",
     "shadow": "Shadow",
     "colors": {
       "panel": "Panel",

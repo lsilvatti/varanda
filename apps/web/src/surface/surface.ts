@@ -3,7 +3,9 @@ import type { CSSProperties } from "react";
 import { contrast, mix, readable, textOn } from "../theme/color.ts";
 import type { Palette } from "../theme/palette.ts";
 
-export type ResolvedSurface = Required<Surface>;
+/** Without a radius, corners are as the variables of the page say, which differs between parts. */
+export type ResolvedSurface = Required<Omit<Surface, "radiusInPixels">> &
+  Pick<Surface, "radiusInPixels">;
 
 const initialSurface: ResolvedSurface = {
   color: "panel",
@@ -13,6 +15,9 @@ const initialSurface: ResolvedSurface = {
   borderColor: "primary",
   shadow: "none",
 };
+
+/** What the corners measure while no radius is chosen: --varanda-panel-radius, and that of a bar. */
+export const usualRadiusInPixels = { block: 20, headerPart: 16 };
 
 /** For a background behind other surfaces, which are usually opaque and so stand out on it. */
 export const initialBackground: Surface = { opacityInPercent: 50 };
@@ -43,7 +48,7 @@ export function surfaceVariables(
   palette: Palette,
   base = palette.background,
 ) {
-  const { color, opacityInPercent, borderInPixels, shadow } = surface;
+  const { color, opacityInPercent, borderInPixels, radiusInPixels, shadow } = surface;
   const variables: Record<`--surface-${string}`, string> = {};
   if (color !== "panel" || opacityInPercent < 100) {
     const { ink, muted, behind } = inkOn(surface, palette, base);
@@ -64,6 +69,7 @@ export function surfaceVariables(
   if (borderInPixels > 0) {
     variables["--surface-border"] = `${borderInPixels}px solid ${reference(surface.borderColor)}`;
   }
+  if (radiusInPixels !== undefined) variables["--surface-radius"] = `${radiusInPixels}px`;
   if (shadow !== "none") variables["--surface-shadow"] = shadows[shadow];
   return variables as CSSProperties;
 }

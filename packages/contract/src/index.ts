@@ -31,6 +31,8 @@ const percentSchema = z.int().min(0).max(100);
 const surfaceColorSchema = z.union([z.enum(["panel", "primary", "accent"]), colorSchema]);
 
 export const maximumBorderInPixels = 8;
+/** Half of the height of a Banner, which makes its ends round. */
+export const maximumRadiusInPixels = 40;
 
 /**
  * What a Group or a Service stands on. Whatever is left out comes from the level above: a Service
@@ -44,6 +46,8 @@ export const surfaceSchema = z
     blurInPercent: percentSchema,
     borderInPixels: z.int().min(0).max(maximumBorderInPixels),
     borderColor: surfaceColorSchema,
+    /** Of the corners. */
+    radiusInPixels: z.int().min(0).max(maximumRadiusInPixels),
     shadow: z.enum(["none", "soft", "medium", "strong"]),
   })
   .partial();

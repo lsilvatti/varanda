@@ -64,7 +64,7 @@
    */
   .varanda-surface {
     border: var(--surface-border, 0 solid transparent);
-    border-radius: var(--varanda-panel-radius);
+    border-radius: var(--surface-radius, var(--varanda-panel-radius));
     background-color: var(--surface-color, var(--varanda-panel));
     box-shadow: var(--surface-shadow, none);
     color: var(--surface-ink, inherit);
@@ -124,7 +124,8 @@
     justify-content: center;
     width: 2.75rem;
     height: 2.75rem;
-    border-radius: var(--varanda-control-radius);
+    /* Never rounder than usual, nor than what it stands on. */
+    border-radius: min(var(--surface-radius, 100vmax), var(--varanda-control-radius));
     background-color: var(--surface-icon, var(--varanda-accent));
     color: var(--surface-on-icon, var(--varanda-on-accent));
     font-weight: 700;
@@ -151,7 +152,7 @@
       content: "";
       position: absolute;
       inset: 0;
-      border-radius: var(--varanda-panel-radius);
+      border-radius: var(--surface-radius, var(--varanda-panel-radius));
     }
     &:hover {
       text-decoration: underline;
@@ -219,6 +220,7 @@
     gap: 0.375rem;
     height: 100%;
     padding-inline: 0.375rem;
+    border-radius: inherit;
     overflow-x: auto;
     scrollbar-width: none;
 
@@ -233,7 +235,11 @@
     justify-content: center;
     width: 2.5rem;
     height: 2.5rem;
-    border-radius: var(--varanda-control-radius);
+    /* Follows the corner of the part around it. */
+    border-radius: calc(
+      var(--surface-radius, calc(var(--varanda-control-radius) + 0.375rem)) -
+      0.375rem
+    );
     background-color: var(--surface-icon, var(--varanda-accent));
     color: var(--surface-on-icon, var(--varanda-on-accent));
     font-weight: 700;

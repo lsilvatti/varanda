@@ -92,7 +92,7 @@
     flex: none;
     min-width: 0;
     height: var(--varanda-bar-height);
-    border-radius: calc(var(--varanda-control-radius) + 0.25rem);
+    border-radius: var(--surface-radius, calc(var(--varanda-control-radius) + 0.25rem));
     color: var(--surface-ink, var(--varanda-ink));
 
     /* What it holds fills it, and stands on its surface instead of one of its own. */
@@ -104,6 +104,13 @@
     & .varanda-button[data-variant="quiet"] {
       background-color: transparent;
       color: inherit;
+    }
+    /* So that round ends do not cut the corners of a button beside them. */
+    & .varanda-bar > .varanda-button {
+      border-radius: calc(
+        var(--surface-radius, calc(var(--varanda-control-radius) + 0.25rem)) -
+        0.25rem
+      );
     }
     & .varanda-search .varanda-icon,
     & .varanda-search ::placeholder {

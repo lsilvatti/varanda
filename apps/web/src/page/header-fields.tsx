@@ -9,7 +9,7 @@ import {
   Icon,
   ItemList,
 } from "../components/index.ts";
-import { initialBackground } from "../surface/surface.ts";
+import { initialBackground, usualRadiusInPixels } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
 import { useReorder } from "../use-reorder.ts";
@@ -111,6 +111,8 @@ export function HeaderFields(props: HeaderProps) {
               surface={background.surface}
               inherited={[look.blockSurface]}
               palette={palette}
+              // A band has no corners.
+              usualRadius={background.shape === "band" ? null : usualRadiusInPixels.block}
               onChange={(surface, field) =>
                 onChange({ background: { ...background, surface } }, `background ${field}`)
               }
@@ -123,6 +125,7 @@ export function HeaderFields(props: HeaderProps) {
           surface={header.partSurface}
           inherited={[look.blockSurface]}
           palette={palette}
+          usualRadius={usualRadiusInPixels.headerPart}
           onChange={(partSurface, field) => onChange({ partSurface }, `parts ${field}`)}
         />
       </Disclosure>
@@ -161,6 +164,7 @@ export function HeaderPartFields({ page, part, onChange, onChooseShortcut, onBac
         surface={surface}
         inherited={[look.blockSurface, page.header.partSurface]}
         palette={palette}
+        usualRadius={usualRadiusInPixels.headerPart}
         onChange={(surface, field) => onChange({ surface }, `surface ${field}`)}
       />
     </>

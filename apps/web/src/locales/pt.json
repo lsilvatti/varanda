@@ -118,6 +118,7 @@
     "border": "Borda: {{value}} px",
     "borderColor": "Cor da borda",
     "ownBorderColor": "Cor escolhida para a borda",
+    "radius": "Cantos arredondados: {{value}} px",
     "shadow": "Sombra",
     "colors": {
       "panel": "Painel",

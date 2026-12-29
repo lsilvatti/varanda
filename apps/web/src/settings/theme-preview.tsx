@@ -24,7 +24,7 @@ export function ThemePreview({ look, palette = createPalette(look) }: Props) {
         }}
       />
       <span
-        className="varanda-surface relative flex items-center gap-2 rounded-lg p-2"
+        className="varanda-surface relative flex items-center gap-2 rounded-[var(--surface-radius,0.5rem)] p-2"
         style={surfaceVariables(resolveSurface(look.blockSurface), palette)}
       >
         <span className="size-6 flex-none rounded-md bg-[var(--surface-icon,var(--varanda-accent))]" />

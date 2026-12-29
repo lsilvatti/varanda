@@ -1,4 +1,4 @@
-import { maximumBorderInPixels, type Surface } from "@varanda/contract";
+import { maximumBorderInPixels, maximumRadiusInPixels, type Surface } from "@varanda/contract";
 import { useTranslation } from "react-i18next";
 import { Button, ChoiceField, InputField } from "../components/index.ts";
 import type { Palette } from "../theme/palette.ts";
@@ -8,6 +8,7 @@ import {
   type ResolvedSurface,
   resolveSurface,
   safeOpacityInPercent,
+  usualRadiusInPixels,
 } from "./surface.ts";
 
 type Props = {
@@ -15,15 +16,20 @@ type Props = {
   /** From the levels above, the Theme first. */
   inherited: Surface[];
   palette: Palette;
+  /** What it measures until one is chosen. Null where there are no corners to round. */
+  usualRadius?: number | null;
   /** Gives the whole surface. The field tells which changes belong together. */
   onChange: (surface: Surface, field: string) => void;
 };
 
 /** Everything about a surface. What is left alone keeps following the level above. */
-export function SurfaceFields({ surface, inherited, palette, onChange }: Props) {
+export function SurfaceFields(props: Props) {
+  const { surface, inherited, palette, onChange } = props;
+  const { usualRadius = usualRadiusInPixels.block } = props;
   const { t } = useTranslation();
   const resolved = resolveSurface(...inherited, surface);
   const { opacityInPercent, blurInPercent, borderInPixels, shadow } = resolved;
+  const radius = resolved.radiusInPixels ?? usualRadius;
   const isOpaque = opacityInPercent === 100;
   const update = (values: Surface) =>
     onChange({ ...surface, ...values }, Object.keys(values).join());
@@ -73,6 +79,16 @@ export function SurfaceFields({ surface, inherited, palette, onChange }: Props) 
           color={resolved.borderColor}
           palette={palette}
           onChange={(borderColor) => update({ borderColor })}
+        />
+      )}
+      {usualRadius !== null && radius !== null && (
+        <InputField
+          label={t("surface.radius", { value: radius })}
+          type="range"
+          min={0}
+          max={maximumRadiusInPixels}
+          value={radius}
+          onChange={(event) => update({ radiusInPixels: Number(event.target.value) })}
         />
       )}
       <ChoiceField

@@ -22,6 +22,12 @@ test("sets nothing when nothing was chosen, so that custom CSS keeps deciding", 
   expect(variablesOf({}, {}, {})).toEqual({});
 });
 
+test("corners follow the page until a radius is chosen, and none at all is a choice too", () => {
+  expect(variablesOf({ radiusInPixels: 12 }, { radiusInPixels: 0 })).toEqual({
+    "--surface-radius": "0px",
+  });
+});
+
 test("blurs only what can be seen through", () => {
   expect(variablesOf({ blurInPercent: 50 })).toEqual({});
   expect(variablesOf({ blurInPercent: 50, opacityInPercent: 90 })).toMatchObject({

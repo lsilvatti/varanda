@@ -176,12 +176,15 @@ test("Groups and Services can look different from the Theme", async ({ page }) =
   await panel.getByLabel("Opacity").fill("50");
   await panel.getByLabel("Blur").fill("25");
   await panel.getByLabel("Border").fill("2");
+  await panel.getByLabel("Rounded corners").fill("0");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("searchbox")).toBeVisible();
   await page.reload();
   await expect(plex).toHaveCSS("background-color", /0\.188235 \/ 0\.5/);
   await expect(plex).toHaveCSS("backdrop-filter", "blur(10px)");
   await expect(plex).toHaveCSS("border-width", "2px");
+  await expect(plex).toHaveCSS("border-radius", "0px");
+  await expect(jellyfin).toHaveCSS("border-radius", "20px");
   await expect(jellyfin).toHaveCSS("backdrop-filter", "none");
 });
 
