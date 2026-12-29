@@ -283,6 +283,26 @@
       "fahrenheit": "Fahrenheit"
     }
   },
+  "networks": {
+    "title": "Acesso sem login",
+    "help": "Quem está nestas redes vê a página sem a senha. Mudar qualquer coisa sempre pede a senha, e tudo o que vem da internet também.",
+    "seenAt": "O Varanda vê você em {{address}}.",
+    "verdicts": {
+      "open": "Daqui a página abre sem login.",
+      "not-listed": "Daqui a página pede login, porque a rede não está na lista.",
+      "unknown-proxy": "Daqui a página pede login, porque você passou por um proxy que não está na lista.",
+      "from-internet": "Daqui a página pede login, porque você veio pela internet.",
+      "hidden-by-gateway": "Daqui a página pede login: este é o endereço do gateway, que esconde quem está atrás dele.",
+      "unknown-name": "Daqui a página pede login, por causa do nome na barra de endereço. Use o endereço IP ou um nome que termine em .local, .lan ou .home.arpa."
+    },
+    "add": "Liberar {{suggestion}}",
+    "addProxy": "Confiar no proxy {{suggestion}}",
+    "open": "Redes sem login",
+    "openHelp": "Uma em cada linha, como 192.168.1.0/24. Vazio, todos fazem login.",
+    "proxies": "Proxies confiáveis",
+    "proxiesHelp": "Só para abrir a página também por um proxy, como o Nginx. O endereço dele, um em cada linha. Um proxy dentro de uma rede liberada que não diz em nome de quem pede abre a página para todos que ele atende.",
+    "invalid": "Não é uma rede: {{networks}}."
+  },
   "identity": {
     "title": "Nome e logo",
     "name": "Nome da instalação",

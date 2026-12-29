@@ -1,0 +1,64 @@
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { fetchVisit } from "../api.ts";
+import { Button, Columns, ErrorText, HelpText, Panel, TextAreaField } from "../components/index.ts";
+import type { Draft } from "./draft.ts";
+import { invalidNetworksIn, networksIn, withNetwork } from "./networks.ts";
+import { visitQueryKey } from "./use-settings.ts";
+
+type Texts = Pick<Draft, "openNetworks" | "trustedProxies">;
+type Props = { draft: Texts; onChange: (values: Partial<Texts>) => void };
+
+/** From where the Page opens without a login. */
+export function NetworkFields({ draft, onChange }: Props) {
+  const { t } = useTranslation();
+  const invalid = [draft.openNetworks, draft.trustedProxies].flatMap(invalidNetworksIn);
+  return (
+    <Panel title={t("networks.title")}>
+      <HelpText>{t("networks.help")}</HelpText>
+      <Visit draft={draft} onChange={onChange} />
+      <Columns count={2}>
+        <TextAreaField
+          label={t("networks.open")}
+          help={t("networks.openHelp")}
+          rows={4}
+          spellCheck={false}
+          value={draft.openNetworks}
+          onChange={(event) => onChange({ openNetworks: event.target.value })}
+        />
+        <TextAreaField
+          label={t("networks.proxies")}
+          help={t("networks.proxiesHelp")}
+          rows={4}
+          spellCheck={false}
+          value={draft.trustedProxies}
+          onChange={(event) => onChange({ trustedProxies: event.target.value })}
+        />
+      </Columns>
+      {invalid.length > 0 && (
+        <ErrorText>{t("networks.invalid", { networks: invalid.join(", ") })}</ErrorText>
+      )}
+    </Panel>
+  );
+}
+
+/** Says how Varanda sees this very visit, with what was last saved. */
+function Visit({ draft, onChange }: Props) {
+  const { t } = useTranslation();
+  const visit = useQuery({ queryKey: visitQueryKey, queryFn: fetchVisit }).data;
+  if (!visit) return null;
+  const { address, verdict, suggestion } = visit;
+  const list = verdict === "unknown-proxy" ? "trustedProxies" : "openNetworks";
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <p>
+        {t("networks.seenAt", { address })} {t(`networks.verdicts.${verdict}`)}
+      </p>
+      {suggestion && !networksIn(draft[list]).includes(suggestion) && (
+        <Button onClick={() => onChange({ [list]: withNetwork(draft[list], suggestion) })}>
+          {t(list === "trustedProxies" ? "networks.addProxy" : "networks.add", { suggestion })}
+        </Button>
+      )}
+    </div>
+  );
+}

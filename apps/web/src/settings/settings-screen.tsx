@@ -24,6 +24,8 @@ import { useAppearance, useAppearanceChange } from "../theme/use-appearance.ts";
 import { CodeList, withoutKey } from "./code-list.tsx";
 import { type Draft, draftOf, withoutTheme } from "./draft.ts";
 import { ImageField, type PickedImage } from "./image-field.tsx";
+import { NetworkFields } from "./network-fields.tsx";
+import { invalidNetworksIn, networksIn } from "./networks.ts";
 import { OwnThemes } from "./own-themes.tsx";
 import { hasRepeatedTime, sortedByTime } from "./theme-changes.ts";
 import { ThemeFields } from "./theme-fields.tsx";
@@ -79,8 +81,8 @@ function SettingsForm({ settings, appearance }: FormProps) {
         searchEngine: draft.searchEngine,
         opensInNewTab: draft.opensInNewTab,
         temperatureUnit: draft.temperatureUnit,
-        openNetworks: settings.openNetworks,
-        trustedProxies: settings.trustedProxies,
+        openNetworks: networksIn(draft.openNetworks),
+        trustedProxies: networksIn(draft.trustedProxies),
         customJavaScript: draft.customJavaScript.map(withoutKey),
         checkIntervalInSeconds: Number(draft.checkInterval),
       });
@@ -105,6 +107,10 @@ function SettingsForm({ settings, appearance }: FormProps) {
       setIsChanged(false);
     },
   });
+
+  const hasInvalidNetwork =
+    invalidNetworksIn(`${draft.openNetworks} ${draft.trustedProxies}`).length > 0;
+  const canSave = !hasInvalidNetwork && !(draft.changesWithTime && hasRepeatedTime(draft.changes));
 
   function update(values: Partial<Draft>) {
     setDraft((current) => ({ ...current, ...values }));
@@ -132,7 +138,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
               type="submit"
               variant="primary"
               form={formId}
-              disabled={save.isPending || (draft.changesWithTime && hasRepeatedTime(draft.changes))}
+              disabled={save.isPending || !canSave}
             >
               {t("actions.save")}
             </Button>
@@ -230,6 +236,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
             onChange={(event) => update({ opensInNewTab: event.target.checked })}
           />
         </Panel>
+        <NetworkFields draft={draft} onChange={update} />
         <Panel title={t("theme.title")}>
           <ThemeFields draft={draft} themes={appearance.themes} onChange={update} />
         </Panel>

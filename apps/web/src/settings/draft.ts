@@ -14,6 +14,9 @@ export type Draft = {
   checkInterval: string;
   opensInNewTab: boolean;
   temperatureUnit: Settings["temperatureUnit"];
+  /** Text, with one on each line. */
+  openNetworks: string;
+  trustedProxies: string;
   customCss: CodeRow[];
   customJavaScript: CodeRow[];
   themeId: ThemeId;
@@ -31,6 +34,8 @@ export function draftOf({ identity, customCss, choice }: Appearance, settings: S
     checkInterval: String(settings.checkIntervalInSeconds),
     opensInNewTab: settings.opensInNewTab,
     temperatureUnit: settings.temperatureUnit,
+    openNetworks: settings.openNetworks.join("\n"),
+    trustedProxies: settings.trustedProxies.join("\n"),
     customCss: customCss.map((code, key) => ({ ...code, key })),
     customJavaScript: settings.customJavaScript.map((code, key) => ({ ...code, key })),
     themeId: choice.themeId,
