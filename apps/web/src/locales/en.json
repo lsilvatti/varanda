@@ -93,6 +93,7 @@
     "name": "Group name",
     "deleteHelp": "Only an empty Group can be deleted.",
     "width": "Width",
+    "widthHelp": "Applies on wide screens. Smaller screens stack or widen Blocks.",
     "widthOf": "Width of {{name}}",
     "columns": "{{columns}} of the {{pageColumns}} columns",
     "new": "New Group",

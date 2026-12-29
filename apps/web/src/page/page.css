@@ -876,6 +876,49 @@
     }
   }
 
+  .varanda-width {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 0.5rem;
+
+    & > :is(.varanda-input, .varanda-width-marks, .varanda-help) {
+      grid-column: 1 / -1;
+    }
+    /* On wide screens the 12-column grid applies the chosen width directly. */
+    & > .varanda-help {
+      @media (width >= 69rem) {
+        display: none;
+      }
+    }
+  }
+
+  .varanda-width-value {
+    color: var(--varanda-muted);
+    font-size: 0.875rem;
+    text-align: end;
+  }
+
+  .varanda-width-marks {
+    position: relative;
+    height: 1.5rem;
+    margin-inline: 0.5rem;
+    color: var(--varanda-muted);
+    font-size: 0.8125rem;
+    line-height: 1.25;
+
+    & > span {
+      position: absolute;
+      translate: -50% 0;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    & > span[data-selected] {
+      color: var(--varanda-ink);
+      font-weight: 700;
+    }
+  }
+
   .varanda-width-handle {
     display: none;
 

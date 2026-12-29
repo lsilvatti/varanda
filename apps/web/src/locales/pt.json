@@ -93,6 +93,7 @@
     "name": "Nome do grupo",
     "deleteHelp": "Só é possível excluir um grupo vazio.",
     "width": "Largura",
+    "widthHelp": "Vale em telas largas. Telas menores empilham ou alargam os blocos.",
     "widthOf": "Largura de {{name}}",
     "columns": "{{columns}} das {{pageColumns}} colunas",
     "new": "Novo grupo",
