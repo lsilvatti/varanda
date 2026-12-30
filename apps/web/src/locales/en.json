@@ -185,7 +185,10 @@
       "disk": "System disk"
     },
     "disksHelp": "Test the connection to choose the disks.",
-    "diskName": "Name of {{disk}}",
+    "diskName": "Display name",
+    "diskUsage": "{{disk}} ({{size}} · {{percent}})",
+    "disksOffline": "The server is not answering. Until it does, only disks you renamed or hid are listed.",
+    "customized": "customized",
     "diskNamePlaceholder": "Another name",
     "amount": "{{used}} of {{total}}",
     "gpuMemory": "Memory {{value}}",

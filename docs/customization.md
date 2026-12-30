@@ -222,6 +222,7 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-disclosure`         | Fields that stay closed until they are needed           | `open`                       |
 | `varanda-disclosure-label`   | What opens them                                         |                              |
 | `varanda-disclosure-content` | The fields                                              |                              |
+| `varanda-disclosure-mark`    | Dot on a closed one that has something set inside       |                              |
 | `varanda-panel`              | Surface around related things                           | `hidden`                     |
 | `varanda-plate`              | Small surface behind a short text, as a Group's name    |                              |
 | `varanda-bar`                | Strip at the top, with the search or a screen's title   |                              |

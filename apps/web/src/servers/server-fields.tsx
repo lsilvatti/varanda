@@ -5,11 +5,12 @@ import {
   figureKinds,
   figureStyles,
   historyInMinutes,
+  nameOfDisk,
   type Server,
   type ServerTest,
   serverTestRequestSchema,
 } from "@varanda/contract";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { testServer } from "../api.ts";
 import {
@@ -27,6 +28,7 @@ import { WidthSlider } from "../page/width-slider.tsx";
 import { ErrorMessage } from "../shell/index.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
+import { useMeasures } from "../use-measures.ts";
 import { withAddress, withDisk } from "./server-changes.ts";
 import { useServerReport, useShowFigures } from "./use-server-report.ts";
 
@@ -51,6 +53,7 @@ export function ServerFields({ server, onChange, moves, onDelete }: Props) {
   const { t } = useTranslation();
   const { look, palette } = useCurrentTheme();
   const { username, password } = server;
+  const customized = t("server.customized");
   return (
     <>
       <NameField
@@ -66,7 +69,10 @@ export function ServerFields({ server, onChange, moves, onDelete }: Props) {
         required
         onChange={(event) => onChange(withAddress(server, event.target.value), "address")}
       />
-      <Disclosure label={t("server.login")}>
+      <Disclosure
+        label={t("server.login")}
+        mark={username || password.kind !== "none" ? customized : undefined}
+      >
         <InputField
           label={t("server.username")}
           value={username}
@@ -96,16 +102,20 @@ export function ServerFields({ server, onChange, moves, onDelete }: Props) {
           </Button>
         )}
       </Disclosure>
-      <CheckboxField
-        label={t("service.acceptsInvalidCertificate")}
-        checked={acceptsInvalidCertificate}
-        onChange={(event) =>
-          onChange({ acceptsInvalidCertificate: event.target.checked }, "acceptsInvalidCertificate")
-        }
-      />
+      {/* Only https has a certificate. One already accepted stays in sight, to be undone. */}
+      {(/^\s*https:/i.test(address) || acceptsInvalidCertificate) && (
+        <CheckboxField
+          label={t("service.acceptsInvalidCertificate")}
+          checked={acceptsInvalidCertificate}
+          onChange={(event) =>
+            onChange(
+              { acceptsInvalidCertificate: event.target.checked },
+              "acceptsInvalidCertificate",
+            )
+          }
+        />
+      )}
       <ConnectionTest server={server} />
-      <WidthSlider columns={columns} onChange={(columns) => onChange({ columns }, "columns")} />
-      <MoveButtons {...moves} />
       <ChoiceField
         label={t("server.shownAs")}
         help={
@@ -117,7 +127,10 @@ export function ServerFields({ server, onChange, moves, onDelete }: Props) {
         value={figuresShownAs}
         onChange={(figuresShownAs) => onChange({ figuresShownAs }, "figuresShownAs")}
       />
-      <Disclosure label={t("server.shown")}>
+      <Disclosure
+        label={t("server.shown")}
+        mark={hiddenFigures.length + server.disks.length > 0 ? customized : undefined}
+      >
         <div>
           {figureKinds.map((kind) => (
             <CheckboxField
@@ -136,9 +149,16 @@ export function ServerFields({ server, onChange, moves, onDelete }: Props) {
         {figureKinds.every((kind) => hiddenFigures.includes(kind)) && (
           <HelpText role="status">{t("server.allHidden")}</HelpText>
         )}
-        {!hiddenFigures.includes("disks") && <DiskFields server={server} onChange={onChange} />}
+        {!hiddenFigures.includes("disks") && (
+          <DiskFields key={server.id} server={server} onChange={onChange} />
+        )}
       </Disclosure>
-      <Disclosure label={t("service.surface")}>
+      <WidthSlider columns={columns} onChange={(columns) => onChange({ columns }, "columns")} />
+      <MoveButtons {...moves} />
+      <Disclosure
+        label={t("service.surface")}
+        mark={Object.keys(surface).length > 0 ? customized : undefined}
+      >
         <SurfaceFields
           surface={surface}
           inherited={[look.serverSurface]}
@@ -189,35 +209,61 @@ function ConnectionTest({ server }: { server: Server }) {
 
 function DiskFields({ server, onChange }: Pick<Props, "server" | "onChange">) {
   const { t } = useTranslation();
+  const measures = useMeasures();
+  const id = useId();
   // The Block is already asking, so this only listens.
-  const known = useServerReport(server, false).figures?.disks ?? [];
-  if (known.length === 0) return <HelpText>{t("server.disksHelp")}</HelpText>;
+  const { state, figures } = useServerReport(server, false);
+  // An entry is forgotten once nothing is chosen for it, and its row must not go with it.
+  const [savedIds] = useState(() => new Set<string>());
+  for (const disk of server.disks) savedIds.add(disk.id);
+  const systemDisk = t("server.figures.disk");
+  const disks = figures
+    ? figures.disks.map(({ id, name, totalBytes, usedPercent }) => {
+        const usualName = name ?? systemDisk;
+        const size = measures.bytes(totalBytes, 1000);
+        const percent = measures.percent(usedPercent);
+        const label = t("server.diskUsage", { disk: usualName, size, percent });
+        return { id, usualName, label };
+      })
+    : [...savedIds].map((id) => {
+        const usualName = nameOfDisk(id) ?? systemDisk;
+        return { id, usualName, label: usualName };
+      });
+  const offlineHelp = state === "offline" && <HelpText>{t("server.disksOffline")}</HelpText>;
+  if (disks.length === 0) return offlineHelp || <HelpText>{t("server.disksHelp")}</HelpText>;
   return (
     <fieldset>
       <legend className="varanda-label">{t("server.kinds.disks")}</legend>
+      {offlineHelp}
       <div className="flex flex-col gap-3">
-        {known.map((disk) => {
-          const usualName = disk.name ?? t("server.figures.disk");
+        {disks.map((disk) => {
           const choice = server.disks.find(({ id }) => id === disk.id);
           const { name = "", isShown = true } = choice ?? {};
           const change = (values: Partial<Server["disks"][number]>, action: string) =>
             onChange({ disks: withDisk(server.disks, disk.id, values) }, `${action} ${disk.id}`);
+          const descriptionId = `${id} ${disk.id}`.replaceAll(/\s/g, "-");
           return (
             <div key={disk.id}>
               <CheckboxField
-                label={usualName}
+                label={disk.label}
                 checked={isShown}
                 onChange={(event) => change({ isShown: event.target.checked }, "show")}
               />
               {isShown && (
-                <input
-                  className="varanda-input"
-                  aria-label={t("server.diskName", { disk: usualName })}
-                  value={name}
-                  placeholder={t("server.diskNamePlaceholder")}
-                  maxLength={100}
-                  onChange={(event) => change({ name: event.target.value }, "name")}
-                />
+                <>
+                  {/* Tells one field from another, as all of them are called the same. */}
+                  <span id={descriptionId} hidden>
+                    {disk.usualName}
+                  </span>
+                  <InputField
+                    label={t("server.diskName")}
+                    aria-describedby={descriptionId}
+                    value={name}
+                    placeholder={t("server.diskNamePlaceholder")}
+                    maxLength={100}
+                    onChange={(event) => change({ name: event.target.value }, "name")}
+                  />
+                </>
               )}
             </div>
           );

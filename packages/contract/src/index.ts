@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+export { insideContainer, nameOfDisk } from "./disks.ts";
 export { isPrivate, isSameNetwork, tailscaleNetworks } from "./networks.ts";
 
 export const minimumPasswordLength = 12;

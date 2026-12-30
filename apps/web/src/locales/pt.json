@@ -185,7 +185,10 @@
       "disk": "Disco do sistema"
     },
     "disksHelp": "Teste a conexão para escolher os discos.",
-    "diskName": "Nome de {{disk}}",
+    "diskName": "Nome exibido",
+    "diskUsage": "{{disk}} ({{size}} · {{percent}})",
+    "disksOffline": "O servidor não está respondendo. Até voltar, só aparecem os discos que você renomeou ou ocultou.",
+    "customized": "personalizado",
     "diskNamePlaceholder": "Outro nome",
     "amount": "{{used}} de {{total}}",
     "gpuMemory": "Memória {{value}}",

@@ -1,5 +1,5 @@
 import { text } from "node:stream/consumers";
-import type { Figures, ServerTest } from "@varanda/contract";
+import { type Figures, insideContainer, nameOfDisk, type ServerTest } from "@varanda/contract";
 import { z } from "zod";
 import { modelName } from "../servers/model-name.ts";
 import type { ReadFigures, ServerTarget } from "../servers/ports.ts";
@@ -136,10 +136,6 @@ function listOf<Schema extends z.ZodType>(schema: Schema, answer: unknown): z.in
 const withoutDisk = new Set(["squashfs", "erofs", "iso9660", "overlay", "tmpfs", "devtmpfs"]);
 /** Below this it is a part of the system, such as the one it starts from. */
 const smallestDisk = 1_000_000_000;
-/** What Docker puts inside every container, from the disk that holds the system. */
-const insideContainer = /^\/etc\//;
-/** Where the disks of the server are usually mounted in the container of Glances. */
-const mountedRoot = /^\/(rootfs|host|hostfs)(?=\/|$)/;
 
 /** Each disk once: a container sees the same one in many places. */
 function toDisks(fileSystems: z.infer<typeof fileSystemSchema>[]): Figures["disks"] {
@@ -160,11 +156,6 @@ function toDisks(fileSystems: z.infer<typeof fileSystemSchema>[]): Figures["disk
 
 /** The shortest path is the one that shows the whole disk. */
 const preference = (path: string) => path.length + (insideContainer.test(path) ? 10_000 : 0);
-
-function nameOfDisk(path: string) {
-  const onServer = path.replace(mountedRoot, "");
-  return insideContainer.test(path) || onServer === "" || onServer === "/" ? null : onServer;
-}
 
 /** Of the whole processor when there is one, or of its first core. */
 function processorTemperature(answer: unknown) {

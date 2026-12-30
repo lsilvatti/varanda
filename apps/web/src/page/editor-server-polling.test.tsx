@@ -113,7 +113,7 @@ test("a test of an edited connection is not overwritten by polling the saved Ser
   await wait(20_000);
 
   expect(state()).toBe("online");
-  expect(screen.getByRole("checkbox", { name: "Root", hidden: true })).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: /^Root/, hidden: true })).toBeTruthy();
   expect(polls.mock.calls.length).toBe(before);
 });
 
@@ -124,7 +124,7 @@ test("editing again drops what was found, and Undo to the saved connection resum
 
   await typeAddress("http://192.168.1.30:61208");
   expect(state()).toBe("unknown");
-  expect(screen.queryByRole("checkbox", { name: "Root", hidden: true })).toBeNull();
+  expect(screen.queryByRole("checkbox", { name: /^Root/, hidden: true })).toBeNull();
 
   const before = polls.mock.calls.length;
   fireEvent.click(screen.getByRole("button", { name: "Undo" }));

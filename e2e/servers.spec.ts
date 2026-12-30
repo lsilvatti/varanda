@@ -25,7 +25,9 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   await panel.getByText("Glances authentication").click();
   await panel.getByLabel("Password", { exact: true }).fill("secret");
   await panel.getByRole("button", { name: "Test the connection" }).click();
-  await expect(panel.getByRole("status")).toHaveText("Connected.");
+  await expect(panel.getByRole("status")).toHaveText(
+    "Connected: Processor, Memory, 1 GPU, 2 disks.",
+  );
   await expect(server.getByText("23%")).toBeVisible();
 
   // Just added, so it is the last Block.
@@ -33,7 +35,9 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   await expect(panel.getByRole("button", { name: "Move later" })).toBeDisabled();
   await panel.getByRole("radio", { name: "History" }).check();
   await panel.getByText("What to show").click();
-  await panel.getByRole("textbox", { name: "Name of /mnt/films" }).fill("Films");
+  await panel
+    .getByRole("textbox", { name: "Display name", description: "/mnt/films" })
+    .fill("Films");
   await panel.getByRole("checkbox", { name: "GPU" }).uncheck();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("searchbox")).toBeVisible();
