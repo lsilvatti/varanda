@@ -51,6 +51,7 @@ import { ExportPanel } from "./export-panel.tsx";
 import { ImageField, useImageUrl } from "./image-field.tsx";
 import { isOnlySpaces } from "./names.ts";
 import { NetworkFields } from "./network-fields.tsx";
+import { withTypedAdded } from "./networks.ts";
 import { ThemeFields } from "./theme-fields.tsx";
 import { downloadTheme, importTheme } from "./theme-file.ts";
 import { ThemeForm } from "./theme-form.tsx";
@@ -251,7 +252,14 @@ function SettingsForm({ settings, appearance }: FormProps) {
             (language) => codeLength(codesOf[language]) > maximumCodeLength,
           );
           if (tooLong) document.getElementById(codeLimitId(tooLong))?.focus();
-          else save.mutate();
+          else {
+            // The form is valid, so nothing stays in the fields of the networks.
+            update({
+              openNetworks: withTypedAdded(draft.openNetworks),
+              trustedProxies: withTypedAdded(draft.trustedProxies),
+            });
+            save.mutate();
+          }
         }}
       >
         <Panel id={sectionIds.identity} title={sectionTitles.identity}>

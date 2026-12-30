@@ -233,7 +233,7 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-columns`            | Things side by side, in fewer columns on narrow screens | `data-count`                 |
 | `varanda-actions`            | Buttons side by side                                    |                              |
 | `varanda-list`               | List of named things                                    |                              |
-| `varanda-list-row`           | One of them                                             |                              |
+| `varanda-list-row`           | One of them                                             | `data-one-line`              |
 | `varanda-list-name`          | Its name                                                |                              |
 | `varanda-dialog`             | Window above the screen                                 | `data-size`                  |
 | `varanda-dialog-heading`     | Title of a dialog, with its tools beside it             |                              |

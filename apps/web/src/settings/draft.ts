@@ -8,7 +8,7 @@ import {
 import { ApiError } from "../api.ts";
 import { type CodeRow, withoutKey } from "./code-list.tsx";
 import type { PickedImage } from "./image-field.tsx";
-import { networksIn } from "./networks.ts";
+import { type NetworkList, networksOf } from "./networks.ts";
 import { type ChangeRow, sortedByTime } from "./theme-changes.ts";
 
 /** Everything the settings form holds until it is saved. */
@@ -22,15 +22,20 @@ export type Draft = {
   checkInterval: string;
   opensInNewTab: boolean;
   temperatureUnit: Settings["temperatureUnit"];
-  /** Text, with one on each line. */
-  openNetworks: string;
-  trustedProxies: string;
+  openNetworks: NetworkList;
+  trustedProxies: NetworkList;
   customCss: CodeRow[];
   customJavaScript: CodeRow[];
   themeId: ThemeId;
   changesWithTime: boolean;
   changes: ChangeRow[];
 };
+
+/** Each once, although an Import may bring one twice, because the rows are told apart by them. */
+const savedNetworks = (networks: string[]): NetworkList => ({
+  listed: [...new Set(networks)],
+  typed: "",
+});
 
 export function draftOf({ identity, customCss, choice }: Appearance, settings: Settings): Draft {
   return {
@@ -42,8 +47,8 @@ export function draftOf({ identity, customCss, choice }: Appearance, settings: S
     checkInterval: String(settings.checkIntervalInSeconds),
     opensInNewTab: settings.opensInNewTab,
     temperatureUnit: settings.temperatureUnit,
-    openNetworks: settings.openNetworks.join("\n"),
-    trustedProxies: settings.trustedProxies.join("\n"),
+    openNetworks: savedNetworks(settings.openNetworks),
+    trustedProxies: savedNetworks(settings.trustedProxies),
     customCss: customCss.map((code, key) => ({ ...code, key })),
     customJavaScript: settings.customJavaScript.map((code, key) => ({ ...code, key })),
     themeId: choice.themeId,
@@ -62,8 +67,8 @@ export function valuesOf(draft: Draft) {
       searchEngine: draft.searchEngine,
       opensInNewTab: draft.opensInNewTab,
       temperatureUnit: draft.temperatureUnit,
-      openNetworks: networksIn(draft.openNetworks),
-      trustedProxies: networksIn(draft.trustedProxies),
+      openNetworks: networksOf(draft.openNetworks),
+      trustedProxies: networksOf(draft.trustedProxies),
       customJavaScript: draft.customJavaScript.map(savedCode),
       checkIntervalInSeconds: Number(draft.checkInterval),
     },

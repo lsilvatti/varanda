@@ -27,7 +27,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | A short text that stands on the wallpaper | `Plate`                                                                                                                             |
 | Fields side by side                       | `Columns`                                                                                                                           |
 | Buttons side by side                      | `Actions`, with the main one last                                                                                                   |
-| Named things with actions for each        | `ItemList` and `ItemRow`                                                                                                            |
+| Named things with actions for each        | `ItemList` and `ItemRow`, with `keepsOneLine` when the row has a single small button                                                |
 | A short list ordered by dragging          | `useReorder`: handle and arrow keys. Add buttons too, with `moveWithButton`, which keeps the focus                                  |
 | Buttons that move what the editor shows   | `MoveButtons` in `page`: words in a panel, icons with a `name` in a list                                                            |
 | A window                                  | `Dialog` (`footer` and `tools` stay in sight, `onDismiss` guards Escape); `ConfirmDialog` before a loss                             |
@@ -36,6 +36,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | A deletion that can be undone             | A `subtle-danger` `Button` that does not ask, followed by a way back, as `DeletedStatus` in `page`                                  |
 | Parts of a long form, one at a time       | `Tabs`. All stay on the page, so nothing typed is lost. `openId` lets something else open one                                       |
 | One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`. A `mark` sets an option apart, also when read                                    |
+| A list of networks                        | `NetworkList` in `settings`, with a field that adds only what the server accepts                                                    |
 | Fields most people never need             | `Disclosure`, closed at first                                                                                                       |
 | Fields for a Surface                      | `SurfaceFields` in `surface`, for the editor and the Theme form                                                                     |
 | A name or an address in the editor        | `NameField` and `AddressField` in `page`, which say what is missing                                                                 |
@@ -58,6 +59,8 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 `Field`, `InputField`, `SelectField`, `TextAreaField` and `FileField` take an optional `error`, a text saying what is wrong with the value. It appears under the control, is read aloud as it appears, sets `aria-invalid`, which gives the control the error color, and joins the help in `aria-describedby`. It also makes the control invalid to its form, so the form does not submit and the browser leads to the control. Leave its submit button clickable. Inside `Tabs`, the tab that holds the control opens first, because the browser cannot lead to a hidden one; this needs the browser's own validation, so not a form with `noValidate`. Put an error on the field that holds the value, not at the end of its panel, and say what is expected.
 
 In the editor, use `NameField` and `AddressField` from `page/checked-fields.tsx`, which know what the server accepts. They show their error once the field was left or `EditorPanel` complains, and only after a press ends: an error pushes what is below it, and a button that moves while pressed is not clicked. The panel has `noValidate`, so another kind of field that can be wrong needs an `error` of its own.
+
+A field that adds to a list shows its error only after an attempt to add or to save, as `NetworkList` does. It still gives the message to `setCustomValidity` from the start, so that text left in it is not saved in silence.
 
 When one message is about several fields, as two Theme changes at the same time, show a single `ErrorText` with an `id` and give each of those controls `aria-invalid` and `aria-describedby`, and the message to `setCustomValidity`. The fields keep what a screen adds to them.
 

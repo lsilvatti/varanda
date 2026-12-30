@@ -366,11 +366,20 @@
     "add": "Allow {{suggestion}}",
     "addProxy": "Trust the proxy {{suggestion}}",
     "open": "Networks without login",
-    "openHelp": "One address or range per line, such as 192.168.1.0/24. Leave it empty and everyone has to log in.",
+    "openHelp": "Leave the list empty and everyone has to log in.",
     "proxies": "Trusted proxies",
-    "proxiesHelp": "Needed only when a proxy, such as Nginx, opens the page too: list its address, one per line. A proxy inside an allowed network must say on whose behalf it asks, or it opens the page to everyone it serves.",
+    "proxiesHelp": "Needed only when a proxy, such as Nginx, opens the page too: add its address. A proxy inside an allowed network must say on whose behalf it asks, or it opens the page to everyone it serves.",
+    "newNetwork": "New network",
+    "addNetwork": "Add network",
+    "newProxy": "New proxy",
+    "addNewProxy": "Add proxy",
+    "addTyped": "Add",
+    "remove": "Remove {{network}}",
+    "total": "{{title}}: {{total}}",
     "invalid": "Not a network: {{networks}}. Write an address or a range, such as 192.168.1.0/24.",
-    "tooMany": "At most {{maximumNetworks}} networks. There are {{total}}."
+    "notPrivate": "Not private: {{networks}}. Only private networks can be on the list.",
+    "repeated": "Already on the list: {{networks}}.",
+    "tooMany": "At most {{maximumNetworks}} networks, so there is no room for: {{networks}}."
   },
   "identity": {
     "title": "Name and logo",

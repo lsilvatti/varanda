@@ -38,7 +38,8 @@ test("an Export brings everything back, and may leave the networks as they are",
   await expect(page.getByRole("heading", { name: "Imported" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Plex" })).toBeVisible();
   await page.goto("/settings");
-  await expect(page.getByLabel("Networks without login")).toHaveValue("");
+  await expect(page.getByLabel("New network")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Networks without login" })).toHaveCount(0);
 
   // Nothing leaves while something is not saved, because the file would not have it.
   await page.getByLabel("Installation name").fill("Not saved");

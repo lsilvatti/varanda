@@ -90,6 +90,50 @@ test("asks before leaving the settings with changes that were not saved", async 
   await expect(page).toHaveURL("/");
 });
 
+test("networks are pasted, typed and removed, and only Save keeps them", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  const field = page.getByLabel("New proxy");
+  const proxies = page.getByRole("list", { name: "Trusted proxies" }).getByRole("listitem");
+  const save = page.getByRole("button", { name: "Save", exact: true });
+
+  await field.focus();
+  await field.evaluate((element) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text", "10.9.0.1\n10.9.0.2, 8.8.8.8");
+    element.dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect(proxies).toHaveText(["10.9.0.1", "10.9.0.2"]);
+  await expect(field).toHaveValue("8.8.8.8");
+  await expect(page.getByText("Not private: 8.8.8.8.")).toBeVisible();
+
+  await field.fill("10.9.0.3");
+  await field.press("Enter");
+  await expect(proxies).toHaveCount(3);
+  await expect(field).toBeFocused();
+  await expect(save).toBeEnabled();
+
+  await page.getByRole("button", { name: "Remove 10.9.0.2" }).click();
+  await expect(page.getByRole("button", { name: "Remove 10.9.0.3" })).toBeFocused();
+
+  // Text left in the field is saved too.
+  await field.fill("10.9.0.4");
+  await save.click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.reload();
+  await expect(proxies).toHaveText(["10.9.0.1", "10.9.0.3", "10.9.0.4"]);
+
+  for (const last of ["1", "3", "4"]) {
+    await page.getByRole("button", { name: `Remove 10.9.0.${last}` }).click();
+  }
+  await expect(field).toBeFocused();
+  await save.click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+});
+
 /** Not behind the top, which stays in sight while the rest scrolls. */
 async function isBelowTheTop(page: Page, element: Locator) {
   const bar = await page.locator(".varanda-bar").boundingBox();
@@ -102,7 +146,7 @@ test("Save leads to the first invalid field, out from under the top", async ({ p
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
   const name = page.getByLabel("Installation name");
-  const networks = page.getByLabel("Networks without login");
+  const networks = page.getByLabel("New network");
   const save = page.getByRole("button", { name: "Save", exact: true });
 
   await expect(save).toBeDisabled();

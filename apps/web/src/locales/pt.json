@@ -366,11 +366,20 @@
     "add": "Liberar {{suggestion}}",
     "addProxy": "Confiar no proxy {{suggestion}}",
     "open": "Redes sem login",
-    "openHelp": "Um endereço ou faixa por linha, como 192.168.1.0/24. Deixe vazio e todos precisam fazer login.",
+    "openHelp": "Deixe a lista vazia e todos precisam fazer login.",
     "proxies": "Proxies confiáveis",
-    "proxiesHelp": "Só é preciso quando um proxy, como o Nginx, também abre a página: informe o endereço dele, um por linha. Um proxy dentro de uma rede liberada precisa dizer em nome de quem pede, ou abre a página para todos que ele atende.",
+    "proxiesHelp": "Só é preciso quando um proxy, como o Nginx, também abre a página: adicione o endereço dele. Um proxy dentro de uma rede liberada precisa dizer em nome de quem pede, ou abre a página para todos que ele atende.",
+    "newNetwork": "Nova rede",
+    "addNetwork": "Adicionar rede",
+    "newProxy": "Novo proxy",
+    "addNewProxy": "Adicionar proxy",
+    "addTyped": "Adicionar",
+    "remove": "Remover {{network}}",
+    "total": "{{title}}: {{total}}",
     "invalid": "Não é uma rede: {{networks}}. Escreva um endereço ou uma faixa, como 192.168.1.0/24.",
-    "tooMany": "No máximo {{maximumNetworks}} redes. Há {{total}}."
+    "notPrivate": "Não é privada: {{networks}}. Só redes privadas podem entrar na lista.",
+    "repeated": "Já está na lista: {{networks}}.",
+    "tooMany": "No máximo {{maximumNetworks}} redes, então não há lugar para: {{networks}}."
   },
   "identity": {
     "title": "Nome e logo",

@@ -96,6 +96,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
   - A direct visit must use an IP address or a local name. Another site could otherwise point its own name at Varanda and read the Page through the browser of someone at home.
 - What cannot be detected is a proxy inside an Open Network that does not say on behalf of whom it asks, which plain Nginx does not. The Settings say so.
 - The server builds what a Visitor receives. Check Addresses, and the address and login of Glances, never leave it, nor do the figures and disks that the Administrator hid.
+- In the Settings, a network enters the list only if the server would accept it. Text left in the field beside the list counts as an unsaved change: Save adds it, or leads to what is wrong with it, so that nothing typed is ignored in silence. The same network written in another way, such as `192.168.1.20/24` for `192.168.1.0/24`, counts as already there.
 - Visitors use the same addresses of the API, in `visitor-routes.ts`. Whatever is not listed there requires login, so something new is closed until someone opens it on purpose.
 - A Visitor gets the forecast of the chosen city alone, so that nobody uses the server to ask about others.
 - A request that carries a session cookie is never answered as if it came from a Visitor. When the session has ended it is refused. The browser then asks who it is, loses the old cookie and goes on as a Visitor or to the login screen.

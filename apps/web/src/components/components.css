@@ -421,6 +421,9 @@
     overflow-wrap: anywhere;
     font-weight: 500;
 
+    .varanda-list-row[data-one-line] > & {
+      flex: 1 1 0;
+    }
     @media (width >= 40rem) {
       flex: 1 1 0;
     }

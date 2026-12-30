@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export { isPrivate, tailscaleNetworks } from "./networks.ts";
+export { isPrivate, isSameNetwork, tailscaleNetworks } from "./networks.ts";
 
 export const minimumPasswordLength = 12;
 

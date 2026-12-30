@@ -112,7 +112,7 @@ function createServer(initial = savedAppearance) {
     return Response.json(save(path, method, body));
   }
 
-  return { failures, requests, answer, appearance: () => appearance };
+  return { failures, requests, answer, settings: () => settings, appearance: () => appearance };
 }
 
 type Server = ReturnType<typeof createServer>;
@@ -148,7 +148,7 @@ function changeEverySection() {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   change("Installation name", "Home");
   change("Seconds between Checks", "30");
-  change("Networks without login", "8.8.8.0/24");
+  change("New network", "10.0.0.0/8");
   fireEvent.click(screen.getByRole("radio", { name: "Night" }));
   fireEvent.click(screen.getByRole("button", { name: "Move Second up" }));
 }
@@ -243,9 +243,8 @@ test("a failure at the first request leaves everything to be saved again", async
   expect(server.requests).toEqual(["/api/settings"]);
 
   server.failures.clear();
-  fireEvent.change(screen.getByLabelText("Networks without login"), {
-    target: { value: "192.168.1.0/24" },
-  });
+  fireEvent.click(screen.getByRole("button", { name: "Remove 10.0.0.0/8" }));
+  fireEvent.change(screen.getByLabelText("New network"), { target: { value: "192.168.1.0/24" } });
   expect(screen.queryByRole("alert")).toBeNull();
   fireEvent.click(save);
 
@@ -537,7 +536,33 @@ test("labels optional fields and shows the check interval range", async () => {
   );
   expect(screen.getByLabelText("Logo (optional)")).toBeTruthy();
   expect(screen.getByLabelText("Favicon (optional)")).toBeTruthy();
-  expect(screen.getByLabelText("Trusted proxies (optional)")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Trusted proxies (optional)" })).toBeTruthy();
+});
+
+test("a network left in its field is unsaved, and Save adds it to the list", async () => {
+  const server = createServer();
+  const { save, discard } = await showSettings(server);
+  const field = screen.getByLabelText<HTMLInputElement>("New network");
+  fireEvent.change(field, { target: { value: "10.0.0.5" } });
+  expect(discard()).toBeTruthy();
+
+  fireEvent.click(save);
+  await screen.findByText("Saved");
+
+  expect(server.settings().openNetworks).toEqual(["10.0.0.5"]);
+  expect(screen.getByRole("button", { name: "Remove 10.0.0.5" })).toBeTruthy();
+  expect(field.value).toBe("");
+});
+
+test("Discard empties the field of a network too", async () => {
+  await showSettings();
+  const field = screen.getByLabelText<HTMLInputElement>("New network");
+  fireEvent.change(field, { target: { value: "home" } });
+  fireEvent.click(screen.getByRole("button", { name: "Add network" }));
+  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+
+  expect(field.value).toBe("");
+  expect(screen.queryByRole("alert")).toBeNull();
 });
 
 const newTheme = () => screen.getByRole("dialog", { name: "Create a Theme" });

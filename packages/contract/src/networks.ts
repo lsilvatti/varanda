@@ -24,6 +24,12 @@ export function isPrivate(network: string) {
   return range !== null && privateRanges.some((known) => contains(known, range));
 }
 
+/** Whether both have the same addresses, however each is written. */
+export function isSameNetwork(one: string, other: string) {
+  const [first, second] = [rangeOf(one), rangeOf(other)];
+  return first !== null && second !== null && contains(first, second) && contains(second, first);
+}
+
 const contains = (outer: Range, inner: Range) => {
   const ignored = BigInt(128 - outer.length);
   return inner.length >= outer.length && inner.bits >> ignored === outer.bits >> ignored;

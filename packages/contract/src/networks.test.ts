@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isPrivate } from "./index.ts";
+import { isPrivate, isSameNetwork } from "./index.ts";
 
 test.each([
   "192.168.1.0/24",
@@ -82,4 +82,16 @@ test.each([
   "fd00::/129",
 ])("nothing that is not a network is private: %j", (text) => {
   expect(isPrivate(text)).toBe(false);
+});
+
+test.each([
+  ["192.168.1.0/24", "192.168.1.20/24", true],
+  ["10.0.0.5", "10.0.0.5/32", true],
+  ["fd00::/8", "FD00:0::/8", true],
+  ["10.0.0.5", "::ffff:10.0.0.5", true],
+  ["192.168.1.0/24", "192.168.1.0/25", false],
+  ["10.0.0.5", "10.0.0.6", false],
+  ["home", "home", false],
+])("the same network can be written in several ways: %s and %s", (one, other, expected) => {
+  expect(isSameNetwork(one, other)).toBe(expected);
 });
