@@ -1,7 +1,9 @@
 import { matchPath } from "react-router";
 
+export const settingsAddress = "/settings";
+
 /** The Settings and every address below them, where custom code never applies. */
-export const settingsRoute = "/settings/*";
+export const settingsRoute = `${settingsAddress}/*`;
 
 /** What each section is called in the address, in the order of the menu. */
 const sectionNames = {
@@ -14,14 +16,16 @@ const sectionNames = {
 } as const;
 
 export type Section = keyof typeof sectionNames;
-export const sections = Object.keys(sectionNames) as Section[];
+export const sections = Object.keys(sectionNames) as [Section, ...Section[]];
 
-export const addressOf = (section: Section) => `/settings/${sectionNames[section]}`;
+export const addressOf = (section: Section) => `${settingsAddress}/${sectionNames[section]}`;
 
-/** The section an address shows, or nothing when there is no such section. */
+/** The address of no section, which shows the list of them when there is no room for both. */
+export const isSectionList = (path: string) => matchPath(settingsAddress, path) !== null;
+
+/** The section an address names, or nothing when there is no such section. */
 export function sectionAt(path: string): Section | undefined {
-  if (matchPath("/settings", path)) return sections[0];
-  const name = matchPath("/settings/:section", path)?.params.section;
+  const name = matchPath(`${settingsAddress}/:section`, path)?.params.section;
   return sections.find((section) => sectionNames[section] === name);
 }
 

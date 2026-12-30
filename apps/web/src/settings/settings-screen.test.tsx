@@ -18,7 +18,22 @@ import { createQueryClient } from "../query-client.ts";
 import { builtInThemes } from "../theme/built-in-themes.ts";
 import { SettingsScreen } from "./settings-screen.tsx";
 
-window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
+// jsdom has no layout, so the tests say how wide the window is.
+let isWide = true;
+const windowSize = new EventTarget();
+window.matchMedia = () =>
+  ({
+    get matches() {
+      return isWide;
+    },
+    addEventListener: windowSize.addEventListener.bind(windowSize),
+    removeEventListener: windowSize.removeEventListener.bind(windowSize),
+  }) as unknown as MediaQueryList;
+const resize = (toWide: boolean) =>
+  act(() => {
+    isWide = toWide;
+    windowSize.dispatchEvent(new Event("change"));
+  });
 window.scrollTo = () => {};
 // jsdom has no addresses for files.
 URL.createObjectURL = () => "blob:picked";
@@ -34,9 +49,13 @@ beforeAll(() => {
     this.returnValue = value;
     this.dispatchEvent(new Event("close"));
   };
+  HTMLDialogElement.prototype.requestClose = function () {
+    if (this.dispatchEvent(new Event("cancel", { cancelable: true }))) this.close();
+  };
 });
 afterEach(() => {
   cleanup();
+  isWide = true;
   vi.unstubAllGlobals();
 });
 
@@ -426,7 +445,7 @@ test("says that custom Themes need no saving, and what to do before an Export", 
 
 const openRegions = () =>
   within(screen.getByRole("main"))
-    .getAllByRole("region")
+    .queryAllByRole("region")
     .map((region) => region.getAttribute("aria-labelledby"))
     .map((id) => id && document.getElementById(id)?.textContent);
 
@@ -501,6 +520,140 @@ test("moving between sections never asks and loses nothing, and leaving still as
 
   expect(screen.getByRole("dialog", { name: "Leave without saving the changes?" })).toBeTruthy();
   expect(address()).toBe("/settings/identity");
+});
+
+/** What the top says, and where its arrow leads. */
+const topTitle = () => within(screen.getByRole("banner")).getByRole("heading", { level: 2 });
+const backToSections = () => screen.getByRole("link", { name: "Back to the sections" });
+const sectionMenu = () => screen.queryByRole("navigation", { name: "Sections" });
+
+test("on narrow screens, shows the list of sections or one of them", async () => {
+  isWide = false;
+  const { address } = await showSettings();
+  expect(sectionMenu()).toBeTruthy();
+  expect(openRegions()).toEqual([]);
+  expect(topTitle().textContent).toBe("Settings");
+  expect(screen.getByRole("link", { name: "Back to the page" })).toBeTruthy();
+  expect(screen.queryByRole("link", { current: "page" })).toBeNull();
+
+  openSection("Access without login");
+
+  expect(address()).toBe("/settings/access");
+  expect(sectionMenu()).toBeNull();
+  expect(openRegions()).toEqual(["Access without login"]);
+  expect(topTitle().textContent).toBe("Access without login");
+  expect(document.activeElement).toBe(
+    screen.getByRole("heading", { name: "Access without login", level: 3 }),
+  );
+  expect(screen.queryByRole("link", { name: "Back to the page" })).toBeNull();
+});
+
+test("on narrow screens, the arrow and the back gesture lead from a section to the list", async () => {
+  isWide = false;
+  const { type, router, address } = await showSettings(undefined, undefined, ["/", "/settings"]);
+  type("Home");
+
+  openSection("Theme");
+  await act(() => router.navigate(-1));
+  expect(address()).toBe("/settings");
+  expect(document.activeElement).toBe(menuLink("Theme"));
+
+  openSection("General");
+  await act(async () => fireEvent.click(backToSections()));
+  expect(address()).toBe("/settings");
+  expect(document.activeElement).toBe(menuLink("General"));
+  expect(menuLink("Name and logo").textContent).toBe("Name and logo (not saved)");
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  // The arrow left nothing behind in the history, so the Page is one step away.
+  await act(() => router.navigate(-1));
+  expect(screen.getByRole("dialog", { name: "Leave without saving the changes?" })).toBeTruthy();
+});
+
+test("on narrow screens, the arrow leads to the list also from an address opened directly", async () => {
+  isWide = false;
+  const { router, address } = await showSettings(undefined, undefined, ["/", "/settings/code"]);
+
+  await act(async () => fireEvent.click(backToSections()));
+  expect(address()).toBe("/settings");
+  expect(sectionMenu()).toBeTruthy();
+
+  await act(() => router.navigate(-1));
+  expect(address()).toBe("/");
+});
+
+test("on narrow screens, Save opens the section of an invalid value from the list", async () => {
+  isWide = false;
+  const { save, type, router, address } = await showSettings();
+  type("   ");
+
+  save.click();
+  expect(openRegions()).toEqual(["Name and logo"]);
+  expect(topTitle().textContent).toBe("Name and logo");
+
+  await act(() => router.navigate(-1));
+  expect(address()).toBe("/settings");
+});
+
+test("on narrow screens, a refusal opens its section from the list", async () => {
+  isWide = false;
+  const server = createServer();
+  server.failures.set("/api/settings", "network-not-private");
+  const { save, router, address } = await showSettings(server);
+  fireEvent.change(screen.getByLabelText("New network"), { target: { value: "10.0.0.0/8" } });
+
+  fireEvent.click(save);
+  const alert = await refusalIn("Access without login");
+  expect(document.activeElement).toBe(alert);
+
+  // Going back to the list is not undone, although the refusal is still there.
+  await act(() => router.navigate(-1));
+  expect(address()).toBe("/settings");
+  expect(sectionMenu()).toBeTruthy();
+});
+
+test("resizing keeps the section, what was typed and what is unsaved", async () => {
+  const { name, type, discard, router, address } = await showSettings();
+  type("Home");
+  name.focus();
+
+  resize(false);
+  expect(openRegions()).toEqual(["Name and logo"]);
+  expect(topTitle().textContent).toBe("Name and logo");
+  expect(document.activeElement).toBe(name);
+  expect(name.value).toBe("Home");
+  expect(discard()).toBeTruthy();
+
+  await act(() => router.navigate(-1));
+  expect(address()).toBe("/settings");
+  openSection("Theme");
+  resize(true);
+  expect(openRegions()).toEqual(["Theme"]);
+  expect(topTitle().textContent).toBe("Settings");
+  expect(menuLink("Theme").getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: "Back to the page" })).toBeTruthy();
+
+  // Still one step from the list, after moving on the wide screen.
+  openSection("Custom code");
+  resize(false);
+  expect(openRegions()).toEqual(["Custom code"]);
+  await act(async () => fireEvent.click(backToSections()));
+  expect(address()).toBe("/settings");
+  expect(router.state.historyAction).toBe("POP");
+});
+
+test("the back gesture closes an open window before it leaves the section", async () => {
+  isWide = false;
+  const { router, address } = await showSettings();
+  fireEvent.click(openSection("Custom code").getByRole("button", { name: "Add CSS" }));
+
+  await act(() => router.navigate(-1));
+  expect(address()).toBe("/settings/code");
+  expect(openRegions()).toEqual(["Custom code"]);
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  await act(() => router.navigate(-1));
+  expect(address()).toBe("/settings");
 });
 
 test("the menu marks the sections with unsaved changes", async () => {

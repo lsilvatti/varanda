@@ -10,7 +10,8 @@ import { createQueryClient } from "./query-client.ts";
 
 // Missing from the test environment.
 Element.prototype.scrollIntoView = () => {};
-window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
+window.matchMedia ??= () =>
+  Object.assign(new EventTarget(), { matches: false }) as unknown as MediaQueryList;
 
 afterEach(() => {
   cleanup();

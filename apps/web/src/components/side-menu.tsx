@@ -1,6 +1,8 @@
 import type { ComponentProps, MouseEvent } from "react";
 import { Link } from "react-router";
 import { classes } from "./classes.ts";
+import { Icon } from "./icon.tsx";
+import { isForNewTab } from "./new-tab.ts";
 
 type Props<Id extends string> = Omit<ComponentProps<"nav">, "children"> & {
   label: string;
@@ -15,8 +17,7 @@ export function SideMenu<Id extends string>(props: Props<Id>) {
   const { label, links, openId, onOpen, className, ...others } = props;
 
   function open(event: MouseEvent, id: Id) {
-    // Meant for another tab or window, which is up to the browser.
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (isForNewTab(event)) return;
     event.preventDefault();
     onOpen(id);
   }
@@ -31,7 +32,7 @@ export function SideMenu<Id extends string>(props: Props<Id>) {
               aria-current={id === openId ? "page" : undefined}
               onClick={(event) => open(event, id)}
             >
-              {name}
+              <span>{name}</span>
               {mark && (
                 <>
                   {" "}
@@ -40,6 +41,7 @@ export function SideMenu<Id extends string>(props: Props<Id>) {
                   </span>
                 </>
               )}
+              <Icon name="right" />
             </Link>
           </li>
         ))}

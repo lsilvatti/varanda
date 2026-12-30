@@ -276,7 +276,7 @@
 
     & ul {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 0.25rem;
     }
 
@@ -298,6 +298,11 @@
         background-color: var(--varanda-primary);
         color: var(--varanda-on-primary);
       }
+      /* The name, so that the dots and the arrows stand at the other end. */
+      & > :first-child {
+        flex: 1;
+        min-width: 0;
+      }
       /* Inside, because a menu that scrolls would cut it. */
       &:focus-visible {
         outline-color: currentColor;
@@ -306,11 +311,12 @@
       }
     }
 
-    /* Beside the part that is open, when there is room for both. */
-    @media (width >= 64rem) {
-      & ul {
-        flex-direction: column;
-        flex-wrap: nowrap;
+    /* Says that a link leads further, where the list gives its place to what it opens. */
+    & svg {
+      color: var(--varanda-muted);
+
+      @media (width >= 64rem) {
+        display: none;
       }
     }
   }
@@ -319,7 +325,6 @@
     flex: none;
     width: 0.5rem;
     height: 0.5rem;
-    margin-inline-start: auto;
     border-radius: 50%;
     background-color: var(--varanda-primary);
 

@@ -14,6 +14,7 @@ export { FileButton } from "./file-button.tsx";
 export { FileField } from "./file-field.tsx";
 export { Icon } from "./icon.tsx";
 export { ItemList, ItemRow } from "./item-list.tsx";
+export { isForNewTab } from "./new-tab.ts";
 export { hasOwnUndo, ownUndo } from "./own-undo.ts";
 export { Panel } from "./panel.tsx";
 export { Plate } from "./plate.tsx";

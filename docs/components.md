@@ -68,17 +68,18 @@ An action that saves several sections, one request after the other, passes `unsa
 
 ## Parts of a screen
 
-`SideMenu` only links to the parts and says which is open. The Settings, its one user, show how to do the rest:
+`SideMenu` only links to the parts and says which is open. Below 64rem each link has an arrow, because there the menu is a list that gives its place to the part chosen. The Settings, its one user, show how to do the rest:
 
 - Every part stays on the page, the others with `hidden`, so that they keep what was typed and take part in the validation of the form.
-- The address says which part is open, and `useOpenSection` in `settings` changes it. Its `show` has the part in sight before it returns (`flushSync`), which leading the focus into it needs.
-- `LeaveGuard` takes `staysAt`, the addresses of the same screen, or it would ask at each move between parts.
+- The address says which part is open, and `useOpenSection` in `settings` changes it. It also tells which layout is in use, with the same width as the styles, and what each move does to the history.
+- On narrow screens, `TitleBar` takes the name of the part as its `title`, and `parent`, which leads its arrow to the list instead of the Page. The title of the `Panel` is then only read aloud. Its `show` has the part in sight before it returns (`flushSync`), which leading the focus into it needs.
+- `LeaveGuard` takes `staysAt`, the addresses of the same screen, or it would ask at each move between parts. Going back to one of them while a dialog is open closes the dialog instead.
 - `Panel` takes `titleId` when the screen leads the focus to its title.
 - A part is never hidden while a dialog is open. The dialog would vanish with it and still keep the rest of the screen from being used.
 
 ## The frame
 
-`Screen` gives the Page, the editor and the Settings the same frame, with everything at the top as tall as `--varanda-bar-height`. Its `top` is one of two things: `parts`, which the Page passes and which go where the Administrator put them, or a `bar`, which always stands between the name and the menu, so that Save never moves. Both take the look of the Header. On a phone, a screen with a `bar` lets the name and the menu scroll away while the bar stays at the top, and `TitleBar` moves its `note` or `tools` to a strip below the title and main action on narrow screens so that long titles and actions stay whole. `e2e/layout.spec.ts` compares the positions between screens, on a computer and on a phone, with real scrollbars.
+`Screen` gives the Page, the editor and the Settings the same frame, with everything at the top as tall as `--varanda-bar-height`. Its `top` is one of two things: `parts`, which the Page passes and which go where the Administrator put them, or a `bar`, which always stands between the name and the menu, so that Save never moves. Both take the look of the Header. On a phone, a screen with a `bar` lets the name and the menu scroll away while the bar stays at the top, and `TitleBar` moves its `note` or `tools` to a strip below the title and main action on narrow screens so that long titles and actions stay whole. A title with a `note` may take two lines there, which fit in the height of the bar. `e2e/layout.spec.ts` compares the positions between screens, on a computer and on a phone, with real scrollbars.
 
 A new part of the Header needs its kind in `headerPartKinds`, its content in `page-screen.tsx` and `header-preview.tsx`, its name in both languages, and a migration that adds it to the saved Header, which must list every part.
 

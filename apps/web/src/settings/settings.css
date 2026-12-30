@@ -6,6 +6,17 @@
     align-items: start;
     gap: var(--varanda-gap);
 
+    /* The top already shows the name of the open section, so here it is only read aloud. */
+    @media (width < 64rem) {
+      & .varanda-panel > .varanda-title[tabindex] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    }
+
     @media (width >= 64rem) {
       grid-template-columns: 15rem minmax(0, 1fr);
 

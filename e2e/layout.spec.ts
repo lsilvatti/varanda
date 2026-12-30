@@ -64,7 +64,7 @@ for (const [device, viewport] of [
 
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Settings" }).click();
-    await expect(page.getByLabel("Installation name")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
     expect(await frame(page)).toEqual(onPage);
 
     // The top stays in sight, and nothing is wider than the screen.

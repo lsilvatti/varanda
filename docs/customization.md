@@ -173,7 +173,7 @@ When a Theme dims its image, `--varanda-wallpaper` has two layers separated by a
 | `varanda-header-preview-hint` | Editor: text above it, saying that a part can be selected                                             |                                                                                     |
 | `varanda-city-names`          | Editor: cities found                                                                                  |                                                                                     |
 | `varanda-icon-names`          | Editor: icons found in the collection                                                                 |                                                                                     |
-| `varanda-sections`            | Settings: the menu and the open section                                                               |                                                                                     |
+| `varanda-sections`            | Settings: the menu and the open section, one at a time on narrow screens                              |                                                                                     |
 | `varanda-preview-bar`         | Settings: strip above the Theme form on narrow screens, or the preview beside it                      | `data-expanded`                                                                     |
 | `varanda-preview-target`      | Settings: part of the preview of a Theme that a click chooses                                         | `data-surface`, `data-selected`                                                     |
 | `varanda-preview-placeholder` | Settings: preview of an image background before an image is picked                                    |                                                                                     |
@@ -225,7 +225,7 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-bar`                | Strip at the top, with the search or a screen's title   |                              |
 | `varanda-bar-note`           | Status and secondary action inside that strip           | `data-empty`                 |
 | `varanda-bar-tools`          | Tools inside that strip, such as in the editor          |                              |
-| `varanda-side-menu`          | Links to the sections of the Settings                   |                              |
+| `varanda-side-menu`          | Sections of the Settings: a list, or a menu beside them |                              |
 | `varanda-side-menu-mark`     | Dot on a section with unsaved changes                   |                              |
 | `varanda-tabs`               | Parts of a form, of which one is shown                  |                              |
 | `varanda-tab-list`           | The row of their names                                  |                              |
@@ -249,7 +249,7 @@ The same pieces make up every screen, so changing one here changes it everywhere
 - `data-variant` is `primary`, `secondary`, `danger`, `subtle-danger`, for a deletion that can be undone, or `quiet`. `data-shape` is `normal`, `square` or `round`.
 - `data-size` is `small`, `large` or `wide` on a dialog, and `small` or `normal` on a title.
 - `data-empty` marks a `varanda-bar-note` that has nothing to show yet.
-- `hidden` is on a tab panel, or a section of the Settings, that is not the open one. The link to the open section has `aria-current="page"`.
+- `hidden` is on a tab panel, or a section of the Settings, that is not the open one. It is also on the menu of the Settings while a section stands in its place. The link to the open section has `aria-current="page"`.
 - `aria-invalid` is `true` on a control whose value is wrong, and absent otherwise.
 
 ```css

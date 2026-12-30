@@ -326,6 +326,7 @@
   "settings": {
     "title": "Configurações",
     "sections": "Seções",
+    "backToSections": "Voltar para as seções",
     "searchEngine": "Busca na web",
     "searchEngineHelp": "Usada pelo campo de busca quando nenhum serviço corresponde.",
     "checkInterval": "Segundos entre as verificações",

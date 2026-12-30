@@ -11,7 +11,7 @@ import {
   type ThemeId,
   temperatureUnits,
 } from "@varanda/contract";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router";
 import { ApiError, addTheme, deleteTheme, updateTheme } from "../api.ts";
@@ -28,7 +28,13 @@ import {
   SelectField,
   SideMenu,
 } from "../components/index.ts";
-import { addressOf, isSettingsAddress, type Section, sections } from "../settings-address.ts";
+import {
+  addressOf,
+  isSettingsAddress,
+  type Section,
+  sections,
+  settingsAddress,
+} from "../settings-address.ts";
 import {
   CobogoBlock,
   ErrorMessage,
@@ -150,7 +156,16 @@ function SettingsForm({ settings, appearance }: FormProps) {
     waiting: titlesOf(waitingSections(failed, draft, saved)),
   };
   const refused = isAboutValues(save.error) ? failed[0] : undefined;
-  const { isKnown, openSection, show } = useOpenSection(refused);
+  const { isKnown, isWide, openSection, show, showList } = useOpenSection(refused);
+  const menu = useRef<HTMLElement>(null);
+  const lastSection = useRef(openSection);
+  // Back on the list, the focus goes to the section left, because where it was is now hidden.
+  useEffect(() => {
+    const left = lastSection.current;
+    lastSection.current = openSection;
+    if (openSection || !left) return;
+    menu.current?.querySelector<HTMLElement>(`[href="${addressOf(left)}"]`)?.focus();
+  }, [openSection]);
   // Appears only once its section is open, because what is hidden cannot receive the focus.
   const failureIn = (section: Section) =>
     section === refused &&
@@ -215,7 +230,16 @@ function SettingsForm({ settings, appearance }: FormProps) {
         bar: (
           <TitleBar
             canGoBack
-            title={t("settings.title")}
+            parent={
+              isWide || !openSection
+                ? undefined
+                : {
+                    to: settingsAddress,
+                    label: t("settings.backToSections"),
+                    onOpen: showList,
+                  }
+            }
+            title={isWide || !openSection ? t("settings.title") : sectionTitles[openSection]}
             isNoteEmpty={!isChanged && !save.isSuccess}
             note={
               <>
@@ -267,6 +291,8 @@ function SettingsForm({ settings, appearance }: FormProps) {
       {!isKnown && <Navigate to="/settings" replace />}
       <div className="varanda-sections">
         <SideMenu
+          ref={menu}
+          hidden={!isWide && openSection !== undefined}
           label={t("settings.sections")}
           links={sections.map((section) => ({
             id: section,

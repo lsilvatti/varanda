@@ -244,6 +244,7 @@ test("Discard brings the saved values back, also on the narrowest phone", async 
   await page.goto("/settings");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
+  await openSection(page, "Name and logo");
   const name = page.getByLabel("Installation name");
   await expect(name).toHaveValue("Varanda");
 
@@ -252,7 +253,7 @@ test("Discard brings the saved values back, also on the narrowest phone", async 
   const title = bar.locator(".varanda-title");
   const unsaved = page.getByText("Unsaved changes", { exact: true });
   const discard = page.getByRole("button", { name: "Discard" });
-  await expect(title).toHaveText("Settings");
+  await expect(title).toHaveText("Name and logo");
   expect(await title.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
   await expect(unsaved).toBeInViewport({ ratio: 1 });
   expect((await unsaved.boundingBox())?.width ?? 0).toBeGreaterThan(50);
@@ -265,6 +266,7 @@ test("Discard brings the saved values back, also on the narrowest phone", async 
   await discard.click();
   await expect(name).toHaveValue("Varanda");
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await page.getByRole("link", { name: "Back to the sections" }).click();
   await page.getByRole("link", { name: "Back to the page" }).click();
   await expect(page).toHaveURL("/");
 });
@@ -275,7 +277,7 @@ test("on narrow phones, titles stay whole in Portuguese and focused fields clear
   const context = await browser.newContext({ locale: "pt-BR" });
   const page = await context.newPage();
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto("/settings");
+  await page.goto("/settings/identity");
   await page.getByLabel("Senha").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   const name = page.getByLabel("Nome da instalação");
@@ -283,7 +285,7 @@ test("on narrow phones, titles stay whole in Portuguese and focused fields clear
 
   await name.fill("   ");
   const title = page.locator(".varanda-bar .varanda-title");
-  await expect(title).toHaveText("Configurações");
+  await expect(title).toHaveText("Nome e logo");
   expect(await title.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
   const unsaved = page.getByText("Alterações não salvas", { exact: true });
   await expect(unsaved).toBeInViewport({ ratio: 1 });
@@ -378,16 +380,15 @@ test("on wide screens, the menu stays in sight beside the section it opens", asy
   await last.focus();
   await expect(last).toBeInViewport({ ratio: 1 });
 
-  // Both follow the narrowest wide screen, and below it the menu stands above the section.
+  // Both follow the narrowest wide screen, and below it the section takes the place of the menu.
   for (const [width, isBeside] of [
     [1024, true],
     [1023, false],
     [320, false],
   ] as const) {
     await page.setViewportSize({ width, height: 720 });
-    const menu = await boxOf(nav);
-    const code = await boxOf(page.getByRole("region", { name: "Custom code" }));
-    expect(code.y === menu.y).toBe(isBeside);
+    await expect(nav).toBeVisible({ visible: isBeside });
+    await expect(page.getByRole("region", { name: "Custom code" })).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -400,6 +401,124 @@ test("on wide screens, the menu stays in sight beside the section it opens", asy
   const question = page.getByRole("dialog", { name: "Leave without saving the changes?" });
   await question.getByRole("button", { name: "Leave without saving" }).click();
   await expect(page).toHaveURL("/");
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+  [768, 1024],
+] as const) {
+  test(`at ${width} pixels wide, a section takes the place of the list and gives it back`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("link", { name: "Settings" }).click();
+    const nav = page.getByRole("navigation", { name: "Sections" });
+    const title = page.locator(".varanda-bar .varanda-title");
+    const save = page.getByRole("button", { name: "Save", exact: true });
+    const isWithinTheWindow = () =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      );
+    await expect(title).toHaveText("Settings");
+
+    const links = nav.getByRole("link");
+    await expect(links).toHaveCount(6);
+    for (const link of await links.all()) {
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+    const names = await links.allTextContents();
+    for (const name of names) {
+      await openSection(page, name);
+      await expect(nav).toBeHidden();
+      await expect(title).toHaveText(name);
+      expect(
+        await title.evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth),
+      ).toBe(0);
+      expect(await isWithinTheWindow()).toBe(true);
+    }
+
+    await openSection(page, "Name and logo");
+    await page.getByLabel("Installation name").fill("Changed");
+    // The strip below the title stands in both views, with Save beside the title.
+    for (const isOnList of [false, true]) {
+      if (isOnList) await page.goBack();
+      await expect(page).toHaveURL(isOnList ? "/settings" : "/settings/identity");
+      await expect(page.getByText("Unsaved changes", { exact: true })).toBeInViewport({ ratio: 1 });
+      const discard = page.getByRole("button", { name: "Discard" });
+      for (const button of [save, discard]) {
+        await expect(button).toBeInViewport({ ratio: 1 });
+        expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      }
+      const [bar, saveBox] = [
+        await page.locator(".varanda-bar").boundingBox(),
+        await save.boundingBox(),
+      ];
+      expect((saveBox?.y ?? 0) - (bar?.y ?? 0)).toBeLessThan(10);
+      expect(await isWithinTheWindow()).toBe(true);
+    }
+    await expect(nav.getByRole("link", { name: "Name and logo (not saved)" })).toBeFocused();
+
+    // Turned on its side and back, or resized.
+    await openSection(page, "Theme");
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(nav.getByRole("link", { name: "Theme" })).toHaveAttribute("aria-current", "page");
+    await expect(title).toHaveText("Settings");
+    await page.setViewportSize({ width, height });
+    await expect(title).toHaveText("Theme");
+    await expect(page.getByRole("region", { name: "Theme" })).toBeVisible();
+
+    await page.getByRole("link", { name: "Back to the sections" }).click();
+    await expect(page).toHaveURL("/settings");
+    await page.getByRole("link", { name: "Back to the page" }).click();
+    await page.getByRole("button", { name: "Leave without saving" }).click();
+    await expect(page).toHaveURL("/");
+  });
+}
+
+test("a window narrowed while a field has the focus keeps both, without an address", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  const name = page.getByLabel("Installation name");
+  await name.fill("Chang");
+
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(page.getByRole("link", { name: "Back to the sections" })).toBeVisible();
+  await expect(name).toBeFocused();
+  await page.keyboard.type("ed");
+  await expect(name).toHaveValue("Changed");
+
+  // The list was never shown, and going back still leads to it.
+  await page.goBack();
+  await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
+  await expect(page).toHaveURL("/settings");
+});
+
+test("on narrow screens, going back closes a window before it leaves the section", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await openSection(page, "Custom code");
+  await page.getByRole("button", { name: "Add CSS" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+
+  await page.goBack();
+  await expect(page.locator("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL("/settings/code");
+  await expect(page.getByRole("button", { name: "Add CSS" })).toBeVisible();
+
+  await page.goBack();
+  await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
 });
 
 test("keeps heading hierarchy, choice option height and Create a Theme layout across viewports", async ({

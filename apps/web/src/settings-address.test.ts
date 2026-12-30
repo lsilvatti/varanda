@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { addressOf, sectionAt, sections } from "./settings-address.ts";
+import { addressOf, isSectionList, sectionAt, sections } from "./settings-address.ts";
 
 test("every section has an address that leads back to it", () => {
   expect(sections.map(addressOf)).toEqual([
@@ -14,12 +14,13 @@ test("every section has an address that leads back to it", () => {
   expect(sectionAt("/settings/code/")).toBe("customCode");
 });
 
-test("the Settings by themselves show the first section", () => {
-  expect(sectionAt("/settings")).toBe("identity");
-  expect(sectionAt("/settings/")).toBe("identity");
+test("the Settings by themselves are the list of sections", () => {
+  expect(isSectionList("/settings")).toBe(true);
+  expect(isSectionList("/settings/")).toBe(true);
+  expect(isSectionList("/settings/code")).toBe(false);
 });
 
-test.each(["/settings/unknown", "/settings/code/more", "/settings/customCode"])(
+test.each(["/settings", "/settings/unknown", "/settings/code/more", "/settings/customCode"])(
   "%s is no section",
   (path) => {
     expect(sectionAt(path)).toBeUndefined();
