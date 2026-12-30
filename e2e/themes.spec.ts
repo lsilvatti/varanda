@@ -279,6 +279,12 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   // The collapsed strip is much shorter than the old 128px preview, leaving room for fields.
   expect((await previewBar.boundingBox())?.height ?? 0).toBeLessThan(80);
   await expect.poll(sticksOut).toEqual([]);
+  // Also with the larger text a browser can be set to use for everything.
+  const largerText = await page.addStyleTag({
+    content: ".varanda-calculated-palette * { font-size: 20px !important; }",
+  });
+  await expect.poll(sticksOut).toEqual([]);
+  await largerText.evaluate((style) => (style as HTMLStyleElement).remove());
 
   // Phones can expand the full preview (Header, Group, Service, Server) and close it without trapping the form.
   const previewButton = dialog.getByRole("button", { name: "Preview" });
