@@ -25,13 +25,14 @@ function draw(history: UsageMoment[]) {
     kind: "processor",
     name: null,
     isAlmostFull: false,
+    shownAs: "history",
     usedPercent: 50,
     usedAt: (moment: UsageMoment) => moment.processor,
   } as const;
   render(
     <QueryClientProvider client={createQueryClient()}>
       <dl>
-        <UsageDrawing figure={figure} shownAs="history" history={history} />
+        <UsageDrawing figure={figure} history={history} />
       </dl>
     </QueryClientProvider>,
   );

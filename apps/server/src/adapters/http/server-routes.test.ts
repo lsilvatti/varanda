@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { defaultHeader, type Page, type Server } from "@varanda/contract";
+import {
+  defaultHeader,
+  type FigureChoice,
+  type Page,
+  type Server,
+  usualFigureChoices,
+} from "@varanda/contract";
 import request from "supertest";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createTestApp } from "../../test-app.ts";
@@ -33,7 +39,14 @@ const nas: Server = {
   password: { kind: "typed", text: "secret" },
   acceptsInvalidCertificate: true,
   figuresShownAs: "history",
-  hiddenFigures: ["uptime"],
+  figureChoices: usualFigureChoices
+    .map(
+      (choice): FigureChoice =>
+        choice.kind === "gpu"
+          ? { ...choice, label: "Graphics", shownAs: "ring", hiddenDetails: ["model"] }
+          : { ...choice, isShown: choice.kind !== "uptime" },
+    )
+    .toReversed(),
   disks: [{ id: "/rootfs", name: "System", isShown: false }],
 };
 const stored: Server = { ...nas, password: { kind: "stored" } };

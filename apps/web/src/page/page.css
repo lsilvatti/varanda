@@ -140,6 +140,10 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
     gap: 1rem 1.5rem;
+
+    .varanda-server-note + & {
+      margin-top: 1rem;
+    }
   }
 
   .varanda-figure {
@@ -160,7 +164,7 @@
       ) {
       grid-column: 1 / -1;
     }
-    [data-shown-as="ring"] & {
+    &[data-shown-as="ring"] {
       grid-template-columns: 4.5rem minmax(0, 1fr);
       /* The text stays in the middle of the ring, however many lines there are. */
       grid-template-rows: 1fr repeat(3, auto) 1fr;
@@ -200,7 +204,7 @@
   }
 
   /* The number goes inside the ring, with the name and the details beside both. */
-  [data-shown-as="ring"] {
+  .varanda-figure[data-shown-as="ring"] {
     & .varanda-figure-name {
       grid-area: 2 / 2;
     }
@@ -224,7 +228,7 @@
     }
   }
 
-  [data-shown-as="number"] .varanda-figure-value {
+  .varanda-figure[data-shown-as="number"] .varanda-figure-value {
     /* The second line is for the model. */
     grid-area: 3 / 1 / 3 / -1;
     font-size: 1.75rem;
@@ -232,7 +236,7 @@
   }
 
   /* Or they would take the line of a model that is not there. */
-  [data-shown-as="number"] .varanda-figure-details {
+  .varanda-figure[data-shown-as="number"] .varanda-figure-details {
     grid-row: 4;
   }
 
@@ -290,10 +294,9 @@
     margin-top: 0.25rem;
   }
 
-  /* Disks keep the bar, so they start a row of their own instead of sharing one with the charts. */
-  [data-shown-as="history"]
-    .varanda-figure:not([data-kind="disk"])
-    + .varanda-figure[data-kind="disk"] {
+  /* Disks have no chart, so they start a row of their own instead of sharing one with the charts. */
+  .varanda-figure[data-shown-as="history"] + .varanda-figure[data-kind="disk"],
+  .varanda-figure[data-kind="disk"] + .varanda-figure[data-shown-as="history"] {
     grid-column-start: 1;
   }
 

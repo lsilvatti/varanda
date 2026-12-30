@@ -1,7 +1,13 @@
 import "../i18n.ts";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { figureKinds, type Server, type ServerReport, type ServerTest } from "@varanda/contract";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  type FigureKind,
+  type Server,
+  type ServerReport,
+  type ServerTest,
+  usualFigureChoices,
+} from "@varanda/contract";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import en from "../locales/en.json";
@@ -26,9 +32,11 @@ const baseServer: Server = {
   columns: 6,
   surface: {},
   figuresShownAs: "meter",
-  hiddenFigures: [],
+  figureChoices: usualFigureChoices,
   disks: [],
 };
+const showing = (...kinds: FigureKind[]) =>
+  usualFigureChoices.map((choice) => ({ ...choice, isShown: kinds.includes(choice.kind) }));
 
 /** Keeps what is changed, as the editor does. */
 function Editor({ start }: { start: Server }) {
@@ -38,6 +46,8 @@ function Editor({ start }: { start: Server }) {
       server={server}
       onChange={(values) => setServer((current) => ({ ...current, ...values }))}
       moves={{ canMove: () => false, onMove: () => {} }}
+      onMoveFigure={() => {}}
+      onDragFigure={() => {}}
       onDelete={() => {}}
     />
   );
@@ -83,8 +93,7 @@ const online: ServerReport = {
         id: "/mnt/films",
         name: "/mnt/films",
         usedPercent: 93,
-        usedBytes: 3.72e12,
-        totalBytes: 4e12,
+        amount: { usedBytes: 3.72e12, totalBytes: 4e12 },
       },
     ],
     uptimeInSeconds: null,
@@ -100,6 +109,13 @@ const savedDisks = [
   { id: "/", name: "", isShown: false },
   { id: "/mnt/films", name: "Films", isShown: true },
 ];
+const openOptions = (name: string) => {
+  const button = screen.getByRole("button", { name: `Options for ${name}` });
+  fireEvent.click(button);
+  return within(
+    document.getElementById(String(button.getAttribute("aria-controls"))) as HTMLElement,
+  );
+};
 const nameFields = () => screen.queryAllByRole("textbox", { name: "Display name" });
 const certificate = () => screen.queryByRole("checkbox", { name: /invalid certificate/i });
 const summaryOf = (label: string) => screen.getByText(label).closest("summary")?.textContent;
@@ -135,6 +151,7 @@ test("offers to accept an invalid certificate only where there can be one", () =
 
 test("labels each disk name visibly and says which disk it is", () => {
   renderFields({}, undefined, online);
+  openOptions("Disks");
 
   const [field] = nameFields();
   expect(screen.getByText("Display name", { selector: "label" })).toBeTruthy();
@@ -144,12 +161,14 @@ test("labels each disk name visibly and says which disk it is", () => {
 
 test("shows the size and usage of a disk that answers", () => {
   renderFields({}, undefined, online);
+  openOptions("Disks");
 
   expect(screen.getByRole("checkbox", { name: "/mnt/films (4 TB · 93%)" })).toBeTruthy();
 });
 
 test("keeps the saved disks editable while the server does not answer", () => {
   renderFields({ disks: savedDisks }, undefined, offline);
+  openOptions("Disks");
 
   expect(screen.getByRole("checkbox", { name: "System disk" })).toBeTruthy();
   expect(screen.getByRole("checkbox", { name: "/mnt/films" })).toBeTruthy();
@@ -168,6 +187,7 @@ test("names a disk that does not answer as the server is known to", () => {
     undefined,
     offline,
   );
+  openOptions("Disks");
 
   expect(screen.getByRole("checkbox", { name: "/mnt/films" })).toBeTruthy();
   expect(screen.getByRole("checkbox", { name: "System disk" })).toBeTruthy();
@@ -175,6 +195,7 @@ test("names a disk that does not answer as the server is known to", () => {
 
 test("keeps a saved disk in the list once nothing is chosen for it anymore", () => {
   renderFields({ disks: savedDisks }, undefined, offline);
+  openOptions("Disks");
 
   const [field] = nameFields();
   fireEvent.change(field as HTMLElement, { target: { value: "" } });
@@ -199,7 +220,7 @@ test("marks no section of an untouched server", () => {
 test.each<[string, Partial<Server>]>([
   ["Glances authentication", { password: { kind: "stored" } }],
   ["Glances authentication", { username: "admin" }],
-  ["What to show", { hiddenFigures: ["gpu"] }],
+  ["What to show", { figureChoices: showing("processor") }],
   ["What to show", { disks: savedDisks }],
   ["Look", { surface: { opacityInPercent: 50 } }],
 ])("marks %s when it holds %o", (label, overrides) => {
@@ -210,7 +231,7 @@ test.each<[string, Partial<Server>]>([
 });
 
 test("shows a notice when every visibility toggle is unchecked", () => {
-  renderFields({ hiddenFigures: [...figureKinds] });
+  renderFields({ figureChoices: showing() });
 
   expect(
     screen.getByText("Everything is hidden, so nothing will be shown on the server."),
@@ -218,7 +239,7 @@ test("shows a notice when every visibility toggle is unchecked", () => {
 });
 
 test("does not show the all-hidden notice when at least one item is checked", () => {
-  renderFields({ hiddenFigures: figureKinds.filter((kind) => kind !== "uptime") });
+  renderFields({ figureChoices: showing("uptime") });
 
   expect(
     screen.queryByText("Everything is hidden, so nothing will be shown on the server."),
@@ -239,7 +260,7 @@ test("summarizes detected resources in role=status after a successful connection
       isReachable: true,
       figures: {
         processor: { name: "Ryzen", usedPercent: 12, temperatureInCelsius: 40 },
-        memory: { usedPercent: 45, usedBytes: 8e9, totalBytes: 16e9 },
+        memory: { usedPercent: 45, amount: { usedBytes: 8e9, totalBytes: 16e9 } },
         gpus: [
           {
             id: "0",
@@ -250,8 +271,18 @@ test("summarizes detected resources in role=status after a successful connection
           },
         ],
         disks: [
-          { id: "/", name: "System", usedPercent: 50, usedBytes: 100e9, totalBytes: 200e9 },
-          { id: "/data", name: "Data", usedPercent: 30, usedBytes: 300e9, totalBytes: 1000e9 },
+          {
+            id: "/",
+            name: "System",
+            usedPercent: 50,
+            amount: { usedBytes: 100e9, totalBytes: 200e9 },
+          },
+          {
+            id: "/data",
+            name: "Data",
+            usedPercent: 30,
+            amount: { usedBytes: 300e9, totalBytes: 1000e9 },
+          },
         ],
         uptimeInSeconds: 3600,
       },
@@ -280,4 +311,81 @@ test("keeps server microcopy free of spatial wording and consistent in EN and PT
   expect(pt.server.noPassword).toBe("Usar sem senha");
   expect(en.server.passwordMissing).toContain("Menu → Edit page");
   expect(pt.server.passwordMissing).toContain("Menu → Editar página");
+});
+
+const optionsOf = (list: ReturnType<typeof within>) =>
+  within(list.getByRole("combobox", { name: "Style" }))
+    .getAllByRole("option")
+    .map(({ textContent }) => textContent);
+const checkboxesOf = (list: ReturnType<typeof within>) =>
+  (list.getAllByRole("checkbox") as HTMLInputElement[]).map(
+    ({ labels }) => labels?.[0]?.textContent,
+  );
+
+test("lists the figures in the order that was chosen", () => {
+  renderFields({ figureChoices: usualFigureChoices.toReversed() });
+
+  const list = within(screen.getByRole("list", { name: "Figures, in order" }));
+  expect(checkboxesOf(list)).toEqual([
+    "Time since it started",
+    "Disks",
+    "GPU",
+    "Memory",
+    "Processor",
+  ]);
+});
+
+test("keeps the options of a figure closed until they are asked for", () => {
+  renderFields();
+  const button = screen.getByRole("button", { name: "Options for Memory" });
+  expect(button.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("textbox", { name: "Label" })).toBeNull();
+
+  openOptions("Memory");
+  expect(button.getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByRole("textbox", { name: "Label" })).toBeTruthy();
+
+  fireEvent.click(button);
+  expect(screen.queryByRole("textbox", { name: "Label" })).toBeNull();
+});
+
+test.each([
+  ["Processor", ["Model", "Temperature"]],
+  ["Memory", ["Amount in use"]],
+  ["GPU", ["Model", "Temperature", "GPU memory"]],
+  ["Disks", ["Amount in use"]],
+])("offers only the styles and details that %s has", (name, details) => {
+  renderFields();
+  const options = openOptions(name);
+
+  const history = name === "Disks" ? [] : ["History"];
+  expect(optionsOf(options)).toEqual(["Follow block style", "Bar", ...history, "Ring", "Number"]);
+  expect(checkboxesOf(options)).toEqual(details);
+});
+
+test("the uptime has a place and can be hidden, but has no options", () => {
+  renderFields();
+
+  expect(screen.getByRole("checkbox", { name: "Time since it started" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Move Time since it started earlier" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Options for Time since it started" })).toBeNull();
+});
+
+test("keeps what is chosen for a figure", () => {
+  renderFields();
+  const options = openOptions("GPU");
+  const label = options.getByRole<HTMLInputElement>("textbox", { name: "Label" });
+  const style = options.getByRole<HTMLSelectElement>("combobox", { name: "Style" });
+  const temperature = options.getByRole<HTMLInputElement>("checkbox", { name: "Temperature" });
+  expect(label.placeholder).toBe("GPU");
+
+  fireEvent.change(label, { target: { value: "Graphics" } });
+  fireEvent.change(style, { target: { value: "ring" } });
+  fireEvent.click(temperature);
+
+  expect([label.value, style.value, temperature.checked]).toEqual(["Graphics", "ring", false]);
+  expect(options.getByRole<HTMLInputElement>("checkbox", { name: "Model" }).checked).toBe(true);
+  fireEvent.change(style, { target: { value: "" } });
+  expect(style.selectedOptions[0]?.textContent).toBe("Follow block style");
+  expect(summaryOf("What to show")).toContain("(customized)");
 });

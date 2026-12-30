@@ -170,12 +170,25 @@
     "historySummary": "Mínimo de {{lowest}} e máximo de {{highest}} nos últimos {{minutes}} minutos.",
     "shown": "O que mostrar",
     "allHidden": "Tudo está oculto, então nada será mostrado no servidor.",
+    "figureOrder": "Itens, em ordem",
+    "figureOrderHelp": "Arraste um item pelos pontos, ou selecione os pontos e use as setas do teclado. Os dois botões de seta de cada item também o movem.",
+    "figureOptions": "Opções de {{name}}",
+    "figureLabel": "Rótulo",
+    "disksLabelHelp": "Substitui o nome de cada disco que você não nomear abaixo.",
+    "figureStyle": "Estilo",
+    "followsBlock": "Seguir o estilo do bloco",
+    "details": "Detalhes",
+    "detailKinds": {
+      "model": "Modelo",
+      "temperature": "Temperatura",
+      "memory": "Memória da GPU",
+      "amount": "Quantidade em uso"
+    },
     "kinds": {
       "processor": "Processador",
       "memory": "Memória",
       "gpu": "GPU",
       "disks": "Discos",
-      "temperature": "Temperaturas",
       "uptime": "Tempo ligado"
     },
     "figures": {

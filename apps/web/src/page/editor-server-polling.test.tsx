@@ -36,7 +36,7 @@ const figures: Figures = {
   processor: { name: null, usedPercent: 25, temperatureInCelsius: null },
   memory: null,
   gpus: [],
-  disks: [{ id: "/", name: "Root", usedPercent: 10, usedBytes: 1e9, totalBytes: 1e10 }],
+  disks: [{ id: "/", name: "Root", usedPercent: 10, amount: { usedBytes: 1e9, totalBytes: 1e10 } }],
   uptimeInSeconds: 60,
 };
 

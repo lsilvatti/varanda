@@ -91,7 +91,7 @@ test.each([
         usedPercent: 12.5,
         temperatureInCelsius: 62,
       },
-      memory: { usedPercent: 50, usedBytes: 8, totalBytes: 16 },
+      memory: { usedPercent: 50, amount: { usedBytes: 8, totalBytes: 16 } },
       gpus: [
         {
           id: "amd0",
@@ -102,13 +102,17 @@ test.each([
         },
       ],
       disks: [
-        { id: "/rootfs", name: null, usedPercent: 25, usedBytes: 1e12, totalBytes: 4e12 },
+        {
+          id: "/rootfs",
+          name: null,
+          usedPercent: 25,
+          amount: { usedBytes: 1e12, totalBytes: 4e12 },
+        },
         {
           id: "/rootfs/mnt/films",
           name: "/mnt/films",
           usedPercent: 25,
-          usedBytes: 1e12,
-          totalBytes: 4e12,
+          amount: { usedBytes: 1e12, totalBytes: 4e12 },
         },
       ],
       uptimeInSeconds: 93_784,

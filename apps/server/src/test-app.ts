@@ -43,7 +43,7 @@ const fakeGlances: ReadFigures = async ({ password }) =>
         isReachable: true,
         figures: {
           processor: { name: "Ryzen", usedPercent: 12, temperatureInCelsius: 51 },
-          memory: { usedPercent: 40, usedBytes: 4, totalBytes: 10 },
+          memory: { usedPercent: 40, amount: { usedBytes: 4, totalBytes: 10 } },
           gpus: [
             {
               id: "0",
@@ -54,8 +54,18 @@ const fakeGlances: ReadFigures = async ({ password }) =>
             },
           ],
           disks: [
-            { id: "/rootfs", name: null, usedPercent: 1, usedBytes: 1, totalBytes: 100 },
-            { id: "/mnt/films", name: "films", usedPercent: 2, usedBytes: 2, totalBytes: 100 },
+            {
+              id: "/rootfs",
+              name: null,
+              usedPercent: 1,
+              amount: { usedBytes: 1, totalBytes: 100 },
+            },
+            {
+              id: "/mnt/films",
+              name: "films",
+              usedPercent: 2,
+              amount: { usedBytes: 2, totalBytes: 100 },
+            },
           ],
           uptimeInSeconds: 60,
         },

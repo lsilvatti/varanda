@@ -5,7 +5,7 @@ import { classes, LoadingText } from "../components/index.ts";
 import { blockStyle, headingId } from "../page/block-layout.ts";
 import { useMoment } from "../page/status-text.tsx";
 import { useMeasures } from "../use-measures.ts";
-import { type Figure, figureList } from "./figure-list.ts";
+import { blockContent, type Figure } from "./figure-list.ts";
 import { UsageDrawing } from "./usage-drawing.tsx";
 import { useServerReport } from "./use-server-report.ts";
 
@@ -20,14 +20,13 @@ type Props = ComponentProps<"section"> & {
 /** The figures of one server, in its place on the Page. */
 export function ServerBlock(props: Props) {
   const { server, surface, isSaved, heading, className, style, ...others } = props;
-  const { id, name, columns, figuresShownAs, hiddenFigures } = server;
+  const { id, name, columns, figuresShownAs } = server;
   const isPasswordMissing = server.password.kind === "missing";
   const { t } = useTranslation();
   const measures = useMeasures();
   const momentOf = useMoment();
   const { state, offlineSince, figures, history } = useServerReport(server, isSaved);
-  const shownFigures = figures ? figureList(figures, server) : [];
-  const uptime = hiddenFigures.includes("uptime") ? null : (figures?.uptimeInSeconds ?? null);
+  const content = figures && blockContent(figures, server);
   return (
     <section
       {...others}
@@ -41,22 +40,16 @@ export function ServerBlock(props: Props) {
       style={{ ...blockStyle(columns), ...surface, ...style }}
     >
       {heading}
-      {shownFigures.length > 0 && (
-        <dl className="varanda-figures">
-          {shownFigures.map((figure) => (
-            <FigureItem
-              key={figure.id}
-              figure={figure}
-              shownAs={figuresShownAs}
-              history={history}
-            />
-          ))}
-        </dl>
-      )}
-      {uptime !== null && (
-        <p className="varanda-server-note">
-          {t("server.uptime", { duration: measures.duration(uptime) })}
-        </p>
+      {content && (
+        <>
+          <FigureItems figures={content.above} history={history} />
+          {content.uptimeInSeconds !== null && (
+            <p className="varanda-server-note">
+              {t("server.uptime", { duration: measures.duration(content.uptimeInSeconds) })}
+            </p>
+          )}
+          <FigureItems figures={content.below} history={history} />
+        </>
       )}
       {isPasswordMissing && <p className="varanda-server-note">{t("server.passwordMissing")}</p>}
       {state === "offline" && !isPasswordMissing && (
@@ -74,10 +67,21 @@ export function ServerBlock(props: Props) {
   );
 }
 
-type FigureProps = { figure: Figure; shownAs: Server["figuresShownAs"]; history: UsageMoment[] };
+type FiguresProps = { figures: Figure[]; history: UsageMoment[] };
 
-function FigureItem({ figure, shownAs, history }: FigureProps) {
-  const { kind, name, model, usedPercent, isAlmostFull, amount } = figure;
+const FigureItems = ({ figures, history }: FiguresProps) =>
+  figures.length > 0 && (
+    <dl className="varanda-figures">
+      {figures.map((figure) => (
+        <FigureItem key={figure.id} figure={figure} history={history} />
+      ))}
+    </dl>
+  );
+
+type FigureProps = { figure: Figure; history: UsageMoment[] };
+
+function FigureItem({ figure, history }: FigureProps) {
+  const { kind, name, shownAs, model, usedPercent, isAlmostFull, amount } = figure;
   const { temperatureInCelsius: temperature, memoryUsedPercent: memory } = figure;
   const { t } = useTranslation();
   const measures = useMeasures();
@@ -103,6 +107,7 @@ function FigureItem({ figure, shownAs, history }: FigureProps) {
     <div
       className="varanda-figure"
       data-kind={kind}
+      data-shown-as={shownAs}
       data-is-almost-full={isAlmostFull || undefined}
     >
       <dt className="varanda-figure-name">
@@ -114,7 +119,7 @@ function FigureItem({ figure, shownAs, history }: FigureProps) {
         {shownAs !== "ring" && almostFullMark}
       </dd>
       {model && <dd className="varanda-figure-model">{model}</dd>}
-      <UsageDrawing figure={figure} shownAs={shownAs} history={history} />
+      <UsageDrawing figure={figure} history={history} />
       {details.length > 0 && <dd className="varanda-figure-details">{details.join(" · ")}</dd>}
     </div>
   );

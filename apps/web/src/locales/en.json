@@ -170,12 +170,25 @@
     "historySummary": "Lowest {{lowest}} and highest {{highest}} in the last {{minutes}} minutes.",
     "shown": "What to show",
     "allHidden": "Everything is hidden, so nothing will be shown on the server.",
+    "figureOrder": "Figures, in order",
+    "figureOrderHelp": "Drag a figure by its dots, or select the dots and use the arrow keys. The two arrow buttons of each figure move it too.",
+    "figureOptions": "Options for {{name}}",
+    "figureLabel": "Label",
+    "disksLabelHelp": "Takes the place of the name of every disk that you do not name below.",
+    "figureStyle": "Style",
+    "followsBlock": "Follow block style",
+    "details": "Details",
+    "detailKinds": {
+      "model": "Model",
+      "temperature": "Temperature",
+      "memory": "GPU memory",
+      "amount": "Amount in use"
+    },
     "kinds": {
       "processor": "Processor",
       "memory": "Memory",
       "gpu": "GPU",
       "disks": "Disks",
-      "temperature": "Temperatures",
       "uptime": "Time since it started"
     },
     "figures": {

@@ -3,10 +3,12 @@ import { expect, test } from "vitest";
 import {
   firstIncomplete,
   newGroup,
+  newServer,
   newService,
   pageForSaving,
   savesTheSame,
   withBlockAdded,
+  withFigureMoved,
   withHeaderPartChanged,
   withHeaderPartMoved,
   withServiceAdded,
@@ -48,6 +50,24 @@ test("a part of the Header does not move past its ends", () => {
   expect(withHeaderPartMoved(empty, "menu", 5)).toBe(empty);
   expect(withHeaderPartMoved(empty, "brand", -1)).toBe(empty);
   expect(withHeaderPartMoved(empty, "brand", 0)).toBe(empty);
+});
+
+test("a figure of one server is moved, but not past the ends", () => {
+  const [nas, router] = [newServer(), newServer()];
+  const both = withBlockAdded(withBlockAdded(empty, nas), router);
+  const kinds = (page: Page) =>
+    page.blocks.map(
+      (block) => block.kind === "server" && block.figureChoices.map(({ kind }) => kind),
+    );
+  const usual = ["processor", "memory", "gpu", "disks", "uptime"];
+
+  expect(kinds(withFigureMoved(both, nas.id, "disks", 0))).toEqual([
+    ["disks", "processor", "memory", "gpu", "uptime"],
+    usual,
+  ]);
+  expect(withFigureMoved(both, nas.id, "uptime", 5)).toBe(both);
+  expect(withFigureMoved(both, nas.id, "processor", -1)).toBe(both);
+  expect(withFigureMoved(both, nas.id, "processor", 0)).toBe(both);
 });
 
 test("tells apart what would be saved differently from what only looks changed", () => {

@@ -1,4 +1,10 @@
-import { type Block, groupsOf, type HeaderPartKind, type Page } from "@varanda/contract";
+import {
+  type Block,
+  type FigureKind,
+  groupsOf,
+  type HeaderPartKind,
+  type Page,
+} from "@varanda/contract";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -23,6 +29,7 @@ import {
   pageForSaving,
   type Selection,
   withBlockAdded,
+  withFigureMoved,
   withGroupChanged,
   withHeaderChanged,
   withHeaderPartChanged,
@@ -96,6 +103,8 @@ export function EditorScreen({ page: saved, adding }: Props) {
     const place = moved.header.parts.findIndex((part) => part.kind === kind) + 1;
     announce(t("page.moved", { name: t(`header.parts.${kind}`), place }));
   }
+  const announceFigureMove = (kind: FigureKind, to: number) =>
+    announce(t("page.moved", { name: t(`server.kinds.${kind}`), place: to + 1 }));
   function select(next: Selection | undefined) {
     setSelection(next);
     setNewId(undefined);
@@ -208,6 +217,7 @@ export function EditorScreen({ page: saved, adding }: Props) {
           onClose={() => select(undefined)}
           onMoved={announceMove}
           onPartMoved={announcePartMove}
+          onFigureMoved={announceFigureMove}
           onDelete={remove}
         />
       )}
@@ -243,13 +253,14 @@ type PanelProps = {
   onClose: () => void;
   onMoved: (moved: Page, id: string) => void;
   onPartMoved: (moved: Page, kind: HeaderPartKind) => void;
+  onFigureMoved: (kind: FigureKind, to: number) => void;
   onDelete: (deletion: Deletion, without: (page: Page, id: string) => Page) => void;
 };
 
 /** Nothing when what was selected no longer exists, as after undoing its creation. */
 function SelectionPanel(props: PanelProps) {
   const { draft, selection, isNew, complaints } = props;
-  const { onComplain, onSelect, onClose, onMoved, onPartMoved, onDelete } = props;
+  const { onComplain, onSelect, onClose, onMoved, onPartMoved, onFigureMoved, onDelete } = props;
   const { t } = useTranslation();
   const { page, change, settle } = draft;
   const panel = { complaints, onComplain, startsInField: isNew, onSettle: settle, onClose };
@@ -364,6 +375,15 @@ function SelectionPanel(props: PanelProps) {
           server={server}
           onChange={(values, action) =>
             change((page) => withServerChanged(page, id, values), `${id} ${action}`)
+          }
+          // Without an action, so that each move is undone by itself.
+          onMoveFigure={(kind, to) => {
+            const moved = withFigureMoved(page, id, kind, to);
+            change(() => moved);
+            if (moved !== page) onFigureMoved(kind, to);
+          }}
+          onDragFigure={(kind, to) =>
+            change((page) => withFigureMoved(page, id, kind, to), `${id} move ${kind}`)
           }
           moves={movesWith(withBlockMoved)}
           onDelete={() => onDelete({ id, name }, withoutBlock)}

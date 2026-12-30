@@ -1,7 +1,14 @@
 import "../i18n.ts";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
-import type { Figures, Server, ServerReport } from "@varanda/contract";
+import {
+  type FigureChoice,
+  type FigureKind,
+  type Figures,
+  type Server,
+  type ServerReport,
+  usualFigureChoices,
+} from "@varanda/contract";
 import { afterEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "../query-client.ts";
 import { ServerBlock } from "./server-block.tsx";
@@ -23,13 +30,13 @@ const baseServer: Server = {
   columns: 6,
   surface: {},
   figuresShownAs: "meter",
-  hiddenFigures: [],
+  figureChoices: usualFigureChoices,
   disks: [],
 };
 
 const sampleFigures: Figures = {
   processor: { name: null, usedPercent: 25, temperatureInCelsius: 45 },
-  memory: { usedPercent: 50, usedBytes: 8e9, totalBytes: 16e9 },
+  memory: { usedPercent: 50, amount: { usedBytes: 8e9, totalBytes: 16e9 } },
   gpus: [],
   disks: [],
   uptimeInSeconds: 0,
@@ -58,6 +65,48 @@ function renderBlock(options: {
   );
 }
 
+const choicesWith = (changes: Partial<Record<FigureKind, Partial<FigureChoice>>>) =>
+  usualFigureChoices.map((choice) => ({ ...choice, ...changes[choice.kind] }));
+const online = (figures: Figures): ServerReport => ({
+  state: "online",
+  offlineSince: null,
+  figures,
+  history: [],
+});
+
+test("draws each figure in its own style, and the others in that of the Block", () => {
+  const { container } = renderBlock({
+    server: {
+      figuresShownAs: "ring",
+      figureChoices: choicesWith({ memory: { shownAs: "meter", label: "RAM" } }),
+    },
+    report: online(sampleFigures),
+  });
+  const figure = (kind: string) => container.querySelector(`.varanda-figure[data-kind="${kind}"]`);
+
+  expect(container.querySelector("section")?.getAttribute("data-shown-as")).toBe("ring");
+  expect(figure("processor")?.getAttribute("data-shown-as")).toBe("ring");
+  expect(figure("processor")?.querySelector(".varanda-ring")).toBeTruthy();
+  expect(figure("memory")?.getAttribute("data-shown-as")).toBe("meter");
+  expect(figure("memory")?.querySelector(".varanda-meter")).toBeTruthy();
+  expect(figure("memory")?.querySelector("dt")?.textContent).toBe("RAM");
+});
+
+test("puts the uptime where it was moved to", () => {
+  const { container } = renderBlock({
+    server: { figureChoices: usualFigureChoices.toReversed() },
+    report: online(sampleFigures),
+  });
+
+  const [note, list] = container.querySelectorAll(".varanda-server-note, .varanda-figures");
+  expect(note?.textContent).toBe("On for 0 minutes");
+  expect([...(list?.querySelectorAll("dt") ?? [])].map(({ textContent }) => textContent)).toEqual([
+    "Memory",
+    "Processor",
+  ]);
+  expect(container.querySelectorAll(".varanda-figures")).toHaveLength(1);
+});
+
 test("renders formatted uptime when uptimeInSeconds is 0 without a stray 0", () => {
   const { container } = renderBlock({
     report: { state: "online", offlineSince: null, figures: sampleFigures, history: [] },
@@ -74,7 +123,12 @@ test("renders formatted uptime when uptimeInSeconds is 0 without a stray 0", () 
 
 test("does not render an empty figures list when all figures are hidden", () => {
   const { container } = renderBlock({
-    server: { hiddenFigures: ["processor", "memory", "gpu", "disks"] },
+    server: {
+      figureChoices: usualFigureChoices.map((choice) => ({
+        ...choice,
+        isShown: choice.kind === "uptime",
+      })),
+    },
     report: { state: "online", offlineSince: null, figures: sampleFigures, history: [] },
   });
 
@@ -105,7 +159,7 @@ test("places the almostFull marker beside the figure name in ring mode", () => {
       offlineSince: null,
       figures: {
         processor: { name: null, usedPercent: 9.5, temperatureInCelsius: null },
-        memory: { usedPercent: 100, usedBytes: 16e9, totalBytes: 16e9 },
+        memory: { usedPercent: 100, amount: { usedBytes: 16e9, totalBytes: 16e9 } },
         gpus: [],
         disks: [],
         uptimeInSeconds: 60,
@@ -138,7 +192,7 @@ test("keeps the almostFull marker inside the figure value outside ring mode", ()
       offlineSince: null,
       figures: {
         processor: { name: null, usedPercent: 25, temperatureInCelsius: null },
-        memory: { usedPercent: 93, usedBytes: 15e9, totalBytes: 16e9 },
+        memory: { usedPercent: 93, amount: { usedBytes: 15e9, totalBytes: 16e9 } },
         gpus: [],
         disks: [],
         uptimeInSeconds: 60,
@@ -173,7 +227,7 @@ test("separates multiple figure detail items with a middle dot", () => {
       offlineSince: null,
       figures: {
         processor: { name: null, usedPercent: 25, temperatureInCelsius: 45 },
-        memory: { usedPercent: 50, usedBytes: 8e9, totalBytes: 16e9 },
+        memory: { usedPercent: 50, amount: { usedBytes: 8e9, totalBytes: 16e9 } },
         gpus: [
           {
             id: "gpu-0",

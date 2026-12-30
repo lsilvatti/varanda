@@ -1,6 +1,7 @@
 import {
   type Block,
   blockSchema,
+  type FigureKind,
   type Group,
   type Header,
   type HeaderPart,
@@ -10,6 +11,7 @@ import {
   type Server,
   type Service,
   serviceSchema,
+  usualFigureChoices,
 } from "@varanda/contract";
 
 /** The Block or Service being edited, the Header or a part of it, or what concerns the whole Page. */
@@ -43,7 +45,7 @@ export const newServer = (): Server => ({
   password: { kind: "none" },
   acceptsInvalidCertificate: false,
   figuresShownAs: "meter",
-  hiddenFigures: [],
+  figureChoices: usualFigureChoices,
   disks: [],
 });
 
@@ -113,11 +115,22 @@ export const withHeaderPartChanged = (
   });
 
 export function withHeaderPartMoved(page: Page, kind: HeaderPartKind, to: number) {
-  const { parts } = page.header;
-  const from = parts.findIndex((part) => part.kind === kind);
-  const part = parts[from];
-  if (!part || to === from || !parts[to]) return page;
-  return withHeaderChanged(page, { parts: parts.toSpliced(from, 1).toSpliced(to, 0, part) });
+  const parts = movedTo(page.header.parts, kind, to);
+  return parts ? withHeaderChanged(page, { parts }) : page;
+}
+
+export function withFigureMoved(page: Page, serverId: string, kind: FigureKind, to: number) {
+  const server = page.blocks.find(({ id }) => id === serverId);
+  const figureChoices = server?.kind === "server" && movedTo(server.figureChoices, kind, to);
+  return figureChoices ? withServerChanged(page, serverId, { figureChoices }) : page;
+}
+
+/** Nothing when it is already there, or there is no such place. */
+function movedTo<Item extends { kind: string }>(items: Item[], kind: Item["kind"], to: number) {
+  const from = items.findIndex((item) => item.kind === kind);
+  const item = items[from];
+  if (!item || to === from || !items[to]) return undefined;
+  return items.toSpliced(from, 1).toSpliced(to, 0, item);
 }
 
 /** What the server accepts, checked on its own so that the field itself can say what is wrong. */

@@ -72,9 +72,11 @@ export const server = sqliteTable("server", {
     .$type<Server["figuresShownAs"]>()
     .notNull()
     .default("meter"),
-  hiddenFigures: text("hidden_figures", { mode: "json" })
-    .$type<Server["hiddenFigures"]>()
-    .notNull(),
+  /** Always written whole. The default is only for the column to be added to existing rows. */
+  figureChoices: text("figure_choices", { mode: "json" })
+    .$type<Server["figureChoices"]>()
+    .notNull()
+    .default([]),
   disks: text({ mode: "json" }).$type<Server["disks"]>().notNull(),
   position: integer().notNull(),
 });

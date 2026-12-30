@@ -2,15 +2,13 @@ import { useMutation } from "@tanstack/react-query";
 import {
   type FigureKind,
   type Figures,
-  figureKinds,
   figureStyles,
   historyInMinutes,
-  nameOfDisk,
   type Server,
   type ServerTest,
   serverTestRequestSchema,
 } from "@varanda/contract";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { testServer } from "../api.ts";
 import {
@@ -28,26 +26,31 @@ import { WidthSlider } from "../page/width-slider.tsx";
 import { ErrorMessage } from "../shell/index.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
-import { useMeasures } from "../use-measures.ts";
-import { withAddress, withDisk } from "./server-changes.ts";
-import { useServerReport, useShowFigures } from "./use-server-report.ts";
+import { FigureFields } from "./figure-fields.tsx";
+import { hasFigureChoices, withAddress } from "./server-changes.ts";
+import { useShowFigures } from "./use-server-report.ts";
 
 type Props = {
   server: Server;
   /** The action tells which changes are undone together. */
   onChange: (values: Partial<Server>, action: string) => void;
   moves: Moves;
+  /** With the arrow keys or the buttons. */
+  onMoveFigure: (kind: FigureKind, to: number) => void;
+  /** Called for every place passed on the way. */
+  onDragFigure: (kind: FigureKind, to: number) => void;
   onDelete: () => void;
 };
 
-export function ServerFields({ server, onChange, moves, onDelete }: Props) {
+export function ServerFields(props: Props) {
+  const { server, onChange, moves, onMoveFigure, onDragFigure, onDelete } = props;
   const {
     name,
     address,
     columns,
     surface,
     figuresShownAs,
-    hiddenFigures,
+    figureChoices,
     acceptsInvalidCertificate,
   } = server;
   const { t } = useTranslation();
@@ -129,29 +132,14 @@ export function ServerFields({ server, onChange, moves, onDelete }: Props) {
       />
       <Disclosure
         label={t("server.shown")}
-        mark={hiddenFigures.length + server.disks.length > 0 ? customized : undefined}
+        mark={hasFigureChoices(figureChoices) || server.disks.length > 0 ? customized : undefined}
       >
-        <div>
-          {figureKinds.map((kind) => (
-            <CheckboxField
-              key={kind}
-              label={t(`server.kinds.${kind}`)}
-              checked={!hiddenFigures.includes(kind)}
-              onChange={(event) =>
-                onChange(
-                  { hiddenFigures: toggled(hiddenFigures, kind, !event.target.checked) },
-                  `show ${kind}`,
-                )
-              }
-            />
-          ))}
-        </div>
-        {figureKinds.every((kind) => hiddenFigures.includes(kind)) && (
-          <HelpText role="status">{t("server.allHidden")}</HelpText>
-        )}
-        {!hiddenFigures.includes("disks") && (
-          <DiskFields key={server.id} server={server} onChange={onChange} />
-        )}
+        <FigureFields
+          server={server}
+          onChange={onChange}
+          onMove={onMoveFigure}
+          onDrag={onDragFigure}
+        />
       </Disclosure>
       <WidthSlider columns={columns} onChange={(columns) => onChange({ columns }, "columns")} />
       <MoveButtons {...moves} />
@@ -206,75 +194,6 @@ function ConnectionTest({ server }: { server: Server }) {
     </>
   );
 }
-
-function DiskFields({ server, onChange }: Pick<Props, "server" | "onChange">) {
-  const { t } = useTranslation();
-  const measures = useMeasures();
-  const id = useId();
-  // The Block is already asking, so this only listens.
-  const { state, figures } = useServerReport(server, false);
-  // An entry is forgotten once nothing is chosen for it, and its row must not go with it.
-  const [savedIds] = useState(() => new Set<string>());
-  for (const disk of server.disks) savedIds.add(disk.id);
-  const systemDisk = t("server.figures.disk");
-  const disks = figures
-    ? figures.disks.map(({ id, name, totalBytes, usedPercent }) => {
-        const usualName = name ?? systemDisk;
-        const size = measures.bytes(totalBytes, 1000);
-        const percent = measures.percent(usedPercent);
-        const label = t("server.diskUsage", { disk: usualName, size, percent });
-        return { id, usualName, label };
-      })
-    : [...savedIds].map((id) => {
-        const usualName = nameOfDisk(id) ?? systemDisk;
-        return { id, usualName, label: usualName };
-      });
-  const offlineHelp = state === "offline" && <HelpText>{t("server.disksOffline")}</HelpText>;
-  if (disks.length === 0) return offlineHelp || <HelpText>{t("server.disksHelp")}</HelpText>;
-  return (
-    <fieldset>
-      <legend className="varanda-label">{t("server.kinds.disks")}</legend>
-      {offlineHelp}
-      <div className="flex flex-col gap-3">
-        {disks.map((disk) => {
-          const choice = server.disks.find(({ id }) => id === disk.id);
-          const { name = "", isShown = true } = choice ?? {};
-          const change = (values: Partial<Server["disks"][number]>, action: string) =>
-            onChange({ disks: withDisk(server.disks, disk.id, values) }, `${action} ${disk.id}`);
-          const descriptionId = `${id} ${disk.id}`.replaceAll(/\s/g, "-");
-          return (
-            <div key={disk.id}>
-              <CheckboxField
-                label={disk.label}
-                checked={isShown}
-                onChange={(event) => change({ isShown: event.target.checked }, "show")}
-              />
-              {isShown && (
-                <>
-                  {/* Tells one field from another, as all of them are called the same. */}
-                  <span id={descriptionId} hidden>
-                    {disk.usualName}
-                  </span>
-                  <InputField
-                    label={t("server.diskName")}
-                    aria-describedby={descriptionId}
-                    value={name}
-                    placeholder={t("server.diskNamePlaceholder")}
-                    maxLength={100}
-                    onChange={(event) => change({ name: event.target.value }, "name")}
-                  />
-                </>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
-}
-
-const toggled = (kinds: FigureKind[], kind: FigureKind, isIncluded: boolean) =>
-  isIncluded ? [...kinds, kind] : kinds.filter((other) => other !== kind);
 
 function connectionSummary(figures: Figures, t: ReturnType<typeof useTranslation>["t"]): string {
   const resources = [

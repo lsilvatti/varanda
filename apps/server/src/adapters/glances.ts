@@ -64,7 +64,7 @@ export function createGlances({ timeoutInMilliseconds = 5_000 } = {}): ReadFigur
               temperatureInCelsius: processorTemperature(sensors),
             }
           : null,
-        memory: { usedPercent: percent, usedBytes: used, totalBytes: total },
+        memory: { usedPercent: percent, amount: { usedBytes: used, totalBytes: total } },
         gpus: listOf(gpuSchema, gpus).map(({ gpu_id: id, name, proc, mem, temperature }) => ({
           id: String(id),
           name: modelName(name ?? "") ?? "",
@@ -149,8 +149,7 @@ function toDisks(fileSystems: z.infer<typeof fileSystemSchema>[]): Figures["disk
       id: mnt_point,
       name: nameOfDisk(mnt_point),
       usedPercent: percent,
-      usedBytes: used,
-      totalBytes: size,
+      amount: { usedBytes: used, totalBytes: size },
     }));
 }
 

@@ -1,6 +1,13 @@
+import { usualFigureChoices } from "@varanda/contract";
 import { expect, test } from "vitest";
 import { newServer } from "../page/page-changes.ts";
-import { withAddress, withDisk } from "./server-changes.ts";
+import {
+  hasFigureChoices,
+  withAddress,
+  withDetail,
+  withDisk,
+  withFigureChoice,
+} from "./server-changes.ts";
 
 const server = {
   ...newServer(),
@@ -22,4 +29,38 @@ test("remembers a disk only while something is chosen for it", () => {
   const hidden = withDisk(named, "/films", { isShown: false, name: "" });
   expect(hidden).toEqual([{ id: "/films", name: "", isShown: false }]);
   expect(withDisk(hidden, "/films", { isShown: true })).toEqual([]);
+});
+
+test("changes the choices for one figure without affecting the others", () => {
+  const changed = withFigureChoice(usualFigureChoices, "gpu", { label: "Graphics" });
+
+  expect(changed.find(({ kind }) => kind === "gpu")?.label).toBe("Graphics");
+  expect(changed.filter(({ kind }) => kind !== "gpu")).toEqual(
+    usualFigureChoices.filter(({ kind }) => kind !== "gpu"),
+  );
+});
+
+test("keeps hidden details in one order, so that hiding and showing leaves no change", () => {
+  const gpu = { kind: "gpu", hiddenDetails: ["temperature", "memory"] } as const;
+
+  expect(withDetail({ ...gpu, hiddenDetails: ["memory"] }, "temperature", false)).toEqual(
+    gpu.hiddenDetails,
+  );
+  expect(withDetail({ ...gpu, hiddenDetails: ["temperature"] }, "memory", false)).toEqual(
+    gpu.hiddenDetails,
+  );
+  expect(withDetail({ ...gpu, hiddenDetails: ["memory"] }, "memory", true)).toEqual([]);
+});
+
+test("tells whether anything was chosen for the figures", () => {
+  expect(hasFigureChoices(usualFigureChoices)).toBe(false);
+  expect(hasFigureChoices(usualFigureChoices.toReversed())).toBe(true);
+  for (const values of [
+    { isShown: false },
+    { label: "Chip" },
+    { shownAs: "ring" as const },
+    { hiddenDetails: ["model" as const] },
+  ]) {
+    expect(hasFigureChoices(withFigureChoice(usualFigureChoices, "processor", values))).toBe(true);
+  }
 });

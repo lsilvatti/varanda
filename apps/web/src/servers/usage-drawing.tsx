@@ -1,13 +1,13 @@
-import { historyInMinutes, type Server, type UsageMoment } from "@varanda/contract";
+import { historyInMinutes, type UsageMoment } from "@varanda/contract";
 import { useTranslation } from "react-i18next";
 import { useMeasures } from "../use-measures.ts";
 import type { Figure } from "./figure-list.ts";
 import { historyColumns } from "./history-columns.ts";
 
-type Props = { figure: Figure; shownAs: Server["figuresShownAs"]; history: UsageMoment[] };
+type Props = { figure: Figure; history: UsageMoment[] };
 
 /** The share in use, drawn. The number is always beside it, so only the History has more to say. */
-export function UsageDrawing({ figure: { usedPercent, usedAt }, shownAs, history }: Props) {
+export function UsageDrawing({ figure: { usedPercent, usedAt, shownAs }, history }: Props) {
   const drawn = Math.min(100, usedPercent ?? 0);
   if (shownAs === "number") return null;
   if (shownAs === "ring") {

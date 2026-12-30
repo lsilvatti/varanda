@@ -128,6 +128,9 @@ export const citySchema = z.object({
   longitude: longitudeSchema,
 });
 
+const areOfDifferentKinds = (items: { kind: string }[]) =>
+  new Set(items.map(({ kind }) => kind)).size === items.length;
+
 const headerPartSchema = z.object({
   kind: z.enum(headerPartKinds),
   isShown: z.boolean(),
@@ -150,7 +153,7 @@ export const headerSchema = z.object({
   parts: z
     .array(headerPartSchema)
     .length(headerPartKinds.length)
-    .refine((parts) => new Set(parts.map(({ kind }) => kind)).size === parts.length)
+    .refine(areOfDifferentKinds)
     // Nothing else leads to the editor and the Settings.
     .refine((parts) => parts.some(({ kind, isShown }) => kind === "menu" && isShown)),
 });
@@ -159,17 +162,51 @@ export const headerSchema = z.object({
 export const pageWidthSchema = z.enum(["normal", "wide", "full"]);
 
 /** What a Block of a server can show. */
-export const figureKinds = [
-  "processor",
-  "memory",
-  "gpu",
-  "disks",
-  "temperature",
-  "uptime",
-] as const;
+export const figureKinds = ["processor", "memory", "gpu", "disks", "uptime"] as const;
 
-/** How the share in use is drawn. A disk has no history, because it hardly changes in minutes. */
+/** How the share in use is drawn. */
 export const figureStyles = ["meter", "history", "ring", "number"] as const;
+
+/** What a figure says besides the share in use. The memory is that of a GPU. */
+const figureDetails = ["model", "temperature", "memory", "amount"] as const;
+
+type FigureOptions = {
+  styles: readonly (typeof figureStyles)[number][];
+  details: readonly (typeof figureDetails)[number][];
+};
+
+/** What can be chosen for each kind. */
+export const figureOptions: Record<(typeof figureKinds)[number], FigureOptions> = {
+  processor: { styles: figureStyles, details: ["model", "temperature"] },
+  memory: { styles: figureStyles, details: ["amount"] },
+  gpu: { styles: figureStyles, details: ["model", "temperature", "memory"] },
+  // Without a history, because a disk hardly changes in minutes.
+  disks: { styles: ["meter", "ring", "number"], details: ["amount"] },
+  // A sentence, with nothing to draw or to name.
+  uptime: { styles: [], details: [] },
+};
+
+const figureChoiceSchema = z
+  .object({
+    kind: z.enum(figureKinds),
+    isShown: z.boolean(),
+    /** Empty for the usual name. */
+    label: z.string().trim().max(100),
+    /** Null to follow the Block. */
+    shownAs: z.enum(figureStyles).nullable(),
+    /** Those that are not here are shown, whenever the server says them. */
+    hiddenDetails: z
+      .array(z.enum(figureDetails))
+      .refine((details) => new Set(details).size === details.length),
+  })
+  .refine(({ kind, label, shownAs, hiddenDetails }) => {
+    const { styles, details } = figureOptions[kind];
+    return (
+      (label === "" || kind !== "uptime") &&
+      (shownAs === null || styles.includes(shownAs)) &&
+      hiddenDetails.every((detail) => details.includes(detail))
+    );
+  });
 
 /** Never sent back once stored. The browser only learns that there is one. */
 const passwordSchema = z.discriminatedUnion("kind", [
@@ -193,7 +230,8 @@ export const serverSchema = z.object({
   password: passwordSchema,
   acceptsInvalidCertificate: z.boolean(),
   figuresShownAs: z.enum(figureStyles),
-  hiddenFigures: z.array(z.enum(figureKinds)).max(figureKinds.length),
+  /** One for each kind, in the order they are shown. Those that are hidden keep their place. */
+  figureChoices: z.array(figureChoiceSchema).length(figureKinds.length).refine(areOfDifferentKinds),
   /** Only those the Administrator named or hid. The others are shown as they come. */
   disks: z
     .array(
@@ -219,6 +257,15 @@ export const pageSchema = z
     ]);
     return new Set(ids).size === ids.length;
   });
+
+/** Everything, as it comes. */
+export const usualFigureChoices: FigureChoice[] = figureKinds.map((kind) => ({
+  kind,
+  isShown: true,
+  label: "",
+  shownAs: null,
+  hiddenDetails: [],
+}));
 
 export const groupsOf = ({ blocks }: Page) => blocks.filter((block) => block.kind === "group");
 
@@ -255,8 +302,16 @@ export const visitorPageSchema = z.object({
         username: z.literal(""),
         password: z.object({ kind: z.literal("none") }),
         acceptsInvalidCertificate: z.literal(false),
-        // Already applied to the figures they receive.
-        hiddenFigures: z.tuple([]),
+        // Only those that are shown, so that nothing tells which others there are.
+        figureChoices: z
+          .array(
+            figureChoiceSchema.refine(
+              // The name of a disk is already applied to the figures they receive.
+              ({ kind, isShown, label }) => isShown && (kind !== "disks" || label === ""),
+            ),
+          )
+          .refine(areOfDifferentKinds),
+        // Already applied too.
         disks: z.tuple([]),
       }),
     ]),
@@ -282,6 +337,9 @@ export const statusesSchema = z.object({
 const usageSchema = z.number().min(0);
 const temperatureSchema = z.number().nullable();
 
+/** Null for a Visitor when the Administrator hides it. */
+const amountSchema = z.object({ usedBytes: z.number(), totalBytes: z.number() }).nullable();
+
 /** Of one server, now. What it does not say is null or missing. */
 export const figuresSchema = z.object({
   processor: z
@@ -292,9 +350,7 @@ export const figuresSchema = z.object({
       temperatureInCelsius: temperatureSchema,
     })
     .nullable(),
-  memory: z
-    .object({ usedPercent: usageSchema, usedBytes: z.number(), totalBytes: z.number() })
-    .nullable(),
+  memory: z.object({ usedPercent: usageSchema, amount: amountSchema }).nullable(),
   gpus: z.array(
     z.object({
       id: z.string(),
@@ -311,8 +367,7 @@ export const figuresSchema = z.object({
       /** Null for the one that holds the system. */
       name: z.string().nullable(),
       usedPercent: usageSchema,
-      usedBytes: z.number(),
-      totalBytes: z.number(),
+      amount: amountSchema,
     }),
   ),
   uptimeInSeconds: z.number().nullable(),
@@ -575,7 +630,7 @@ export const iconRequestSchema = z.object({ name: z.string().min(1).max(200) });
 export const storedIconSchema = z.object({ imageIds: z.array(idSchema).min(1).max(2) });
 
 /** Raise it whenever the Configuration changes. See docs/development.md. */
-export const exportFormat = 3;
+export const exportFormat = 4;
 export const maximumExportBytes = 200 * 1024 * 1024;
 
 /** The whole Configuration in one file, without any password. */
@@ -620,13 +675,18 @@ export function parseExport(
   return parsed.success ? { content: parsed.data } : { refusal: "export-not-accepted" };
 }
 
+/** Fills in what did not exist yet. What was already wrong stays so, and is then refused. */
 function upgradeExport(file: unknown, format: number | undefined): unknown {
-  if (!isRecord(file)) return file;
+  if (!isRecord(file) || format === undefined || format < 1 || format >= exportFormat) return file;
   // Format 3 added the overlay of an image, and a Theme without one is complete.
-  if (format === 2) return { ...file, format: exportFormat };
-  if (format !== 1) return file;
+  const themed = format === 1 ? withElementSurfaces(file) : file;
+  return { ...withFigureChoices(themed), format: exportFormat };
+}
+
+/** Format 2 gave each element of the Page a Surface of its own, and an image a way to fill. */
+function withElementSurfaces(file: Record<string, unknown>) {
   const appearance = isRecord(file.appearance) ? file.appearance : null;
-  if (!appearance || !Array.isArray(appearance.themes)) return { ...file, format: exportFormat };
+  if (!appearance || !Array.isArray(appearance.themes)) return file;
   const themes = appearance.themes.map((theme) => {
     if (!isRecord(theme)) return theme;
     const { blockSurface, ...rest } = theme;
@@ -646,7 +706,31 @@ function upgradeExport(file: unknown, format: number | undefined): unknown {
       serverSurface: "serverSurface" in rest ? rest.serverSurface : baseSurface,
     };
   });
-  return { ...file, format: exportFormat, appearance: { ...appearance, themes } };
+  return { ...file, appearance: { ...appearance, themes } };
+}
+
+const olderHiddenFiguresSchema = z.array(z.enum([...figureKinds, "temperature"]));
+
+/** Format 4 gave each figure choices of its own. Before, some were hidden, or all temperatures. */
+function withFigureChoices(file: Record<string, unknown>) {
+  const page = isRecord(file.page) ? file.page : null;
+  if (!page || !Array.isArray(page.blocks)) return file;
+  const blocks = page.blocks.map((block) => {
+    if (!isRecord(block) || block.kind !== "server") return block;
+    const { hiddenFigures, ...rest } = block;
+    const { data: hidden } = olderHiddenFiguresSchema.safeParse(hiddenFigures);
+    if (!hidden) return block;
+    const hiddenDetails = hidden.includes("temperature") ? (["temperature"] as const) : [];
+    const figureChoices = usualFigureChoices.map((choice) => ({
+      ...choice,
+      isShown: !hidden.includes(choice.kind),
+      hiddenDetails: hiddenDetails.filter((detail) =>
+        figureOptions[choice.kind].details.includes(detail),
+      ),
+    }));
+    return { ...rest, figureChoices };
+  });
+  return { ...file, page: { ...page, blocks } };
 }
 
 /** Raise it whenever a Theme changes. See docs/development.md. */
@@ -745,6 +829,9 @@ export type Service = z.infer<typeof serviceSchema>;
 export type Group = z.infer<typeof groupSchema>;
 export type Server = z.infer<typeof serverSchema>;
 export type FigureKind = (typeof figureKinds)[number];
+export type FigureStyle = (typeof figureStyles)[number];
+export type FigureDetail = (typeof figureDetails)[number];
+export type FigureChoice = z.infer<typeof figureChoiceSchema>;
 export type Figures = z.infer<typeof figuresSchema>;
 export type UsageMoment = z.infer<typeof usageMomentSchema>;
 export type ServerReport = z.infer<typeof serverReportSchema>;

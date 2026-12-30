@@ -1,4 +1,11 @@
-import type { Server } from "@varanda/contract";
+import {
+  type FigureChoice,
+  type FigureDetail,
+  type FigureKind,
+  figureKinds,
+  figureOptions,
+  type Server,
+} from "@varanda/contract";
 
 /** A stored password stays with the address it was given for, so another one asks for it again. */
 export function withAddress({ address, password }: Server, changed: string): Partial<Server> {
@@ -16,6 +23,33 @@ export function withDisk(
   const others = disks.filter((disk) => disk.id !== id);
   return disk.isShown && disk.name === "" ? others : [...others, disk];
 }
+
+export const withFigureChoice = (
+  choices: FigureChoice[],
+  kind: FigureKind,
+  values: Partial<FigureChoice>,
+) => choices.map((choice) => (choice.kind === kind ? { ...choice, ...values } : choice));
+
+/** What stays hidden, always in the same order, so that the same choices are saved the same way. */
+export const withDetail = (
+  { kind, hiddenDetails }: Pick<FigureChoice, "kind"> & { hiddenDetails: readonly FigureDetail[] },
+  changed: FigureDetail,
+  isShown: boolean,
+) =>
+  figureOptions[kind].details.filter((detail) =>
+    detail === changed ? !isShown : hiddenDetails.includes(detail),
+  );
+
+/** Whether anything differs from how a new server shows them. */
+export const hasFigureChoices = (choices: FigureChoice[]) =>
+  choices.some(
+    ({ kind, isShown, label, shownAs, hiddenDetails }, index) =>
+      kind !== figureKinds[index] ||
+      !isShown ||
+      label !== "" ||
+      shownAs !== null ||
+      hiddenDetails.length > 0,
+  );
 
 type Connection = Pick<Server, "address" | "username" | "password" | "acceptsInvalidCertificate">;
 

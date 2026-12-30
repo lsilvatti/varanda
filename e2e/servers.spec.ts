@@ -35,19 +35,27 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   await expect(panel.getByRole("button", { name: "Move later" })).toBeDisabled();
   await panel.getByRole("radio", { name: "History" }).check();
   await panel.getByText("What to show").click();
+  await panel.getByRole("button", { name: "Options for Disks" }).click();
   await panel
     .getByRole("textbox", { name: "Display name", description: "/mnt/films" })
     .fill("Films");
   await panel.getByRole("checkbox", { name: "GPU" }).uncheck();
+  await panel.getByRole("button", { name: "Options for Disks" }).click();
+  await panel.getByRole("button", { name: "Options for Memory" }).click();
+  await panel.getByRole("textbox", { name: "Label" }).fill("RAM");
+  await panel.getByRole("combobox", { name: "Style" }).selectOption("Ring");
+  await panel.getByRole("button", { name: "Move Memory", exact: true }).press("ArrowUp");
+  await expect(page.getByText("Memory is now at position 1.")).toBeAttached();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("searchbox")).toBeVisible();
   await page.reload();
 
-  await expect(server.locator("dt")).toHaveText(["Processor", "Memory", "System disk", "Films"]);
+  await expect(server.locator("dt")).toHaveText(["RAM", "Processor", "System disk", "Films"]);
   await expect(server.locator(".varanda-figure-model")).toHaveText(["Intel Core i5-8500T"]);
   await expect(server.locator("[data-is-almost-full]")).toContainText("Films");
   // Disks change too slowly for a chart.
-  await expect(server.locator(".varanda-history")).toHaveCount(2);
+  await expect(server.locator(".varanda-history")).toHaveCount(1);
+  await expect(server.locator(".varanda-ring")).toHaveCount(1);
   await expect(server.locator(".varanda-meter")).toHaveCount(2);
   await expect(server.getByTitle(/: 23%$/)).toBeVisible();
   // Readable without pointing at a column.
