@@ -301,9 +301,9 @@ export function CalculatedPalette({
           return (
             <li
               key={key}
-              className="flex min-w-0 items-baseline justify-between gap-2 rounded-[var(--varanda-control-radius)] border border-line bg-field px-2 py-1 text-xs"
+              className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 rounded-[var(--varanda-control-radius)] border border-line bg-field px-2 py-1 text-xs"
             >
-              <span className="truncate text-ink">{t(`theme.palette.pairs.${key}`)}</span>
+              <span className="text-ink">{t(`theme.palette.pairs.${key}`)}</span>
               <span
                 className={classes(
                   "flex-none font-medium tabular-nums",
