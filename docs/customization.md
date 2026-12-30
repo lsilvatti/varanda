@@ -181,7 +181,7 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 - `data-part` is `brand`, `shortcuts`, `search`, `clock`, `weather` or `menu`, and `title` in place of the search in the editor and the Settings. `data-background` is `panel` or `band`, and absent without a background. `data-stays-at-top` is absent when the top scrolls with the page.
 - `data-columns` is the width of a Block, from 3 to 12. `data-shown-as` is `banner` or `tile` on a Service, and `meter`, `history`, `ring` or `number` on a server.
 - In the editor, a Block or Service has `data-selected` while its panel is open, and `data-incomplete` while it lacks a name or a valid link. `data-side` is `left` or `right`.
-- `data-surface` is `header`, `group`, `service` or `server`. The part whose look is being edited has `data-selected`.
+- `data-surface` is `header`, `group`, `service` or `server`. The part whose look is being edited has `data-selected`. The Tiles view of the preview of a Theme also uses `varanda-service`, `varanda-service-icon`, `varanda-service-name`, `varanda-service-status`, `varanda-plate` and `varanda-group-background`, so a rule for them reaches it too.
 - `data-has-background` marks a Group with a background of its own, or the icon of a Service with the colored square behind it. `data-has-bare-name` marks a Group without a background behind its name.
 - The look chosen in the editor for the top, a Block or a Service reaches `varanda-surface` as variables, so a rule of yours for that class, `varanda-header-part`, `varanda-server` or `varanda-service`, wins over it.
 - `data-status` is `online`, `offline` or `unknown`. It is absent when the Service is not checked.

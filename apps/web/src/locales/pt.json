@@ -489,7 +489,12 @@
       "server": "Servidor",
       "status": "Online, 12 ms",
       "description": "Filmes, música e fotos na rede.",
-      "open": "Abrir"
+      "open": "Abrir",
+      "view": "Vista da prévia",
+      "views": {
+        "banners": "Banners",
+        "tiles": "Mosaicos"
+      }
     },
     "applyToAll": "Aplicar a todas as partes",
     "copyFrom": "Copiar de…",

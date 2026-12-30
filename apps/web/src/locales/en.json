@@ -489,7 +489,12 @@
       "server": "Server",
       "status": "Online, 12 ms",
       "description": "Movies, music and photos on the network.",
-      "open": "Open"
+      "open": "Open",
+      "view": "Preview view",
+      "views": {
+        "banners": "Banners",
+        "tiles": "Tiles"
+      }
     },
     "applyToAll": "Apply to all Surfaces",
     "copyFrom": "Copy from…",

@@ -1,6 +1,7 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { resolveSurface, surfaceVariables } from "../surface/surface.ts";
+import { ChoiceField, classes } from "../components/index.ts";
+import { initialBackground, inkOn, resolveSurface, surfaceVariables } from "../surface/surface.ts";
 import { createPalette, type Look, type Palette } from "../theme/palette.ts";
 import { themeVariables } from "../theme/variables.ts";
 import type { SurfaceTarget } from "./theme-options.ts";
@@ -19,6 +20,13 @@ type Props = {
   onSelect?: (target: SurfaceTarget) => void;
 };
 
+/** Names of well-known services, the same in every language. */
+const tiles = [
+  { name: "Immich", status: "online" },
+  { name: "Gitea", status: "online" },
+  { name: "Pi-hole", status: "offline" },
+] as const;
+
 /** A small drawing of the page. It sets the variables of the Theme for itself alone. */
 export function ThemePreview(props: Props) {
   const {
@@ -31,6 +39,7 @@ export function ThemePreview(props: Props) {
     onSelect,
   } = props;
   const { t } = useTranslation();
+  const [view, setView] = useState<"banners" | "tiles">("banners");
   const variables = themeVariables(look, palette);
   const headerSurface = surfaceVariables(resolveSurface(look.headerSurface), palette);
   const groupSurface = surfaceVariables(resolveSurface(look.groupSurface), palette);
@@ -43,6 +52,23 @@ export function ThemePreview(props: Props) {
       onClick: () => onSelect(target),
     };
   const partClass = onSelect ? "varanda-preview-target" : "";
+  // As a Group with a background of its own starts, which also changes what its Tiles stand on.
+  const groupBackground = resolveSurface(look.groupSurface, initialBackground);
+  const tileSurface = surfaceVariables(
+    resolveSurface(look.serviceSurface),
+    palette,
+    inkOn(groupBackground, palette).behind,
+  );
+  /** A part of the Header, on a Surface of its own, as on the Page without a Header background. */
+  const headerPart = (className: string) => ({
+    className: classes(
+      partClass,
+      "varanda-surface flex h-11 items-center rounded-[var(--surface-radius,calc(var(--varanda-control-radius)+0.25rem))] px-3 text-[var(--surface-ink,var(--varanda-ink))]",
+      className,
+    ),
+    style: headerSurface,
+    ...partProps("header"),
+  });
   const frameClass = detailed
     ? expanded
       ? "h-auto justify-start gap-3.5 p-4 [--preview-blur-divisor:2] sm:p-5"
@@ -58,7 +84,7 @@ export function ThemePreview(props: Props) {
     );
   }
 
-  return (
+  const drawing = (
     <span
       id={id}
       aria-hidden="true"
@@ -92,58 +118,96 @@ export function ThemePreview(props: Props) {
       </span>
       {detailed && (
         <span className={`relative flex-col gap-3 ${expanded ? "flex" : "hidden sm:flex"}`}>
-          <span
-            className={`${partClass} varanda-surface flex items-center justify-between gap-3 px-3.5 py-2.5`}
-            style={headerSurface}
-            {...partProps("header")}
-          >
-            <span className="flex items-center gap-2 font-bold text-sm text-[var(--surface-ink,var(--varanda-ink))]">
+          <span className="flex items-center justify-between gap-3">
+            <span {...headerPart("gap-2 font-bold text-sm")}>
               <span className="size-5 flex-none rounded-md bg-primary" />
               <span>Varanda</span>
             </span>
-            <span className="rounded-[var(--varanda-control-radius)] border border-control bg-field px-2.5 py-1 text-muted text-xs">
-              {t("search.label")}
-            </span>
-          </span>
-          <span className="flex flex-col gap-2">
-            <span
-              className={`${partClass} varanda-plate varanda-surface font-semibold text-sm text-[var(--surface-ink,var(--varanda-ink))]`}
-              style={groupSurface}
-              {...partProps("group")}
-            >
-              {t("theme.preview.heading")}
-            </span>
-            <span
-              className={`${partClass} varanda-surface flex flex-col gap-3 p-4`}
-              style={serviceSurface}
-              {...partProps("service")}
-            >
-              <span className="flex items-center gap-3">
-                <span className="flex size-10 flex-none items-center justify-center rounded-[min(var(--surface-radius,100vmax),var(--varanda-control-radius))] bg-[var(--surface-icon,var(--varanda-accent))] font-bold text-base text-[var(--surface-on-icon,var(--varanda-on-accent))]">
-                  M
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="font-semibold text-base text-[var(--surface-ink,var(--varanda-ink))] leading-snug">
-                    {t("theme.preview.service")}
-                  </span>
-                  <span className="text-[var(--surface-muted,var(--varanda-muted))] text-sm">
-                    {t("theme.preview.status")}
-                  </span>
-                </span>
-              </span>
-              <span className="text-[var(--surface-muted,var(--varanda-muted))] text-sm">
-                {t("theme.preview.description")}
-              </span>
-              <span className="flex flex-wrap items-center justify-end gap-2 border-[color-mix(in_srgb,currentColor_18%,transparent)] border-t pt-3">
-                <span className="inline-flex min-h-9 items-center rounded-[var(--varanda-control-radius)] border border-control bg-panel px-3.5 font-medium text-ink text-sm">
-                  {t("actions.edit")}
-                </span>
-                <span className="inline-flex min-h-9 items-center rounded-[var(--varanda-control-radius)] border border-[color-mix(in_srgb,var(--surface-ink,transparent)_45%,transparent)] bg-primary px-3.5 font-semibold text-on-primary text-sm">
-                  {t("theme.preview.open")}
-                </span>
+            <span {...headerPart("text-xs")}>
+              <span className="text-[var(--surface-muted,var(--varanda-muted))]">
+                {t("search.label")}
               </span>
             </span>
           </span>
+          {view === "banners" ? (
+            <span className="flex flex-col gap-2">
+              <span
+                className={`${partClass} varanda-plate varanda-surface font-semibold text-sm text-[var(--surface-ink,var(--varanda-ink))]`}
+                style={groupSurface}
+                {...partProps("group")}
+              >
+                {t("theme.preview.heading")}
+              </span>
+              <span
+                className={`${partClass} varanda-surface flex flex-col gap-3 p-4`}
+                style={serviceSurface}
+                {...partProps("service")}
+              >
+                <span className="flex items-center gap-3">
+                  <span className="flex size-10 flex-none items-center justify-center rounded-[min(var(--surface-radius,100vmax),var(--varanda-control-radius))] bg-[var(--surface-icon,var(--varanda-accent))] font-bold text-base text-[var(--surface-on-icon,var(--varanda-on-accent))]">
+                    M
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="font-semibold text-base text-[var(--surface-ink,var(--varanda-ink))] leading-snug">
+                      {t("theme.preview.service")}
+                    </span>
+                    <span className="text-[var(--surface-muted,var(--varanda-muted))] text-sm">
+                      {t("theme.preview.status")}
+                    </span>
+                  </span>
+                </span>
+                <span className="text-[var(--surface-muted,var(--varanda-muted))] text-sm">
+                  {t("theme.preview.description")}
+                </span>
+                <span className="flex flex-wrap items-center justify-end gap-2 border-[color-mix(in_srgb,currentColor_18%,transparent)] border-t pt-3">
+                  <span className="inline-flex min-h-9 items-center rounded-[var(--varanda-control-radius)] border border-control bg-panel px-3.5 font-medium text-ink text-sm">
+                    {t("actions.edit")}
+                  </span>
+                  <span className="inline-flex min-h-9 items-center rounded-[var(--varanda-control-radius)] border border-[color-mix(in_srgb,var(--surface-ink,transparent)_45%,transparent)] bg-primary px-3.5 font-semibold text-on-primary text-sm">
+                    {t("theme.preview.open")}
+                  </span>
+                </span>
+              </span>
+            </span>
+          ) : (
+            <span className="relative isolate flex flex-col gap-2 p-3.5">
+              <span
+                className={`${partClass} varanda-group-background varanda-surface`}
+                style={surfaceVariables(groupBackground, palette)}
+                {...partProps("group")}
+              />
+              <span
+                className={`${partClass} varanda-plate font-semibold text-sm`}
+                {...partProps("group")}
+              >
+                {t("theme.preview.heading")}
+              </span>
+              <span className="grid grid-cols-3 gap-2.5">
+                {tiles.map(({ name, status }) => (
+                  <span
+                    key={name}
+                    data-shown-as="tile"
+                    data-status={status}
+                    className={`${partClass} varanda-service varanda-surface`}
+                    style={tileSurface}
+                    {...partProps("service")}
+                  >
+                    <span data-has-background className="varanda-service-icon">
+                      {name[0]}
+                    </span>
+                    <span className="min-w-0 max-w-full">
+                      <span className="varanda-service-name">{name}</span>
+                      {status === "offline" && (
+                        <span className="varanda-service-status block">
+                          {t("status.offlineShort")}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                ))}
+              </span>
+            </span>
+          )}
           <span
             className={`${partClass} varanda-surface flex flex-col gap-2 p-3.5`}
             style={serverSurface}
@@ -164,5 +228,23 @@ export function ThemePreview(props: Props) {
         </span>
       )}
     </span>
+  );
+
+  if (!detailed) return drawing;
+  return (
+    <>
+      {/* Outside the drawing, which is hidden from screen readers and the keyboard. */}
+      <ChoiceField
+        className={classes("mb-2 [&_legend]:sr-only", !expanded && "max-sm:hidden")}
+        label={t("theme.preview.view")}
+        options={(["banners", "tiles"] as const).map((value) => ({
+          value,
+          label: t(`theme.preview.views.${value}`),
+        }))}
+        value={view}
+        onChange={setView}
+      />
+      {drawing}
+    </>
   );
 }

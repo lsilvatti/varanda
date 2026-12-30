@@ -241,6 +241,13 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   await expect(preview.getByText("Server")).toBeVisible();
   await expect(footer.getByRole("button", { name: "Cancel" })).toBeVisible();
   await expect.poll(sticksOut).toEqual([]);
+  // The second view is chosen with the keyboard, like any group of options.
+  await dialog.getByRole("radio", { name: "Banners" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog.getByRole("radio", { name: "Tiles" })).toBeChecked();
+  await expect(preview.getByText("Offline")).toBeVisible();
+  await expect.poll(sticksOut).toEqual([]);
+  await page.keyboard.press("ArrowLeft");
   await hidePreviewButton.click();
   await expect(preview.getByText("Varanda")).toBeHidden();
 
