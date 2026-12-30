@@ -53,7 +53,7 @@ import { NetworkFields } from "./network-fields.tsx";
 import { ThemeFields } from "./theme-fields.tsx";
 import { ThemeForm } from "./theme-form.tsx";
 import { copyName, useThemeOptions } from "./theme-options.ts";
-import { useSave } from "./use-save.ts";
+import { useChoiceAtOnce, useSave } from "./use-save.ts";
 import { useSettings } from "./use-settings.ts";
 
 /** Each in its own words, so that it can be found by those who read no other. */
@@ -104,7 +104,7 @@ const sectionIds = {
 
 type FormProps = { settings: Settings; appearance: Appearance };
 
-/** One button saves everything, except the Themes the Administrator creates. */
+/** One button saves everything, except the Themes and the choice of a new one made with it. */
 function SettingsForm({ settings, appearance }: FormProps) {
   const { t } = useTranslation();
   const formId = useId();
@@ -124,6 +124,9 @@ function SettingsForm({ settings, appearance }: FormProps) {
   );
   const themeOptions = useThemeOptions(appearance.themes);
   const { save, failed } = useSave(draft, saved, setDraft);
+  const chooseAtOnce = useChoiceAtOnce(appearance.choice, (themeId) => update({ themeId }));
+  // While it changes with the time, on screen or as saved, there is no single Theme to choose.
+  const changesWithTime = draft.changesWithTime || appearance.choice.changesWithTime;
   const logoUrl = useImageUrl(draft.logo);
 
   // Saving takes several requests, and until the last one the changes still count as unsaved.
@@ -392,6 +395,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
             look: resolveTheme(id, appearance.themes).look,
           }))}
           request={addTheme}
+          choose={changesWithTime ? undefined : chooseAtOnce}
           onClose={() => setOpenThemeForm(undefined)}
           onChangedChange={setHasThemeChanges}
         />

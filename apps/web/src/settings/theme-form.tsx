@@ -1,3 +1,4 @@
+import { useMutation } from "@tanstack/react-query";
 import {
   type Appearance,
   imageFillModes,
@@ -9,7 +10,7 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { uploadImage } from "../api.ts";
+import { updateTheme, uploadImage } from "../api.ts";
 import {
   Actions,
   Button,
@@ -60,6 +61,8 @@ type Props = {
   sources?: ThemeSource[];
   initialSourceId?: ThemeId;
   request: (values: ThemeRequest) => Promise<Appearance>;
+  /** For a new Theme that can also be chosen at once. */
+  choose?: ((id: ThemeId) => Promise<unknown>) | undefined;
   onClose: () => void;
   /** Tells whether there are changes that leaving the screen would lose. */
   onChangedChange?: ((hasChanges: boolean) => void) | undefined;
@@ -74,6 +77,7 @@ export function ThemeForm({
   sources,
   initialSourceId = "morning",
   request,
+  choose,
   onClose,
   onChangedChange,
 }: Props) {
@@ -95,7 +99,11 @@ export function ThemeForm({
   const [files] = useState(() => new Map<string, File>());
   const [imageError, setImageError] = useState<{ text: string; of: Look["background"] }>();
   const hasLookChanges = !isSame(look, start.look);
-  const hasChanges = hasLookChanges || themeName !== name;
+  /** The new Theme once saved, if choosing it failed. Saving again must not create another. */
+  const [created, setCreated] = useState<{ id: ThemeId; name: string; look: Look }>();
+  const hasChanges = created
+    ? themeName !== created.name || !isSame(look, created.look)
+    : hasLookChanges || themeName !== name;
   const [isAsking, setIsAsking] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [openTab, setOpenTab] = useState("palette");
@@ -159,9 +167,29 @@ export function ThemeForm({
     cancel();
   };
 
-  const save = useAppearanceChange(async (themeName: string) =>
-    request({ ...look, name: themeName, background: await toStored(background, file) }),
-  );
+  const save = useAppearanceChange(async (name: string) => {
+    const values = { ...look, name, background: await toStored(background, file) };
+    return created ? updateTheme(created.id, values) : request(values);
+  });
+  const choice = useMutation({ mutationFn: async (id: ThemeId) => choose?.(id) });
+  const isSaving = save.isPending || choice.isPending;
+
+  function submit(isToBeChosen: boolean) {
+    choice.reset();
+    const finish = (id: ThemeId) =>
+      isToBeChosen ? choice.mutate(id, { onSuccess: onClose }) : onClose();
+    if (created && !hasChanges) return finish(created.id);
+    save.mutate(themeName, {
+      onSuccess: ({ themes }) => {
+        if (!isToBeChosen) return onClose();
+        // The server adds a new Theme after the others.
+        const id = created?.id ?? themes.at(-1)?.id;
+        if (!id) return onClose();
+        setCreated({ id, name: themeName, look });
+        finish(id);
+      },
+    });
+  }
 
   // The focus also brings the switcher into sight, wherever the fields were scrolled to. It can only
   // go there once the tab is open.
@@ -182,6 +210,12 @@ export function ThemeForm({
       setImageError({ text: t("theme.imageRequired"), of: background });
     });
     imageButton.current?.focus();
+  }
+
+  // Not a submit button, so that Enter keeps only saving.
+  function saveAndChoose() {
+    if (isMissingImage) return askForImage();
+    if (form.current?.reportValidity()) submit(true);
   }
 
   function chooseImage(chosen: File) {
@@ -268,13 +302,19 @@ export function ThemeForm({
         footer={
           <>
             <ErrorMessage error={save.error} />
+            <ErrorMessage error={choice.error} done={t("theme.savedNotUsed")} />
             <Actions>
               <Button onClick={cancel}>{t("actions.cancel")}</Button>
+              {choose && (
+                <Button disabled={isSaving} onClick={saveAndChoose}>
+                  {t("theme.saveAndUse")}
+                </Button>
+              )}
               <Button
                 type="submit"
                 form={formId}
                 variant="primary"
-                disabled={save.isPending}
+                disabled={isSaving}
                 onClick={(event) => {
                   if (!isMissingImage) return;
                   event.preventDefault();
@@ -294,7 +334,7 @@ export function ThemeForm({
           onInvalidCapture={() => setIsPreviewOpen(false)}
           onSubmit={(event) => {
             event.preventDefault();
-            save.mutate(themeName, { onSuccess: onClose });
+            submit(false);
           }}
         >
           <Columns count={2} className="lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">

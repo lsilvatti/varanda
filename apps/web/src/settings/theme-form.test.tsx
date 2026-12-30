@@ -1,8 +1,9 @@
 import "../i18n.ts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { type Appearance, maximumImageBytes } from "@varanda/contract";
+import { type Appearance, defaultIdentity, maximumImageBytes } from "@varanda/contract";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { ApiError } from "../api.ts";
 import { builtInThemes } from "../theme/built-in-themes.ts";
 import { ThemeForm } from "./theme-form.tsx";
 
@@ -24,7 +25,10 @@ beforeAll(() => {
     }
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function renderForm(props: Partial<Parameters<typeof ThemeForm>[0]> = {}) {
   return render(
@@ -1160,4 +1164,146 @@ test("reverses the order of the gradient colors, which Undo takes back", () => {
   expect(screen.getByText("The order of the colors was reversed.")).toBeTruthy();
   pressWithFocus("Undo");
   expect(gradientColors()).toEqual(["#110000", "#002200", "#000033"]);
+});
+
+const newThemeId = "11111111-1111-4111-8111-111111111111";
+
+/** What adding a Theme answers, with the new one last. */
+const added = { themes: [{ id: newThemeId }] } as Appearance;
+
+const saveAndUse = () => fireEvent.click(screen.getByRole("button", { name: "Save & use now" }));
+const nameIt = (value: string) =>
+  fireEvent.change(screen.getByLabelText("Theme name"), { target: { value } });
+
+test("offers Save & use now only where a new Theme can be chosen", () => {
+  renderForm();
+  expect(screen.queryByRole("button", { name: "Save & use now" })).toBeNull();
+  cleanup();
+
+  renderForm({ choose: () => Promise.resolve() });
+  expect(screen.getByRole("button", { name: "Save & use now" })).toBeTruthy();
+});
+
+test("Save & use now saves the Theme, chooses it and closes", async () => {
+  const request = vi.fn(() => Promise.resolve(added));
+  const choose = vi.fn(() => Promise.resolve());
+  const onClose = vi.fn();
+  renderForm({ request, choose, onClose });
+  nameIt("Ocean");
+
+  saveAndUse();
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(choose).toHaveBeenCalledWith(newThemeId);
+});
+
+test("Save & use now does not save a Theme with an invalid value", () => {
+  const request = vi.fn(() => Promise.resolve(added));
+  renderForm({ request, choose: () => Promise.resolve() });
+  openTab("Surfaces");
+
+  saveAndUse();
+
+  expect(screen.getByRole("tab", { name: "Palette" }).getAttribute("aria-selected")).toBe("true");
+  expect(request).not.toHaveBeenCalled();
+});
+
+test("Save & use now asks for the image that the background lacks", () => {
+  const request = vi.fn(() => Promise.resolve(added));
+  renderForm({ name: "Sea", request, choose: () => Promise.resolve() });
+  openTab("Background");
+  choose("Background", "Image");
+  openTab("Palette");
+
+  saveAndUse();
+
+  expect(screen.getByText("Choose an image for this background.")).toBeTruthy();
+  expect(request).not.toHaveBeenCalled();
+});
+
+test("when choosing fails, says that the Theme was saved and only chooses on a retry", async () => {
+  const request = vi.fn(() => Promise.resolve(added));
+  const choose = vi
+    .fn<(id: string) => Promise<unknown>>()
+    .mockRejectedValueOnce(new ApiError("internal-error"))
+    .mockResolvedValue(undefined);
+  const onClose = vi.fn();
+  renderForm({ request, choose, onClose });
+  nameIt("Ocean");
+
+  saveAndUse();
+
+  expect((await screen.findByRole("alert")).textContent).toMatch(
+    /^The Theme was saved, but could not be used\. /,
+  );
+  expect(onClose).not.toHaveBeenCalled();
+
+  saveAndUse();
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(choose.mock.calls).toEqual([[newThemeId], [newThemeId]]);
+});
+
+/** A form whose new Theme was saved, but could not be chosen. */
+async function renderSavedButNotUsed(props: Partial<Parameters<typeof ThemeForm>[0]> = {}) {
+  const request = vi.fn(() => Promise.resolve(added));
+  renderForm({ request, choose: () => Promise.reject(new ApiError("internal-error")), ...props });
+  nameIt("Ocean");
+  saveAndUse();
+  await screen.findByRole("alert");
+  return { request };
+}
+
+test("Save after a failed choice does not create the Theme again", async () => {
+  const onClose = vi.fn();
+  const { request } = await renderSavedButNotUsed({ onClose });
+
+  fireEvent.click(screen.getByRole("button", { name: "Save Theme" }));
+
+  expect(onClose).toHaveBeenCalled();
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+test("changes made after a failed choice go to the Theme already saved", async () => {
+  const fetch = vi.fn((_path: string, _request: RequestInit) =>
+    Promise.resolve(
+      Response.json({
+        identity: defaultIdentity,
+        customCss: [],
+        choice: {
+          themeId: "morning",
+          changesWithTime: false,
+          changes: [
+            { startsAt: "06:00", themeId: "morning" },
+            { startsAt: "18:00", themeId: "night" },
+          ],
+        },
+        themes: [],
+      }),
+    ),
+  );
+  vi.stubGlobal("fetch", fetch);
+  const onClose = vi.fn();
+  const { request } = await renderSavedButNotUsed({ onClose });
+  nameIt("Deep Ocean");
+
+  fireEvent.click(screen.getByRole("button", { name: "Save Theme" }));
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(request).toHaveBeenCalledTimes(1);
+  const [path, { method, body }] = fetch.mock.calls[0] ?? ["", {}];
+  expect([method, path]).toEqual(["PUT", `/api/themes/${newThemeId}`]);
+  expect(JSON.parse(String(body)).name).toBe("Deep Ocean");
+});
+
+test("the Theme saved without being chosen is not asked to be discarded", async () => {
+  const onClose = vi.fn();
+  await renderSavedButNotUsed({ onClose });
+
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+  expect(screen.queryByRole("dialog", { name: "Discard the changes to this Theme?" })).toBeNull();
+  expect(onClose).toHaveBeenCalled();
 });

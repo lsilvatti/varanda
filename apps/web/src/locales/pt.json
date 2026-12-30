@@ -475,6 +475,8 @@
     },
     "blur": "Desfoque do fundo: {{value}} px",
     "save": "Salvar tema",
+    "saveAndUse": "Salvar e usar agora",
+    "savedNotUsed": "O tema foi salvo, mas não foi possível usá-lo.",
     "surfaceTarget": "Parte a personalizar",
     "surfaceTargetHelp": "Um ponto marca as partes que você mudou.",
     "surfaceTargets": {

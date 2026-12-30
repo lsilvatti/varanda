@@ -475,6 +475,8 @@
     },
     "blur": "Background blur: {{value}} px",
     "save": "Save Theme",
+    "saveAndUse": "Save & use now",
+    "savedNotUsed": "The Theme was saved, but could not be used.",
     "surfaceTarget": "Part to style",
     "surfaceTargetHelp": "A dot marks the parts you changed.",
     "surfaceTargets": {

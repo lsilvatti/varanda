@@ -490,3 +490,40 @@ test("a duplicated Theme keeps the image after the original is deleted", async (
   await remove("Tiles copy");
   expect((await page.request.get(`/api/images/${background.imageId}`)).status()).toBe(404);
 });
+
+test("a new Theme is saved and used at once, leaving other changes unsaved", async ({ page }) => {
+  const document = page.locator("html");
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  const name = page.getByLabel("Installation name");
+  const savedName = await name.inputValue();
+  await name.fill("Not saved yet");
+
+  // On a phone, the three actions of the dialog stay within the screen.
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.getByRole("button", { name: "Create a Theme" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create a Theme" });
+  await dialog.getByLabel("Theme name").fill("At once");
+  for (const name of ["Cancel", "Save & use now", "Save Theme"]) {
+    await expect(dialog.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+  }
+  await dialog.getByRole("button", { name: "Save & use now" }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("radio", { name: "At once" })).toBeChecked();
+  await expect(document).toHaveAttribute("data-theme", /^[0-9a-f-]{36}$/);
+  await expect(name).toHaveValue("Not saved yet");
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+
+  await page.getByRole("button", { name: "Discard" }).click();
+  await expect(name).toHaveValue(savedName);
+  await expect(page.getByRole("radio", { name: "At once" })).toBeChecked();
+  await page.getByRole("radio", { name: "Morning" }).check();
+  await save(page);
+  await page.getByRole("button", { name: "Delete At once" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("radio", { name: "At once" })).toHaveCount(0);
+});

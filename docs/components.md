@@ -60,7 +60,7 @@ In the editor, use `NameField` and `AddressField` from `page/checked-fields.tsx`
 
 When one message is about several fields, as two Theme changes at the same time, show a single `ErrorText` with an `id` and give each of those controls `aria-invalid` and `aria-describedby`, and the message to `setCustomValidity`. The fields keep what a screen adds to them.
 
-An action that saves several sections, one request after the other, passes `unsaved` to `ErrorMessage`, or to `Screen` for an error at the top. The message then names the sections that failed and those still to be saved.
+An action that saves several sections, one request after the other, passes `unsaved` to `ErrorMessage`, or to `Screen` for an error at the top. The message then names the sections that failed and those still to be saved. When an action did part of its work before failing, and that part has no section, `done` tells it before the error.
 
 ## The frame
 
