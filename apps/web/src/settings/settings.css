@@ -57,6 +57,21 @@
     }
   }
 
+  /* Stands where the preview of an image background would be, until an image is picked. */
+  .varanda-preview-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 8rem;
+    padding: 1rem;
+    border: 1px dashed var(--varanda-line);
+    border-radius: 0.75rem;
+    background-color: var(--varanda-panel);
+    color: var(--varanda-muted);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
   /* The shadow keeps the outline visible on any wallpaper, beside the one of the Surface itself. */
   .varanda-preview-target {
     cursor: pointer;

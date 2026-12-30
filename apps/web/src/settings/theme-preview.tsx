@@ -49,6 +49,15 @@ export function ThemePreview(props: Props) {
       : "h-11 justify-center px-2.5 sm:h-auto sm:justify-start sm:gap-3.5 sm:p-5 sm:[--preview-blur-divisor:2]"
     : "h-32 justify-center gap-2 px-6";
 
+  // Without a picked image there is no wallpaper to draw, so the frame says what to do.
+  if (look.background.kind === "image" && look.background.url === "") {
+    return (
+      <span id={id} aria-hidden="true" className="varanda-preview-placeholder">
+        {t("theme.imagePlaceholder")}
+      </span>
+    );
+  }
+
   return (
     <span
       id={id}

@@ -173,6 +173,7 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 | `varanda-icon-names`          | Editor: icons found in the collection                                                                 |                                                                                     |
 | `varanda-preview-bar`         | Settings: strip above the Theme form on narrow screens, or the preview beside it                      | `data-expanded`                                                                     |
 | `varanda-preview-target`      | Settings: part of the preview of a Theme that a click chooses                                         | `data-surface`, `data-selected`                                                     |
+| `varanda-preview-placeholder` | Settings: preview of an image background before an image is picked                                    |                                                                                     |
 | `varanda-import-summary`      | Settings: export date and counts in the import dialog                                                 |                                                                                     |
 | `varanda-import-warnings`     | Settings: warnings callout in the import dialog                                                       |                                                                                     |
 

@@ -36,13 +36,14 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
   await colorText(page, "Primary color").fill("#00aaff");
   await page.getByRole("tab", { name: "Background" }).click();
   await page.getByRole("radio", { name: "Image" }).check();
-  // A required Theme image cannot be skipped, and Save leads to it from another tab.
+  // A required Theme image cannot be skipped: Save opens its tab and focuses the picker.
   const themeDialog = page.getByRole("dialog", { name: "Create a Theme" });
   await expect(themeDialog.getByRole("button", { name: "Choose image" })).toBeVisible();
   await page.getByRole("tab", { name: "Surfaces" }).click();
   await themeDialog.getByRole("button", { name: "Save Theme" }).click();
   await expect(themeDialog.getByRole("button", { name: "Choose image" })).toBeVisible();
-  await expect(page.getByLabel("Image file")).toBeFocused();
+  await expect(themeDialog.getByText("Choose an image for this background.")).toBeVisible();
+  await expect(themeDialog.getByRole("button", { name: "Choose image" })).toBeFocused();
   await page
     .getByLabel("Image file")
     .setInputFiles({ name: "sea.svg", mimeType: "image/svg+xml", buffer: wallpaper });

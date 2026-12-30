@@ -446,6 +446,16 @@
     "image": "Image file",
     "imageHelp": "PNG, JPEG, WebP or SVG, up to 10 MB.",
     "imageFill": "Image fill",
+    "imageRequired": "Choose an image for this background.",
+    "removeImage": "Remove image",
+    "imagePlaceholder": "Choose an image to see it here.",
+    "imageFillHelps": {
+      "cover": "Fills the whole area and crops what does not fit.",
+      "contain": "Shows the whole image. Empty space takes the backdrop color.",
+      "stretch": "Stretches the image to fill the area, which can distort it.",
+      "repeat": "Repeats the image at its own size.",
+      "center": "Shows the image at its own size, in the middle. Empty space takes the backdrop color."
+    },
     "imageFills": {
       "cover": "Cover",
       "contain": "Contain",

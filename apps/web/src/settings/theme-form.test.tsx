@@ -303,6 +303,63 @@ test("uses a translated image picker and keeps a new image background required",
   }
 });
 
+test("Save asks for an image when the background has none, and focuses the button that picks one", () => {
+  const request = vi.fn(() => new Promise<Appearance>(() => {}));
+  renderForm({ request });
+  fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Sea" } });
+  openTab("Background");
+  choose("Background", "Image");
+  openTab("Palette");
+
+  fireEvent.click(screen.getByRole("button", { name: "Save Theme" }));
+
+  expect(request).not.toHaveBeenCalled();
+  expect(screen.getByRole("tab", { name: "Background" }).getAttribute("aria-selected")).toBe(
+    "true",
+  );
+  expect(screen.getByText("Choose an image for this background.")).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Choose image" }));
+});
+
+test("Remove image clears the stored image, shows a placeholder, and saving asks for one again", () => {
+  const request = vi.fn(() => new Promise<Appearance>(() => {}));
+  renderForm({
+    request,
+    initialLook: {
+      ...builtInThemes.morning.look,
+      background: { kind: "image", url: "/api/images/a", fill: "cover" },
+    },
+  });
+  fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Sea" } });
+  openTab("Background");
+
+  fireEvent.click(screen.getByRole("button", { name: "Remove image" }));
+
+  expect(screen.getByRole("button", { name: "Choose image" })).toBeTruthy();
+  expect(screen.getByText("Choose an image to see it here.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Save Theme" }));
+  expect(request).not.toHaveBeenCalled();
+  expect(screen.getByText("Choose an image for this background.")).toBeTruthy();
+});
+
+test("explains the selected image fill mode in a short help line", () => {
+  renderForm({
+    initialLook: {
+      ...builtInThemes.morning.look,
+      background: { kind: "image", url: "/api/images/a", fill: "cover" },
+    },
+  });
+  openTab("Background");
+  expect(screen.getByText("Fills the whole area and crops what does not fit.")).toBeTruthy();
+
+  fireEvent.change(screen.getByLabelText("Image fill"), { target: { value: "contain" } });
+
+  expect(
+    screen.getByText("Shows the whole image. Empty space takes the backdrop color."),
+  ).toBeTruthy();
+  expect(screen.queryByText("Fills the whole area and crops what does not fit.")).toBeNull();
+});
+
 test("rejects an image over 10 MB on selection without loading it", () => {
   const createObjectURL = vi.fn(() => "blob:picked");
   const revokeObjectURL = vi.fn();

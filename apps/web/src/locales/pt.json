@@ -446,6 +446,16 @@
     "image": "Arquivo da imagem",
     "imageHelp": "PNG, JPEG, WebP ou SVG, com até 10 MB.",
     "imageFill": "Preenchimento da imagem",
+    "imageRequired": "Escolha uma imagem para este fundo.",
+    "removeImage": "Remover imagem",
+    "imagePlaceholder": "Escolha uma imagem para vê-la aqui.",
+    "imageFillHelps": {
+      "cover": "Preenche toda a área e corta o que não cabe.",
+      "contain": "Mostra a imagem inteira. O espaço vazio recebe a cor de fundo.",
+      "stretch": "Estica a imagem para preencher a área, o que pode distorcê-la.",
+      "repeat": "Repete a imagem no tamanho original.",
+      "center": "Mostra a imagem no tamanho original, no centro. O espaço vazio recebe a cor de fundo."
+    },
     "imageFills": {
       "cover": "Preencher",
       "contain": "Conter",

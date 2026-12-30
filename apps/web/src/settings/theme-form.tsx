@@ -77,10 +77,12 @@ export function ThemeForm({
   const [target, setTarget] = useState<SurfaceTarget>("header");
   const targetField = useRef<HTMLFieldSetElement>(null);
   const previewToggle = useRef<HTMLButtonElement>(null);
+  const imageButton = useRef<HTMLButtonElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const hasBlankName = isOnlySpaces(themeName);
   const { background } = look;
+  const isMissingImage = background.kind === "image" && background.url === "";
   const palette = createPalette(look);
   const update = (values: Partial<Look>) => setLook((current) => ({ ...current, ...values }));
   const surfaceChanges = useSurfaceChanges(look, setLook);
@@ -150,6 +152,23 @@ export function ThemeForm({
     targetField.current?.querySelector<HTMLInputElement>(":checked")?.focus();
   }
 
+  // Saving without an image does not submit the form, so the browser does not point at the hidden
+  // input: the Background tab opens, the error shows under the picker and the picker takes the focus.
+  function askForImage() {
+    flushSync(() => {
+      setOpenTab("background");
+      setImageError(t("theme.imageRequired"));
+    });
+    imageButton.current?.focus();
+  }
+
+  function removeImage() {
+    if (background.kind !== "image") return;
+    setFile(undefined);
+    setImageError(undefined);
+    update({ background: { ...background, url: "" } });
+  }
+
   function changeKind(kind: (typeof backgroundKinds)[number]) {
     setFile(undefined);
     setImageError(undefined);
@@ -205,7 +224,17 @@ export function ThemeForm({
             <ErrorMessage error={save.error} />
             <Actions>
               <Button onClick={cancel}>{t("actions.cancel")}</Button>
-              <Button type="submit" form={formId} variant="primary" disabled={save.isPending}>
+              <Button
+                type="submit"
+                form={formId}
+                variant="primary"
+                disabled={save.isPending}
+                onClick={(event) => {
+                  if (!isMissingImage) return;
+                  event.preventDefault();
+                  askForImage();
+                }}
+              >
                 {t("theme.save")}
               </Button>
             </Actions>
@@ -444,9 +473,15 @@ export function ThemeForm({
                             buttonLabel={
                               background.url ? t("fields.replaceImage") : t("fields.chooseImage")
                             }
+                            buttonRef={imageButton}
                             fileName={file?.name}
                             accept={imageTypes.join()}
-                            required={background.url === ""}
+                            required={isMissingImage}
+                            actions={
+                              !isMissingImage && (
+                                <Button onClick={removeImage}>{t("theme.removeImage")}</Button>
+                              )
+                            }
                             onChange={(event) => {
                               const chosen = event.target.files?.[0];
                               if (
@@ -464,6 +499,7 @@ export function ThemeForm({
                           />
                           <SelectField
                             label={t("theme.imageFill")}
+                            help={t(`theme.imageFillHelps.${background.fill}`)}
                             value={background.fill}
                             onChange={(event) =>
                               update({
