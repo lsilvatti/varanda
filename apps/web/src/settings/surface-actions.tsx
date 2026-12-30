@@ -6,7 +6,7 @@ import type { Look } from "../theme/palette.ts";
 import { type SurfaceTarget, surfaceTargets } from "./theme-options.ts";
 
 type Surfaces = Partial<Record<`${SurfaceTarget}Surface`, Surface>>;
-type Overwrite = { before: Look; after: Look; message: string };
+type Overwrite = { after: Look; message: string };
 
 /** Surfaces only hold plain values, in no particular order. */
 const isSame = (one: Surface, other: Surface) =>
@@ -14,9 +14,12 @@ const isSame = (one: Surface, other: Surface) =>
     (key) => one[key as keyof Surface] === other[key as keyof Surface],
   );
 
-/** Replaces whole Surfaces, and keeps the way back while nothing else was changed since. */
-export function useSurfaceChanges(look: Look, setLook: (look: Look) => void) {
+/** Replaces whole Surfaces, and offers `undo` beside them while nothing else was changed since. */
+export function useSurfaceChanges(look: Look, setLook: (look: Look) => void, undo?: () => void) {
   const [last, setLast] = useState<Overwrite>();
+  const undoable = last?.after === look ? last : undefined;
+  // Forgotten at the next change, so that a Redo does not bring the offer back with the focus.
+  if (last && !undoable) setLast(undefined);
 
   function overwrite(surfaces: Surfaces, message: string) {
     const replaced = surfaceTargets.filter((target) => {
@@ -30,11 +33,10 @@ export function useSurfaceChanges(look: Look, setLook: (look: Look) => void) {
     const losesChoices = replaced.some(
       (target) => Object.keys(look[`${target}Surface`]).length > 0,
     );
-    setLast(losesChoices ? { before: look, after, message } : undefined);
+    setLast(losesChoices ? { after, message } : undefined);
   }
 
-  const undoable = last?.after === look ? last : undefined;
-  return { overwrite, undoable, undo: () => undoable && setLook(undoable.before) };
+  return { overwrite, undoable, undo };
 }
 
 type Props = {
@@ -56,7 +58,12 @@ export function SurfaceActions({ look, target, changes }: Props) {
 
   // What was pressed may be gone or disabled now. From here, one press takes the change back.
   useEffect(() => {
-    if (undoable) undoButton.current?.focus();
+    if (!undoable) return;
+    undoButton.current?.focus();
+    // Taken back, by this button or a shortcut, the button is gone and the focus with it.
+    return () => {
+      if (document.activeElement === document.body) copyButton.current?.focus();
+    };
   }, [undoable]);
 
   function copy(source: SurfaceTarget) {
@@ -107,15 +114,7 @@ export function SurfaceActions({ look, target, changes }: Props) {
         {undoable && <HelpText>{undoable.message}</HelpText>}
       </p>
       {undoable && (
-        <Button
-          ref={undoButton}
-          className="self-start"
-          aria-describedby={messageId}
-          onClick={() => {
-            copyButton.current?.focus();
-            undo();
-          }}
-        >
+        <Button ref={undoButton} className="self-start" aria-describedby={messageId} onClick={undo}>
           <Icon name="undo" />
           {t("actions.undo")}
         </Button>

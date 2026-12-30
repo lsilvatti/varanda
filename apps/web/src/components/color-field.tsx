@@ -1,5 +1,6 @@
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { connected, Field } from "./field.tsx";
+import { ownUndo } from "./own-undo.ts";
 
 type Props = Omit<ComponentProps<"input">, "type" | "value" | "onChange"> & {
   label: string;
@@ -51,6 +52,9 @@ export function ColorField({
   const [draft, setDraft] = useState<Draft>();
   // What was written stands only for the color it was written over, or the one it gave.
   const written = draft?.of === value ? draft : undefined;
+  // Forgotten once the color changed elsewhere, so that undo and redo do not bring it back.
+  if (draft && !written) setDraft(undefined);
+  const isPending = written && !(isWhole(written.text) && toHexColor(written.text) === value);
 
   function write(text: string) {
     const color = toHexColor(text);
@@ -100,6 +104,7 @@ export function ColorField({
               autoCapitalize="off"
               spellCheck={false}
               {...props}
+              {...(isPending && ownUndo)}
               {...connected(control, props["aria-describedby"])}
               type="text"
               disabled={disabled}

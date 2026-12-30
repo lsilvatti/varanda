@@ -6,6 +6,8 @@ type Props = Omit<ComponentProps<"dialog">, "onClose" | "title"> & {
   title: string;
   /** `wide` also keeps its height, so that its tabs stay in place when they change what it holds. */
   size?: "small" | "large" | "wide";
+  /** Beside the title, for actions on the whole dialog that are always in sight. */
+  tools?: ReactNode;
   /** Kept at the bottom of the dialog while its content scrolls. */
   footer?: ReactNode;
   /** Receives the value of the button that closed it, or nothing after Escape. */
@@ -21,6 +23,7 @@ type Props = Omit<ComponentProps<"dialog">, "onClose" | "title"> & {
 export function Dialog({
   title,
   size = "small",
+  tools,
   footer,
   onClose,
   onDismiss,
@@ -31,6 +34,14 @@ export function Dialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => dialog.current?.showModal(), []);
+  const heading = (
+    <div className="varanda-dialog-heading">
+      <Title as="h2" id={titleId}>
+        {title}
+      </Title>
+      {tools && <div className="varanda-dialog-tools">{tools}</div>}
+    </div>
+  );
 
   return (
     <dialog
@@ -56,17 +67,13 @@ export function Dialog({
     >
       {footer ? (
         <>
-          <Title as="h2" id={titleId}>
-            {title}
-          </Title>
+          {heading}
           <div className="varanda-dialog-body">{children}</div>
           <div className="varanda-dialog-footer">{footer}</div>
         </>
       ) : (
         <>
-          <Title as="h2" id={titleId} className="mb-5">
-            {title}
-          </Title>
+          {heading}
           {children}
         </>
       )}

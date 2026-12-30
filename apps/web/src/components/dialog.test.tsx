@@ -36,3 +36,13 @@ test("places content and actions in separate body and footer regions when a foot
   expect(body?.textContent).toContain("Fields");
   expect(footer?.textContent).toContain("Save");
 });
+
+test("keeps tools beside the title, which alone names the dialog", () => {
+  render(
+    <Dialog title="With tools" tools={<Button>Undo</Button>} footer="Actions" onClose={() => {}} />,
+  );
+  const heading = screen
+    .getByRole("dialog", { name: "With tools" })
+    .querySelector(".varanda-dialog-heading");
+  expect(heading?.textContent).toBe("With toolsUndo");
+});

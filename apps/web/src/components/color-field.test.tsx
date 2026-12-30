@@ -117,3 +117,36 @@ test("a swatch chooses its color", () => {
   expect(hex().value).toBe("#00aaff");
   expect(error()).toBeUndefined();
 });
+
+function Undoable() {
+  const [color, setColor] = useState("#101010");
+  return (
+    <>
+      <ColorField
+        label="Wall"
+        value={color}
+        onChange={setColor}
+        invalidMessage={invalid}
+        swatchesLabel="Theme colors"
+        swatches={[]}
+      />
+      <button type="button" onClick={() => setColor("#101010")}>
+        Undo
+      </button>
+      <button type="button" onClick={() => setColor("#123456")}>
+        Redo
+      </button>
+    </>
+  );
+}
+
+test("text that gave its color does not come back with that color", () => {
+  render(<Undoable />);
+  write("#123456");
+  write("#1234");
+  fireEvent.blur(hex());
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+  expect(hex().value).toBe("#123456");
+  expect(error()).toBeUndefined();
+});

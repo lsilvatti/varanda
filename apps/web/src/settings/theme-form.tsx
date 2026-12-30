@@ -24,19 +24,33 @@ import {
   SelectField,
   Tabs,
 } from "../components/index.ts";
-import { ErrorMessage } from "../shell/index.ts";
+import { startHistory } from "../history.ts";
+import { ErrorMessage, HistoryButtons } from "../shell/index.ts";
 import { usualRadiusInPixels } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { ThemeColorField } from "../surface/theme-color-field.tsx";
 import { builtInThemes, wallFor } from "../theme/built-in-themes.ts";
 import { createPalette, type Look } from "../theme/palette.ts";
 import { useAppearanceChange } from "../theme/use-appearance.ts";
+import { settlingWith, useHistory } from "../use-history.ts";
 import { isOnlySpaces } from "./names.ts";
 import { SurfaceActions, useSurfaceChanges } from "./surface-actions.tsx";
 import { type SurfaceTarget, surfaceTargets } from "./theme-options.ts";
 import { ThemePreview } from "./theme-preview.tsx";
 
 export type ThemeSource = { id: ThemeId; name: string; look: Look };
+
+/** Everything that Undo takes back. */
+type Draft = {
+  name: string;
+  look: Look;
+  /** What the Theme starts from, against which changes are told. */
+  start: { id: ThemeId; look: Look };
+  /** While the background is this very one, nobody changed it, and it follows the color mode. */
+  defaultBackground: Look["background"];
+  /** Tell the colors of a gradient apart, also when one is removed. */
+  stopIds: number[];
+};
 
 type Props = {
   title: string;
@@ -68,19 +82,21 @@ export function ThemeForm({
   const { t } = useTranslation();
   const formId = useId();
   const previewId = useId();
-  const [start, setStart] = useState(() => ({
-    id: initialSourceId,
-    look: sources?.find(({ id }) => id === initialSourceId)?.look ?? initialLook,
-  }));
-  const [look, setLook] = useState(start.look);
-  // While the background is this very one, nobody changed it, and it follows the color mode.
-  const [defaultBackground, setDefaultBackground] = useState(start.look.background);
+  const form = useRef<HTMLFormElement>(null);
+  const history = useHistory(
+    () => {
+      const look = sources?.find(({ id }) => id === initialSourceId)?.look ?? initialLook;
+      return startHistory<Draft>({ name, ...startedFrom({ id: initialSourceId, look }) });
+    },
+    () => form.current?.closest("dialog"),
+  );
+  const { name: themeName, look, start, defaultBackground, stopIds } = history.present;
   const [pendingSource, setPendingSource] = useState<ThemeSource>();
-  const [file, setFile] = useState<File>();
-  const [imageError, setImageError] = useState<string>();
-  const [themeName, setThemeName] = useState(name);
-  const [stopIds, setStopIds] = useState(() => stopIdsOf(start.look));
-  const hasLookChanges = file !== undefined || JSON.stringify(look) !== JSON.stringify(start.look);
+  // Chosen but not uploaded, by the address that stands for each in the look. Kept until the editor
+  // closes, because Undo and Redo can bring any of them back.
+  const [files] = useState(() => new Map<string, File>());
+  const [imageError, setImageError] = useState<{ text: string; of: Look["background"] }>();
+  const hasLookChanges = !isSame(look, start.look);
   const hasChanges = hasLookChanges || themeName !== name;
   const [isAsking, setIsAsking] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -89,33 +105,30 @@ export function ThemeForm({
   const targetField = useRef<HTMLFieldSetElement>(null);
   const previewToggle = useRef<HTMLButtonElement>(null);
   const imageButton = useRef<HTMLButtonElement>(null);
-  const form = useRef<HTMLFormElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const hasBlankName = isOnlySpaces(themeName);
   const { background } = look;
+  const file = background.kind === "image" ? files.get(background.url) : undefined;
+  // It is about one background, and would keep any other from being saved.
+  if (imageError && imageError.of !== background) setImageError(undefined);
   const isMissingImage = background.kind === "image" && background.url === "";
   const palette = createPalette(look);
-  const update = (values: Partial<Look>) => setLook((current) => ({ ...current, ...values }));
-  const surfaceChanges = useSurfaceChanges(look, setLook);
+  /** Changes with the same action in a row are one step of Undo. What changes nothing is none. */
+  const change = (values: Partial<Draft>, action?: string) =>
+    history.change((current) => {
+      const next = { ...current, ...values };
+      return isSame(next, current) ? current : next;
+    }, action);
+  const update = (values: Partial<Look>, action?: string) =>
+    change({ look: { ...look, ...values } }, action);
+  const surfaceChanges = useSurfaceChanges(look, (look) => change({ look }), history.undo);
 
-  // The address of a file that was only chosen, not uploaded, is taken back when it is replaced.
-  useEffect(() => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    setLook((current) => {
-      const existing = current.background.kind === "image" ? current.background : undefined;
-      return {
-        ...current,
-        background: {
-          kind: "image",
-          url,
-          fill: existing?.fill ?? "cover",
-          ...(existing?.color ? { color: existing.color } : {}),
-        },
-      };
-    });
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+  useEffect(
+    () => () => {
+      for (const url of files.keys()) URL.revokeObjectURL(url);
+    },
+    [files],
+  );
 
   useEffect(() => {
     onChangedChange?.(hasChanges);
@@ -168,26 +181,30 @@ export function ThemeForm({
   function askForImage() {
     flushSync(() => {
       setOpenTab("background");
-      setImageError(t("theme.imageRequired"));
+      setImageError({ text: t("theme.imageRequired"), of: background });
     });
     imageButton.current?.focus();
   }
 
+  function chooseImage(chosen: File) {
+    if (background.kind !== "image") return;
+    if (!imageTypes.some((type) => type === chosen.type) || chosen.size > maximumImageBytes) {
+      setImageError({ text: t("errors.image-not-accepted"), of: background });
+      return;
+    }
+    const url = URL.createObjectURL(chosen);
+    files.set(url, chosen);
+    update({ background: { ...background, url } });
+  }
+
   function removeImage() {
     if (background.kind !== "image") return;
-    setFile(undefined);
-    setImageError(undefined);
     update({ background: { ...background, url: "" } });
   }
 
   function startFrom({ id, look }: ThemeSource) {
     setPendingSource(undefined);
-    setStart({ id, look });
-    setLook(look);
-    setDefaultBackground(look.background);
-    setStopIds(stopIdsOf(look));
-    setFile(undefined);
-    setImageError(undefined);
+    change(startedFrom({ id, look }));
   }
 
   function chooseSource(id: string) {
@@ -200,18 +217,17 @@ export function ThemeForm({
   function changeScheme(scheme: Look["scheme"]) {
     if (background !== defaultBackground) return update({ scheme });
     const adapted = wallFor(background, scheme);
-    setDefaultBackground(adapted);
-    update({ scheme, background: adapted });
+    change({ look: { ...look, scheme, background: adapted }, defaultBackground: adapted });
   }
 
   function changeKind(kind: (typeof backgroundKinds)[number]) {
-    setFile(undefined);
-    setImageError(undefined);
     if (kind === start.look.background.kind) {
-      setStopIds(stopIdsOf(start.look));
       const restored = wallFor(start.look.background, look.scheme);
-      setDefaultBackground(restored);
-      return update({ background: restored });
+      return change({
+        look: { ...look, background: restored },
+        defaultBackground: restored,
+        stopIds: stopIdsOf(start.look),
+      });
     }
     const baseColor =
       background.kind === "cobogo" || background.kind === "color"
@@ -221,14 +237,10 @@ export function ThemeForm({
           : (background.color ?? createPalette(start.look).background);
     if (kind === "image") return update({ background: { kind, url: "", fill: "cover" } });
     if (kind === "gradient") {
-      setStopIds([0, 1]);
-      return update({
-        background: {
-          kind,
-          style: "linear",
-          angleInDegrees: 135,
-          colors: [baseColor, look.accentColor],
-        },
+      const colors = [baseColor, look.accentColor];
+      return change({
+        look: { ...look, background: { kind, style: "linear", angleInDegrees: 135, colors } },
+        stopIds: [0, 1],
       });
     }
     update({ background: { kind, color: baseColor } });
@@ -243,7 +255,7 @@ export function ThemeForm({
     ];
     const next: [string, string, string] = [...current];
     next[band] = color;
-    update({ background: { ...background, openingColors: next } });
+    update({ background: { ...background, openingColors: next } }, `opening ${band}`);
   }
 
   return (
@@ -251,6 +263,7 @@ export function ThemeForm({
       <Dialog
         title={title}
         size="wide"
+        tools={<HistoryButtons undo={history.undo} redo={history.redo} step={history.step} />}
         className="[--dialog-scroll-top:5rem] sm:[--dialog-scroll-top:1rem]"
         onClose={onClose}
         onDismiss={dismiss}
@@ -279,6 +292,7 @@ export function ThemeForm({
         <form
           ref={form}
           id={formId}
+          {...settlingWith(history.settle)}
           onInvalidCapture={() => setIsPreviewOpen(false)}
           onSubmit={(event) => {
             event.preventDefault();
@@ -300,7 +314,7 @@ export function ThemeForm({
                         ref={nameInput}
                         label={t("theme.name")}
                         value={themeName}
-                        onChange={(event) => setThemeName(event.target.value)}
+                        onChange={(event) => change({ name: event.target.value }, "name")}
                         error={hasBlankName ? t("fields.onlySpaces") : undefined}
                         maxLength={100}
                         required
@@ -332,13 +346,13 @@ export function ThemeForm({
                           palette={palette}
                           label={t("theme.primaryColor")}
                           value={look.primaryColor}
-                          onChange={(primaryColor) => update({ primaryColor })}
+                          onChange={(primaryColor) => update({ primaryColor }, "primary color")}
                         />
                         <ThemeColorField
                           palette={palette}
                           label={t("theme.accentColor")}
                           value={look.accentColor}
-                          onChange={(accentColor) => update({ accentColor })}
+                          onChange={(accentColor) => update({ accentColor }, "accent color")}
                         />
                       </div>
                     </>
@@ -364,7 +378,9 @@ export function ThemeForm({
                             palette={palette}
                             label={t("theme.cobogoWallColor")}
                             value={background.color}
-                            onChange={(color) => update({ background: { ...background, color } })}
+                            onChange={(color) =>
+                              update({ background: { ...background, color } }, "background color")
+                            }
                           />
                           <fieldset className="flex flex-col gap-2">
                             <legend className="varanda-label mb-1.5">
@@ -409,7 +425,9 @@ export function ThemeForm({
                           palette={palette}
                           label={t("theme.backgroundColor")}
                           value={background.color}
-                          onChange={(color) => update({ background: { ...background, color } })}
+                          onChange={(color) =>
+                            update({ background: { ...background, color } }, "background color")
+                          }
                         />
                       )}
                       {background.kind === "gradient" && (
@@ -432,12 +450,15 @@ export function ThemeForm({
                               step={5}
                               value={background.angleInDegrees}
                               onChange={(event) =>
-                                update({
-                                  background: {
-                                    ...background,
-                                    angleInDegrees: Number(event.target.value),
+                                update(
+                                  {
+                                    background: {
+                                      ...background,
+                                      angleInDegrees: Number(event.target.value),
+                                    },
                                   },
-                                })
+                                  "angle",
+                                )
                               }
                             />
                           )}
@@ -453,14 +474,17 @@ export function ThemeForm({
                                   label={t("theme.gradientColor", { number: index + 1 })}
                                   value={color}
                                   onChange={(next) =>
-                                    update({
-                                      background: {
-                                        ...background,
-                                        colors: background.colors.map((item, place) =>
-                                          place === index ? next : item,
-                                        ),
+                                    update(
+                                      {
+                                        background: {
+                                          ...background,
+                                          colors: background.colors.map((item, place) =>
+                                            place === index ? next : item,
+                                          ),
+                                        },
                                       },
-                                    })
+                                      `gradient color ${stopIds[index]}`,
+                                    )
                                   }
                                   actions={
                                     background.colors.length > minimumGradientColors && (
@@ -471,16 +495,15 @@ export function ThemeForm({
                                           number: index + 1,
                                         })}
                                         onClick={() => {
-                                          setStopIds((ids) =>
-                                            ids.filter((_, place) => place !== index),
-                                          );
-                                          update({
-                                            background: {
-                                              ...background,
-                                              colors: background.colors.filter(
-                                                (_, place) => place !== index,
-                                              ),
+                                          const isKept = (_: unknown, place: number) =>
+                                            place !== index;
+                                          const colors = background.colors.filter(isKept);
+                                          change({
+                                            look: {
+                                              ...look,
+                                              background: { ...background, colors },
                                             },
+                                            stopIds: stopIds.filter(isKept),
                                           });
                                         }}
                                       >
@@ -496,12 +519,10 @@ export function ThemeForm({
                                 className="self-start"
                                 onClick={() => {
                                   const last = background.colors.at(-1) ?? look.accentColor;
-                                  setStopIds((ids) => [...ids, Math.max(-1, ...ids) + 1]);
-                                  update({
-                                    background: {
-                                      ...background,
-                                      colors: [...background.colors, last],
-                                    },
+                                  const colors = [...background.colors, last];
+                                  change({
+                                    look: { ...look, background: { ...background, colors } },
+                                    stopIds: [...stopIds, Math.max(-1, ...stopIds) + 1],
                                   });
                                 }}
                               >
@@ -517,7 +538,7 @@ export function ThemeForm({
                           <FileField
                             label={t("theme.image")}
                             help={t("theme.imageHelp")}
-                            error={imageError}
+                            error={imageError?.text}
                             buttonLabel={
                               background.url ? t("fields.replaceImage") : t("fields.chooseImage")
                             }
@@ -532,17 +553,9 @@ export function ThemeForm({
                             }
                             onChange={(event) => {
                               const chosen = event.target.files?.[0];
-                              if (
-                                chosen &&
-                                (!imageTypes.some((type) => type === chosen.type) ||
-                                  chosen.size > maximumImageBytes)
-                              ) {
-                                event.target.value = "";
-                                setImageError(t("errors.image-not-accepted"));
-                                return;
-                              }
-                              setImageError(undefined);
-                              setFile(chosen);
+                              // So that the same file can be chosen again after an Undo.
+                              event.target.value = "";
+                              if (chosen) chooseImage(chosen);
                             }}
                           />
                           <SelectField
@@ -569,7 +582,9 @@ export function ThemeForm({
                               palette={palette}
                               label={t("theme.backgroundColor")}
                               value={background.color ?? palette.background}
-                              onChange={(color) => update({ background: { ...background, color } })}
+                              onChange={(color) =>
+                                update({ background: { ...background, color } }, "background color")
+                              }
                             />
                           )}
                         </>
@@ -581,7 +596,9 @@ export function ThemeForm({
                           min={0}
                           max={40}
                           value={look.blurInPixels}
-                          onChange={(event) => update({ blurInPixels: Number(event.target.value) })}
+                          onChange={(event) =>
+                            update({ blurInPixels: Number(event.target.value) }, "blur")
+                          }
                         />
                       )}
                     </>
@@ -621,7 +638,7 @@ export function ThemeForm({
                           }
                           onChange={(surface, field) => {
                             const values = { [`${target}Surface`]: surface };
-                            if (field !== "reset") return update(values);
+                            if (field !== "reset") return update(values, `${target} ${field}`);
                             const name = t(`theme.surfaceTargets.${target}`);
                             surfaceChanges.overwrite(values, t("theme.backToDefault", { name }));
                           }}
@@ -679,6 +696,16 @@ export function ThemeForm({
     </>
   );
 }
+
+const isSame = (one: object, other: object) => JSON.stringify(one) === JSON.stringify(other);
+
+/** A look as its source has it, without changes. */
+const startedFrom = (start: Draft["start"]) => ({
+  start,
+  look: start.look,
+  defaultBackground: start.look.background,
+  stopIds: stopIdsOf(start.look),
+});
 
 const stopIdsOf = ({ background }: Look) =>
   background.kind === "gradient" ? background.colors.map((_, id) => id) : [0, 1];

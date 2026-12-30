@@ -426,6 +426,27 @@
     }
   }
 
+  .varanda-dialog-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+
+    & > .varanda-title {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .varanda-dialog-tools {
+    flex: none;
+    display: flex;
+    gap: 0.25rem;
+    /* The buttons are taller than the title, which keeps the height of the dialog without them. */
+    margin-block: -0.5rem;
+  }
+
   .varanda-dialog {
     width: calc(100% - 2rem);
     margin: auto;
@@ -456,8 +477,9 @@
         display: flex;
         flex-direction: column;
       }
-      & > .varanda-title {
+      & > .varanda-dialog-heading {
         flex: none;
+        margin: 0;
         padding: 1.25rem 1.5rem 1rem;
 
         @media (width >= 40rem) {

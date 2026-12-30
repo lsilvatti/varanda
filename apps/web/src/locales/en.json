@@ -19,10 +19,6 @@
     "deleted": "Deleted {{name}}",
     "moved": "{{name}} is now at position {{place}}.",
     "movedInGroup": "{{name}} is now at position {{place}} in {{group}}.",
-    "step": {
-      "undo": "Change undone",
-      "redo": "Change redone"
-    },
     "title": "Page",
     "empty": "There are no Services on this page yet.",
     "emptyForAdministrator": "This page is empty. Add Groups with your Services, or Servers to see their Figures.",
@@ -278,6 +274,10 @@
     "moveNamedLater": "Move {{name}} later",
     "undo": "Undo",
     "redo": "Redo",
+    "step": {
+      "undo": "Change undone",
+      "redo": "Change redone"
+    },
     "close": "Close"
   },
   "leave": {

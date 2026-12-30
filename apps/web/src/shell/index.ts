@@ -4,6 +4,7 @@ export { DeleteButton } from "./delete-button.tsx";
 export { EntryScreen } from "./entry-screen.tsx";
 export { ErrorMessage, type UnsavedSections } from "./error-message.tsx";
 export { HeaderFrame } from "./header-frame.tsx";
+export { HistoryButtons } from "./history-buttons.tsx";
 export { LeaveGuard } from "./leave-guard.tsx";
 export { MenuButton } from "./main-menu.tsx";
 export { QueryStatus } from "./query-status.tsx";

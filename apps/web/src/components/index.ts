@@ -13,6 +13,7 @@ export { CheckboxField, Field, InputField, SelectField, TextAreaField } from "./
 export { FileField } from "./file-field.tsx";
 export { Icon } from "./icon.tsx";
 export { ItemList, ItemRow } from "./item-list.tsx";
+export { hasOwnUndo, ownUndo } from "./own-undo.ts";
 export { Panel } from "./panel.tsx";
 export { Plate } from "./plate.tsx";
 export { SectionNav } from "./section-nav.tsx";

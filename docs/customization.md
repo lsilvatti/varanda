@@ -231,6 +231,8 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-list-row`           | One of them                                             |                              |
 | `varanda-list-name`          | Its name                                                |                              |
 | `varanda-dialog`             | Window above the screen                                 | `data-size`                  |
+| `varanda-dialog-heading`     | Title of a dialog, with its tools beside it             |                              |
+| `varanda-dialog-tools`       | Actions on the whole dialog, such as Undo and Redo      |                              |
 | `varanda-dialog-body`        | Scrollable content of a dialog with a footer            |                              |
 | `varanda-dialog-footer`      | Actions kept at the bottom of a dialog                  |                              |
 | `varanda-icon`               | Line drawing in a button                                |                              |

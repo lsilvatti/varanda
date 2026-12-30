@@ -663,7 +663,9 @@ const copyFrom = (name: string) => {
     within(screen.getByRole("group", { name: "Copy from" })).getByRole("button", { name }),
   );
 };
-const undoButton = () => screen.queryByRole("button", { name: "Undo" });
+const surfacesPanel = () => within(screen.getByRole("tabpanel", { name: "Surfaces" }));
+/** The one offered where a Surface was replaced, not the one at the top of the dialog. */
+const undoButton = () => surfacesPanel().queryByRole("button", { name: "Undo" });
 const savedLook = async (request: ReturnType<typeof vi.fn>) => {
   press("Save Theme");
   await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
@@ -741,8 +743,9 @@ test.each([
   overwrite();
   expect(document.activeElement).toBe(undoButton());
 
-  press("Undo");
+  fireEvent.click(undoButton() as HTMLElement);
   expect(undoButton()).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Copy from…" }));
   expect(await savedLook(request)).toMatchObject(surfaces);
 });
 
@@ -888,4 +891,202 @@ test("going back to the cobogó wall gives the default of the chosen mode", () =
   openTab("Background");
   choose("Background", "Cobogó wall");
   expect(colorText("Wall color").value).toBe("#111c33");
+});
+
+const tool = (name: "Undo" | "Redo") =>
+  within(
+    screen
+      .getByRole("dialog", { name: "Create a Theme" })
+      .querySelector(".varanda-dialog-heading") as HTMLElement,
+  ).getByRole<HTMLButtonElement>("button", { name });
+const undo = () => fireEvent.click(tool("Undo"));
+const redo = () => fireEvent.click(tool("Redo"));
+const themeName = () => screen.getByLabelText<HTMLInputElement>("Theme name");
+const type = (field: HTMLElement, ...values: string[]) => {
+  for (const value of values) fireEvent.change(field, { target: { value } });
+};
+
+test("undoes and redoes one field at a time, back to a Theme without changes", () => {
+  const onClose = vi.fn();
+  const onChangedChange = vi.fn();
+  renderForm({ onClose, onChangedChange });
+  expect(tool("Undo").disabled).toBe(true);
+  expect(tool("Redo").disabled).toBe(true);
+
+  type(themeName(), "S", "Se", "Sea");
+  fireEvent.blur(themeName());
+  type(colorText("Primary color"), "#123456");
+
+  undo();
+  expect(colorText("Primary color").value).toBe(builtInThemes.morning.look.primaryColor);
+  expect(themeName().value).toBe("Sea");
+  undo();
+  expect(themeName().value).toBe("");
+  expect(tool("Undo").disabled).toBe(true);
+  expect(onChangedChange).toHaveBeenLastCalledWith(false);
+
+  redo();
+  redo();
+  expect(themeName().value).toBe("Sea");
+  expect(colorText("Primary color").value).toBe("#123456");
+  expect(tool("Redo").disabled).toBe(true);
+
+  undo();
+  undo();
+  pressCancel();
+  expect(question()).toBeNull();
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test("one pull at a slider is one step, and the next pull another", () => {
+  renderForm();
+  openTab("Background");
+  const blur = () => screen.getByLabelText<HTMLInputElement>(/^Background blur/);
+  type(blur(), "3", "7", "10");
+  fireEvent.pointerUp(blur());
+  type(blur(), "15", "20");
+  fireEvent.pointerUp(blur());
+
+  undo();
+  expect(blur().value).toBe("10");
+  undo();
+  expect(blur().value).toBe("0");
+
+  // Browsers change the slider first, and only then take the focus from the field before it.
+  type(blur(), "3");
+  fireEvent.blur(themeName(), { relatedTarget: blur() });
+  type(blur(), "10");
+  undo();
+  expect(blur().value).toBe("0");
+});
+
+test("the shortcuts undo and redo, and say so, but not behind a question", () => {
+  renderForm();
+  const announced = () =>
+    screen
+      .getAllByRole("status")
+      .map(({ textContent }) => textContent)
+      .join("");
+  type(themeName(), "Sea");
+
+  fireEvent.keyDown(themeName(), { key: "z", ctrlKey: true });
+  expect(themeName().value).toBe("");
+  expect(announced()).toBe("Change undone");
+  fireEvent.keyDown(themeName(), { key: "y", ctrlKey: true });
+  expect(themeName().value).toBe("Sea");
+  expect(announced()).toBe("Change redone");
+  // Where the focus goes when what had it is gone.
+  fireEvent.keyDown(document.body, { key: "z", metaKey: true });
+  expect(themeName().value).toBe("");
+  fireEvent.keyDown(document.body, { key: "Z", metaKey: true, shiftKey: true });
+  expect(themeName().value).toBe("Sea");
+
+  pressCancel();
+  fireEvent.keyDown(screen.getByRole("button", { name: "Keep editing" }), {
+    key: "z",
+    ctrlKey: true,
+  });
+  expect(themeName().value).toBe("Sea");
+});
+
+test("a half-typed color keeps the browser's own undo", () => {
+  renderForm();
+  type(themeName(), "Sea");
+  type(colorText("Primary color"), "#12");
+  // Not prevented, so the browser goes on to undo the text.
+  expect(fireEvent.keyDown(colorText("Primary color"), { key: "z", ctrlKey: true })).toBe(true);
+  expect(themeName().value).toBe("Sea");
+
+  type(colorText("Primary color"), "#123456");
+  expect(fireEvent.keyDown(colorText("Primary color"), { key: "z", ctrlKey: true })).toBe(false);
+  expect(colorText("Primary color").value).toBe(builtInThemes.morning.look.primaryColor);
+});
+
+test("choosing the color that is already there is not a step", () => {
+  renderForm();
+  const swatches = screen.getByRole("group", { name: "Primary color: Theme colors" });
+  fireEvent.click(within(swatches).getByRole("button", { name: "Primary" }));
+  expect(tool("Undo").disabled).toBe(true);
+});
+
+test("a chosen image survives undo and redo until the editor closes", async () => {
+  let count = 0;
+  URL.createObjectURL = () => `blob:${++count}`;
+  const revoked = vi.fn();
+  URL.revokeObjectURL = revoked;
+  const { unmount } = renderForm();
+  openTab("Background");
+  choose("Background", "Image");
+  const pick = (name: string) =>
+    fireEvent.change(screen.getByLabelText("Image file"), {
+      target: { files: [new File(["x"], name, { type: "image/png" })] },
+    });
+  pick("sea.png");
+  pick("sky.png");
+
+  undo();
+  expect(screen.getByText("sea.png")).toBeTruthy();
+  undo();
+  expect(screen.getByRole("button", { name: "Choose image" })).toBeTruthy();
+  redo();
+  expect(screen.getByText("sea.png")).toBeTruthy();
+  redo();
+  expect(screen.getByText("sky.png")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Remove image" }));
+  undo();
+  expect(screen.getByText("sky.png")).toBeTruthy();
+  choose("Background", "Plain color");
+  undo();
+  expect(screen.getByText("sky.png")).toBeTruthy();
+
+  expect(revoked).not.toHaveBeenCalled();
+  unmount();
+  expect(revoked.mock.calls.flat()).toEqual(["blob:1", "blob:2"]);
+});
+
+test("undoing the removal of an image also takes back its error", () => {
+  renderForm({
+    initialLook: {
+      ...builtInThemes.morning.look,
+      background: { kind: "image", url: "/api/images/a", fill: "cover" },
+    },
+  });
+  openTab("Background");
+  press("Remove image");
+  press("Save Theme");
+  expect(screen.getByText("Choose an image for this background.")).toBeTruthy();
+
+  undo();
+  expect(screen.queryByText("Choose an image for this background.")).toBeNull();
+  expect(screen.getByLabelText<HTMLInputElement>("Image file").validity.valid).toBe(true);
+});
+
+test("undoes the choice of another source", () => {
+  const onChangedChange = vi.fn();
+  renderForm({ sources, initialSourceId: "morning", onChangedChange });
+  startFrom("night");
+  undo();
+  expect(screen.getByLabelText<HTMLSelectElement>("Start from").value).toBe("morning");
+  expect(colorText("Primary color").value).toBe(builtInThemes.morning.look.primaryColor);
+  expect(onChangedChange).toHaveBeenLastCalledWith(false);
+});
+
+test("after undoing its color, the default background follows Light and Dark again", () => {
+  renderForm();
+  openTab("Background");
+  type(colorText("Wall color"), "#223344");
+  undo();
+  openTab("Palette");
+  choose("Color mode", "Dark");
+  expect(wallColor()).toBe("#111c33");
+});
+
+test("redoing a replaced Surface does not offer its own Undo again", () => {
+  renderSurfaces({ headerSurface: { shadow: "medium" } });
+  press("Back to the default");
+  fireEvent.keyDown(undoButton() as HTMLElement, { key: "z", ctrlKey: true });
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Copy from…" }));
+  redo();
+  expect(fieldsOf("Header").getByLabelText<HTMLSelectElement>("Shadow").value).not.toBe("medium");
+  expect(undoButton()).toBeNull();
 });

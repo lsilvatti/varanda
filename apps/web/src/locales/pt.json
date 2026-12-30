@@ -19,10 +19,6 @@
     "deleted": "Excluído: {{name}}",
     "moved": "{{name}} agora está na posição {{place}}.",
     "movedInGroup": "{{name}} agora está na posição {{place}} em {{group}}.",
-    "step": {
-      "undo": "Alteração desfeita",
-      "redo": "Alteração refeita"
-    },
     "title": "Página",
     "empty": "Ainda não há serviços nesta página.",
     "emptyForAdministrator": "Esta página está vazia. Adicione grupos com seus serviços, ou servidores para ver os números deles.",
@@ -278,6 +274,10 @@
     "moveNamedLater": "Mover {{name}} para depois",
     "undo": "Desfazer",
     "redo": "Refazer",
+    "step": {
+      "undo": "Alteração desfeita",
+      "redo": "Alteração refeita"
+    },
     "close": "Fechar"
   },
   "leave": {

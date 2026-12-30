@@ -11,8 +11,8 @@ import {
   HelpText,
   InputField,
   LoadingText,
+  ownUndo,
 } from "../components/index.ts";
-import { ownUndo } from "../page/use-draft-page.ts";
 import { ErrorMessage } from "../shell/index.ts";
 import { useSettled } from "../use-settled.ts";
 import { chooseIcon, uploadIcon } from "./choose-icon.ts";
