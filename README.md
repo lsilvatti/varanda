@@ -13,7 +13,7 @@ A homepage for your homelab: your services on one page, with their status.
 - Weather of your city, from [Open-Meteo](https://open-meteo.com), without a key
 - Private by default: the page opens without a password only on the networks you list, such as home or Tailscale
 - Setup entirely in the browser
-- Export and import of the whole configuration, in one file
+- Export and import of the whole configuration, in one file, or of a single theme to share
 - Private, behind an administrator password
 - One Docker container for `amd64` and `arm64`
 

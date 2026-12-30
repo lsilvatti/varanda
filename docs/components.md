@@ -20,6 +20,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | A way to another screen                   | `LinkButton`                                                                                                                        |
 | A form control                            | `InputField`, `SelectField`, `TextAreaField`, `CheckboxField`, `FileField`                                                          |
 | A color                                   | `ColorField`: picker, hex text and swatches. For a color of a Theme, `ThemeColorField` in `surface`                                 |
+| An action that starts by choosing a file  | `FileButton`, for a file that is used at once. `FileField` when it is the value of a form                                           |
 | A label around any other control          | `Field`, which hands the control the attributes that connect them                                                                   |
 | A surface around related things           | `Panel`, with a `title` when it is a section                                                                                        |
 | Links to the sections of a long screen    | `SectionNav`, shown only on wide screens                                                                                            |

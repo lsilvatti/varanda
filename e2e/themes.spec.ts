@@ -1,3 +1,4 @@
+import { text } from "node:stream/consumers";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
 import { colorText } from "./colors.ts";
@@ -547,4 +548,64 @@ test("a new Theme is saved and used at once, leaving other changes unsaved", asy
   await page.getByRole("button", { name: "Delete At once" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("radio", { name: "At once" })).toHaveCount(0);
+});
+
+test("a Theme leaves in a file with its image, and comes back as another one", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create a Theme" });
+  await page.getByRole("button", { name: "Create a Theme" }).click();
+  await dialog.getByLabel("Theme name").fill("Shared");
+  await dialog.getByRole("tab", { name: "Background" }).click();
+  await dialog.getByRole("radio", { name: "Image" }).check();
+  await dialog
+    .getByLabel("Image file")
+    .setInputFiles({ name: "sea.svg", mimeType: "image/svg+xml", buffer: wallpaper });
+  await dialog.getByRole("button", { name: "Save Theme" }).click();
+  await expect(dialog).toBeHidden();
+  const cards = page.getByRole("radio", { name: "Shared", exact: true });
+  const inUse = page.getByRole("group", { name: "Choose a theme" }).getByRole("radio", {
+    checked: true,
+  });
+  const before = await inUse.locator("..").textContent();
+
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export Shared" }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe("varanda-theme-shared.json");
+  const file = await text(await download.createReadStream());
+
+  const remove = async () => {
+    await page.getByRole("button", { name: "Delete Shared" }).first().click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+  };
+  await remove();
+  await expect(cards).toHaveCount(0);
+
+  const choose = async (content: string) => {
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Import a Theme" }).click();
+    const buffer = Buffer.from(content);
+    await (await chooser).setFiles({ name: "theme.json", mimeType: "application/json", buffer });
+  };
+  await choose('{ "notes": [] }');
+  await expect(page.getByRole("alert")).toContainText("not a complete Varanda Theme");
+  await expect(cards).toHaveCount(0);
+
+  const imported = page.waitForResponse("**/api/themes/import");
+  await choose(file);
+  await expect(page.getByRole("status")).toHaveText("Shared was added.");
+  await expect(cards).toHaveCount(1);
+  await expect(inUse.locator("..")).toHaveText(before ?? "");
+  const { imageId } = (await (await imported).json()).themes.at(-1).background;
+  const image = await page.request.get(`/api/images/${imageId}`);
+  expect(await image.body()).toEqual(wallpaper);
+
+  await choose(file);
+  await expect(cards).toHaveCount(2);
+  await remove();
+  await expect(cards).toHaveCount(1);
+  await remove();
+  await expect(cards).toHaveCount(0);
 });

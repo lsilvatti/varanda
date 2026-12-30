@@ -26,6 +26,7 @@ import {
   storedIconSchema,
   storedImageSchema,
   type ThemeChoice,
+  type ThemeFile,
   type ThemeRequest,
   visitorPageSchema,
   visitSchema,
@@ -101,6 +102,11 @@ export const addTheme = (body: ThemeRequest) => send("POST", "/api/themes", appe
 export const updateTheme = (id: string, body: ThemeRequest) =>
   send("PUT", `/api/themes/${id}`, appearanceSchema, body);
 export const deleteTheme = (id: string) => send("DELETE", `/api/themes/${id}`, appearanceSchema);
+/** As a file, because it is only saved and never looked into. */
+export const fetchThemeFile = async (id: string) =>
+  (await request("GET", `/api/themes/${id}/export`)).blob();
+export const importThemeFile = (body: ThemeFile) =>
+  send("POST", "/api/themes/import", appearanceSchema, body);
 export const saveIdentity = (body: Identity) =>
   send("PUT", "/api/identity", appearanceSchema, body);
 

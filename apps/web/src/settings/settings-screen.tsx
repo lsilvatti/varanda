@@ -1,3 +1,4 @@
+import { useMutation } from "@tanstack/react-query";
 import {
   type Appearance,
   codeLength,
@@ -51,6 +52,7 @@ import { ImageField, useImageUrl } from "./image-field.tsx";
 import { isOnlySpaces } from "./names.ts";
 import { NetworkFields } from "./network-fields.tsx";
 import { ThemeFields } from "./theme-fields.tsx";
+import { downloadTheme, importTheme } from "./theme-file.ts";
 import { ThemeForm } from "./theme-form.tsx";
 import { copyName, useThemeOptions } from "./theme-options.ts";
 import { useChoiceAtOnce, useSave } from "./use-save.ts";
@@ -119,6 +121,8 @@ function SettingsForm({ settings, appearance }: FormProps) {
   >();
   const [deletingTheme, setDeletingTheme] = useState<Theme>();
   const removeTheme = useAppearanceChange(deleteTheme);
+  const exportTheme = useMutation({ mutationFn: downloadTheme });
+  const addFromFile = useAppearanceChange(importTheme);
   const editedTheme = appearance.themes.find(
     ({ id }) => openThemeForm && "editedId" in openThemeForm && id === openThemeForm.editedId,
   );
@@ -157,6 +161,13 @@ function SettingsForm({ settings, appearance }: FormProps) {
     setDraft((current) => ({ ...current, ...values }));
     // While it saves, the result is still to come.
     if (!save.isPending) save.reset();
+  }
+
+  /** What the last action on a Theme led to no longer matters once another one starts. */
+  function clearThemeResults() {
+    removeTheme.reset();
+    exportTheme.reset();
+    addFromFile.reset();
   }
 
   function discard() {
@@ -348,26 +359,37 @@ function SettingsForm({ settings, appearance }: FormProps) {
           <ThemeFields
             draft={draft}
             themes={appearance.themes}
-            deleteError={removeTheme.error}
+            error={removeTheme.error ?? exportTheme.error ?? addFromFile.error}
+            importedName={addFromFile.data?.themes.at(-1)?.name}
             isDeleting={removeTheme.isPending}
+            isExporting={exportTheme.isPending}
+            isImporting={addFromFile.isPending}
             onChange={update}
             onCreateTheme={() => {
-              removeTheme.reset();
+              clearThemeResults();
               setOpenThemeForm({ sourceId: "morning", name: "" });
             }}
             onEditTheme={(id) => {
-              removeTheme.reset();
+              clearThemeResults();
               setOpenThemeForm({ editedId: id });
             }}
             onDuplicateTheme={(sourceId) => {
-              removeTheme.reset();
+              clearThemeResults();
               const names = themeOptions.map(({ name }) => name);
               const source = themeOptions.find(({ id }) => id === sourceId)?.name ?? "";
               const copy = (name: string) => t("theme.copyName", { name });
               setOpenThemeForm({ sourceId, name: copyName(source, names, copy) });
             }}
+            onExportTheme={(theme) => {
+              clearThemeResults();
+              exportTheme.mutate(theme);
+            }}
+            onImportTheme={(file) => {
+              clearThemeResults();
+              addFromFile.mutate(file);
+            }}
             onDeleteTheme={(theme) => {
-              removeTheme.reset();
+              clearThemeResults();
               setDeletingTheme(theme);
             }}
           />

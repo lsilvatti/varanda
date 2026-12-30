@@ -1,9 +1,10 @@
 import { builtInThemeIds, type Theme, type ThemeId } from "@varanda/contract";
 import { useTranslation } from "react-i18next";
-import { Button, CheckboxField, Columns, HelpText, Icon } from "../components/index.ts";
+import { Button, CheckboxField, Columns, FileButton, HelpText, Icon } from "../components/index.ts";
 import { ErrorMessage } from "../shell/index.ts";
 import { resolveTheme } from "../theme/current-theme.ts";
 import type { Draft } from "./draft.ts";
+import { jsonFileTypes } from "./json-file.ts";
 import { useThemeOptions } from "./theme-options.ts";
 import { ThemePreview } from "./theme-preview.tsx";
 import { ThemeSchedule } from "./theme-schedule.tsx";
@@ -11,25 +12,37 @@ import { ThemeSchedule } from "./theme-schedule.tsx";
 type Props = {
   draft: Draft;
   themes: Theme[];
-  deleteError?: Error | null;
+  /** Of the last action on a Theme. */
+  error?: Error | null;
+  /** Name of the Theme just imported. */
+  importedName?: string | undefined;
   isDeleting?: boolean;
+  isExporting?: boolean;
+  isImporting?: boolean;
   onChange: (values: Partial<Draft>) => void;
   onCreateTheme: () => void;
   onEditTheme: (id: ThemeId) => void;
   onDeleteTheme: (theme: Theme) => void;
   onDuplicateTheme: (id: ThemeId) => void;
+  onExportTheme: (theme: Theme) => void;
+  onImportTheme: (file: File) => void;
 };
 
 export function ThemeFields({
   draft,
   themes,
-  deleteError = null,
+  error = null,
+  importedName,
   isDeleting = false,
+  isExporting = false,
+  isImporting = false,
   onChange,
   onCreateTheme,
   onEditTheme,
   onDeleteTheme,
   onDuplicateTheme,
+  onExportTheme,
+  onImportTheme,
 }: Props) {
   const { t } = useTranslation();
   const options = useThemeOptions(themes);
@@ -79,6 +92,17 @@ export function ThemeFields({
             <Button
               shape="square"
               variant="quiet"
+              aria-label={t("theme.export", { name })}
+              disabled={isExporting}
+              onClick={() => onExportTheme(ownTheme)}
+            >
+              <Icon name="download" />
+            </Button>
+          )}
+          {ownTheme && (
+            <Button
+              shape="square"
+              variant="quiet"
               aria-label={t("actions.delete", { name })}
               disabled={isDeleting}
               onClick={() => onDeleteTheme(ownTheme)}
@@ -95,8 +119,16 @@ export function ThemeFields({
 
   const customThemes = (
     <div className="flex flex-col gap-4 border-line border-t pt-5">
-      <HelpText>{t("theme.ownHelp")}</HelpText>
-      <ErrorMessage error={deleteError} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <HelpText>{t("theme.ownHelp")}</HelpText>
+        <FileButton accept={jsonFileTypes} disabled={isImporting} onFile={onImportTheme}>
+          {t("theme.import")}
+        </FileButton>
+      </div>
+      <ErrorMessage error={error} />
+      {importedName !== undefined && (
+        <HelpText role="status">{t("theme.imported", { name: importedName })}</HelpText>
+      )}
       <Columns count={4}>
         {/* Without a choice to make, the built-in Themes are here only to be duplicated. */}
         {draft.changesWithTime && builtInCards}

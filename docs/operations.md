@@ -111,6 +111,8 @@ docker compose exec varanda node apps/server/src/reset-password.ts
 - A file may have up to 200 MB. A proxy in front of Varanda can have a lower limit, such as `client_max_body_size` in plain Nginx, which is 1 MB unless changed. In that case, open Varanda directly to import.
 - A file from a newer version is refused. Update Varanda first.
 
+To share only a Theme, use the "Export" button on its card in the Settings, and "Import a Theme" in the other installation. The file has the Theme and its image, without addresses or other settings. A photo may still say where it was taken. Importing adds a Theme and replaces nothing. The file may have up to 14 MB, so the limit of a proxy applies here too.
+
 ## Backups and updates
 
 When an update changes the database, the server first saves a copy in `/data/backups`. An import does the same. These copies are never deleted automatically. They contain the whole database, including the password hash, so keep them private.

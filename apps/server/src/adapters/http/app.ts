@@ -12,7 +12,11 @@ import type { Servers } from "../../servers/servers.ts";
 import type { SettingsStore } from "../../settings/ports.ts";
 import type { Monitor } from "../../status/monitor.ts";
 import type { Weather } from "../../weather/weather.ts";
-import { createAppearanceRoutes, createPublicAppearanceRoutes } from "./appearance-routes.ts";
+import {
+  createAppearanceRoutes,
+  createPublicAppearanceRoutes,
+  themeImportPath,
+} from "./appearance-routes.ts";
 import { createAuthRoutes, requireAdministrator } from "./auth-routes.ts";
 import { createConfigurationRoutes, importPath } from "./configuration-routes.ts";
 import { handleError } from "./errors.ts";
@@ -124,8 +128,10 @@ const requireSafeBody: RequestHandler = (request, _response, next) => {
 
 const readJson = express.json({ limit: "1mb" });
 
+const pathsWithOwnBody = [importPath, themeImportPath];
+
 const readBody: RequestHandler = (request, response, next) =>
-  request.path === importPath ? next() : readJson(request, response, next);
+  pathsWithOwnBody.includes(request.path) ? next() : readJson(request, response, next);
 
 const preventCaching: RequestHandler = (_request, response, next) => {
   response.set("Cache-Control", "no-store");

@@ -10,6 +10,7 @@ export { ConfirmDialog } from "./confirm-dialog.tsx";
 export { Dialog } from "./dialog.tsx";
 export { Disclosure } from "./disclosure.tsx";
 export { CheckboxField, Field, InputField, SelectField, TextAreaField } from "./field.tsx";
+export { FileButton } from "./file-button.tsx";
 export { FileField } from "./file-field.tsx";
 export { Icon } from "./icon.tsx";
 export { ItemList, ItemRow } from "./item-list.tsx";

@@ -49,6 +49,8 @@ function renderFields(overrides: Partial<Parameters<typeof ThemeFields>[0]> = {}
   const onEditTheme = vi.fn();
   const onDeleteTheme = vi.fn();
   const onDuplicateTheme = vi.fn();
+  const onExportTheme = vi.fn();
+  const onImportTheme = vi.fn();
   render(
     <ThemeFields
       draft={baseDraft}
@@ -58,10 +60,20 @@ function renderFields(overrides: Partial<Parameters<typeof ThemeFields>[0]> = {}
       onEditTheme={onEditTheme}
       onDeleteTheme={onDeleteTheme}
       onDuplicateTheme={onDuplicateTheme}
+      onExportTheme={onExportTheme}
+      onImportTheme={onImportTheme}
       {...overrides}
     />,
   );
-  return { onChange, onCreateTheme, onEditTheme, onDeleteTheme, onDuplicateTheme };
+  return {
+    onChange,
+    onCreateTheme,
+    onEditTheme,
+    onDeleteTheme,
+    onDuplicateTheme,
+    onExportTheme,
+    onImportTheme,
+  };
 }
 
 test("shows built-in and custom Themes with a Create a Theme card, without Start from", () => {
@@ -73,7 +85,7 @@ test("shows built-in and custom Themes with a Create a Theme card, without Start
   expect(screen.queryByLabelText("Start from")).toBeNull();
   expect(screen.queryByText("Your Themes")).toBeNull();
   expect(
-    screen.getByText("Themes you create, edit or delete here are saved immediately."),
+    screen.getByText("Themes you create, import, edit or delete here are saved immediately."),
   ).toBeTruthy();
 
   fireEvent.click(screen.getByRole("button", { name: "Create a Theme" }));
@@ -116,8 +128,8 @@ test("when time-of-day transitions are on, custom Themes stay manageable without
   expect(onCreateTheme).toHaveBeenCalledTimes(1);
 });
 
-test("shows a deletion error next to the custom Themes", () => {
-  renderFields({ deleteError: new ApiError("theme-in-use") });
+test("shows an error next to the custom Themes", () => {
+  renderFields({ error: new ApiError("theme-in-use") });
   expect(screen.getByRole("alert").textContent).toMatch(/Theme is in use/);
 });
 
@@ -134,5 +146,18 @@ test.each([false, true])(
     expect(onDuplicateTheme).toHaveBeenLastCalledWith(customTheme.id);
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Edit Night" })).toBeNull();
+  },
+);
+
+test.each([false, true])(
+  "own Themes can be exported, and built-in ones cannot (changes with time: %s)",
+  (changesWithTime) => {
+    const { onChange, onExportTheme } = renderFields({ draft: { ...baseDraft, changesWithTime } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Export Cyberpunk" }));
+
+    expect(onExportTheme).toHaveBeenCalledWith(customTheme);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Export Night" })).toBeNull();
   },
 );

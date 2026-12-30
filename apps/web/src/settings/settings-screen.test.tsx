@@ -7,6 +7,7 @@ import {
   defaultIdentity,
   type ErrorCode,
   maximumCodeLength,
+  maximumThemeFileBytes,
   type Settings,
 } from "@varanda/contract";
 import { act } from "react";
@@ -82,6 +83,11 @@ function createServer(initial = savedAppearance) {
       return appearance;
     }
     const values = JSON.parse(String(body));
+    if (path === "/api/themes/import") {
+      const id = "22222222-2222-4222-8222-222222222222";
+      appearance = { ...appearance, themes: [...appearance.themes, { id, ...values.theme }] };
+      return appearance;
+    }
     if (path === "/api/settings") {
       settings = values;
       return settings;
@@ -381,7 +387,7 @@ test("the unsaved state stays visible and is announced in a polite live region",
 test("says that custom Themes need no saving, and what to do before an Export", async () => {
   const { type } = await showSettings();
   expect(
-    screen.getByText("Themes you create, edit or delete here are saved immediately."),
+    screen.getByText("Themes you create, import, edit or delete here are saved immediately."),
   ).toBeTruthy();
 
   type("Home");
@@ -634,4 +640,50 @@ test("Save & use now is not offered when editing a Theme", async () => {
 
   expect(screen.getByRole("button", { name: "Save Theme" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Save & use now" })).toBeNull();
+});
+
+const themeFile = {
+  themeFormat: 1,
+  theme: { name: "Ocean", ...builtInThemes.night.look },
+};
+
+function importTheme(content: string) {
+  const file = new File([content], "theme.json", { type: "application/json" });
+  const input = screen
+    .getByRole("region", { name: "Theme" })
+    .querySelector<HTMLInputElement>('input[type="file"]');
+  if (input) fireEvent.change(input, { target: { files: [file] } });
+}
+
+test("importing a Theme adds it, without choosing it or losing other changes", async () => {
+  const server = createServer();
+  const { name, type } = await showSettings(server);
+  type("Not saved");
+
+  importTheme(JSON.stringify(themeFile));
+
+  expect((await section("Theme").findByRole("status")).textContent).toBe("Ocean was added.");
+  expect(section("Theme").getByRole<HTMLInputElement>("radio", { name: "Ocean" }).checked).toBe(
+    false,
+  );
+  expect(server.requests).toEqual(["/api/themes/import"]);
+  expect(name.value).toBe("Not saved");
+
+  importTheme("{ broken");
+  await section("Theme").findByRole("alert");
+  expect(section("Theme").queryByRole("status")).toBeNull();
+});
+
+test.each([
+  ["wrong", "{ broken", /^This file is not a complete Varanda Theme/],
+  ["too new", '{ "themeFormat": 2 }', /^This Theme comes from a newer version of Varanda/],
+  ["too large", " ".repeat(maximumThemeFileBytes + 1), /^This file is too large/],
+])("a %s Theme file is refused before it is sent", async (_problem, content, message) => {
+  const server = createServer();
+  await showSettings(server);
+
+  importTheme(content);
+
+  expect((await section("Theme").findByRole("alert")).textContent).toMatch(message);
+  expect(server.requests).toEqual([]);
 });

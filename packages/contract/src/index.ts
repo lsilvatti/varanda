@@ -444,42 +444,45 @@ export const maximumOverlayOpacityInPercent = 80;
 
 const themeIdSchema = z.union([z.enum(builtInThemeIds), idSchema]);
 
+const imagelessBackgroundSchemas = [
+  /** The color is that of the wall. Its openings take the other colors unless chosen. */
+  z.object({
+    kind: z.literal("cobogo"),
+    color: colorSchema,
+    /** Top, middle and bottom colors of the openings. Calculated from the Theme when omitted. */
+    openingColors: z.tuple([colorSchema, colorSchema, colorSchema]).optional(),
+  }),
+  z.object({ kind: z.literal("color"), color: colorSchema }),
+  z.object({
+    kind: z.literal("gradient"),
+    style: z.enum(gradientStyles),
+    angleInDegrees: z.int().min(0).max(360),
+    colors: z.array(colorSchema).min(2).max(4),
+  }),
+] as const;
+
+const imageBackgroundSchema = z.object({
+  kind: z.literal("image"),
+  imageId: idSchema,
+  fill: z.enum(imageFillModes),
+  /** Color behind the image when it does not fill the whole screen. */
+  color: colorSchema.optional(),
+  /** Painted over the image, so that what stands on it can be read. */
+  overlay: z
+    .object({
+      color: colorSchema,
+      opacityInPercent: z.int().min(0).max(maximumOverlayOpacityInPercent),
+    })
+    .optional(),
+});
+
 /** What the Administrator decides in a Theme. The remaining colors are calculated from it. */
 export const themeRequestSchema = z.object({
   name: nameSchema,
   scheme: z.enum(["light", "dark"]),
   primaryColor: colorSchema,
   accentColor: colorSchema,
-  background: z.discriminatedUnion("kind", [
-    /** The color is that of the wall. Its openings take the other colors unless chosen. */
-    z.object({
-      kind: z.literal("cobogo"),
-      color: colorSchema,
-      /** Top, middle and bottom colors of the openings. Calculated from the Theme when omitted. */
-      openingColors: z.tuple([colorSchema, colorSchema, colorSchema]).optional(),
-    }),
-    z.object({ kind: z.literal("color"), color: colorSchema }),
-    z.object({
-      kind: z.literal("gradient"),
-      style: z.enum(gradientStyles),
-      angleInDegrees: z.int().min(0).max(360),
-      colors: z.array(colorSchema).min(2).max(4),
-    }),
-    z.object({
-      kind: z.literal("image"),
-      imageId: idSchema,
-      fill: z.enum(imageFillModes),
-      /** Color behind the image when it does not fill the whole screen. */
-      color: colorSchema.optional(),
-      /** Painted over the image, so that what stands on it can be read. */
-      overlay: z
-        .object({
-          color: colorSchema,
-          opacityInPercent: z.int().min(0).max(maximumOverlayOpacityInPercent),
-        })
-        .optional(),
-    }),
-  ]),
+  background: z.discriminatedUnion("kind", [...imagelessBackgroundSchemas, imageBackgroundSchema]),
   blurInPixels: z.int().min(0).max(40),
   /** For the Header and its parts. */
   headerSurface: surfaceSchema,
@@ -542,6 +545,12 @@ export const defaultIdentity: Identity = {
 export const imageTypes = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"] as const;
 export const maximumImageBytes = 10 * 1024 * 1024;
 
+/** An image inside a file, in base64. */
+const embeddedImageSchema = z.object({
+  type: z.enum(imageTypes),
+  content: z.base64().max(Math.ceil(maximumImageBytes / 3) * 4),
+});
+
 export const storedImageSchema = z.object({ id: idSchema });
 
 /** From the collection of icons, by name. */
@@ -569,13 +578,7 @@ export const exportSchema = z
     settings: settingsSchema,
     appearance: appearanceSchema,
     /** Those in use. */
-    images: z.array(
-      z.object({
-        id: idSchema,
-        type: z.enum(imageTypes),
-        content: z.base64().max(Math.ceil(maximumImageBytes / 3) * 4),
-      }),
-    ),
+    images: z.array(embeddedImageSchema.extend({ id: idSchema })),
   })
   .refine(({ page, appearance: { identity, choice, themes }, images }) => {
     const imageIds = images.map(({ id }) => id);
@@ -637,6 +640,43 @@ function upgradeExport(file: unknown, format: number | undefined): unknown {
   return { ...file, format: exportFormat, appearance: { ...appearance, themes } };
 }
 
+/** Raise it whenever a Theme changes. See docs/development.md. */
+export const themeFileFormat = 1;
+/** Room for the largest image, which base64 makes a third longer, and for the rest of the Theme. */
+export const maximumThemeFileBytes = 14 * 1024 * 1024;
+
+/**
+ * One Theme by itself, with its image in place of an identifier. The format has a name of its own,
+ * so that neither this nor an Export is ever taken for the other.
+ */
+export const themeFileSchema = z.object({
+  themeFormat: z.literal(themeFileFormat),
+  theme: themeRequestSchema.extend({
+    background: z.discriminatedUnion("kind", [
+      ...imagelessBackgroundSchemas,
+      imageBackgroundSchema.omit({ imageId: true }).extend({
+        image: embeddedImageSchema.refine(
+          // Exactly the limit of an upload, which the length of base64 alone can miss by two bytes.
+          ({ content }) => decodedBytes(content) <= maximumImageBytes,
+        ),
+      }),
+    ]),
+  }),
+});
+
+const decodedBytes = (base64: string) =>
+  (base64.length / 4) * 3 - (base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0);
+
+/** Tells a file from a later version of Varanda from one that is not a Theme at all. */
+export function parseThemeFile(
+  file: unknown,
+): { content: ThemeFile } | { refusal: "theme-file-too-new" | "theme-file-not-accepted" } {
+  const { data } = z.object({ themeFormat: z.int() }).safeParse(file);
+  if (data && data.themeFormat > themeFileFormat) return { refusal: "theme-file-too-new" };
+  const parsed = themeFileSchema.safeParse(file);
+  return parsed.success ? { content: parsed.data } : { refusal: "theme-file-not-accepted" };
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -674,6 +714,9 @@ export const errorResponseSchema = z.object({
     "not-found",
     "not-logged-in",
     "page-changed",
+    "theme-file-not-accepted",
+    "theme-file-too-large",
+    "theme-file-too-new",
     "theme-in-use",
     "too-many-attempts",
     "weather-unreachable",
@@ -730,6 +773,7 @@ export type Language = z.infer<typeof languageSchema>;
 export type Identity = z.infer<typeof identitySchema>;
 export type Appearance = z.infer<typeof appearanceSchema>;
 export type Export = z.infer<typeof exportSchema>;
+export type ThemeFile = z.infer<typeof themeFileSchema>;
 export type ImageType = (typeof imageTypes)[number];
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;
 export type ErrorCode = ErrorResponse["error"];
