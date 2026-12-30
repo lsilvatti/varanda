@@ -12,7 +12,7 @@ Start with a Theme, which covers colors, background and blur without any code. F
 | Login and setup | Yes | No         |
 | Settings        | No  | No         |
 
-If your code hides or breaks the page, open `/settings` directly and correct it there. That address never uses custom code, not even while it asks for the password.
+If your code hides or breaks the page, open `/settings` directly and correct it there. Neither that address nor any below it uses custom code, not even while asking for the password.
 
 - The CSS can be seen by anyone who reaches the login screen, so keep secrets out of it. It applies to Visitors too.
 - The JavaScript runs only while you are logged in. Visitors neither run nor receive it.

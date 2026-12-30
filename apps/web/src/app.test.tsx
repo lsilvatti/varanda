@@ -26,6 +26,7 @@ function renderWithResponses(...responses: Response[]) {
 function renderWithFetch(
   fetch: (path: string, init?: RequestInit) => Promise<Response>,
   appearance?: object,
+  path = "/",
 ) {
   // The look has its own tests, so it usually fails, and every other request is about something else.
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
@@ -36,11 +37,13 @@ function renderWithFetch(
   });
   const client = createQueryClient();
   client.setDefaultOptions({ queries: { retry: false } });
+  const router = createMemoryRouter([{ path: "*", element: <App /> }], { initialEntries: [path] });
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={createMemoryRouter([{ path: "*", element: <App /> }])} />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return router;
 }
 
 test("recovers from a server failure when the person tries again", async () => {
@@ -64,6 +67,17 @@ test("explains why a login was refused", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Log in" }));
 
   expect((await screen.findByRole("alert")).textContent).toBe("Wrong password.");
+});
+
+test("shows the login form at an address below the Settings, without leaving it", async () => {
+  const router = renderWithFetch(
+    async () => Response.json({ state: "logged-out" }),
+    undefined,
+    "/settings/code",
+  );
+
+  expect(await screen.findByLabelText("Password")).toBeTruthy();
+  expect(router.state.location.pathname).toBe("/settings/code");
 });
 
 test("returns to login when the session ends while the page is open", async () => {

@@ -51,3 +51,15 @@ test("the editor tab speaks the chosen language", () => {
 
   expect(document.title).toBe("Editando a página — Home lab");
 });
+
+test("the tab of an address below the Settings names the Settings", () => {
+  applyIdentity(identity, { pathname: "/settings/code" });
+
+  expect(document.title).toBe("Settings — Home lab");
+});
+
+test("an address that only starts like the Settings is not named after them", () => {
+  applyIdentity(identity, { pathname: "/settingsx" });
+
+  expect(document.title).toBe("Home lab");
+});
