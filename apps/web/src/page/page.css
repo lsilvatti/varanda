@@ -155,6 +155,7 @@
   }
 
   .varanda-figures {
+    container-type: inline-size;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
     gap: 1rem 1.5rem;
@@ -183,7 +184,8 @@
       grid-column: 1 / -1;
     }
     &[data-shown-as="ring"] {
-      grid-template-columns: 4.5rem minmax(0, 1fr);
+      --ring-size: 4.5rem;
+      grid-template-columns: var(--ring-size) minmax(0, 1fr);
       /* The text stays in the middle of the ring, however many lines there are. */
       grid-template-rows: 1fr repeat(3, auto) 1fr;
       align-content: center;
@@ -360,7 +362,6 @@
       line-height: 1.25;
     }
     & .varanda-figure[data-shown-as="ring"] {
-      grid-template-columns: 3.5rem minmax(0, 1fr);
       column-gap: 0.5rem;
     }
     & .varanda-figure-value {
@@ -407,18 +408,20 @@
       align-self: center;
       margin-top: 0;
     }
-    & .varanda-figure:not([data-shown-as="meter"]) .varanda-figure-name {
+    & .varanda-figure:not([data-shown-as="meter"], [data-shown-as="ring"]) .varanda-figure-name {
       grid-column: 1 / 3;
     }
     & .varanda-figure[data-shown-as="ring"] {
-      & :is(.varanda-figure-model, .varanda-figure-details) {
-        grid-column: 1 / 3;
-      }
-      & :is(.varanda-ring, .varanda-figure-value) {
-        grid-column: 3;
-        justify-self: end;
-        width: 3.5rem;
-        text-align: center;
+      @container (width >= 11rem) {
+        & :is(.varanda-figure-name, .varanda-figure-model, .varanda-figure-details) {
+          grid-column: 1 / 3;
+        }
+        & :is(.varanda-ring, .varanda-figure-value) {
+          grid-column: 3;
+          justify-self: end;
+          width: var(--ring-size);
+          text-align: center;
+        }
       }
     }
   }
@@ -430,9 +433,42 @@
       grid-column: -2;
       font-size: 1.125rem;
     }
-    & .varanda-figure[data-shown-as="ring"] .varanda-figure-value {
-      padding-inline: 0.25rem;
-      font-size: 0.8125rem;
+    & .varanda-figure[data-shown-as="ring"] {
+      --ring-size: 3.5rem;
+
+      & .varanda-figure-value {
+        padding-inline: 0.25rem;
+        font-size: 0.8125rem;
+      }
+    }
+  }
+
+  /* Below a figure's minimum width (such as 200% text on a phone), stack the text under the ring. */
+  @container (width < 11rem) {
+    .varanda-server .varanda-figure[data-shown-as="ring"] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto;
+      align-content: start;
+
+      & :is(.varanda-ring, .varanda-figure-value) {
+        grid-area: 1 / 1;
+        align-self: center;
+        justify-self: start;
+        width: min(100%, var(--ring-size));
+      }
+      & .varanda-figure-value {
+        text-align: center;
+      }
+      & .varanda-figure-name {
+        grid-area: 2 / 1;
+        margin-top: 0.375rem;
+      }
+      & .varanda-figure-model {
+        grid-area: 3 / 1;
+      }
+      & .varanda-figure-details {
+        grid-area: 4 / 1;
+      }
     }
   }
 
