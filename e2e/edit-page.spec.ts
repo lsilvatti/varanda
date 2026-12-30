@@ -270,7 +270,7 @@ test("Services open in a new tab when the Administrator prefers it", async ({ pa
   await page.goto("/settings");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
-  await openSection(page, "General");
+  await openSection(page, "Page");
   await page.getByLabel("Open Services in a new tab").check();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");

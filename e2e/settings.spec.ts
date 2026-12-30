@@ -480,6 +480,42 @@ for (const [width, height] of [
   });
 }
 
+for (const width of [320, 390, 768, 1024, 1440]) {
+  test(`at ${width} pixels wide, Save leads from another section to the invalid value`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/settings/general");
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    const name = page.getByLabel("Installation name");
+    const unsaved = page.getByText("Unsaved changes", { exact: true });
+    const isWithinTheWindow = () =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      );
+    await name.fill("   ");
+
+    for (const section of ["Page", "Access without login", "Theme", "Custom code", "Export"]) {
+      await openSection(page, section);
+      await expect(name).toBeHidden();
+      expect(await isWithinTheWindow(), section).toBe(true);
+    }
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page).toHaveURL("/settings/general");
+    await expect(name).toBeFocused();
+    expect(await isBelowTheTop(page, name)).toBe(true);
+
+    // Into the other layout and back, with what was typed still unsaved.
+    for (const next of [width < 1024 ? 1440 : 390, width]) {
+      await page.setViewportSize({ width: next, height: 800 });
+      await expect(name).toHaveValue("   ");
+      await expect(unsaved).toBeInViewport({ ratio: 1 });
+      expect(await isWithinTheWindow(), `resized to ${next}`).toBe(true);
+    }
+  });
+}
+
 test("a window narrowed while a field has the focus keeps both, without an address", async ({
   page,
 }) => {
@@ -534,6 +570,10 @@ test("keeps heading hierarchy, choice option height and Create a Theme layout ac
     { width: 1440, height: 900 },
   ]) {
     await page.setViewportSize(viewport);
+    // The arrow to the list comes and goes a moment after the window changes.
+    await expect(page.getByRole("link", { name: "Back to the sections" })).toBeVisible({
+      visible: viewport.width < 1024,
+    });
     await openSection(page, "Theme");
     const sizes = await page.evaluate(() => {
       const sizeOf = (selector: string) => {
