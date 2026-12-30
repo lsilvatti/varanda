@@ -5,7 +5,7 @@ import { figureList } from "./figure-list.ts";
 const gpu = { usedPercent: 99, memoryUsedPercent: 20, temperatureInCelsius: 70 };
 const disk = { usedBytes: 9, totalBytes: 10 };
 const figures: Figures = {
-  processor: { usedPercent: 100, temperatureInCelsius: 80 },
+  processor: { name: "Ryzen", usedPercent: 100, temperatureInCelsius: 80 },
   memory: { usedPercent: 89.9, usedBytes: 8, totalBytes: 16 },
   gpus: [{ id: "0", name: "Radeon", ...gpu }],
   disks: [
@@ -43,14 +43,27 @@ test("only what fills up is ever almost full", () => {
   expect(idsOf(almostFull)).toEqual(["disk /"]);
 });
 
-test("names a GPU only when there is another", () => {
-  const nameOfGpus = (gpus: Figures["gpus"]) =>
-    figureList({ ...figures, gpus }, everything)
-      .filter(({ kind }) => kind === "gpu")
-      .map(({ name }) => name);
-  expect(nameOfGpus(figures.gpus)).toEqual([null]);
-  expect(nameOfGpus([...figures.gpus, { id: "1", name: "Arc", ...gpu }])).toEqual([
-    "Radeon",
-    "Arc",
+test("gives the processor and every GPU their model, under the usual name", () => {
+  const modelsOf = (value: Figures) =>
+    figureList(value, everything)
+      .filter(({ kind }) => kind === "processor" || kind === "gpu")
+      .map(({ name, model }) => [name, model]);
+  expect(modelsOf(figures)).toEqual([
+    [null, "Ryzen"],
+    [null, "Radeon"],
+  ]);
+  expect(
+    modelsOf({
+      ...figures,
+      processor: { name: null, usedPercent: 1, temperatureInCelsius: null },
+      gpus: [
+        { id: "0", ...gpu, name: "" },
+        { id: "1", ...gpu, name: "Arc" },
+      ],
+    }),
+  ).toEqual([
+    [null, null],
+    [null, null],
+    [null, "Arc"],
   ]);
 });

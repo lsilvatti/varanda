@@ -77,7 +77,7 @@ export function ServerBlock(props: Props) {
 type FigureProps = { figure: Figure; shownAs: Server["figuresShownAs"]; history: UsageMoment[] };
 
 function FigureItem({ figure, shownAs, history }: FigureProps) {
-  const { kind, name, usedPercent, isAlmostFull, amount } = figure;
+  const { kind, name, model, usedPercent, isAlmostFull, amount } = figure;
   const { temperatureInCelsius: temperature, memoryUsedPercent: memory } = figure;
   const { t } = useTranslation();
   const measures = useMeasures();
@@ -110,6 +110,7 @@ function FigureItem({ figure, shownAs, history }: FigureProps) {
         {usedPercent === null ? "–" : measures.percent(usedPercent)}
         {shownAs !== "ring" && almostFullMark}
       </dd>
+      {model && <dd className="varanda-figure-model">{model}</dd>}
       <UsageDrawing figure={figure} shownAs={shownAs} history={history} />
       {details.length > 0 && <dd className="varanda-figure-details">{details.join(" · ")}</dd>}
     </div>

@@ -150,11 +150,13 @@
     align-content: start;
     column-gap: 0.5rem;
 
-    & > :is(.varanda-meter, .varanda-history, .varanda-figure-details) {
+    & > :is(.varanda-figure-model, .varanda-meter, .varanda-history, .varanda-figure-details) {
       grid-column: 1 / -1;
     }
     [data-shown-as="ring"] & {
       grid-template-columns: 4.5rem minmax(0, 1fr);
+      /* The text stays in the middle of the ring, however many lines there are. */
+      grid-template-rows: 1fr repeat(3, auto) 1fr;
       align-content: center;
       column-gap: 0.75rem;
     }
@@ -179,26 +181,27 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .varanda-figure-details {
-    margin-top: 0.25rem;
+  :is(.varanda-figure-model, .varanda-figure-details) {
     color: var(--surface-muted, var(--varanda-muted));
     font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
 
+  .varanda-figure-details {
+    margin-top: 0.25rem;
+  }
+
   /* The number goes inside the ring, with the name and the details beside both. */
   [data-shown-as="ring"] {
     & .varanda-figure-name {
-      grid-area: 1 / 2;
-      align-self: end;
+      grid-area: 2 / 2;
     }
-    & .varanda-figure:not(:has(.varanda-figure-details)) .varanda-figure-name {
-      grid-row: 1 / 3;
-      align-self: center;
+    & .varanda-figure-model {
+      grid-area: 3 / 2;
     }
     & :is(.varanda-ring, .varanda-figure-value) {
-      grid-area: 1 / 1 / 3;
+      grid-area: 1 / 1 / -1;
       align-self: center;
     }
     & .varanda-figure-value {
@@ -209,16 +212,21 @@
       white-space: nowrap;
     }
     & .varanda-figure-details {
-      grid-area: 2 / 2;
-      align-self: start;
+      grid-area: 4 / 2;
       margin-top: 0;
     }
   }
 
   [data-shown-as="number"] .varanda-figure-value {
-    grid-area: 2 / 1 / 2 / -1;
+    /* The second line is for the model. */
+    grid-area: 3 / 1 / 3 / -1;
     font-size: 1.75rem;
     line-height: 1.2;
+  }
+
+  /* Or they would take the line of a model that is not there. */
+  [data-shown-as="number"] .varanda-figure-details {
+    grid-row: 4;
   }
 
   .varanda-meter {

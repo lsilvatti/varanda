@@ -6,6 +6,8 @@ export type Figure = {
   kind: "processor" | "memory" | "gpu" | "disk";
   /** Null to use the usual one for its kind. */
   name: string | null;
+  /** Of the hardware, shown under the name. */
+  model?: string | null;
   usedPercent: number | null;
   temperatureInCelsius?: number | null;
   memoryUsedPercent?: number | null;
@@ -31,6 +33,7 @@ export function figureList(figures: Figures, { hiddenFigures, disks }: Choices):
       id: "processor",
       kind: "processor",
       name: null,
+      model: processor.name,
       usedPercent: processor.usedPercent,
       temperatureInCelsius: temperatureOf(processor.temperatureInCelsius),
       // Working hard for a while is what a processor is for.
@@ -54,8 +57,8 @@ export function figureList(figures: Figures, { hiddenFigures, disks }: Choices):
     list.push({
       id: `gpu ${gpu.id}`,
       kind: "gpu",
-      // The product matters only to tell one from another.
-      name: gpus.length > 1 ? gpu.name : null,
+      name: null,
+      model: gpu.name || null,
       usedPercent: gpu.usedPercent,
       memoryUsedPercent: gpu.memoryUsedPercent,
       temperatureInCelsius: temperatureOf(gpu.temperatureInCelsius),

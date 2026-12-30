@@ -16,6 +16,7 @@ export async function startGlances() {
   const answers: Record<string, unknown> = {
     "/api/5/mem": { percent: 50, used: 16 * 1024 ** 3, total: 32 * 1024 ** 3 },
     "/api/5/cpu": { total: 23 },
+    "/api/5/quicklook": { cpu_name: "Intel(R) Core(TM) i5-8500T CPU @ 2.10GHz" },
     "/api/5/gpu": {
       data: [{ gpu_id: "amd0", name: "Radeon", proc: 61, mem: 45, temperature: 58 }],
     },

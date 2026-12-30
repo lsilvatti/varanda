@@ -40,6 +40,7 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   await page.reload();
 
   await expect(server.locator("dt")).toHaveText(["Processor", "Memory", "System disk", "Films"]);
+  await expect(server.locator(".varanda-figure-model")).toHaveText(["Intel Core i5-8500T"]);
   await expect(server.locator("[data-is-almost-full]")).toContainText("Films");
   // Disks change too slowly for a chart.
   await expect(server.locator(".varanda-history")).toHaveCount(2);

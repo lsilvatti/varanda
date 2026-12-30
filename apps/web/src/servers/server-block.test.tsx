@@ -28,7 +28,7 @@ const baseServer: Server = {
 };
 
 const sampleFigures: Figures = {
-  processor: { usedPercent: 25, temperatureInCelsius: 45 },
+  processor: { name: null, usedPercent: 25, temperatureInCelsius: 45 },
   memory: { usedPercent: 50, usedBytes: 8e9, totalBytes: 16e9 },
   gpus: [],
   disks: [],
@@ -104,7 +104,7 @@ test("places the almostFull marker beside the figure name in ring mode", () => {
       state: "online",
       offlineSince: null,
       figures: {
-        processor: { usedPercent: 9.5, temperatureInCelsius: null },
+        processor: { name: null, usedPercent: 9.5, temperatureInCelsius: null },
         memory: { usedPercent: 100, usedBytes: 16e9, totalBytes: 16e9 },
         gpus: [],
         disks: [],
@@ -133,7 +133,7 @@ test("keeps the almostFull marker inside the figure value outside ring mode", ()
       state: "online",
       offlineSince: null,
       figures: {
-        processor: { usedPercent: 25, temperatureInCelsius: null },
+        processor: { name: null, usedPercent: 25, temperatureInCelsius: null },
         memory: { usedPercent: 93, usedBytes: 15e9, totalBytes: 16e9 },
         gpus: [],
         disks: [],
@@ -156,7 +156,7 @@ test("separates multiple figure detail items with a middle dot", () => {
       state: "online",
       offlineSince: null,
       figures: {
-        processor: { usedPercent: 25, temperatureInCelsius: 45 },
+        processor: { name: null, usedPercent: 25, temperatureInCelsius: 45 },
         memory: { usedPercent: 50, usedBytes: 8e9, totalBytes: 16e9 },
         gpus: [
           {
@@ -179,4 +179,37 @@ test("separates multiple figure detail items with a middle dot", () => {
   );
   expect(gpuDetails?.textContent).toContain(" · ");
   expect(gpuDetails?.textContent).not.toContain(", ");
+});
+
+test("shows each model under the short name", () => {
+  const { container } = renderBlock({
+    report: {
+      state: "online",
+      offlineSince: null,
+      figures: {
+        ...sampleFigures,
+        processor: { name: "AMD Ryzen 5 5600G", usedPercent: 25, temperatureInCelsius: null },
+        gpus: [
+          {
+            id: "0",
+            name: "GeForce RTX 3060",
+            usedPercent: 4,
+            memoryUsedPercent: null,
+            temperatureInCelsius: null,
+          },
+        ],
+      },
+      history: [],
+    },
+  });
+
+  for (const [kind, name, model] of [
+    ["processor", "Processor", "AMD Ryzen 5 5600G"],
+    ["gpu", "GPU", "GeForce RTX 3060"],
+  ]) {
+    const figure = container.querySelector(`.varanda-figure[data-kind="${kind}"]`);
+    expect(figure?.querySelector("dt")?.textContent).toBe(name);
+    expect(figure?.querySelector(".varanda-figure-model")?.textContent).toBe(model);
+  }
+  expect(container.querySelector('[data-kind="memory"] .varanda-figure-model')).toBeNull();
 });

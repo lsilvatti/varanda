@@ -31,6 +31,7 @@ const memory = { percent: 50, used: 8, total: 16 };
 const inVersion5: Record<string, unknown> = {
   "/api/5/mem": memory,
   "/api/5/cpu": { total: 12.5 },
+  "/api/5/quicklook": { cpu_name: "Intel(R) Core(TM) i5-8500T CPU @ 2.10GHz" },
   "/api/5/gpu": { data: [gpu] },
   "/api/5/fs": { data: disks },
   "/api/5/sensors": { data: sensors },
@@ -39,6 +40,7 @@ const inVersion5: Record<string, unknown> = {
 const inVersion4: Record<string, unknown> = {
   "/api/4/mem": memory,
   "/api/4/cpu": { total: 12.5 },
+  "/api/4/quicklook": { cpu_name: "Intel(R) Core(TM) i5-8500T CPU @ 2.10GHz" },
   "/api/4/gpu": [gpu],
   "/api/4/fs": disks,
   "/api/4/sensors": sensors,
@@ -84,7 +86,11 @@ test.each([
   expect(await read(target)).toEqual({
     isReachable: true,
     figures: {
-      processor: { usedPercent: 12.5, temperatureInCelsius: 62 },
+      processor: {
+        name: "Intel Core i5-8500T",
+        usedPercent: 12.5,
+        temperatureInCelsius: 62,
+      },
       memory: { usedPercent: 50, usedBytes: 8, totalBytes: 16 },
       gpus: [
         {
@@ -111,7 +117,7 @@ test.each([
   // From then on it knows which version answers there.
   paths = [];
   await read(target);
-  expect(paths).toHaveLength(6);
+  expect(paths).toHaveLength(7);
 });
 
 test("leaves out what a server does not say", async () => {
@@ -119,6 +125,29 @@ test("leaves out what a server does not say", async () => {
   expect(await read(target)).toMatchObject({
     isReachable: true,
     figures: { processor: null, gpus: [], disks: [], uptimeInSeconds: null },
+  });
+});
+
+test.each([
+  ["no quicklook", undefined],
+  ["no name in it", { cpu: 3 }],
+  ["an empty name", { cpu_name: "" }],
+])("reads the processor without its model when there is %s", async (_, quicklook) => {
+  answers = { ...inVersion5, "/api/5/quicklook": quicklook };
+  expect(await read(target)).toMatchObject({
+    isReachable: true,
+    figures: { processor: { name: null, usedPercent: 12.5 } },
+  });
+});
+
+test("keeps the model of a GPU clean, and empty when it has none", async () => {
+  const gpus = [
+    { ...gpu, name: "Intel(R)  UHD Graphics 630" },
+    { ...gpu, gpu_id: 1, name: null },
+  ];
+  answers = { ...inVersion5, "/api/5/gpu": { data: gpus } };
+  expect(await read(target)).toMatchObject({
+    figures: { gpus: [{ name: "Intel UHD Graphics 630" }, { name: "" }] },
   });
 });
 

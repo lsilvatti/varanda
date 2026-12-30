@@ -284,7 +284,12 @@ const temperatureSchema = z.number().nullable();
 /** Of one server, now. What it does not say is null or missing. */
 export const figuresSchema = z.object({
   processor: z
-    .object({ usedPercent: usageSchema, temperatureInCelsius: temperatureSchema })
+    .object({
+      /** Its model. Null when the Server does not say it. */
+      name: z.string().nullable(),
+      usedPercent: usageSchema,
+      temperatureInCelsius: temperatureSchema,
+    })
     .nullable(),
   memory: z
     .object({ usedPercent: usageSchema, usedBytes: z.number(), totalBytes: z.number() })
@@ -292,6 +297,7 @@ export const figuresSchema = z.object({
   gpus: z.array(
     z.object({
       id: z.string(),
+      /** Its model. Empty when the Server does not say it. */
       name: z.string(),
       usedPercent: usageSchema.nullable(),
       memoryUsedPercent: usageSchema.nullable(),

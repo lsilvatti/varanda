@@ -72,7 +72,7 @@ const server = (name: string): Server => ({
   password: { kind: "typed", text: "secret" },
   acceptsInvalidCertificate: true,
   figuresShownAs: "meter",
-  hiddenFigures: ["memory", "temperature", "uptime"],
+  hiddenFigures: ["memory", "gpu", "temperature", "uptime"],
   disks: [
     { id: "/rootfs", name: "private-disk", isShown: false },
     { id: "/mnt/films", name: "Films", isShown: true },
@@ -121,7 +121,7 @@ test("a Visitor receives the Page, and nothing private", async () => {
   expect(settings.customJavaScript).toEqual([]);
   expect(statuses.statuses).toMatchObject([{ serviceId: media.services[0]?.id, state: "online" }]);
   expect(report.figures).toEqual({
-    processor: { usedPercent: 12, temperatureInCelsius: null },
+    processor: { name: "Ryzen", usedPercent: 12, temperatureInCelsius: null },
     memory: null,
     gpus: [],
     disks: [{ id: "0", name: "Films", usedPercent: 2, usedBytes: 2, totalBytes: 100 }],

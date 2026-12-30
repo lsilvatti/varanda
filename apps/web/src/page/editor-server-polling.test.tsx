@@ -33,7 +33,7 @@ const page: Page = {
 };
 
 const figures: Figures = {
-  processor: { usedPercent: 25, temperatureInCelsius: null },
+  processor: { name: null, usedPercent: 25, temperatureInCelsius: null },
   memory: null,
   gpus: [],
   disks: [{ id: "/", name: "Root", usedPercent: 10, usedBytes: 1e9, totalBytes: 1e10 }],

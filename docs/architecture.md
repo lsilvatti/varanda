@@ -143,6 +143,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 ## Servers
 
 - A Server shows how much of its processor, memory, GPUs and disks is in use, with temperatures and the time since it started when it says them. The Administrator hides what is not wanted. What a Server does not say is left out.
+- The model of the processor and of each GPU appears under the short name, without trademark signs and clock speed. It goes with its Figure: hiding that hides the model, also from Visitors.
 - The Figures come from [Glances](https://glances.readthedocs.io), which runs on each Server. See [ADR 0006](adr/0006-server-figures-come-from-glances.md). Versions 4 and 5 answer at different addresses and in different forms, so Varanda finds out which one is there. It asks only for the parts it shows, never for the list of processes.
 - Only Varanda contacts Glances, and only while someone has the Page or the editor in sight. The browser asks every 5 seconds, and everyone looking shares one request. The Figures are never saved, because constant writes wear out SD cards.
 - The Administrator chooses how each Server draws the use: a bar, a ring, only the number, or a chart with columns for the last 5 minutes. Those minutes are kept in memory, so the chart starts empty when Varanda restarts, and has gaps for the time when nobody was looking. Collecting all the time would fill them, but it would keep every Server busy all day for a chart nobody sees. Disks keep the bar in place of the chart, because they hardly change in minutes.

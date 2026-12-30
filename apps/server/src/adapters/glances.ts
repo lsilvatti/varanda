@@ -1,6 +1,7 @@
 import { text } from "node:stream/consumers";
 import type { Figures, ServerTest } from "@varanda/contract";
 import { z } from "zod";
+import { modelName } from "../servers/model-name.ts";
 import type { ReadFigures, ServerTarget } from "../servers/ports.ts";
 import { request } from "./http-client.ts";
 
@@ -48,19 +49,25 @@ export function createGlances({ timeoutInMilliseconds = 5_000 } = {}): ReadFigur
       const memory = memorySchema.safeParse(await get(target, api, "mem"));
       if (!memory.success) continue;
       knownApis.set(target.address, api);
-      const [processor, gpus, disks, sensors, uptime] = await Promise.all(
-        ["cpu", "gpu", "fs", "sensors", "uptime"].map((plugin) => get(target, api, plugin)),
+      const [processor, quicklook, gpus, disks, sensors, uptime] = await Promise.all(
+        ["cpu", "quicklook", "gpu", "fs", "sensors", "uptime"].map((plugin) =>
+          get(target, api, plugin),
+        ),
       );
       const { percent, used, total } = memory.data;
       const usage = processorSchema.safeParse(processor).data;
       return {
         processor: usage
-          ? { usedPercent: usage.total, temperatureInCelsius: processorTemperature(sensors) }
+          ? {
+              name: modelName(quicklookSchema.safeParse(quicklook).data?.cpu_name ?? ""),
+              usedPercent: usage.total,
+              temperatureInCelsius: processorTemperature(sensors),
+            }
           : null,
         memory: { usedPercent: percent, usedBytes: used, totalBytes: total },
         gpus: listOf(gpuSchema, gpus).map(({ gpu_id: id, name, proc, mem, temperature }) => ({
           id: String(id),
-          name: name || "GPU",
+          name: modelName(name ?? "") ?? "",
           usedPercent: proc,
           memoryUsedPercent: mem,
           temperatureInCelsius: temperature,
@@ -99,6 +106,7 @@ const amount = z.number().min(0);
 const optionalAmount = amount.nullable().catch(null);
 
 const processorSchema = z.object({ total: amount });
+const quicklookSchema = z.object({ cpu_name: z.string() });
 const memorySchema = z.object({ percent: amount, used: amount, total: amount });
 const gpuSchema = z.object({
   gpu_id: z.union([z.string(), z.number()]),
