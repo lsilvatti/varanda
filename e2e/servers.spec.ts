@@ -46,6 +46,8 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   await expect(server.locator(".varanda-history")).toHaveCount(2);
   await expect(server.locator(".varanda-meter")).toHaveCount(2);
   await expect(server.getByTitle(/: 23%$/)).toBeVisible();
+  // Readable without pointing at a column.
+  await expect(server.getByText("5 min · min 23% · max 23%")).toBeVisible();
   await expect(server.getByText("16 GB of 32 GB")).toBeVisible();
   await expect(server.getByText("On for 12 days")).toBeVisible();
 

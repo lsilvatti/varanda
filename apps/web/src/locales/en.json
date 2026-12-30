@@ -160,6 +160,8 @@
       "number": "Number"
     },
     "historyHelp": "The last {{minutes}} minutes, for as long as someone has the page open. Disks keep the bar, because they change slowly.",
+    "historyCaption": "{{minutes}} min · min {{lowest}} · max {{highest}}",
+    "historyCollecting": "Collecting history ({{minutes}} min)…",
     "historySummary": "Lowest {{lowest}} and highest {{highest}} in the last {{minutes}} minutes.",
     "shown": "What to show",
     "allHidden": "Everything is hidden, so nothing will be shown on the server.",

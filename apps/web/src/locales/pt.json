@@ -160,6 +160,8 @@
       "number": "Número"
     },
     "historyHelp": "Os últimos {{minutes}} minutos, enquanto alguém estiver com a página aberta. Os discos continuam em barra, porque mudam devagar.",
+    "historyCaption": "{{minutes}} min · mín {{lowest}} · máx {{highest}}",
+    "historyCollecting": "Coletando histórico ({{minutes}} min)…",
     "historySummary": "Mínimo de {{lowest}} e máximo de {{highest}} nos últimos {{minutes}} minutos.",
     "shown": "O que mostrar",
     "allHidden": "Tudo está oculto, então nada será mostrado no servidor.",

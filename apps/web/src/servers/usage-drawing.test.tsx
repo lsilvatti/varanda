@@ -45,16 +45,30 @@ function read(element: Element | null) {
   return copy.textContent;
 }
 
-test("a History chart says its lowest and highest to a screen reader", () => {
-  const chart = draw([at(3, 12), at(13, 80), at(23, 50)]);
+const summaryOf = () => document.querySelector(".varanda-history-summary");
 
-  expect(chart?.getAttribute("aria-hidden")).toBeNull();
-  expect(read(chart)).toBe("Lowest 12% and highest 80% in the last 5 minutes.");
+test("a History chart writes its window, lowest and highest under it", () => {
+  draw([at(3, 12), at(13, 80), at(23, 50)]);
+
+  expect(summaryOf()?.querySelector('[aria-hidden="true"]')?.textContent).toBe(
+    "5 min · min 12% · max 80%",
+  );
 });
 
-test("a History chart with nothing drawn has nothing to say", () => {
-  const chart = draw([at(3, null)]);
+test("a History chart says its lowest and highest to a screen reader as a sentence", () => {
+  const chart = draw([at(3, 12), at(13, 80), at(23, 50)]);
 
   expect(chart?.getAttribute("aria-hidden")).toBe("true");
-  expect(chart?.textContent).toBe("");
+  expect(read(summaryOf())).toBe("Lowest 12% and highest 80% in the last 5 minutes.");
+});
+
+test.each([
+  ["no reading", []],
+  ["no value", [at(3, null)]],
+])("a History chart with %s says it is collecting", (_, history) => {
+  const chart = draw(history);
+
+  expect(chart?.getAttribute("aria-hidden")).toBeNull();
+  expect(read(chart)).toBe("Collecting history (5 min)…");
+  expect(summaryOf()?.textContent).toBe("");
 });

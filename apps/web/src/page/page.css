@@ -150,7 +150,14 @@
     align-content: start;
     column-gap: 0.5rem;
 
-    & > :is(.varanda-figure-model, .varanda-meter, .varanda-history, .varanda-figure-details) {
+    &
+      > :is(
+        .varanda-figure-model,
+        .varanda-meter,
+        .varanda-history,
+        .varanda-history-summary,
+        .varanda-figure-details
+      ) {
       grid-column: 1 / -1;
     }
     [data-shown-as="ring"] & {
@@ -181,7 +188,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  :is(.varanda-figure-model, .varanda-figure-details) {
+  :is(.varanda-figure-model, .varanda-figure-details, .varanda-history-summary) {
     color: var(--surface-muted, var(--varanda-muted));
     font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
@@ -268,6 +275,26 @@
       border-radius: 2px 2px 0 0;
       background-color: var(--use-color);
     }
+    /* The message shown until there is something to draw. */
+    & > span {
+      margin: auto;
+      color: var(--surface-muted, var(--varanda-muted));
+      font-size: 0.875rem;
+      text-align: center;
+    }
+  }
+
+  /* Its line is there before it has text. */
+  .varanda-history-summary {
+    min-height: 1lh;
+    margin-top: 0.25rem;
+  }
+
+  /* Disks keep the bar, so they start a row of their own instead of sharing one with the charts. */
+  [data-shown-as="history"]
+    .varanda-figure:not([data-kind="disk"])
+    + .varanda-figure[data-kind="disk"] {
+    grid-column-start: 1;
   }
 
   .varanda-ring {
