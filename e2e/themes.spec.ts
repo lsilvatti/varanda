@@ -371,6 +371,18 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   const boxBefore = await services320.boundingBox();
   await services.getByLabel(/^Border:/).fill("2");
   await expect(dialog.getByRole("radio", { name: "Services (changed)" })).toBeChecked();
+  // The mark is still seen in high contrast, which replaces the colors of the Theme.
+  await page.emulateMedia({ forcedColors: "active" });
+  const [option, mark] = await dialog
+    .locator(".varanda-choice-option", { hasText: "Services (changed)" })
+    .evaluate((element) =>
+      [element, element.querySelector(".varanda-choice-mark")].map(
+        (part) => part && getComputedStyle(part).backgroundColor,
+      ),
+    );
+  expect(mark).toBeTruthy();
+  expect(mark).not.toBe(option);
+  await page.emulateMedia({ forcedColors: null });
   expect((await services320.boundingBox())?.width).toBe(boxBefore?.width);
   await expect.poll(sticksOut).toEqual([]);
   await services.getByRole("button", { name: "Back to the default" }).click();

@@ -330,15 +330,17 @@
 
   /* High contrast keeps no other background color than these. */
   @media (forced-colors: active) {
+    .varanda-choice-option:has(:checked),
     .varanda-side-menu a[aria-current="page"] {
       background-color: Highlight;
       color: HighlightText;
       forced-color-adjust: none;
     }
+    .varanda-choice-mark,
     .varanda-side-menu-mark {
       background-color: CanvasText;
 
-      [aria-current="page"] > & {
+      :is(.varanda-choice-option:has(:checked), [aria-current="page"]) > & {
         background-color: HighlightText;
       }
     }

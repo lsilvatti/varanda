@@ -443,6 +443,19 @@ test("keeps heading hierarchy, choice option height and Create a Theme layout ac
     expect(height).toBeGreaterThanOrEqual(40);
   }
 
+  // High contrast replaces the colors of the Theme, and the chosen option still stands out.
+  await page.emulateMedia({ forcedColors: "active" });
+  const [chosen, field] = await page.getByRole("radio", { name: "Celsius" }).evaluate((radio) => {
+    const backgroundOf = (selector: string) => {
+      const element = radio.closest(selector);
+      return element && getComputedStyle(element).backgroundColor;
+    };
+    return [backgroundOf(".varanda-choice-option:has(:checked)"), backgroundOf(".varanda-choice")];
+  });
+  expect(chosen).toBeTruthy();
+  expect(chosen).not.toBe(field);
+  await page.emulateMedia({ forcedColors: null });
+
   await openSection(page, "Theme");
   await page.setViewportSize({ width: 320, height: 568 });
   const createTheme = page.getByRole("button", { name: "Create a Theme" });
