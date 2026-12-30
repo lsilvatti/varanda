@@ -82,8 +82,13 @@ test("each request answers for the sections with something it would change", () 
 });
 
 test("the sections come in the order they have on the screen", () => {
-  const draft: Draft = { ...saved, name: "Home", language: "pt" };
-  expect(unsavedSections("identity", draft, saved)).toEqual(["identity", "general"]);
+  const draft: Draft = {
+    ...saved,
+    customJavaScript: [{ key: 0, name: "Banner", content: "1" }],
+    openNetworks: { listed: ["10.0.0.0/8"], typed: "" },
+    checkInterval: "30",
+  };
+  expect(unsavedSections("settings", draft, saved)).toEqual(["page", "networks", "customCode"]);
 });
 
 test("the changed sections are those of every request, also by what is typed but not added", () => {
@@ -91,11 +96,18 @@ test("the changed sections are those of every request, also by what is typed but
   const draft: Draft = {
     ...saved,
     language: "pt",
+    checkInterval: "30",
     openNetworks: { ...saved.openNetworks, typed: "10.0" },
     customCss: [],
     themeId: "night",
   };
-  expect(changedSections(draft, saved)).toEqual(["general", "networks", "theme", "customCode"]);
+  expect(changedSections(draft, saved)).toEqual([
+    "general",
+    "page",
+    "networks",
+    "theme",
+    "customCode",
+  ]);
 });
 
 test("a failure points at the section the answer is about, or else at all that were not saved", () => {
@@ -113,10 +125,10 @@ test("a failure points at the section the answer is about, or else at all that w
   expect(failed("settings", new ApiError("network-not-private"))).toEqual(["networks"]);
   expect(failed("settings", new ApiError("invalid-request"))).toEqual(["customCode"]);
   expect(failed("settings", new TypeError("Failed to fetch"))).toEqual([
-    "general",
+    "page",
     "networks",
     "customCode",
   ]);
-  expect(failed("identity", new ApiError("image-not-accepted"))).toEqual(["identity"]);
-  expect(failed("identity", new ApiError("invalid-request"))).toEqual(["identity", "general"]);
+  expect(failed("identity", new ApiError("image-not-accepted"))).toEqual(["general"]);
+  expect(failed("identity", new ApiError("invalid-request"))).toEqual(["general"]);
 });

@@ -282,7 +282,7 @@ test("a failure at the first request leaves everything to be saved again", async
 
   const alert = await refusalIn("Access without login");
   expect(alert.textContent).toBe(
-    "Could not save: Access without login. Only private networks can be opened, such as 192.168.1.0/24. Still to be saved: Name and logo, General, Theme, and Custom code.",
+    "Could not save: Access without login. Only private networks can be opened, such as 192.168.1.0/24. Still to be saved: General, Page, Theme, and Custom code.",
   );
   expect(document.activeElement).toBe(alert);
   expect(screen.getAllByRole("alert")).toEqual([alert]);
@@ -314,10 +314,8 @@ test("a failure at a middle request keeps what came before it as saved", async (
 
   fireEvent.click(save);
 
-  const alert = await refusalIn("Name and logo");
-  expect(alert.textContent).toMatch(
-    /^Could not save: Name and logo\. This image was not accepted\./,
-  );
+  const alert = await refusalIn("General");
+  expect(alert.textContent).toMatch(/^Could not save: General\. This image was not accepted\./);
   expect(alert.textContent).toMatch(/Still to be saved: Theme and Custom code\.$/);
 
   server.failures.clear();
@@ -397,9 +395,7 @@ test("typing while it saves neither hides a failure nor is lost", async () => {
   expect(save.disabled).toBe(true);
   release();
 
-  expect((await screen.findByRole("alert")).textContent).toMatch(
-    /^Could not save: Name and logo\./,
-  );
+  expect((await screen.findByRole("alert")).textContent).toMatch(/^Could not save: General\./);
   expect(name.value).toBe("Beach house");
 });
 
@@ -457,14 +453,14 @@ test("shows one section at a time, each at its own address", async () => {
       .getAllByRole("link")
       .map((link) => link.textContent),
   ).toEqual([
-    "Name and logo",
     "General",
+    "Page",
     "Access without login",
     "Theme",
     "Custom code",
     "Export and Import",
   ]);
-  expect(openRegions()).toEqual(["Name and logo"]);
+  expect(openRegions()).toEqual(["General"]);
   expect(address()).toBe("/settings");
 
   openSection("Access without login");
@@ -472,7 +468,7 @@ test("shows one section at a time, each at its own address", async () => {
   expect(openRegions()).toEqual(["Access without login"]);
   expect(address()).toBe("/settings/access");
   expect(menuLink("Access without login").getAttribute("aria-current")).toBe("page");
-  expect(menuLink("Name and logo").getAttribute("aria-current")).toBeNull();
+  expect(menuLink("General").getAttribute("aria-current")).toBeNull();
 });
 
 test("an address opens its section, and an unknown one leads to the Settings", async () => {
@@ -482,7 +478,7 @@ test("an address opens its section, and an unknown one leads to the Settings", a
   cleanup();
 
   const unknown = await showSettings(undefined, undefined, ["/settings/nothing"]);
-  expect(openRegions()).toEqual(["Name and logo"]);
+  expect(openRegions()).toEqual(["General"]);
   expect(unknown.address()).toBe("/settings");
 });
 
@@ -509,7 +505,7 @@ test("moving between sections never asks and loses nothing, and leaving still as
   openSection("Access without login");
   fireEvent.change(screen.getByLabelText("New network"), { target: { value: "10.0" } });
   openSection("Export and Import");
-  openSection("Name and logo");
+  openSection("General");
 
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(name.value).toBe("Home");
@@ -519,7 +515,7 @@ test("moving between sections never asks and loses nothing, and leaving still as
   await act(() => router.navigate(-1));
 
   expect(screen.getByRole("dialog", { name: "Leave without saving the changes?" })).toBeTruthy();
-  expect(address()).toBe("/settings/identity");
+  expect(address()).toBe("/settings/general");
 });
 
 /** What the top says, and where its arrow leads. */
@@ -558,11 +554,11 @@ test("on narrow screens, the arrow and the back gesture lead from a section to t
   expect(address()).toBe("/settings");
   expect(document.activeElement).toBe(menuLink("Theme"));
 
-  openSection("General");
+  openSection("Page");
   await act(async () => fireEvent.click(backToSections()));
   expect(address()).toBe("/settings");
-  expect(document.activeElement).toBe(menuLink("General"));
-  expect(menuLink("Name and logo").textContent).toBe("Name and logo (not saved)");
+  expect(document.activeElement).toBe(menuLink("Page"));
+  expect(menuLink("General").textContent).toBe("General (not saved)");
   expect(screen.queryByRole("dialog")).toBeNull();
 
   // The arrow left nothing behind in the history, so the Page is one step away.
@@ -588,8 +584,8 @@ test("on narrow screens, Save opens the section of an invalid value from the lis
   type("   ");
 
   save.click();
-  expect(openRegions()).toEqual(["Name and logo"]);
-  expect(topTitle().textContent).toBe("Name and logo");
+  expect(openRegions()).toEqual(["General"]);
+  expect(topTitle().textContent).toBe("General");
 
   await act(() => router.navigate(-1));
   expect(address()).toBe("/settings");
@@ -618,8 +614,8 @@ test("resizing keeps the section, what was typed and what is unsaved", async () 
   name.focus();
 
   resize(false);
-  expect(openRegions()).toEqual(["Name and logo"]);
-  expect(topTitle().textContent).toBe("Name and logo");
+  expect(openRegions()).toEqual(["General"]);
+  expect(topTitle().textContent).toBe("General");
   expect(document.activeElement).toBe(name);
   expect(name.value).toBe("Home");
   expect(discard()).toBeTruthy();
@@ -666,8 +662,8 @@ test("the menu marks the sections with unsaved changes", async () => {
 
   changeEverySection();
   expect(marked()).toEqual([
-    "Name and logo (not saved)",
     "General (not saved)",
+    "Page (not saved)",
     "Access without login (not saved)",
     "Theme (not saved)",
     "Custom code (not saved)",
@@ -702,7 +698,7 @@ test("Save opens the section of the first invalid field before the browser looks
   openSection("Export and Import");
 
   save.click();
-  expect(openRegions()).toEqual(["Name and logo"]);
+  expect(openRegions()).toEqual(["General"]);
 
   type("Varanda");
   openSection("Export and Import");
@@ -809,7 +805,7 @@ test("asks before leaving with code typed that was not applied", async () => {
 
 test("uses translated image pickers and shows the logo or Varanda symbol as the favicon preview", async () => {
   await showSettings();
-  const identity = section("Name and logo");
+  const identity = section("General");
   const logoField = identity
     .getByLabelText<HTMLInputElement>("Logo (optional)")
     .closest<HTMLElement>(".varanda-field");

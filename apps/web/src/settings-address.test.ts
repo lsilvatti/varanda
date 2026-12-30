@@ -3,8 +3,8 @@ import { addressOf, isSectionList, sectionAt, sections } from "./settings-addres
 
 test("every section has an address that leads back to it", () => {
   expect(sections.map(addressOf)).toEqual([
-    "/settings/identity",
     "/settings/general",
+    "/settings/page",
     "/settings/access",
     "/settings/themes",
     "/settings/code",

@@ -143,8 +143,8 @@ function SettingsForm({ settings, appearance }: FormProps) {
   const codesOf = { css: draft.customCss, javaScript: draft.customJavaScript };
 
   const sectionTitles: Record<Section, string> = {
-    identity: t("identity.title"),
     general: t("settings.general"),
+    page: t("settings.page"),
     networks: t("networks.title"),
     theme: t("theme.title"),
     customCode: t("customCode.title"),
@@ -327,8 +327,8 @@ function SettingsForm({ settings, appearance }: FormProps) {
               }
             }}
           >
-            <Panel {...attributesOf("identity")}>
-              {failureIn("identity")}
+            <Panel {...attributesOf("general")}>
+              {failureIn("general")}
               <Columns count={3}>
                 <InputField
                   label={t("identity.name")}
@@ -360,11 +360,6 @@ function SettingsForm({ settings, appearance }: FormProps) {
                   }
                   onChange={(favicon) => update({ favicon })}
                 />
-              </Columns>
-            </Panel>
-            <Panel {...attributesOf("general")}>
-              {failureIn("general")}
-              <Columns count={3}>
                 <SelectField
                   label={t("settings.language")}
                   value={draft.language ?? ""}
@@ -379,6 +374,11 @@ function SettingsForm({ settings, appearance }: FormProps) {
                     </option>
                   ))}
                 </SelectField>
+              </Columns>
+            </Panel>
+            <Panel {...attributesOf("page")}>
+              {failureIn("page")}
+              <Columns count={3}>
                 <SelectField
                   label={t("settings.searchEngine")}
                   help={t("settings.searchEngineHelp")}
@@ -404,17 +404,17 @@ function SettingsForm({ settings, appearance }: FormProps) {
                   onChange={(event) => update({ checkInterval: event.target.value })}
                   required
                 />
+                <ChoiceField
+                  className="max-w-xs"
+                  label={t("settings.temperatureUnit")}
+                  options={temperatureUnits.map((value) => ({
+                    value,
+                    label: t(`settings.temperatureUnits.${value}`),
+                  }))}
+                  value={draft.temperatureUnit}
+                  onChange={(temperatureUnit) => update({ temperatureUnit })}
+                />
               </Columns>
-              <ChoiceField
-                className="max-w-xs"
-                label={t("settings.temperatureUnit")}
-                options={temperatureUnits.map((value) => ({
-                  value,
-                  label: t(`settings.temperatureUnits.${value}`),
-                }))}
-                value={draft.temperatureUnit}
-                onChange={(temperatureUnit) => update({ temperatureUnit })}
-              />
               <CheckboxField
                 label={t("settings.opensInNewTab")}
                 checked={draft.opensInNewTab}

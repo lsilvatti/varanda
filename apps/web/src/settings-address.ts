@@ -7,8 +7,8 @@ export const settingsRoute = `${settingsAddress}/*`;
 
 /** What each section is called in the address, in the order of the menu. */
 const sectionNames = {
-  identity: "identity",
   general: "general",
+  page: "page",
   networks: "access",
   theme: "themes",
   customCode: "code",

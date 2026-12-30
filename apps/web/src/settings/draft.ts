@@ -99,15 +99,15 @@ export type Part = keyof Values;
 /** Where each value stands on the screen, because a part may have values of several sections. */
 const sectionOf: { [Name in Part]: Record<keyof Values[Name], Section> } = {
   settings: {
-    searchEngine: "general",
-    opensInNewTab: "general",
-    temperatureUnit: "general",
-    checkIntervalInSeconds: "general",
+    searchEngine: "page",
+    opensInNewTab: "page",
+    temperatureUnit: "page",
+    checkIntervalInSeconds: "page",
     openNetworks: "networks",
     trustedProxies: "networks",
     customJavaScript: "customCode",
   },
-  identity: { language: "general", name: "identity", logo: "identity", favicon: "identity" },
+  identity: { language: "general", name: "general", logo: "general", favicon: "general" },
   css: { customCss: "customCode" },
   choice: { themeId: "theme", changesWithTime: "theme", changes: "theme" },
 };
@@ -131,7 +131,7 @@ export function unsavedSections(part: Part, draft: Draft, saved: Draft): Section
 export function failedSections(part: Part, error: unknown, draft: Draft, saved: Draft): Section[] {
   const code = error instanceof ApiError ? error.code : undefined;
   if (code === "network-not-private") return ["networks"];
-  if (code === "image-not-accepted") return ["identity"];
+  if (code === "image-not-accepted") return ["general"];
   if (code === "invalid-request" && part === "settings") {
     const issues = settingsSchema.safeParse(valuesOf(draft).settings).error?.issues ?? [];
     const invalid = sectionsWith(part, (value) => issues.some(({ path }) => path[0] === value));

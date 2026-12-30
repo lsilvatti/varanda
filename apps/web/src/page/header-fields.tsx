@@ -17,6 +17,7 @@ import {
   Icon,
   ItemList,
 } from "../components/index.ts";
+import { addressOf } from "../settings-address.ts";
 import { initialBackground, usualRadiusInPixels } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
@@ -186,7 +187,7 @@ export function HeaderPartFields(props: PartProps) {
         <HelpText>
           <Trans
             i18nKey="header.brandHelp"
-            components={{ settings: <Link to="/settings" className="underline" /> }}
+            components={{ settings: <Link to={addressOf("general")} className="underline" /> }}
           />
         </HelpText>
       )}

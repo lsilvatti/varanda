@@ -36,7 +36,7 @@ test("the Header shows the weather of a city, in the chosen unit", async ({ page
 
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
-  await openSection(page, "General");
+  await openSection(page, "Page");
   await page.getByRole("radio", { name: "Fahrenheit" }).check();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");

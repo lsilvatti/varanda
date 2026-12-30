@@ -333,6 +333,7 @@
     "checkIntervalHelp": "Between 10 and 3600 seconds.",
     "saved": "Saved",
     "general": "General",
+    "page": "Page",
     "unsaved": "Unsaved changes",
     "notSaved": "not saved",
     "opensInNewTab": "Open Services in a new tab",
@@ -388,7 +389,6 @@
     "tooMany": "At most {{maximumNetworks}} networks, so there is no room for: {{networks}}."
   },
   "identity": {
-    "title": "Name and logo",
     "name": "Installation name",
     "logo": "Logo",
     "logoHelp": "PNG or SVG. It also appears before login.",

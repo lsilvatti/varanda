@@ -10,7 +10,7 @@ test("the Administrator changes the settings", async ({ page }) => {
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
 
-  await openSection(page, "General");
+  await openSection(page, "Page");
   await page.getByLabel("Seconds between Checks").fill("30");
   await page.getByLabel("Web search").selectOption("DuckDuckGo");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -183,7 +183,7 @@ test("Save leads to the first invalid field, out from under the top", async ({ p
   await openSection(page, "Theme");
   await page.mouse.wheel(0, 5000);
   await save.click();
-  await expect(page).toHaveURL("/settings/identity");
+  await expect(page).toHaveURL("/settings/general");
   await expect(name).toBeFocused();
   expect(await isBelowTheTop(page, name)).toBe(true);
 
@@ -204,12 +204,12 @@ test("when Save fails halfway, leads to the section that failed and keeps the re
   const name = page.getByLabel("Installation name");
   const interval = page.getByLabel("Seconds between Checks");
   const save = page.getByRole("button", { name: "Save", exact: true });
-  const alert = page.getByRole("region", { name: "Name and logo" }).getByRole("alert");
-  await openSection(page, "General");
+  const alert = page.getByRole("region", { name: "General" }).getByRole("alert");
+  await openSection(page, "Page");
   const intervalBefore = await interval.inputValue();
 
   await interval.fill("45");
-  await openSection(page, "Name and logo");
+  await openSection(page, "General");
   await name.fill("Beach house");
   await page.getByLabel("Logo (optional)", { exact: true }).setInputFiles({
     name: "notes.txt",
@@ -220,7 +220,7 @@ test("when Save fails halfway, leads to the section that failed and keeps the re
   await page.mouse.wheel(0, 5000);
   await save.click();
   await expect(alert).toBeFocused();
-  await expect(alert).toContainText("Could not save: Name and logo. This image was not accepted.");
+  await expect(alert).toContainText("Could not save: General. This image was not accepted.");
   expect(await isBelowTheTop(page, alert)).toBe(true);
   await expect(page.getByText("Unsaved changes", { exact: true })).toBeVisible();
   const { checkIntervalInSeconds } = await (await page.request.get("/api/settings")).json();
@@ -233,7 +233,7 @@ test("when Save fails halfway, leads to the section that failed and keeps the re
   await expect(page).toHaveTitle("Settings — Beach house");
 
   await name.fill("Varanda");
-  await openSection(page, "General");
+  await openSection(page, "Page");
   await interval.fill(intervalBefore);
   await save.click();
   await expect(page.getByRole("status")).toHaveText("Saved");
@@ -244,7 +244,7 @@ test("Discard brings the saved values back, also on the narrowest phone", async 
   await page.goto("/settings");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
-  await openSection(page, "Name and logo");
+  await openSection(page, "General");
   const name = page.getByLabel("Installation name");
   await expect(name).toHaveValue("Varanda");
 
@@ -253,7 +253,7 @@ test("Discard brings the saved values back, also on the narrowest phone", async 
   const title = bar.locator(".varanda-title");
   const unsaved = page.getByText("Unsaved changes", { exact: true });
   const discard = page.getByRole("button", { name: "Discard" });
-  await expect(title).toHaveText("Name and logo");
+  await expect(title).toHaveText("General");
   expect(await title.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
   await expect(unsaved).toBeInViewport({ ratio: 1 });
   expect((await unsaved.boundingBox())?.width ?? 0).toBeGreaterThan(50);
@@ -277,7 +277,7 @@ test("on narrow phones, titles stay whole in Portuguese and focused fields clear
   const context = await browser.newContext({ locale: "pt-BR" });
   const page = await context.newPage();
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto("/settings/identity");
+  await page.goto("/settings/general");
   await page.getByLabel("Senha").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   const name = page.getByLabel("Nome da instalação");
@@ -285,7 +285,7 @@ test("on narrow phones, titles stay whole in Portuguese and focused fields clear
 
   await name.fill("   ");
   const title = page.locator(".varanda-bar .varanda-title");
-  await expect(title).toHaveText("Nome e logo");
+  await expect(title).toHaveText("Geral");
   expect(await title.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
   const unsaved = page.getByText("Alterações não salvas", { exact: true });
   await expect(unsaved).toBeInViewport({ ratio: 1 });
@@ -347,7 +347,7 @@ test("on wide screens, the menu stays in sight beside the section it opens", asy
   await expect(title).toBeFocused();
   await expect(page).toHaveURL("/settings/themes");
   await expect(name).toBeHidden();
-  await expect(nav.getByRole("link", { name: "Name and logo (not saved)" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "General (not saved)" })).toBeVisible();
 
   // High contrast replaces the colors of the Theme, and the menu still tells its links apart.
   await page.emulateMedia({ forcedColors: "active" });
@@ -442,12 +442,12 @@ for (const [width, height] of [
       expect(await isWithinTheWindow()).toBe(true);
     }
 
-    await openSection(page, "Name and logo");
+    await openSection(page, "General");
     await page.getByLabel("Installation name").fill("Changed");
     // The strip below the title stands in both views, with Save beside the title.
     for (const isOnList of [false, true]) {
       if (isOnList) await page.goBack();
-      await expect(page).toHaveURL(isOnList ? "/settings" : "/settings/identity");
+      await expect(page).toHaveURL(isOnList ? "/settings" : "/settings/general");
       await expect(page.getByText("Unsaved changes", { exact: true })).toBeInViewport({ ratio: 1 });
       const discard = page.getByRole("button", { name: "Discard" });
       for (const button of [save, discard]) {
@@ -461,7 +461,7 @@ for (const [width, height] of [
       expect((saveBox?.y ?? 0) - (bar?.y ?? 0)).toBeLessThan(10);
       expect(await isWithinTheWindow()).toBe(true);
     }
-    await expect(nav.getByRole("link", { name: "Name and logo (not saved)" })).toBeFocused();
+    await expect(nav.getByRole("link", { name: "General (not saved)" })).toBeFocused();
 
     // Turned on its side and back, or resized.
     await openSection(page, "Theme");
@@ -553,7 +553,7 @@ test("keeps heading hierarchy, choice option height and Create a Theme layout ac
     expect(sizes.h3).toBeGreaterThan(sizes.h4);
   }
 
-  await openSection(page, "General");
+  await openSection(page, "Page");
   const choiceHeights = await page
     .locator(".varanda-choice-option")
     .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
@@ -596,10 +596,10 @@ test("fields, Theme cards and adding a network follow the width of the section",
   page,
 }) => {
   // With its own address, the section stays open however narrow the window gets.
-  await page.goto("/settings/identity");
+  await page.goto("/settings/general");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
-  const fields = page.getByRole("region", { name: "Name and logo" }).locator(".varanda-columns");
+  const fields = page.getByRole("region", { name: "General" }).locator(".varanda-columns");
   const cards = page
     .getByRole("group", { name: "Choose a theme" })
     .locator(".varanda-columns")
@@ -627,7 +627,7 @@ test("fields, Theme cards and adding a network follow the width of the section",
     await expect(page.getByRole("link", { name: "Back to the sections" })).toBeVisible({
       visible: width < 1024,
     });
-    await openSection(page, "Name and logo");
+    await openSection(page, "General");
     await expect.poll(() => onFirstLine(fields), `fields at ${width} px`).toBe(fieldsPerLine);
     await openSection(page, "Theme");
     await expect.poll(() => onFirstLine(cards), `cards at ${width} px`).toBe(cardsPerLine);

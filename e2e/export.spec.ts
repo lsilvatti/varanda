@@ -44,7 +44,7 @@ test("an Export brings everything back, and may leave the networks as they are",
   await expect(page.getByRole("list", { name: "Networks without login" })).toHaveCount(0);
 
   // Nothing leaves while something is not saved, because the file would not have it.
-  await openSection(page, "Name and logo");
+  await openSection(page, "General");
   await page.getByLabel("Installation name").fill("Not saved");
   await openSection(page, "Export and Import");
   await expect(page.getByRole("button", { name: "Export", exact: true })).toBeDisabled();
