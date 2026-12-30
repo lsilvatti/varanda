@@ -124,11 +124,11 @@ export function NetworkList({
       )}
       <Field label={fieldLabel} error={isChecked && problem ? problem : undefined}>
         {(control) => (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col gap-2 @min-[35rem]:flex-row">
             <input
               {...control}
               ref={field}
-              className="varanda-input min-w-36 flex-1"
+              className="varanda-input min-w-0 @min-[35rem]:flex-1"
               placeholder="192.168.1.0/24"
               autoCapitalize="none"
               autoComplete="off"

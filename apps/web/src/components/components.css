@@ -435,20 +435,21 @@
     gap: 0.5rem;
   }
 
+  /* Asks how wide the nearest container is, so a screen that uses it has to declare one. */
   .varanda-columns {
     display: grid;
     gap: 1.25rem;
 
-    @media (width >= 40rem) {
+    @container (width >= 35rem) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    @media (width >= 64rem) {
+    /* The least that leaves four cards of a Theme room for their buttons, with some to spare. */
+    @container (width >= 57rem) {
       &[data-count="3"] {
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
-      /* Fewer when four would leave less than a card of a Theme needs for its buttons. */
       &[data-count="4"] {
-        grid-template-columns: repeat(auto-fill, minmax(max(12.5rem, 25% - 1rem), 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
       }
     }
   }

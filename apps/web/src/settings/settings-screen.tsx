@@ -303,7 +303,8 @@ function SettingsForm({ settings, appearance }: FormProps) {
           openId={openSection}
           onOpen={choose}
         />
-        <div className="min-w-0">
+        {/* What a section lays side by side follows this width, of which the menu takes a part. */}
+        <div className="@container min-w-0">
           <form
             id={formId}
             onInvalidCapture={openInvalid}

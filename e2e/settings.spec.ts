@@ -584,3 +584,68 @@ test("keeps heading hierarchy, choice option height and Create a Theme layout ac
     await page.evaluate(() => document.documentElement.clientWidth),
   );
 });
+
+/** How many of the things side by side stand on the first line. */
+const onFirstLine = (columns: Locator) =>
+  columns.evaluate((element) => {
+    const tops = [...element.children].map((child) => child.getBoundingClientRect().top);
+    return tops.filter((top) => top === tops[0]).length;
+  });
+
+test("fields, Theme cards and adding a network follow the width of the section", async ({
+  page,
+}) => {
+  // With its own address, the section stays open however narrow the window gets.
+  await page.goto("/settings/identity");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  const fields = page.getByRole("region", { name: "Name and logo" }).locator(".varanda-columns");
+  const cards = page
+    .getByRole("group", { name: "Choose a theme" })
+    .locator(".varanda-columns")
+    .first();
+  const network = page.getByLabel("New network");
+  const add = page.getByRole("button", { name: "Add network" });
+  const boxOf = async (element: Locator) => {
+    const box = await element.boundingBox();
+    if (!box) throw new Error("Expected it to be in sight");
+    return box;
+  };
+
+  // Beside the menu, a window 1024 pixels wide leaves the section as wide as a tablet does.
+  for (const [width, fieldsPerLine, cardsPerLine, isBeside] of [
+    [320, 1, 1, false],
+    [390, 1, 1, false],
+    [768, 2, 2, true],
+    [1024, 2, 2, true],
+    // A common laptop, which keeps the four Theme cards on a line.
+    [1280, 3, 4, true],
+    [1440, 3, 4, true],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    // The arrow to the list comes and goes a moment after the window changes.
+    await expect(page.getByRole("link", { name: "Back to the sections" })).toBeVisible({
+      visible: width < 1024,
+    });
+    await openSection(page, "Name and logo");
+    await expect.poll(() => onFirstLine(fields), `fields at ${width} px`).toBe(fieldsPerLine);
+    await openSection(page, "Theme");
+    await expect.poll(() => onFirstLine(cards), `cards at ${width} px`).toBe(cardsPerLine);
+
+    await openSection(page, "Access without login");
+    const field = await boxOf(network);
+    const button = await boxOf(add);
+    if (isBeside) {
+      expect(button.y, `button at ${width} px`).toBe(field.y);
+      expect(button.x).toBeGreaterThan(field.x + field.width);
+    } else {
+      expect(button.y, `button at ${width} px`).toBeGreaterThan(field.y + field.height);
+      expect({ x: button.x, width: button.width }).toEqual({ x: field.x, width: field.width });
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  }
+});

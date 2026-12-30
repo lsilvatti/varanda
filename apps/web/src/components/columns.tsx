@@ -2,7 +2,10 @@ import type { ComponentProps } from "react";
 import { classes } from "./classes.ts";
 
 type Props = ComponentProps<"div"> & {
-  /** On a wide screen. Narrower ones show fewer, and so does a narrow place for four. */
+  /**
+   * At most, in a wide container. A narrower one shows fewer. Without a container around it,
+   * everything stays in one column.
+   */
   count: 2 | 3 | 4;
 };
 

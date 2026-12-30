@@ -232,7 +232,7 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-tab`                | One of the names                                        | `aria-selected`              |
 | `varanda-tab-panel`          | One of the parts                                        | `hidden`                     |
 | `varanda-title`              | Title of a screen, panel or form                        | `data-size`                  |
-| `varanda-columns`            | Things side by side, in fewer columns on narrow screens | `data-count`                 |
+| `varanda-columns`            | Things side by side, in fewer columns in narrow places  | `data-count`                 |
 | `varanda-actions`            | Buttons side by side                                    |                              |
 | `varanda-list`               | List of named things                                    |                              |
 | `varanda-list-row`           | One of them                                             | `data-one-line`              |

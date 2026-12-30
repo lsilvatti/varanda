@@ -25,7 +25,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | A surface around related things           | `Panel`, with a `title` when it is a section                                                                                        |
 | Parts of a screen, one at a time          | `SideMenu`, with an address for each part. A `mark` sets a link apart, also when read. See [Parts of a screen](#parts-of-a-screen)  |
 | A short text that stands on the wallpaper | `Plate`                                                                                                                             |
-| Fields side by side                       | `Columns`                                                                                                                           |
+| Fields side by side                       | `Columns`, inside a container. See [Columns](#columns)                                                                              |
 | Buttons side by side                      | `Actions`, with the main one last                                                                                                   |
 | Named things with actions for each        | `ItemList` and `ItemRow`, with `keepsOneLine` when the row has a single small button                                                |
 | A short list ordered by dragging          | `useReorder`: handle and arrow keys. Add buttons too, with `moveWithButton`, which keeps the focus                                  |
@@ -49,6 +49,20 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 - Its look is one block in `components.css` or `shell.css`, under a class that starts with `varanda-`. Variants are `data-` attributes, never more classes. The class and its attributes are public, so list them in [Customization](customization.md).
 - Sizes, corners and colors that repeat come from the variables. A Tailwind class given by a screen wins over the component, so use one for what belongs to that place alone, such as a margin.
 - Text comes from outside as properties. Only `shell` reads the translations.
+
+## Columns
+
+`Columns` follows the width of the nearest container around it, not of the window, because a menu can take part of the window. Declare one with `@container` on the element that has that width: without it, everything stays in one column.
+
+| Width of the container | `count={2}` | `count={3}` | `count={4}` |
+| ---------------------- | ----------- | ----------- | ----------- |
+| Below 35rem            | One         | One         | One         |
+| From 35rem             | Two         | Two         | Two         |
+| From 57rem             | Two         | Three       | Four        |
+
+The Settings declare theirs on the column beside the menu, which holds every section. Anything else that changes with the width of a section asks the same container, as `NetworkList` does to put its button below the field or beside it. Four in a line start at 57rem because a card of a Theme needs 12.5rem for its four buttons. A wider step would leave a laptop 1280 pixels wide with two cards in a line.
+
+A layout that follows the window keeps Tailwind classes of its own, such as the preview beside the fields of the Theme dialog, whose width comes from the window.
 
 ## Dialog sizes
 
