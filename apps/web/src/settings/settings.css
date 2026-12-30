@@ -1,4 +1,30 @@
 @layer components {
+  /* The menu and the section that is open. */
+  .varanda-sections {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--varanda-gap);
+
+    @media (width >= 64rem) {
+      grid-template-columns: 15rem minmax(0, 1fr);
+
+      & > .varanda-side-menu {
+        /* Where it already stands before the page scrolls, below the top. */
+        --side-menu-top: calc(var(--varanda-bar-height) + 3.75rem);
+
+        position: sticky;
+        top: var(--side-menu-top);
+        max-height: calc(100dvh - var(--side-menu-top) - var(--varanda-gap));
+        overflow-y: auto;
+      }
+      /* An error makes the top taller, by about three lines of text in a panel. */
+      .varanda-screen:has(> .varanda-header .varanda-error) & > .varanda-side-menu {
+        --side-menu-top: calc(var(--varanda-bar-height) + 11.75rem);
+      }
+    }
+  }
+
   .varanda-gradient-strip {
     flex: none;
     height: 3rem;

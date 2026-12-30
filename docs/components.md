@@ -23,7 +23,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | An action that starts by choosing a file  | `FileButton`, for a file that is used at once. `FileField` when it is the value of a form                                           |
 | A label around any other control          | `Field`, which hands the control the attributes that connect them                                                                   |
 | A surface around related things           | `Panel`, with a `title` when it is a section                                                                                        |
-| Links to the sections of a long screen    | `SectionNav`, shown only on wide screens                                                                                            |
+| Parts of a screen, one at a time          | `SideMenu`, with an address for each part. A `mark` sets a link apart, also when read. See [Parts of a screen](#parts-of-a-screen)  |
 | A short text that stands on the wallpaper | `Plate`                                                                                                                             |
 | Fields side by side                       | `Columns`                                                                                                                           |
 | Buttons side by side                      | `Actions`, with the main one last                                                                                                   |
@@ -56,7 +56,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 
 ## Field errors
 
-`Field`, `InputField`, `SelectField`, `TextAreaField` and `FileField` take an optional `error`, a text saying what is wrong with the value. It appears under the control, is read aloud as it appears, sets `aria-invalid`, which gives the control the error color, and joins the help in `aria-describedby`. It also makes the control invalid to its form, so the form does not submit and the browser leads to the control. Leave its submit button clickable. Inside `Tabs`, the tab that holds the control opens first, because the browser cannot lead to a hidden one; this needs the browser's own validation, so not a form with `noValidate`. Put an error on the field that holds the value, not at the end of its panel, and say what is expected.
+`Field`, `InputField`, `SelectField`, `TextAreaField` and `FileField` take an optional `error`, a text saying what is wrong with the value. It appears under the control, is read aloud as it appears, sets `aria-invalid`, which gives the control the error color, and joins the help in `aria-describedby`. It also makes the control invalid to its form, so the form does not submit and the browser leads to the control. Leave its submit button clickable. Inside `Tabs`, the tab that holds the control opens first, and in the Settings the section, because the browser cannot lead to a hidden one; this needs the browser's own validation, so not a form with `noValidate`. Put an error on the field that holds the value, not at the end of its panel, and say what is expected.
 
 In the editor, use `NameField` and `AddressField` from `page/checked-fields.tsx`, which know what the server accepts. They show their error once the field was left or `EditorPanel` complains, and only after a press ends: an error pushes what is below it, and a button that moves while pressed is not clicked. The panel has `noValidate`, so another kind of field that can be wrong needs an `error` of its own.
 
@@ -65,6 +65,16 @@ A field that adds to a list shows its error only after an attempt to add or to s
 When one message is about several fields, as two Theme changes at the same time, show a single `ErrorText` with an `id` and give each of those controls `aria-invalid` and `aria-describedby`, and the message to `setCustomValidity`. The fields keep what a screen adds to them.
 
 An action that saves several sections, one request after the other, passes `unsaved` to `ErrorMessage`, or to `Screen` for an error at the top. The message then names the sections that failed and those still to be saved. When an action did part of its work before failing, and that part has no section, `done` tells it before the error.
+
+## Parts of a screen
+
+`SideMenu` only links to the parts and says which is open. The Settings, its one user, show how to do the rest:
+
+- Every part stays on the page, the others with `hidden`, so that they keep what was typed and take part in the validation of the form.
+- The address says which part is open, and `useOpenSection` in `settings` changes it. Its `show` has the part in sight before it returns (`flushSync`), which leading the focus into it needs.
+- `LeaveGuard` takes `staysAt`, the addresses of the same screen, or it would ask at each move between parts.
+- `Panel` takes `titleId` when the screen leads the focus to its title.
+- A part is never hidden while a dialog is open. The dialog would vanish with it and still keep the rest of the screen from being used.
 
 ## The frame
 

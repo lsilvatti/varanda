@@ -80,6 +80,43 @@ test("shows the login form at an address below the Settings, without leaving it"
   expect(router.state.location.pathname).toBe("/settings/code");
 });
 
+test("opens a section of the Settings by its address", async () => {
+  const router = renderWithFetch(
+    async (path) => {
+      if (path === "/api/access") return Response.json({ state: "administrator" });
+      if (path === "/api/settings") {
+        return Response.json({
+          checkIntervalInSeconds: 60,
+          searchEngine: "google",
+          opensInNewTab: false,
+          temperatureUnit: "celsius",
+          openNetworks: [],
+          trustedProxies: [],
+          customJavaScript: [],
+        });
+      }
+      return new Promise<Response>(() => {});
+    },
+    {
+      identity: defaultIdentity,
+      customCss: [],
+      choice: {
+        themeId: "morning",
+        changesWithTime: false,
+        changes: [
+          { startsAt: "07:00", themeId: "morning" },
+          { startsAt: "19:00", themeId: "night" },
+        ],
+      },
+      themes: [],
+    },
+    "/settings/code",
+  );
+
+  expect(await screen.findByRole("region", { name: "Custom code" })).toBeTruthy();
+  expect(router.state.location.pathname).toBe("/settings/code");
+});
+
 test("returns to login when the session ends while the page is open", async () => {
   let state = "administrator";
   renderWithFetch(async (path, { method } = {}) => {

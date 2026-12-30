@@ -44,7 +44,7 @@ function Screens({ state }: { state: Access["state"] }) {
   return (
     <Routes>
       <Route path="/" element={<PageScreen />} />
-      <Route path="/settings" element={<SettingsScreen />} />
+      <Route path={settingsRoute} element={<SettingsScreen />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

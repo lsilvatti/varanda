@@ -3,11 +3,20 @@ import { useTranslation } from "react-i18next";
 import { useBeforeUnload, useBlocker } from "react-router";
 import { ConfirmDialog } from "../components/index.ts";
 
+type Props = {
+  isChanged: boolean;
+  /** Tells the addresses of the same screen, where nothing is lost. */
+  staysAt?: (path: string) => boolean;
+};
+
 /** Asks before leaving a screen with changes that were not saved. */
-export function LeaveGuard({ isChanged }: { isChanged: boolean }) {
+export function LeaveGuard({ isChanged, staysAt }: Props) {
   const blocker = useBlocker(
-    // Logging out has already asked.
-    ({ nextLocation }) => isChanged && !nextLocation.state?.hasLoggedOut,
+    ({ nextLocation }) =>
+      isChanged &&
+      // Logging out has already asked.
+      !nextLocation.state?.hasLoggedOut &&
+      !staysAt?.(nextLocation.pathname),
   );
 
   // Closing or reloading the tab. Browsers show their own words here and accept no others.

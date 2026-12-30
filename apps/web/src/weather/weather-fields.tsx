@@ -12,6 +12,7 @@ import {
   LoadingText,
   ownUndo,
 } from "../components/index.ts";
+import { addressOf } from "../settings-address.ts";
 import { ErrorMessage } from "../shell/index.ts";
 import { useSettled } from "../use-settled.ts";
 
@@ -73,7 +74,7 @@ export function WeatherFields({ weather: { city, showsCityName }, onChange }: Pr
       <HelpText>
         <Trans
           i18nKey="weather.unitHelp"
-          components={{ settings: <Link to="/settings" className="underline" /> }}
+          components={{ settings: <Link to={addressOf("general")} className="underline" /> }}
         />
       </HelpText>
     </>

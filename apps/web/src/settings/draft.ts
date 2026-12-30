@@ -6,6 +6,7 @@ import {
   type ThemeId,
 } from "@varanda/contract";
 import { ApiError } from "../api.ts";
+import { type Section, sections } from "../settings-address.ts";
 import { type CodeRow, withoutKey } from "./code-list.tsx";
 import type { PickedImage } from "./image-field.tsx";
 import { type NetworkList, networksOf } from "./networks.ts";
@@ -95,10 +96,6 @@ export const savesTheSame = (one: Draft, other: Draft) => isSame(valuesOf(one), 
 type Values = ReturnType<typeof valuesOf>;
 export type Part = keyof Values;
 
-/** In the order they have on the screen. */
-const sections = ["identity", "general", "networks", "theme", "customCode"] as const;
-export type Section = (typeof sections)[number];
-
 /** Where each value stands on the screen, because a part may have values of several sections. */
 const sectionOf: { [Name in Part]: Record<keyof Values[Name], Section> } = {
   settings: {
@@ -143,13 +140,15 @@ export function failedSections(part: Part, error: unknown, draft: Draft, saved: 
   return unsavedSections(part, draft, saved);
 }
 
+/** The sections where saving everything would change something. */
+export const changedSections = (draft: Draft, saved: Draft): Section[] =>
+  sections.filter((section) =>
+    parts.some((part) => unsavedSections(part, draft, saved).includes(section)),
+  );
+
 /** The sections with something to save, besides those that failed. */
 export const waitingSections = (failed: Section[], draft: Draft, saved: Draft): Section[] =>
-  sections.filter(
-    (section) =>
-      !failed.includes(section) &&
-      parts.some((part) => unsavedSections(part, draft, saved).includes(section)),
-  );
+  changedSections(draft, saved).filter((section) => !failed.includes(section));
 
 /** For when a Theme is deleted after being chosen, but before that choice was saved. */
 export function withoutTheme(draft: Draft, deletedId: ThemeId): Draft {

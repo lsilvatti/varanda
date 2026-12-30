@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
 
 test("the Administrator changes the settings", async ({ page }) => {
@@ -9,6 +10,7 @@ test("the Administrator changes the settings", async ({ page }) => {
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
 
+  await openSection(page, "General");
   await page.getByLabel("Seconds between Checks").fill("30");
   await page.getByLabel("Web search").selectOption("DuckDuckGo");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -29,6 +31,7 @@ test("the chosen language replaces the browser's, also before login", async ({ p
   await page.goto("/settings");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
+  await openSection(page, "General");
   await page.getByLabel("Language").selectOption("Português");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Salvo");
@@ -36,7 +39,7 @@ test("the chosen language replaces the browser's, also before login", async ({ p
   // A browser that never saw this installation before.
   await page.context().clearCookies();
   await page.evaluate(() => localStorage.clear());
-  await page.goto("/settings");
+  await page.goto("/settings/general");
   await page.getByLabel("Senha").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   await page.getByLabel("Idioma").selectOption("O mesmo do navegador");
@@ -94,6 +97,7 @@ test("networks are pasted, typed and removed, and only Save keeps them", async (
   await page.goto("/settings");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
+  await openSection(page, "Access without login");
   await page.getByText("I use a reverse proxy").click();
   const field = page.getByLabel("New proxy");
   const proxies = page.getByRole("list", { name: "Trusted proxies" }).getByRole("listitem");
@@ -173,16 +177,18 @@ test("Save leads to the first invalid field, out from under the top", async ({ p
   const save = page.getByRole("button", { name: "Save", exact: true });
 
   await expect(save).toBeDisabled();
-  await networks.fill("home");
   await name.fill("   ");
-  await page.keyboard.press("End");
+  await openSection(page, "Access without login");
+  await networks.fill("home");
+  await openSection(page, "Theme");
   await page.mouse.wheel(0, 5000);
   await save.click();
+  await expect(page).toHaveURL("/settings/identity");
   await expect(name).toBeFocused();
   expect(await isBelowTheTop(page, name)).toBe(true);
 
   await name.fill("Varanda");
-  await page.mouse.wheel(0, 5000);
+  await openSection(page, "Export and Import");
   await save.click();
   await expect(networks).toBeFocused();
   expect(await isBelowTheTop(page, networks)).toBe(true);
@@ -199,15 +205,18 @@ test("when Save fails halfway, leads to the section that failed and keeps the re
   const interval = page.getByLabel("Seconds between Checks");
   const save = page.getByRole("button", { name: "Save", exact: true });
   const alert = page.getByRole("region", { name: "Name and logo" }).getByRole("alert");
+  await openSection(page, "General");
   const intervalBefore = await interval.inputValue();
 
   await interval.fill("45");
+  await openSection(page, "Name and logo");
   await name.fill("Beach house");
   await page.getByLabel("Logo (optional)", { exact: true }).setInputFiles({
     name: "notes.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("Not an image"),
   });
+  await openSection(page, "Theme");
   await page.mouse.wheel(0, 5000);
   await save.click();
   await expect(alert).toBeFocused();
@@ -224,6 +233,7 @@ test("when Save fails halfway, leads to the section that failed and keeps the re
   await expect(page).toHaveTitle("Settings — Beach house");
 
   await name.fill("Varanda");
+  await openSection(page, "General");
   await interval.fill(intervalBefore);
   await save.click();
   await expect(page.getByRole("status")).toHaveText("Saved");
@@ -310,60 +320,86 @@ test("on narrow phones, titles stay whole in Portuguese and focused fields clear
   await context.close();
 });
 
-test("on wide screens, section jump links scroll away, move focus, and clear the sticky header", async ({
-  page,
-}) => {
+test("on wide screens, the menu stays in sight beside the section it opens", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("/settings");
+  await page.goto("/");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
   const name = page.getByLabel("Installation name");
   await expect(name).toHaveValue("Varanda");
-
   const nav = page.getByRole("navigation", { name: "Sections" });
-  await expect(nav).toBeVisible();
-  await expect(nav.getByRole("link")).toHaveText([
-    "Name and logo",
-    "General",
-    "Access without login",
-    "Theme",
-    "Custom code",
-    "Export and Import",
-  ]);
+  const boxOf = async (element: Locator) => {
+    const box = await element.boundingBox();
+    if (!box) throw new Error("Expected it to be in sight");
+    return box;
+  };
 
-  // Unsaved changes must not trigger the leave warning when jumping between sections.
   await name.fill("Changed");
-
-  const customCodeLink = nav.getByRole("link", { name: "Custom code" });
-  await customCodeLink.focus();
+  await nav.getByRole("link", { name: "Theme" }).focus();
   await page.keyboard.press("Enter");
 
-  const customCodeSection = page.getByRole("region", { name: "Custom code" });
-  await expect(customCodeSection).toBeFocused();
-  await expect(page.locator("dialog")).toHaveCount(0);
-  expect(
-    await isBelowTheTop(page, customCodeSection.getByRole("heading", { name: "Custom code" })),
-  ).toBe(true);
-  // The jump strip itself is not sticky and scrolls away with the page.
-  expect(await nav.evaluate((element) => element.getBoundingClientRect().bottom)).toBeLessThan(0);
+  const theme = page.getByRole("region", { name: "Theme" });
+  const title = theme.getByRole("heading", { name: "Theme", exact: true });
+  await expect(title).toBeFocused();
+  await expect(page).toHaveURL("/settings/themes");
+  await expect(name).toBeHidden();
+  await expect(nav.getByRole("link", { name: "Name and logo (not saved)" })).toBeVisible();
 
-  // Jump to Export and Import as well, and confirm no horizontal overflow.
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await nav.getByRole("link", { name: "Export and Import" }).click();
-  const exportSection = page.getByRole("region", { name: "Export and Import" });
-  await expect(exportSection).toBeFocused();
-  expect(
-    await isBelowTheTop(page, exportSection.getByRole("heading", { name: "Export and Import" })),
-  ).toBe(true);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-    await page.evaluate(() => document.documentElement.clientWidth),
-  );
+  // High contrast replaces the colors of the Theme, and the menu still tells its links apart.
+  await page.emulateMedia({ forcedColors: "active" });
+  const backgroundOf = (element: Locator) =>
+    element.evaluate((part) => getComputedStyle(part).backgroundColor);
+  const menuBackground = await backgroundOf(nav);
+  expect(await backgroundOf(nav.getByRole("link", { name: "Theme" }))).not.toBe(menuBackground);
+  expect(await backgroundOf(nav.locator(".varanda-side-menu-mark"))).not.toBe(menuBackground);
+  await page.emulateMedia({ forcedColors: null });
 
-  // Narrower screens hide the strip completely.
-  await page.setViewportSize({ width: 1023, height: 720 });
-  await expect(nav).toBeHidden();
-  await page.setViewportSize({ width: 1024, height: 720 });
-  await expect(nav).toBeVisible();
+  const menuBefore = await boxOf(nav);
+  const section = await boxOf(theme);
+  expect(menuBefore.width).toBe(240);
+  expect(section.y).toBe(menuBefore.y);
+  expect(section.x).toBeGreaterThan(menuBefore.x + menuBefore.width);
+  await page.mouse.move(800, 500);
+  await page.mouse.wheel(0, 5000);
+  await expect.poll(async () => (await boxOf(theme)).y).toBeLessThan(section.y);
+  expect((await boxOf(nav)).y).toBe(menuBefore.y);
+
+  // Another section starts at its top, wherever the last one was.
+  await nav.getByRole("link", { name: "Custom code" }).click();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(await isBelowTheTop(page, page.getByRole("heading", { name: "Custom code" }))).toBe(true);
+
+  // In a short window, the menu scrolls by itself.
+  await page.setViewportSize({ width: 1280, height: 320 });
+  const last = nav.getByRole("link", { name: "Export and Import" });
+  await expect(last).not.toBeInViewport({ ratio: 1 });
+  await last.focus();
+  await expect(last).toBeInViewport({ ratio: 1 });
+
+  // Both follow the narrowest wide screen, and below it the menu stands above the section.
+  for (const [width, isBeside] of [
+    [1024, true],
+    [1023, false],
+    [320, false],
+  ] as const) {
+    await page.setViewportSize({ width, height: 720 });
+    const menu = await boxOf(nav);
+    const code = await boxOf(page.getByRole("region", { name: "Custom code" }));
+    expect(code.y === menu.y).toBe(isBeside);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  }
+
+  // The sections left nothing in the history, so the browser's back button leaves at once.
+  await page.goBack();
+  const question = page.getByRole("dialog", { name: "Leave without saving the changes?" });
+  await question.getByRole("button", { name: "Leave without saving" }).click();
+  await expect(page).toHaveURL("/");
 });
 
 test("keeps heading hierarchy, choice option height and Create a Theme layout across viewports", async ({
@@ -379,6 +415,7 @@ test("keeps heading hierarchy, choice option height and Create a Theme layout ac
     { width: 1440, height: 900 },
   ]) {
     await page.setViewportSize(viewport);
+    await openSection(page, "Theme");
     const sizes = await page.evaluate(() => {
       const sizeOf = (selector: string) => {
         const element = document.querySelector(selector);
@@ -397,6 +434,7 @@ test("keeps heading hierarchy, choice option height and Create a Theme layout ac
     expect(sizes.h3).toBeGreaterThan(sizes.h4);
   }
 
+  await openSection(page, "General");
   const choiceHeights = await page
     .locator(".varanda-choice-option")
     .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
@@ -405,6 +443,7 @@ test("keeps heading hierarchy, choice option height and Create a Theme layout ac
     expect(height).toBeGreaterThanOrEqual(40);
   }
 
+  await openSection(page, "Theme");
   await page.setViewportSize({ width: 320, height: 568 });
   const createTheme = page.getByRole("button", { name: "Create a Theme" });
   await createTheme.scrollIntoViewIfNeeded();

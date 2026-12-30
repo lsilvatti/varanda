@@ -333,6 +333,7 @@
     "saved": "Saved",
     "general": "General",
     "unsaved": "Unsaved changes",
+    "notSaved": "not saved",
     "opensInNewTab": "Open Services in a new tab",
     "language": "Language",
     "browserLanguage": "Same as the browser",

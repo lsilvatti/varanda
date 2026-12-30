@@ -6,7 +6,14 @@ import {
 } from "@varanda/contract";
 import { expect, test } from "vitest";
 import { ApiError } from "../api.ts";
-import { type Draft, draftOf, failedSections, savesTheSame, unsavedSections } from "./draft.ts";
+import {
+  changedSections,
+  type Draft,
+  draftOf,
+  failedSections,
+  savesTheSame,
+  unsavedSections,
+} from "./draft.ts";
 
 const appearance: Appearance = {
   identity: defaultIdentity,
@@ -77,6 +84,18 @@ test("each request answers for the sections with something it would change", () 
 test("the sections come in the order they have on the screen", () => {
   const draft: Draft = { ...saved, name: "Home", language: "pt" };
   expect(unsavedSections("identity", draft, saved)).toEqual(["identity", "general"]);
+});
+
+test("the changed sections are those of every request, also by what is typed but not added", () => {
+  expect(changedSections(saved, saved)).toEqual([]);
+  const draft: Draft = {
+    ...saved,
+    language: "pt",
+    openNetworks: { ...saved.openNetworks, typed: "10.0" },
+    customCss: [],
+    themeId: "night",
+  };
+  expect(changedSections(draft, saved)).toEqual(["general", "networks", "theme", "customCode"]);
 });
 
 test("a failure points at the section the answer is about, or else at all that were not saved", () => {

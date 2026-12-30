@@ -11,8 +11,9 @@ import {
   type ThemeId,
   temperatureUnits,
 } from "@varanda/contract";
-import { useId, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Navigate } from "react-router";
 import { ApiError, addTheme, deleteTheme, updateTheme } from "../api.ts";
 import {
   Button,
@@ -24,9 +25,10 @@ import {
   Icon,
   InputField,
   Panel,
-  SectionNav,
   SelectField,
+  SideMenu,
 } from "../components/index.ts";
+import { addressOf, isSettingsAddress, type Section, sections } from "../settings-address.ts";
 import {
   CobogoBlock,
   ErrorMessage,
@@ -40,9 +42,9 @@ import { useAppearance, useAppearanceChange } from "../theme/use-appearance.ts";
 import { codeLimitId } from "./code-limit.ts";
 import { CodeList } from "./code-list.tsx";
 import {
+  changedSections,
   type Draft,
   draftOf,
-  type Section,
   savesTheSame,
   waitingSections,
   withoutTheme,
@@ -56,6 +58,7 @@ import { ThemeFields } from "./theme-fields.tsx";
 import { downloadTheme, importTheme } from "./theme-file.ts";
 import { ThemeForm } from "./theme-form.tsx";
 import { copyName, useThemeOptions } from "./theme-options.ts";
+import { useOpenSection } from "./use-open-section.ts";
 import { useChoiceAtOnce, useSave } from "./use-save.ts";
 import { useSettings } from "./use-settings.ts";
 
@@ -96,14 +99,8 @@ const isAboutValues = (error: Error | null) =>
 /** The same function every time, so that React calls it only when the element appears. */
 const focus = (element: HTMLElement | null) => element?.focus();
 
-const sectionIds = {
-  identity: "settings-identity",
-  general: "settings-general",
-  networks: "settings-networks",
-  theme: "settings-theme",
-  customCode: "settings-custom-code",
-  export: "settings-export",
-} as const;
+const idOf = (section: Section) => `settings-${section}`;
+const titleIdOf = (section: Section) => `${idOf(section)}-title`;
 
 type FormProps = { settings: Settings; appearance: Appearance };
 
@@ -145,18 +142,34 @@ function SettingsForm({ settings, appearance }: FormProps) {
     networks: t("networks.title"),
     theme: t("theme.title"),
     customCode: t("customCode.title"),
+    export: t("export.title"),
   };
   const titlesOf = (sections: Section[]) => sections.map((section) => sectionTitles[section]);
   const unsaved = {
     failed: titlesOf(failed),
     waiting: titlesOf(waitingSections(failed, draft, saved)),
   };
-  const isInSection = isAboutValues(save.error);
+  const refused = isAboutValues(save.error) ? failed[0] : undefined;
+  const { isKnown, openSection, show } = useOpenSection(refused);
+  // Appears only once its section is open, because what is hidden cannot receive the focus.
   const failureIn = (section: Section) =>
-    isInSection &&
-    section === failed[0] && (
+    section === refused &&
+    section === openSection && (
       <ErrorMessage ref={focus} tabIndex={-1} error={save.error} unsaved={unsaved} />
     );
+  // All stay on the page, so that they keep what was typed and take part in the validation.
+  const attributesOf = (section: Section) => ({
+    id: idOf(section),
+    titleId: titleIdOf(section),
+    title: sectionTitles[section],
+    hidden: section !== openSection,
+  });
+
+  const changed = changedSections(draft, saved);
+  const isMarked = (section: Section) =>
+    changed.includes(section) ||
+    (section === "customCode" && hasTypedCode) ||
+    (section === "theme" && hasThemeChanges);
 
   function update(values: Partial<Draft>) {
     setDraft((current) => ({ ...current, ...values }));
@@ -176,20 +189,27 @@ function SettingsForm({ settings, appearance }: FormProps) {
     save.reset();
   }
 
-  const sectionLinks = [
-    { id: sectionIds.identity, label: sectionTitles.identity },
-    { id: sectionIds.general, label: sectionTitles.general },
-    { id: sectionIds.networks, label: sectionTitles.networks },
-    { id: sectionIds.theme, label: sectionTitles.theme },
-    { id: sectionIds.customCode, label: sectionTitles.customCode },
-    { id: sectionIds.export, label: t("export.title") },
-  ];
+  function choose(section: Section) {
+    show(section);
+    window.scrollTo(0, 0);
+    document.getElementById(titleIdOf(section))?.focus({ preventScroll: true });
+  }
+
+  // The browser leads to the first invalid field right after this event, but only to one in sight.
+  // Its section must therefore be open before the event ends.
+  function openInvalid({ target, currentTarget }: FormEvent<HTMLFormElement>) {
+    if (target !== currentTarget.querySelector(":invalid:not(fieldset)")) return;
+    const isInside = (section: Section) =>
+      document.getElementById(idOf(section))?.contains(target as Element);
+    const invalid = sections.find(isInside);
+    if (invalid && invalid !== openSection) show(invalid);
+  }
 
   return (
     <Screen
       name="settings"
       hasUnsavedChanges={isChanged}
-      error={isInSection ? null : save.error}
+      error={refused ? null : save.error}
       unsaved={unsaved}
       top={{
         bar: (
@@ -240,170 +260,210 @@ function SettingsForm({ settings, appearance }: FormProps) {
         ),
       }}
     >
-      <LeaveGuard isChanged={isChanged || hasTypedCode || hasThemeChanges} />
-      <SectionNav label={t("settings.sections")} sections={sectionLinks} />
-      <form
-        id={formId}
-        className="flex flex-col gap-[var(--varanda-gap)]"
-        onSubmit={(event) => {
-          event.preventDefault();
-          // The code is outside this form, so its limit cannot make the form invalid.
-          const tooLong = (["css", "javaScript"] as const).find(
-            (language) => codeLength(codesOf[language]) > maximumCodeLength,
-          );
-          if (tooLong) document.getElementById(codeLimitId(tooLong))?.focus();
-          else {
-            // The form is valid, so nothing stays in the fields of the networks.
-            update({
-              openNetworks: withTypedAdded(draft.openNetworks),
-              trustedProxies: withTypedAdded(draft.trustedProxies),
-            });
-            save.mutate();
-          }
-        }}
-      >
-        <Panel id={sectionIds.identity} title={sectionTitles.identity}>
-          {failureIn("identity")}
-          <Columns count={3}>
-            <InputField
-              label={t("identity.name")}
-              value={draft.name}
-              onChange={(event) => update({ name: event.target.value })}
-              maxLength={40}
-              required
-              error={hasBlankName ? t("fields.onlySpaces") : undefined}
-            />
-            <ImageField
-              label={t("identity.logo")}
-              help={t("identity.logoHelp")}
-              optional
-              image={draft.logo}
-              fallback={<CobogoBlock className="size-12 flex-none" />}
-              onChange={(logo) => update({ logo })}
-            />
-            <ImageField
-              label={t("identity.favicon")}
-              help={t("identity.faviconHelp")}
-              optional
-              image={draft.favicon}
-              fallback={
-                logoUrl ? (
-                  <img src={logoUrl} alt="" className="size-12 flex-none object-contain" />
-                ) : (
-                  <CobogoBlock className="size-12 flex-none" />
-                )
-              }
-              onChange={(favicon) => update({ favicon })}
-            />
-          </Columns>
-        </Panel>
-        <Panel id={sectionIds.general} title={sectionTitles.general}>
-          {failureIn("general")}
-          <Columns count={3}>
-            <SelectField
-              label={t("settings.language")}
-              value={draft.language ?? ""}
-              onChange={({ target }) =>
-                update({ language: target.value ? languageSchema.parse(target.value) : null })
-              }
-            >
-              <option value="">{t("settings.browserLanguage")}</option>
-              {languageSchema.options.map((language) => (
-                <option key={language} value={language} lang={language}>
-                  {languageNames[language]}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField
-              label={t("settings.searchEngine")}
-              help={t("settings.searchEngineHelp")}
-              value={draft.searchEngine}
-              onChange={(event) =>
-                update({ searchEngine: searchEngineSchema.parse(event.target.value) })
-              }
-            >
-              {searchEngineSchema.options.map((engine) => (
-                <option key={engine} value={engine}>
-                  {engineNames[engine]}
-                </option>
-              ))}
-            </SelectField>
-            <InputField
-              label={t("settings.checkInterval")}
-              help={t("settings.checkIntervalHelp")}
-              type="number"
-              min={10}
-              max={3600}
-              className="max-w-36"
-              value={draft.checkInterval}
-              onChange={(event) => update({ checkInterval: event.target.value })}
-              required
-            />
-          </Columns>
-          <ChoiceField
-            className="max-w-xs"
-            label={t("settings.temperatureUnit")}
-            options={temperatureUnits.map((value) => ({
-              value,
-              label: t(`settings.temperatureUnits.${value}`),
-            }))}
-            value={draft.temperatureUnit}
-            onChange={(temperatureUnit) => update({ temperatureUnit })}
-          />
-          <CheckboxField
-            label={t("settings.opensInNewTab")}
-            checked={draft.opensInNewTab}
-            onChange={(event) => update({ opensInNewTab: event.target.checked })}
-          />
-        </Panel>
-        <NetworkFields
-          id={sectionIds.networks}
-          failure={failureIn("networks")}
-          draft={draft}
-          saved={saved}
-          onChange={update}
+      <LeaveGuard
+        isChanged={isChanged || hasTypedCode || hasThemeChanges}
+        staysAt={isSettingsAddress}
+      />
+      {!isKnown && <Navigate to="/settings" replace />}
+      <div className="varanda-sections">
+        <SideMenu
+          label={t("settings.sections")}
+          links={sections.map((section) => ({
+            id: section,
+            label: sectionTitles[section],
+            to: addressOf(section),
+            mark: isMarked(section) ? t("settings.notSaved") : undefined,
+          }))}
+          openId={openSection}
+          onOpen={choose}
         />
-        <Panel id={sectionIds.theme} title={sectionTitles.theme}>
-          {failureIn("theme")}
-          <ThemeFields
-            draft={draft}
-            themes={appearance.themes}
-            error={removeTheme.error ?? exportTheme.error ?? addFromFile.error}
-            importedName={addFromFile.data?.themes.at(-1)?.name}
-            isDeleting={removeTheme.isPending}
-            isExporting={exportTheme.isPending}
-            isImporting={addFromFile.isPending}
-            onChange={update}
-            onCreateTheme={() => {
-              clearThemeResults();
-              setOpenThemeForm({ sourceId: "morning", name: "" });
+        <div className="min-w-0">
+          <form
+            id={formId}
+            onInvalidCapture={openInvalid}
+            onSubmit={(event) => {
+              event.preventDefault();
+              // The code is outside this form, so its limit cannot make the form invalid.
+              const tooLong = (["css", "javaScript"] as const).find(
+                (language) => codeLength(codesOf[language]) > maximumCodeLength,
+              );
+              if (tooLong) {
+                show("customCode");
+                document.getElementById(codeLimitId(tooLong))?.focus();
+              } else {
+                // The form is valid, so nothing stays in the fields of the networks.
+                update({
+                  openNetworks: withTypedAdded(draft.openNetworks),
+                  trustedProxies: withTypedAdded(draft.trustedProxies),
+                });
+                save.mutate();
+              }
             }}
-            onEditTheme={(id) => {
-              clearThemeResults();
-              setOpenThemeForm({ editedId: id });
-            }}
-            onDuplicateTheme={(sourceId) => {
-              clearThemeResults();
-              const names = themeOptions.map(({ name }) => name);
-              const source = themeOptions.find(({ id }) => id === sourceId)?.name ?? "";
-              const copy = (name: string) => t("theme.copyName", { name });
-              setOpenThemeForm({ sourceId, name: copyName(source, names, copy) });
-            }}
-            onExportTheme={(theme) => {
-              clearThemeResults();
-              exportTheme.mutate(theme);
-            }}
-            onImportTheme={(file) => {
-              clearThemeResults();
-              addFromFile.mutate(file);
-            }}
-            onDeleteTheme={(theme) => {
-              clearThemeResults();
-              setDeletingTheme(theme);
-            }}
+          >
+            <Panel {...attributesOf("identity")}>
+              {failureIn("identity")}
+              <Columns count={3}>
+                <InputField
+                  label={t("identity.name")}
+                  value={draft.name}
+                  onChange={(event) => update({ name: event.target.value })}
+                  maxLength={40}
+                  required
+                  error={hasBlankName ? t("fields.onlySpaces") : undefined}
+                />
+                <ImageField
+                  label={t("identity.logo")}
+                  help={t("identity.logoHelp")}
+                  optional
+                  image={draft.logo}
+                  fallback={<CobogoBlock className="size-12 flex-none" />}
+                  onChange={(logo) => update({ logo })}
+                />
+                <ImageField
+                  label={t("identity.favicon")}
+                  help={t("identity.faviconHelp")}
+                  optional
+                  image={draft.favicon}
+                  fallback={
+                    logoUrl ? (
+                      <img src={logoUrl} alt="" className="size-12 flex-none object-contain" />
+                    ) : (
+                      <CobogoBlock className="size-12 flex-none" />
+                    )
+                  }
+                  onChange={(favicon) => update({ favicon })}
+                />
+              </Columns>
+            </Panel>
+            <Panel {...attributesOf("general")}>
+              {failureIn("general")}
+              <Columns count={3}>
+                <SelectField
+                  label={t("settings.language")}
+                  value={draft.language ?? ""}
+                  onChange={({ target }) =>
+                    update({ language: target.value ? languageSchema.parse(target.value) : null })
+                  }
+                >
+                  <option value="">{t("settings.browserLanguage")}</option>
+                  {languageSchema.options.map((language) => (
+                    <option key={language} value={language} lang={language}>
+                      {languageNames[language]}
+                    </option>
+                  ))}
+                </SelectField>
+                <SelectField
+                  label={t("settings.searchEngine")}
+                  help={t("settings.searchEngineHelp")}
+                  value={draft.searchEngine}
+                  onChange={(event) =>
+                    update({ searchEngine: searchEngineSchema.parse(event.target.value) })
+                  }
+                >
+                  {searchEngineSchema.options.map((engine) => (
+                    <option key={engine} value={engine}>
+                      {engineNames[engine]}
+                    </option>
+                  ))}
+                </SelectField>
+                <InputField
+                  label={t("settings.checkInterval")}
+                  help={t("settings.checkIntervalHelp")}
+                  type="number"
+                  min={10}
+                  max={3600}
+                  className="max-w-36"
+                  value={draft.checkInterval}
+                  onChange={(event) => update({ checkInterval: event.target.value })}
+                  required
+                />
+              </Columns>
+              <ChoiceField
+                className="max-w-xs"
+                label={t("settings.temperatureUnit")}
+                options={temperatureUnits.map((value) => ({
+                  value,
+                  label: t(`settings.temperatureUnits.${value}`),
+                }))}
+                value={draft.temperatureUnit}
+                onChange={(temperatureUnit) => update({ temperatureUnit })}
+              />
+              <CheckboxField
+                label={t("settings.opensInNewTab")}
+                checked={draft.opensInNewTab}
+                onChange={(event) => update({ opensInNewTab: event.target.checked })}
+              />
+            </Panel>
+            <NetworkFields
+              {...attributesOf("networks")}
+              failure={failureIn("networks")}
+              draft={draft}
+              saved={saved}
+              onChange={update}
+            />
+            <Panel {...attributesOf("theme")}>
+              {failureIn("theme")}
+              <ThemeFields
+                draft={draft}
+                themes={appearance.themes}
+                error={removeTheme.error ?? exportTheme.error ?? addFromFile.error}
+                importedName={addFromFile.data?.themes.at(-1)?.name}
+                isDeleting={removeTheme.isPending}
+                isExporting={exportTheme.isPending}
+                isImporting={addFromFile.isPending}
+                onChange={update}
+                onCreateTheme={() => {
+                  clearThemeResults();
+                  setOpenThemeForm({ sourceId: "morning", name: "" });
+                }}
+                onEditTheme={(id) => {
+                  clearThemeResults();
+                  setOpenThemeForm({ editedId: id });
+                }}
+                onDuplicateTheme={(sourceId) => {
+                  clearThemeResults();
+                  const names = themeOptions.map(({ name }) => name);
+                  const source = themeOptions.find(({ id }) => id === sourceId)?.name ?? "";
+                  const copy = (name: string) => t("theme.copyName", { name });
+                  setOpenThemeForm({ sourceId, name: copyName(source, names, copy) });
+                }}
+                onExportTheme={(theme) => {
+                  clearThemeResults();
+                  exportTheme.mutate(theme);
+                }}
+                onImportTheme={(file) => {
+                  clearThemeResults();
+                  addFromFile.mutate(file);
+                }}
+                onDeleteTheme={(theme) => {
+                  clearThemeResults();
+                  setDeletingTheme(theme);
+                }}
+              />
+            </Panel>
+          </form>
+          <Panel {...attributesOf("customCode")}>
+            {failureIn("customCode")}
+            <CodeList
+              language="css"
+              codes={draft.customCss}
+              onChange={(customCss) => update({ customCss })}
+              onTypedChange={setHasTypedCode}
+            />
+            <CodeList
+              language="javaScript"
+              codes={draft.customJavaScript}
+              onChange={(customJavaScript) => update({ customJavaScript })}
+              onTypedChange={setHasTypedCode}
+            />
+          </Panel>
+          <ExportPanel
+            {...attributesOf("export")}
+            settings={settings}
+            hasUnsavedChanges={isChanged}
           />
-        </Panel>
-      </form>
+        </div>
+      </div>
       {/* Outside the form, because dialogs have forms of their own. */}
       {editedTheme && (
         <ThemeForm
@@ -446,22 +506,6 @@ function SettingsForm({ settings, appearance }: FormProps) {
           }}
         />
       )}
-      <Panel id={sectionIds.customCode} title={sectionTitles.customCode}>
-        {failureIn("customCode")}
-        <CodeList
-          language="css"
-          codes={draft.customCss}
-          onChange={(customCss) => update({ customCss })}
-          onTypedChange={setHasTypedCode}
-        />
-        <CodeList
-          language="javaScript"
-          codes={draft.customJavaScript}
-          onChange={(customJavaScript) => update({ customJavaScript })}
-          onTypedChange={setHasTypedCode}
-        />
-      </Panel>
-      <ExportPanel id={sectionIds.export} settings={settings} hasUnsavedChanges={isChanged} />
     </Screen>
   );
 }

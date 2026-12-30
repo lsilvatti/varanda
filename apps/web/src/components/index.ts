@@ -17,7 +17,7 @@ export { ItemList, ItemRow } from "./item-list.tsx";
 export { hasOwnUndo, ownUndo } from "./own-undo.ts";
 export { Panel } from "./panel.tsx";
 export { Plate } from "./plate.tsx";
-export { SectionNav } from "./section-nav.tsx";
+export { SideMenu } from "./side-menu.tsx";
 export { Tabs } from "./tabs.tsx";
 export { ErrorText, HelpText, LoadingText } from "./text.tsx";
 export { Title } from "./title.tsx";

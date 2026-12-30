@@ -2,13 +2,13 @@ import { useMutation } from "@tanstack/react-query";
 import type { ThemeChoice, ThemeId } from "@varanda/contract";
 import { type Dispatch, type SetStateAction, useState } from "react";
 import { chooseTheme, saveCustomCss, saveIdentity, uploadImage } from "../api.ts";
+import type { Section } from "../settings-address.ts";
 import { useAppearanceChange } from "../theme/use-appearance.ts";
 import {
   type Draft,
   failedSections,
   type Part,
   parts,
-  type Section,
   unsavedSections,
   valuesOf,
 } from "./draft.ts";

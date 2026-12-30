@@ -68,7 +68,8 @@ export function ThemeSchedule({ rows, options, themes, onChange }: Props) {
 
   return (
     <>
-      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {/* As many as leave room for the four buttons of each. */}
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] gap-5">
         {rows.map((row, index) => {
           const { key, startsAt, themeId } = row;
           const name = nameOf(row);

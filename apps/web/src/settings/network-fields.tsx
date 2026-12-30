@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { maximumNetworks, type Visit as VisitInfo } from "@varanda/contract";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fetchVisit } from "../api.ts";
 import { Button, Disclosure, HelpText, Panel } from "../components/index.ts";
@@ -10,16 +10,15 @@ import { isListed, networksOf } from "./networks.ts";
 import { visitQueryKey } from "./use-settings.ts";
 
 type Lists = Pick<Draft, "openNetworks" | "trustedProxies">;
-type Props = { draft: Lists; saved: Lists; onChange: (values: Partial<Lists>) => void };
+type Props = Omit<ComponentProps<typeof Panel>, "onChange"> & {
+  failure?: ReactNode;
+  draft: Lists;
+  saved: Lists;
+  onChange: (values: Partial<Lists>) => void;
+};
 
 /** From where the Page opens without a login. */
-export function NetworkFields({
-  id,
-  failure,
-  draft,
-  saved,
-  onChange,
-}: Props & { id?: string; failure?: ReactNode }) {
+export function NetworkFields({ failure, draft, saved, onChange, ...props }: Props) {
   const { t } = useTranslation();
   const visit = useQuery({ queryKey: visitQueryKey, queryFn: fetchVisit }).data;
   const proxiesDisclosure = useRef<HTMLDetailsElement>(null);
@@ -39,7 +38,7 @@ export function NetworkFields({
   }
 
   return (
-    <Panel id={id} title={t("networks.title")}>
+    <Panel {...props}>
       {failure}
       <HelpText>{t("networks.help")}</HelpText>
       <Visit visit={visit} draft={draft} onChange={onChange} onAddProxy={openProxies} />

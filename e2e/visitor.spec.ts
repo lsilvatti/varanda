@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
 
 test("on an Open Network the Page opens without login, but only to look", async ({
@@ -17,6 +18,7 @@ test("on an Open Network the Page opens without login, but only to look", async 
 
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
+  await openSection(page, "Access without login");
   await page.getByLabel("New network").fill("192.168.1.300");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Not a network: 192.168.1.300.")).toBeVisible();

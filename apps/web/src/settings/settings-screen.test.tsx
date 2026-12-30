@@ -19,6 +19,7 @@ import { builtInThemes } from "../theme/built-in-themes.ts";
 import { SettingsScreen } from "./settings-screen.tsx";
 
 window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
+window.scrollTo = () => {};
 // jsdom has no addresses for files.
 URL.createObjectURL = () => "blob:picked";
 URL.revokeObjectURL = () => {};
@@ -118,7 +119,11 @@ function createServer(initial = savedAppearance) {
 type Server = ReturnType<typeof createServer>;
 
 /** Without a server that answers, saving never ends, so the screen can be looked at meanwhile. */
-async function showSettings(server?: Server, appearance = savedAppearance) {
+async function showSettings(
+  server?: Server,
+  appearance = savedAppearance,
+  initialEntries = ["/settings"],
+) {
   const read: Record<string, unknown> = {
     "/api/access": { state: "administrator" },
     "/api/page": { width: "normal", header: defaultHeader, blocks: [] },
@@ -130,16 +135,24 @@ async function showSettings(server?: Server, appearance = savedAppearance) {
     if (method !== "GET" && server) return server.answer(path, body, method);
     return new Promise<Response>(() => {});
   });
+  const router = createMemoryRouter(
+    [
+      { path: "/", element: <p>The page</p> },
+      { path: "/settings/*", element: <SettingsScreen /> },
+    ],
+    { initialEntries },
+  );
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <RouterProvider router={createMemoryRouter([{ path: "*", element: <SettingsScreen /> }])} />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
   const name = await screen.findByLabelText<HTMLInputElement>("Installation name");
   const save = screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
   const discard = () => screen.queryByRole("button", { name: "Discard" });
   const type = (value: string) => fireEvent.change(name, { target: { value } });
-  return { name, save, discard, type };
+  const address = () => router.state.location.pathname;
+  return { name, save, discard, type, router, address };
 }
 
 /** Changes a value in every section, and so in every request that saving takes. */
@@ -149,11 +162,26 @@ function changeEverySection() {
   change("Installation name", "Home");
   change("Seconds between Checks", "30");
   change("New network", "10.0.0.0/8");
-  fireEvent.click(screen.getByRole("radio", { name: "Night" }));
-  fireEvent.click(screen.getByRole("button", { name: "Move Second up" }));
+  fireEvent.click(openSection("Theme").getByRole("radio", { name: "Night" }));
+  fireEvent.click(openSection("Custom code").getByRole("button", { name: "Move Second up" }));
 }
 
+const menuLink = (name: string) =>
+  within(screen.getByRole("navigation", { name: "Sections" })).getByRole("link", {
+    name: new RegExp(`^${name}`),
+  });
+
+/** Only the open one is found. */
 const section = (name: string) => within(screen.getByRole("region", { name }));
+
+/** The section opens by itself, wherever the Administrator is. */
+const refusalIn = async (name: string) =>
+  within(await screen.findByRole("region", { name })).findByRole("alert");
+
+function openSection(name: string) {
+  fireEvent.click(menuLink(name));
+  return section(name);
+}
 
 test("there is nothing to save or discard until something differs from what is saved", async () => {
   const { save, discard, type } = await showSettings();
@@ -233,7 +261,7 @@ test("a failure at the first request leaves everything to be saved again", async
 
   fireEvent.click(save);
 
-  const alert = await section("Access without login").findByRole("alert");
+  const alert = await refusalIn("Access without login");
   expect(alert.textContent).toBe(
     "Could not save: Access without login. Only private networks can be opened, such as 192.168.1.0/24. Still to be saved: Name and logo, General, Theme, and Custom code.",
   );
@@ -267,7 +295,7 @@ test("a failure at a middle request keeps what came before it as saved", async (
 
   fireEvent.click(save);
 
-  const alert = await section("Name and logo").findByRole("alert");
+  const alert = await refusalIn("Name and logo");
   expect(alert.textContent).toMatch(
     /^Could not save: Name and logo\. This image was not accepted\./,
   );
@@ -324,7 +352,9 @@ test("Discard after a failure goes back to what is saved by now", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Discard" }));
 
   expect(name.value).toBe("Home");
-  expect(screen.getByRole<HTMLInputElement>("radio", { name: "Morning" }).checked).toBe(true);
+  expect(
+    openSection("Theme").getByRole<HTMLInputElement>("radio", { name: "Morning" }).checked,
+  ).toBe(true);
   expect(screen.queryByRole("alert")).toBeNull();
   expect(save.disabled).toBe(true);
 });
@@ -394,10 +424,14 @@ test("says that custom Themes need no saving, and what to do before an Export", 
   expect(screen.getByText("Save or discard your changes first.")).toBeTruthy();
 });
 
-test("lists jump links to all six sections, moves focus, and does not trigger the leave warning", async () => {
-  const { type } = await showSettings();
-  type("Home");
+const openRegions = () =>
+  within(screen.getByRole("main"))
+    .getAllByRole("region")
+    .map((region) => region.getAttribute("aria-labelledby"))
+    .map((id) => id && document.getElementById(id)?.textContent);
 
+test("shows one section at a time, each at its own address", async () => {
+  const { address } = await showSettings();
   const nav = screen.getByRole("navigation", { name: "Sections" });
   expect(
     within(nav)
@@ -411,19 +445,149 @@ test("lists jump links to all six sections, moves focus, and does not trigger th
     "Custom code",
     "Export and Import",
   ]);
+  expect(openRegions()).toEqual(["Name and logo"]);
+  expect(address()).toBe("/settings");
 
-  const exportSection = screen.getByRole("region", { name: "Export and Import" });
-  fireEvent.click(within(nav).getByRole("link", { name: "Export and Import" }));
+  openSection("Access without login");
 
-  expect(document.activeElement).toBe(exportSection);
+  expect(openRegions()).toEqual(["Access without login"]);
+  expect(address()).toBe("/settings/access");
+  expect(menuLink("Access without login").getAttribute("aria-current")).toBe("page");
+  expect(menuLink("Name and logo").getAttribute("aria-current")).toBeNull();
+});
+
+test("an address opens its section, and an unknown one leads to the Settings", async () => {
+  const { address } = await showSettings(undefined, undefined, ["/settings/code"]);
+  expect(openRegions()).toEqual(["Custom code"]);
+  expect(address()).toBe("/settings/code");
+  cleanup();
+
+  const unknown = await showSettings(undefined, undefined, ["/settings/nothing"]);
+  expect(openRegions()).toEqual(["Name and logo"]);
+  expect(unknown.address()).toBe("/settings");
+});
+
+test("choosing a section leads to its title, from the top, also when it is already open", async () => {
+  await showSettings();
+  const scrollTo = vi.spyOn(window, "scrollTo");
+
+  for (const name of ["Theme", "Theme"]) {
+    menuLink(name).focus();
+    openSection(name);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name }));
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+  }
+  expect(scrollTo).toHaveBeenCalledTimes(2);
+  scrollTo.mockRestore();
+});
+
+test("moving between sections never asks and loses nothing, and leaving still asks", async () => {
+  const { name, type, router, address } = await showSettings(undefined, undefined, [
+    "/",
+    "/settings",
+  ]);
+  type("Home");
+  openSection("Access without login");
+  fireEvent.change(screen.getByLabelText("New network"), { target: { value: "10.0" } });
+  openSection("Export and Import");
+  openSection("Name and logo");
+
   expect(screen.queryByRole("dialog")).toBeNull();
+  expect(name.value).toBe("Home");
+  expect(screen.getByLabelText<HTMLInputElement>("New network").value).toBe("10.0");
+
+  // The sections left no trace in the history, so this leaves the Settings at once.
+  await act(() => router.navigate(-1));
+
+  expect(screen.getByRole("dialog", { name: "Leave without saving the changes?" })).toBeTruthy();
+  expect(address()).toBe("/settings/identity");
+});
+
+test("the menu marks the sections with unsaved changes", async () => {
+  await showSettings(createServer());
+  const marked = () =>
+    within(screen.getByRole("navigation", { name: "Sections" }))
+      .queryAllByRole("link", { name: /\(not saved\)$/ })
+      .map((link) => link.textContent);
+  expect(marked()).toEqual([]);
+
+  changeEverySection();
+  expect(marked()).toEqual([
+    "Name and logo (not saved)",
+    "General (not saved)",
+    "Access without login (not saved)",
+    "Theme (not saved)",
+    "Custom code (not saved)",
+  ]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByText("Saved");
+  expect(marked()).toEqual([]);
+});
+
+test("the menu marks what is typed in a window and not applied yet", async () => {
+  await showSettings();
+  const isMarked = (name: string) => menuLink(name).textContent === `${name} (not saved)`;
+
+  fireEvent.click(openSection("Custom code").getByRole("button", { name: "Add CSS" }));
+  expect(isMarked("Custom code")).toBe(false);
+  fireEvent.change(screen.getByLabelText("Code"), { target: { value: "a {}" } });
+  expect(isMarked("Custom code")).toBe(true);
+  expect(isMarked("Theme")).toBe(false);
+  act(() => screen.getByRole<HTMLDialogElement>("dialog", { name: "CSS" }).close());
+  expect(isMarked("Custom code")).toBe(false);
+
+  fireEvent.click(openSection("Theme").getByRole("button", { name: "Create a Theme" }));
+  fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Ocean" } });
+  expect(isMarked("Theme")).toBe(true);
+});
+
+test("Save opens the section of the first invalid field before the browser looks for it", async () => {
+  const { save, type, address } = await showSettings();
+  type("   ");
+  fireEvent.change(screen.getByLabelText("New proxy"), { target: { value: "home" } });
+  openSection("Export and Import");
+
+  save.click();
+  expect(openRegions()).toEqual(["Name and logo"]);
+
+  type("Varanda");
+  openSection("Export and Import");
+  save.click();
+  expect(openRegions()).toEqual(["Access without login"]);
+  expect(address()).toBe("/settings/access");
+  expect(screen.getByText("I use a reverse proxy").closest("details")?.open).toBe(true);
+});
+
+test("a refusal waits for an open window, which would vanish with its section", async () => {
+  const server = createServer();
+  server.failures.set("/api/settings", "network-not-private");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const { save } = await showSettings({
+    ...server,
+    answer: (path, body) => held.then(() => server.answer(path, body)),
+  });
+  fireEvent.change(screen.getByLabelText("New network"), { target: { value: "10.0.0.0/8" } });
+  fireEvent.click(save);
+  fireEvent.click(openSection("Custom code").getByRole("button", { name: "Add CSS" }));
+  release();
+  await screen.findByRole("button", { name: "Save" });
+  expect(openRegions()).toEqual(["Custom code"]);
+
+  act(() => screen.getByRole<HTMLDialogElement>("dialog", { name: "CSS" }).close());
+
+  const alert = section("Access without login").getByRole("alert");
+  expect(document.activeElement).toBe(alert);
 });
 
 test("opens the Theme dialog and delete confirmation outside the settings form", async () => {
   const server = createServer();
   await showSettings(server);
 
-  fireEvent.click(section("Theme").getByRole("button", { name: "Create a Theme" }));
+  fireEvent.click(openSection("Theme").getByRole("button", { name: "Create a Theme" }));
   const createDialog = screen.getByRole("dialog", { name: "Create a Theme" });
   expect(createDialog.closest("form")).toBeNull();
   fireEvent.change(within(createDialog).getByLabelText("Theme name"), {
@@ -464,10 +628,12 @@ test("code over the limit blocks Save, and each language is counted by itself", 
     apply();
   };
 
+  openSection("Custom code");
   write("Edit First", maximumCodeLength);
   fireEvent.click(screen.getByRole("button", { name: "Add JavaScript" }));
   apply();
   write("Edit JavaScript 1", maximumCodeLength);
+  openSection("General");
   await act(async () => fireEvent.click(save));
 
   // "Second" takes CSS over the limit.
@@ -481,6 +647,7 @@ test("asks before leaving with code typed that was not applied", async () => {
   await showSettings();
   const isLeaveBlocked = () => !fireEvent(window, new Event("beforeunload", { cancelable: true }));
 
+  openSection("Custom code");
   fireEvent.click(screen.getByRole("button", { name: "Add CSS" }));
   expect(isLeaveBlocked()).toBe(false);
   fireEvent.change(screen.getByLabelText("Code"), { target: { value: "a {}" } });
@@ -542,6 +709,7 @@ test("labels optional fields and shows the check interval range", async () => {
 test("a network left in its field is unsaved, and Save adds it to the list", async () => {
   const server = createServer();
   const { save, discard } = await showSettings(server);
+  openSection("Access without login");
   const field = screen.getByLabelText<HTMLInputElement>("New network");
   fireEvent.change(field, { target: { value: "10.0.0.5" } });
   expect(discard()).toBeTruthy();
@@ -556,6 +724,7 @@ test("a network left in its field is unsaved, and Save adds it to the list", asy
 
 test("Discard empties the field of a network too", async () => {
   await showSettings();
+  openSection("Access without login");
   const field = screen.getByLabelText<HTMLInputElement>("New network");
   fireEvent.change(field, { target: { value: "home" } });
   fireEvent.click(screen.getByRole("button", { name: "Add network" }));
@@ -569,7 +738,7 @@ const newTheme = () => screen.getByRole("dialog", { name: "Create a Theme" });
 
 /** Creates a Theme called Ocean with Save & use now. */
 function createAndUse() {
-  fireEvent.click(section("Theme").getByRole("button", { name: "Create a Theme" }));
+  fireEvent.click(openSection("Theme").getByRole("button", { name: "Create a Theme" }));
   fireEvent.change(within(newTheme()).getByLabelText("Theme name"), { target: { value: "Ocean" } });
   fireEvent.click(within(newTheme()).getByRole("button", { name: "Save & use now" }));
 }
@@ -580,7 +749,7 @@ test("Save & use now saves the new Theme and its choice, and no other change", a
   const server = createServer();
   const { name, save, type } = await showSettings(server);
   type("Home");
-  fireEvent.click(screen.getByRole("radio", { name: "Night" }));
+  fireEvent.click(openSection("Theme").getByRole("radio", { name: "Night" }));
 
   createAndUse();
 
@@ -631,9 +800,11 @@ test("when the new Theme cannot be chosen, it is kept and the choice stays", asy
 
 test("Save & use now is not offered while the Theme changes with the time", async () => {
   await showSettings();
-  fireEvent.click(screen.getByRole("checkbox", { name: "Change with the time of day" }));
+  fireEvent.click(
+    openSection("Theme").getByRole("checkbox", { name: "Change with the time of day" }),
+  );
 
-  fireEvent.click(section("Theme").getByRole("button", { name: "Create a Theme" }));
+  fireEvent.click(openSection("Theme").getByRole("button", { name: "Create a Theme" }));
 
   expect(within(newTheme()).queryByRole("button", { name: "Save & use now" })).toBeNull();
 });
@@ -644,9 +815,11 @@ test("Save & use now is not offered until the end of changing with the time is s
     choice: { ...savedAppearance.choice, changesWithTime: true },
   };
   await showSettings(undefined, changing);
-  fireEvent.click(screen.getByRole("checkbox", { name: "Change with the time of day" }));
+  fireEvent.click(
+    openSection("Theme").getByRole("checkbox", { name: "Change with the time of day" }),
+  );
 
-  fireEvent.click(section("Theme").getByRole("button", { name: "Create a Theme" }));
+  fireEvent.click(openSection("Theme").getByRole("button", { name: "Create a Theme" }));
 
   expect(within(newTheme()).queryByRole("button", { name: "Save & use now" })).toBeNull();
 });
@@ -661,7 +834,7 @@ test("Save & use now is not offered when editing a Theme", async () => {
   };
   await showSettings(undefined, { ...savedAppearance, themes: [own] });
 
-  fireEvent.click(screen.getByRole("button", { name: "Edit Sea" }));
+  fireEvent.click(openSection("Theme").getByRole("button", { name: "Edit Sea" }));
 
   expect(screen.getByRole("button", { name: "Save Theme" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Save & use now" })).toBeNull();
@@ -674,6 +847,7 @@ const themeFile = {
 
 function importTheme(content: string) {
   const file = new File([content], "theme.json", { type: "application/json" });
+  openSection("Theme");
   const input = screen
     .getByRole("region", { name: "Theme" })
     .querySelector<HTMLInputElement>('input[type="file"]');

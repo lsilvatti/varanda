@@ -2,6 +2,7 @@ import { text } from "node:stream/consumers";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
 import { colorText } from "./colors.ts";
+import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
 
 // The browser may run in another place than the tests, so its time zone is fixed.
@@ -23,6 +24,7 @@ test("the Administrator chooses and creates Themes", async ({ page, browser }) =
   await page.getByRole("button", { name: "Log in" }).click();
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
+  await openSection(page, "Theme");
 
   await page
     .getByRole("group", { name: "Choose a theme" })
@@ -90,6 +92,22 @@ test("the Administrator chooses and creates Themes", async ({ page, browser }) =
   await colorText(page, "Color 2").fill("046");
   await page.getByRole("button", { name: "Save Theme" }).click();
   await expect(page.getByRole("radio", { name: "Deep Ocean" })).toBeChecked();
+  // Beside the menu, the cards still have room for the picture and the four buttons.
+  for (const width of [1440, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    const crowded = await page
+      .getByRole("group", { name: "Choose a theme" })
+      .locator(".varanda-columns *")
+      .evaluateAll(
+        (parts) =>
+          parts.filter(
+            (part) =>
+              getComputedStyle(part).overflowX === "visible" &&
+              part.scrollWidth > part.clientWidth + 1,
+          ).length,
+      );
+    expect(crowded, `at ${width} px`).toBe(0);
+  }
   await expect(document).toHaveCSS(
     "--varanda-wallpaper",
     /linear-gradient\(135deg, #001122, #004466\)/,
@@ -106,6 +124,7 @@ test("the Administrator chooses and creates Themes", async ({ page, browser }) =
   await page.getByRole("button", { name: "Log in" }).click();
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
+  await openSection(page, "Theme");
   await page.getByRole("radio", { name: "Morning" }).check();
   await save(page);
   await expect(document).toHaveAttribute("data-scheme", "light");
@@ -122,6 +141,7 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   await page.getByRole("button", { name: "Log in" }).click();
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
+  await openSection(page, "Theme");
   await page.getByLabel("Change with the time of day").check();
   await save(page);
   await expect(document).toHaveAttribute("data-theme", "afternoon-light");
@@ -132,6 +152,14 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   await expect(times.last()).toHaveValue("21:00");
   await expect(times.last()).toBeFocused();
   await expect(page.getByRole("button", { name: "Add a change" })).toHaveCount(0);
+  // Beside the menu, the changes still have room for their buttons.
+  for (const width of [1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 720 });
+    const hidden = await page
+      .locator("[data-place]")
+      .evaluateAll((cards) => cards.filter((card) => card.scrollWidth > card.clientWidth).length);
+    expect(hidden).toBe(0);
+  }
   await times.last().fill("12:00");
   await expect(page.getByRole("alert")).toHaveText(/same time/);
   // Leaving the field put the added change beside the one with the same time.
@@ -195,6 +223,7 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   await page.getByRole("button", { name: "Log in" }).click();
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
+  await openSection(page, "Theme");
   await expect(page.getByRole("button", { name: "Create a Theme" })).toBeVisible();
 
   // Phone: sticky preview above fields, solid background, pinned footer, and focused fields visible.
@@ -406,6 +435,7 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   await footer.getByRole("button", { name: "Cancel" }).click();
 
   // Other dialogs do not get the body/footer wrapper and stay unchanged.
+  await openSection(page, "Custom code");
   await page.getByRole("button", { name: "Add CSS" }).click();
   const codeDialog = page.getByRole("dialog", { name: "CSS" });
   await expect(codeDialog).toBeVisible();
@@ -435,6 +465,7 @@ test("a changed Theme is not lost without asking", async ({ page }) => {
   await page.getByRole("button", { name: "Log in" }).click();
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
+  await openSection(page, "Theme");
   const create = page.getByRole("button", { name: "Create a Theme" });
   const dialog = page.getByRole("dialog", { name: "Create a Theme" });
   const question = page.getByRole("dialog", { name: "Discard the changes to this Theme?" });
@@ -482,6 +513,7 @@ test("a duplicated Theme keeps the image after the original is deleted", async (
   await page.getByRole("button", { name: "Log in" }).click();
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
+  await openSection(page, "Theme");
   const dialog = page.getByRole("dialog", { name: "Create a Theme" });
   const saveTheme = dialog.getByRole("button", { name: "Save Theme" });
   const remove = async (name: string) => {
@@ -523,6 +555,7 @@ test("a new Theme is saved and used at once, leaving other changes unsaved", asy
   const name = page.getByLabel("Installation name");
   const savedName = await name.inputValue();
   await name.fill("Not saved yet");
+  await openSection(page, "Theme");
 
   // On a phone, the three actions of the dialog stay within the screen.
   await page.setViewportSize({ width: 320, height: 700 });
@@ -551,7 +584,7 @@ test("a new Theme is saved and used at once, leaving other changes unsaved", asy
 });
 
 test("a Theme leaves in a file with its image, and comes back as another one", async ({ page }) => {
-  await page.goto("/settings");
+  await page.goto("/settings/themes");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
   const dialog = page.getByRole("dialog", { name: "Create a Theme" });
