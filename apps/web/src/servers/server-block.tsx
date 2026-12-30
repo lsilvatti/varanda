@@ -92,9 +92,12 @@ function FigureItem({ figure, shownAs, history }: FigureProps) {
     typeof temperature === "number" && measures.temperature(temperature),
   ].filter(Boolean);
   const almostFullMark = isAlmostFull ? (
-    <span role="img" aria-label={t("server.almostFull")} title={t("server.almostFull")}>
-      {" !"}
-    </span>
+    <>
+      <span aria-hidden="true" title={t("server.almostFull")}>
+        {" !"}
+      </span>
+      <span className="sr-only"> ({t("server.almostFull")})</span>
+    </>
   ) : null;
   return (
     <div

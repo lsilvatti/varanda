@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import {
   type FigureKind,
+  type Figures,
   figureKinds,
   figureStyles,
   historyInMinutes,
@@ -177,7 +178,7 @@ function ConnectionTest({ server }: { server: Server }) {
         {t(isPending ? "server.testing" : "server.test")}
       </Button>
       {!request && <HelpText id={helpId}>{t("server.testHelp")}</HelpText>}
-      {result?.isReachable && <p role="status">{t("server.connected")}</p>}
+      {result?.isReachable && <p role="status">{connectionSummary(result.figures, t)}</p>}
       {result?.isReachable === false && (
         <ErrorText>{t(`server.failures.${result.reason}`)}</ErrorText>
       )}
@@ -228,3 +229,14 @@ function DiskFields({ server, onChange }: Pick<Props, "server" | "onChange">) {
 
 const toggled = (kinds: FigureKind[], kind: FigureKind, isIncluded: boolean) =>
   isIncluded ? [...kinds, kind] : kinds.filter((other) => other !== kind);
+
+function connectionSummary(figures: Figures, t: ReturnType<typeof useTranslation>["t"]): string {
+  const resources = [
+    figures.processor && t("server.kinds.processor"),
+    figures.memory && t("server.kinds.memory"),
+    figures.gpus.length > 0 && t("server.gpuCount", { count: figures.gpus.length }),
+    figures.disks.length > 0 && t("server.diskCount", { count: figures.disks.length }),
+  ].filter(Boolean);
+  if (resources.length === 0) return t("server.connected");
+  return t("server.connectedSummary", { resources: resources.join(", ") });
+}

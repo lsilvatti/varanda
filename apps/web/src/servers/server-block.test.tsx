@@ -121,9 +121,13 @@ test("places the almostFull marker beside the figure name in ring mode", () => {
   const memory = container.querySelector('.varanda-figure[data-kind="memory"]');
   expect(memory?.getAttribute("data-is-almost-full")).toBe("true");
   expect(memory?.querySelector(".varanda-figure-value")?.textContent).toBe("100%");
-  const marker = memory?.querySelector('.varanda-figure-name [role="img"]');
-  expect(marker?.getAttribute("aria-label")).toBe("Almost full");
-  expect(marker?.textContent?.trim()).toBe("!");
+  expect(memory?.querySelector('.varanda-figure-name [role="img"]')).toBeNull();
+  expect(
+    memory?.querySelector('.varanda-figure-name [aria-hidden="true"]')?.textContent?.trim(),
+  ).toBe("!");
+  expect(memory?.querySelector(".varanda-figure-name .sr-only")?.textContent).toBe(
+    " (Almost full)",
+  );
 });
 
 test("keeps the almostFull marker inside the figure value outside ring mode", () => {
@@ -145,9 +149,21 @@ test("keeps the almostFull marker inside the figure value outside ring mode", ()
 
   const memory = container.querySelector('.varanda-figure[data-kind="memory"]');
   expect(memory?.querySelector(".varanda-figure-name")?.textContent).toBe("Memory");
-  const marker = memory?.querySelector('.varanda-figure-value [role="img"]');
-  expect(marker?.getAttribute("aria-label")).toBe("Almost full");
-  expect(marker?.textContent?.trim()).toBe("!");
+  expect(memory?.querySelector('.varanda-figure-value [role="img"]')).toBeNull();
+  expect(
+    memory?.querySelector('.varanda-figure-value [aria-hidden="true"]')?.textContent?.trim(),
+  ).toBe("!");
+  expect(memory?.querySelector(".varanda-figure-value .sr-only")?.textContent).toBe(
+    " (Almost full)",
+  );
+});
+
+test("includes the full menu path when the server password is missing", () => {
+  renderBlock({ server: { password: { kind: "missing" } } });
+
+  expect(
+    screen.getByText("Glances needs its password again. Type it in Menu → Edit page."),
+  ).toBeTruthy();
 });
 
 test("separates multiple figure detail items with a middle dot", () => {
