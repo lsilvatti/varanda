@@ -96,3 +96,56 @@ test("renders waiting note with varanda-loading for a saved server", () => {
   expect(note.className).toContain("varanda-server-note");
   expect(note.className).toContain("varanda-loading");
 });
+
+test("places the almostFull marker beside the figure name in ring mode", () => {
+  const { container } = renderBlock({
+    server: { figuresShownAs: "ring" },
+    report: {
+      state: "online",
+      offlineSince: null,
+      figures: {
+        processor: { usedPercent: 9.5, temperatureInCelsius: null },
+        memory: { usedPercent: 100, usedBytes: 16e9, totalBytes: 16e9 },
+        gpus: [],
+        disks: [],
+        uptimeInSeconds: 60,
+      },
+      history: [],
+    },
+  });
+
+  const processor = container.querySelector('.varanda-figure[data-kind="processor"]');
+  expect(processor?.querySelector(".varanda-figure-value")?.textContent).toBe("9.5%");
+  expect(processor?.querySelector(".varanda-figure-name")?.textContent).toBe("Processor");
+
+  const memory = container.querySelector('.varanda-figure[data-kind="memory"]');
+  expect(memory?.getAttribute("data-is-almost-full")).toBe("true");
+  expect(memory?.querySelector(".varanda-figure-value")?.textContent).toBe("100%");
+  const marker = memory?.querySelector('.varanda-figure-name [role="img"]');
+  expect(marker?.getAttribute("aria-label")).toBe("Almost full");
+  expect(marker?.textContent?.trim()).toBe("!");
+});
+
+test("keeps the almostFull marker inside the figure value outside ring mode", () => {
+  const { container } = renderBlock({
+    server: { figuresShownAs: "meter" },
+    report: {
+      state: "online",
+      offlineSince: null,
+      figures: {
+        processor: { usedPercent: 25, temperatureInCelsius: null },
+        memory: { usedPercent: 93, usedBytes: 15e9, totalBytes: 16e9 },
+        gpus: [],
+        disks: [],
+        uptimeInSeconds: 60,
+      },
+      history: [],
+    },
+  });
+
+  const memory = container.querySelector('.varanda-figure[data-kind="memory"]');
+  expect(memory?.querySelector(".varanda-figure-name")?.textContent).toBe("Memory");
+  const marker = memory?.querySelector('.varanda-figure-value [role="img"]');
+  expect(marker?.getAttribute("aria-label")).toBe("Almost full");
+  expect(marker?.textContent?.trim()).toBe("!");
+});

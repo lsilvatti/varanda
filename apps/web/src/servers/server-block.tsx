@@ -91,20 +91,24 @@ function FigureItem({ figure, shownAs, history }: FigureProps) {
     typeof memory === "number" && t("server.gpuMemory", { value: measures.percent(memory) }),
     typeof temperature === "number" && measures.temperature(temperature),
   ].filter(Boolean);
+  const almostFullMark = isAlmostFull ? (
+    <span role="img" aria-label={t("server.almostFull")} title={t("server.almostFull")}>
+      {" !"}
+    </span>
+  ) : null;
   return (
     <div
       className="varanda-figure"
       data-kind={kind}
       data-is-almost-full={isAlmostFull || undefined}
     >
-      <dt className="varanda-figure-name">{name ?? t(`server.figures.${kind}`)}</dt>
+      <dt className="varanda-figure-name">
+        {name ?? t(`server.figures.${kind}`)}
+        {shownAs === "ring" && almostFullMark}
+      </dt>
       <dd className="varanda-figure-value">
         {usedPercent === null ? "–" : measures.percent(usedPercent)}
-        {isAlmostFull && (
-          <span role="img" aria-label={t("server.almostFull")} title={t("server.almostFull")}>
-            {" !"}
-          </span>
-        )}
+        {shownAs !== "ring" && almostFullMark}
       </dd>
       <UsageDrawing figure={figure} shownAs={shownAs} history={history} />
       {details.length > 0 && <dd className="varanda-figure-details">{details.join(", ")}</dd>}
