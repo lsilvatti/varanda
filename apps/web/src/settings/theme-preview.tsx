@@ -253,13 +253,7 @@ export function ThemePreview(props: Props) {
 const calculatedRoles = ["panel", "field", "ink", "muted", "line", "control"] as const;
 
 /** Read-only summary of the calculated palette tokens and text contrast ratios. */
-export function CalculatedPalette({
-  palette,
-  className,
-}: {
-  palette: Palette;
-  className?: string | undefined;
-}) {
+export function CalculatedPalette({ palette }: { palette: Palette }) {
   const { t } = useTranslation();
   const pairs = [
     { key: "inkOnPanel", ratio: contrast(palette.ink, palette.panel) },
@@ -269,10 +263,7 @@ export function CalculatedPalette({
   ] as const;
 
   return (
-    <section
-      aria-label={t("theme.palette.title")}
-      className={classes("varanda-calculated-palette", className)}
-    >
+    <section aria-label={t("theme.palette.title")} className="varanda-calculated-palette">
       <p className="font-medium text-muted text-xs">{t("theme.palette.title")}</p>
       <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {calculatedRoles.map((role) => (

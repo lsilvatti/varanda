@@ -1352,25 +1352,16 @@ test("the Theme saved without being chosen is not asked to be discarded", async 
   expect(onClose).toHaveBeenCalled();
 });
 
-test("shows the calculated palette under the preview on wide screens and in Palette on phones, updating with colors", () => {
-  const { container } = renderForm();
-  const regions = screen.getAllByRole("region", { name: "Calculated palette" });
-  expect(regions).toHaveLength(2);
-
-  const inPaletteTab = regions.find((el) => el.classList.contains("sm:hidden"));
-  const underPreview = regions.find((el) => el.classList.contains("max-sm:hidden"));
-  expect(inPaletteTab).toBeTruthy();
-  expect(underPreview).toBeTruthy();
-  expect(underPreview?.closest(".varanda-preview-bar")).toBeTruthy();
+test("shows the calculated palette only in the Palette tab, updating with colors", () => {
+  renderForm();
+  const palette = screen.getByRole("region", { name: "Calculated palette" });
+  expect(palette.closest(".varanda-preview-bar")).toBeNull();
 
   const initialPanel = createPalette(builtInThemes.morning.look).panel;
-  expect(underPreview?.textContent).toContain(initialPanel);
-  expect(inPaletteTab?.textContent).toContain(initialPanel);
+  expect(palette.textContent).toContain(initialPanel);
 
   choose("Color mode", "Dark");
   const darkPanel = createPalette({ ...builtInThemes.morning.look, scheme: "dark" }).panel;
   expect(darkPanel).not.toBe(initialPanel);
-  expect(underPreview?.textContent).toContain(darkPanel);
-  expect(inPaletteTab?.textContent).toContain(darkPanel);
-  expect(container.querySelectorAll(".varanda-calculated-palette")).toHaveLength(2);
+  expect(palette.textContent).toContain(darkPanel);
 });

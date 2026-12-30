@@ -410,7 +410,7 @@ export function ThemeForm({
                           onChange={(accentColor) => update({ accentColor }, "accent color")}
                         />
                       </div>
-                      <CalculatedPalette palette={palette} className="sm:hidden" />
+                      <CalculatedPalette palette={palette} />
                     </>
                   ),
                 },
@@ -654,7 +654,6 @@ export function ThemeForm({
                   selected={openTab === "surfaces" ? target : undefined}
                   onSelect={openTarget}
                 />
-                <CalculatedPalette palette={palette} className="mt-3 max-sm:hidden" />
               </div>
               <Button
                 ref={previewToggle}
