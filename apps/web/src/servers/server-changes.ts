@@ -17,4 +17,17 @@ export function withDisk(
   return disk.isShown && disk.name === "" ? others : [...others, disk];
 }
 
+type Connection = Pick<Server, "address" | "username" | "password" | "acceptsInvalidCertificate">;
+
+/** What decides which Glances answers, trimmed as it is sent. */
+export const connectionOf = (server: Connection) => ({
+  address: server.address.trim(),
+  username: server.username.trim(),
+  password: server.password,
+  acceptsInvalidCertificate: server.acceptsInvalidCertificate,
+});
+
+export const isSameConnection = (one: Connection, other: Connection) =>
+  JSON.stringify(connectionOf(one)) === JSON.stringify(connectionOf(other));
+
 const originOf = (address: string) => (URL.canParse(address) ? new URL(address).origin : null);

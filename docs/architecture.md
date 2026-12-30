@@ -150,7 +150,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - After 2 failures in a row the Server is offline: it turns red like a Service, and says since when in place of its Figures.
 - Memory or a disk from 90% on is marked with an exclamation mark, and its bar changes color. Processors and GPUs are not, because working hard for a while is normal. The Block itself stays as it is, because the strong red is only for what is offline.
 - Each disk appears once. In a container, Glances reports the same disk in many places, together with files of the container, system images and small partitions. The Administrator can hide disks and give them names. Only those choices are saved, so a new disk appears by itself.
-- "Test the connection" in the panel says what is wrong with an address or a password before anything is saved, and shows the Figures at once.
+- "Test the connection" in the panel says what is wrong with an address or a password before anything is saved, and shows the Figures at once. While the address, user, password or certificate choice differs from what is saved, the editor does not ask for the saved Server's Figures, which would be shown as if they were of the new connection. What a test found stays until one of these changes again.
 - The password for Glances is stored in the database as it is, because Glances needs it. It never goes back to the browser, which only learns that there is one, and a stored password is only sent to the address it was given for. When the address changes, it is asked for again.
 - Searching on the Page hides the Servers, because only Services are searched.
 

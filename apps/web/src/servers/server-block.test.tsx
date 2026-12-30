@@ -5,7 +5,7 @@ import type { Figures, Server, ServerReport } from "@varanda/contract";
 import { afterEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "../query-client.ts";
 import { ServerBlock } from "./server-block.tsx";
-import { serversQueryKey } from "./use-server-report.ts";
+import { reportQueryKey } from "./use-server-report.ts";
 
 afterEach(() => {
   cleanup();
@@ -44,7 +44,7 @@ function renderBlock(options: {
   const queryClient = createQueryClient();
   const server: Server = { ...baseServer, ...options.server };
   if (options.report) {
-    queryClient.setQueryData([...serversQueryKey, server.id], options.report);
+    queryClient.setQueryData(reportQueryKey(server), options.report);
   }
   return render(
     <QueryClientProvider client={queryClient}>

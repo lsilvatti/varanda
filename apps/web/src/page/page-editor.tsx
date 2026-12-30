@@ -1,8 +1,9 @@
-import type { Block, Page } from "@varanda/contract";
+import type { Block, Page, Server } from "@varanda/contract";
 import { type CSSProperties, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, classes, Disclosure, Icon, Plate } from "../components/index.ts";
 import { ServerBlock } from "../servers/server-block.tsx";
+import { isSameConnection } from "../servers/server-changes.ts";
 import { useSurfaces } from "../surface/use-surfaces.ts";
 import { AddBlock } from "./add-block.tsx";
 import { headingId } from "./block-layout.ts";
@@ -137,7 +138,7 @@ export function PageEditor(props: Props) {
                   key={id}
                   server={block}
                   surface={surfaces.ofServer(block)}
-                  isSaved={before.blocks.some((saved) => saved.id === id)}
+                  isSaved={isSavedAs(before, block)}
                   {...common}
                 />
               );
@@ -213,6 +214,12 @@ export function PageEditor(props: Props) {
     </>
   );
 }
+
+/** Whether Varanda has this Server with this connection, and so can ask it for its Figures. */
+const isSavedAs = (before: Page, server: Server) =>
+  before.blocks.some(
+    (saved) => saved.id === server.id && saved.kind === "server" && isSameConnection(saved, server),
+  );
 
 const dragState = (id: string, drag: Drag | undefined) => ({
   "data-dragged": drag?.dragged.id === id || undefined,

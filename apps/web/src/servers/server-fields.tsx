@@ -155,11 +155,13 @@ export function ServerFields({ server, onChange, moves, onDelete }: Props) {
 function ConnectionTest({ server }: { server: Server }) {
   const { t } = useTranslation();
   const helpId = useId();
-  const showFigures = useShowFigures(server.id);
+  const showFigures = useShowFigures();
   const request = serverTestRequestSchema.safeParse(server).data;
   const { mutate, data, variables, isPending, error } = useMutation({
     mutationFn: testServer,
-    onSuccess: (result: ServerTest) => result.isReachable && showFigures(result.figures),
+    // Under what was tested, which may no longer be what is typed.
+    onSuccess: (result: ServerTest, tested) =>
+      result.isReachable && showFigures(tested, result.figures),
   });
   // What was found is about what was tested, not about what was typed since.
   const isAboutThis = JSON.stringify(variables) === JSON.stringify(request);
@@ -187,7 +189,7 @@ function ConnectionTest({ server }: { server: Server }) {
 function DiskFields({ server, onChange }: Pick<Props, "server" | "onChange">) {
   const { t } = useTranslation();
   // The Block is already asking, so this only listens.
-  const known = useServerReport(server.id, false).figures?.disks ?? [];
+  const known = useServerReport(server, false).figures?.disks ?? [];
   if (known.length === 0) return <HelpText>{t("server.disksHelp")}</HelpText>;
   return (
     <fieldset>

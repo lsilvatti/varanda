@@ -25,7 +25,7 @@ export function ServerBlock(props: Props) {
   const { t } = useTranslation();
   const measures = useMeasures();
   const momentOf = useMoment();
-  const { state, offlineSince, figures, history } = useServerReport(id, isSaved);
+  const { state, offlineSince, figures, history } = useServerReport(server, isSaved);
   const shownFigures = figures ? figureList(figures, server) : [];
   const uptime = hiddenFigures.includes("uptime") ? null : (figures?.uptimeInSeconds ?? null);
   return (
