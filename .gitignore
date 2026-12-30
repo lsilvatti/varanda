@@ -7,3 +7,4 @@ playwright-report/
 *.log
 .claude/settings.local.json
 .mcp.json
+.agentsroom/handoff-*
