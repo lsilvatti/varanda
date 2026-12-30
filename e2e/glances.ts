@@ -11,8 +11,15 @@ const disk = (device: string, path: string, usedPercent: number) => ({
   percent: usedPercent,
 });
 
+type GlancesOptions = {
+  disks?: { device: string; path: string; usedPercent: number }[];
+};
+
 /** Answers as Glances does, on a server that has everything. Asks for the password "secret". */
-export async function startGlances() {
+export async function startGlances(options: GlancesOptions = {}) {
+  const fsDisks = options.disks
+    ? options.disks.map(({ device, path, usedPercent }) => disk(device, path, usedPercent))
+    : [disk("/dev/sda2", "/rootfs", 41), disk("/dev/sdb1", "/rootfs/mnt/films", 93)];
   const answers: Record<string, unknown> = {
     "/api/5/mem": { percent: 50, used: 16 * 1024 ** 3, total: 32 * 1024 ** 3 },
     "/api/5/cpu": { total: 23 },
@@ -20,9 +27,7 @@ export async function startGlances() {
     "/api/5/gpu": {
       data: [{ gpu_id: "amd0", name: "Radeon", proc: 61, mem: 45, temperature: 58 }],
     },
-    "/api/5/fs": {
-      data: [disk("/dev/sda2", "/rootfs", 41), disk("/dev/sdb1", "/rootfs/mnt/films", 93)],
-    },
+    "/api/5/fs": { data: fsDisks },
     "/api/5/sensors": { data: [{ label: "Tctl", value: 52, unit: "C" }] },
     "/api/5/uptime": { seconds: 12 * 24 * 60 * 60 },
   };

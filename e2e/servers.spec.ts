@@ -230,3 +230,103 @@ test("Server ring figures stay readable at 200% text on narrow screens", async (
     glances.stop();
   }
 });
+
+test("long disk paths wrap inside the Server editor panel without widening it", async ({
+  page,
+}) => {
+  const longPath = "/mnt/secret-private-mount/averylongdirectorynamewithoutbreaks";
+  const glances = await startGlances({
+    disks: [
+      { device: "/dev/sda2", path: "/rootfs", usedPercent: 41 },
+      { device: "/dev/sdb1", path: `/rootfs${longPath}`, usedPercent: 93 },
+    ],
+  });
+  try {
+    await page.goto("/");
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("link", { name: "Edit page" }).click();
+    await page.getByRole("button", { name: "Add Block" }).click();
+    await page.getByRole("button", { name: "Server", exact: true }).click();
+
+    const panel = page.locator(".varanda-editor-panel");
+    await page.keyboard.type("Long disk host");
+    await panel.getByLabel("Glances address").fill(glances.address);
+    await panel.getByText("Glances authentication").click();
+    await panel.getByLabel("Password", { exact: true }).fill("secret");
+    await panel.getByRole("button", { name: "Test the connection" }).click();
+    await expect(panel.getByRole("status")).toContainText("2 disks");
+
+    await panel.getByText("What to show").click();
+    await panel.getByRole("button", { name: "Options for Disks" }).click();
+    const longCheckbox = panel.getByRole("checkbox", { name: new RegExp(longPath) });
+    const longDisplayName = panel.getByRole("textbox", {
+      name: "Display name",
+      description: longPath,
+    });
+    await expect(longCheckbox).toBeVisible();
+    await expect(longDisplayName).toBeVisible();
+
+    for (const width of [1440, 375, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      const metrics = await panel.evaluate((form, path) => {
+        const body = [...form.children].find(
+          (child) => getComputedStyle(child).overflowY === "auto",
+        ) as HTMLElement | undefined;
+        const checkboxes = [...form.querySelectorAll<HTMLLabelElement>(".varanda-checkbox")];
+        const longLabel = checkboxes.find((label) => label.textContent?.includes(path));
+        const fieldset = longLabel?.closest("fieldset");
+        const input =
+          longLabel?.parentElement?.querySelector<HTMLInputElement>("input.varanda-input");
+        const inputLabel =
+          longLabel?.parentElement?.querySelector<HTMLLabelElement>(".varanda-label");
+        const panelRect = form.getBoundingClientRect();
+        const bodyRect = body?.getBoundingClientRect() ?? panelRect;
+        return {
+          bodyScrollWidth: body?.scrollWidth ?? 0,
+          bodyClientWidth: body?.clientWidth ?? 0,
+          panelOverflowX: form.scrollWidth - form.clientWidth,
+          pageOverflowX:
+            document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          fieldsetRight: fieldset?.getBoundingClientRect().right ?? 0,
+          labelRight: longLabel?.getBoundingClientRect().right ?? 0,
+          labelHeight: longLabel?.getBoundingClientRect().height ?? 0,
+          labelBottom: longLabel?.getBoundingClientRect().bottom ?? 0,
+          inputRight: input?.getBoundingClientRect().right ?? 0,
+          inputLabelTop: inputLabel?.getBoundingClientRect().top ?? 0,
+          bodyRight: bodyRect.right,
+        };
+      }, longPath);
+
+      expect(
+        metrics.bodyScrollWidth,
+        `at ${width}px panel body must not scroll sideways`,
+      ).toBeLessThanOrEqual(metrics.bodyClientWidth);
+      expect(metrics.panelOverflowX, `at ${width}px panel overflow`).toBeLessThanOrEqual(0);
+      expect(metrics.pageOverflowX, `at ${width}px page overflow`).toBeLessThanOrEqual(0);
+      expect(
+        metrics.fieldsetRight,
+        `at ${width}px Disks fieldset stays inside panel`,
+      ).toBeLessThanOrEqual(metrics.bodyRight + 1);
+      expect(
+        metrics.labelRight,
+        `at ${width}px long disk label stays inside panel`,
+      ).toBeLessThanOrEqual(metrics.bodyRight + 1);
+      expect(
+        metrics.inputRight,
+        `at ${width}px Display name field stays inside panel`,
+      ).toBeLessThanOrEqual(metrics.bodyRight + 1);
+      expect(
+        metrics.labelHeight,
+        `at ${width}px long disk label wraps onto multiple lines`,
+      ).toBeGreaterThan(44);
+      expect(
+        metrics.inputLabelTop,
+        `at ${width}px Display name label sits below wrapped disk label`,
+      ).toBeGreaterThanOrEqual(metrics.labelBottom - 1);
+    }
+  } finally {
+    glances.stop();
+  }
+});

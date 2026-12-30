@@ -101,6 +101,11 @@
     accent-color: var(--varanda-primary);
   }
 
+  fieldset {
+    /* Browsers default to min-content, which lets long labels widen flex and grid parents. */
+    min-width: 0;
+  }
+
   ::placeholder {
     color: var(--varanda-muted);
     opacity: 1;
