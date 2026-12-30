@@ -14,29 +14,33 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 
 ## Choosing a component
 
-| Need                                      | Use                                                                                                           |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| An action                                 | `Button`. One `primary` per screen or dialog, `danger` to confirm what cannot be undone                       |
-| A way to another screen                   | `LinkButton`                                                                                                  |
-| A form control                            | `InputField`, `SelectField`, `TextAreaField`, `CheckboxField`, `FileField`                                    |
-| A label around any other control          | `Field`, which hands the control the attributes that connect them                                             |
-| A surface around related things           | `Panel`, with a `title` when it is a section                                                                  |
-| Links to the sections of a long screen    | `SectionNav`, shown only on wide screens                                                                      |
-| A short text that stands on the wallpaper | `Plate`                                                                                                       |
-| Fields side by side                       | `Columns`                                                                                                     |
-| Buttons side by side                      | `Actions`, with the main one last                                                                             |
-| Named things with actions for each        | `ItemList` and `ItemRow`                                                                                      |
-| A short list ordered by dragging          | `useReorder`: handle and arrow keys. Add buttons too, with `moveWithButton`, which keeps the focus            |
-| Buttons that move what the editor shows   | `MoveButtons` in `page`: words in a panel, icons with a `name` in a list                                      |
-| A window                                  | `Dialog` (with `footer` when its actions must stay in sight), or `ConfirmDialog` before what cannot be undone |
-| A deletion                                | `DeleteButton`, which asks first                                                                              |
-| A deletion that can be undone             | A `subtle-danger` `Button` that does not ask, followed by a way back, as `DeletedStatus` in `page`            |
-| One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`                                                             |
-| Fields most people never need             | `Disclosure`, closed at first                                                                                 |
-| Fields for a Surface                      | `SurfaceFields` in `surface`, for the editor and the Theme form                                               |
-| A name or an address in the editor        | `NameField` and `AddressField` in `page`, which say what is missing                                           |
-| Fields for what is selected on the Page   | `EditorPanel` in `page`, which leaves the Page in sight                                                       |
-| A whole screen                            | `Screen` with a `Bar` or `TitleBar`, or `EntryScreen` before login                                            |
+| Need                                      | Use                                                                                                                                 |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| An action                                 | `Button`. One `primary` per screen or dialog, `danger` to confirm what cannot be undone                                             |
+| A way to another screen                   | `LinkButton`                                                                                                                        |
+| A form control                            | `InputField`, `SelectField`, `TextAreaField`, `CheckboxField`, `FileField`                                                          |
+| A color                                   | `ColorField`: picker, hex text and swatches. For a color of a Theme, `ThemeColorField` in `surface`                                 |
+| An action that starts by choosing a file  | `FileButton`, for a file that is used at once. `FileField` when it is the value of a form                                           |
+| A label around any other control          | `Field`, which hands the control the attributes that connect them                                                                   |
+| A surface around related things           | `Panel`, with a `title` when it is a section                                                                                        |
+| Links to the sections of a long screen    | `SectionNav`, shown only on wide screens                                                                                            |
+| A short text that stands on the wallpaper | `Plate`                                                                                                                             |
+| Fields side by side                       | `Columns`                                                                                                                           |
+| Buttons side by side                      | `Actions`, with the main one last                                                                                                   |
+| Named things with actions for each        | `ItemList` and `ItemRow`                                                                                                            |
+| A short list ordered by dragging          | `useReorder`: handle and arrow keys. Add buttons too, with `moveWithButton`, which keeps the focus                                  |
+| Buttons that move what the editor shows   | `MoveButtons` in `page`: words in a panel, icons with a `name` in a list                                                            |
+| A window                                  | `Dialog` (`footer` and `tools` stay in sight, `onDismiss` guards Escape); `ConfirmDialog` before a loss                             |
+| A draft that can be undone                | `useHistory` in `use-history.ts`, with `HistoryButtons` and `settlingWith` on the form. Mark a box outside the draft with `ownUndo` |
+| A deletion                                | `DeleteButton`, which asks first                                                                                                    |
+| A deletion that can be undone             | A `subtle-danger` `Button` that does not ask, followed by a way back, as `DeletedStatus` in `page`                                  |
+| Parts of a long form, one at a time       | `Tabs`. All stay on the page, so nothing typed is lost. `openId` lets something else open one                                       |
+| One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`. A `mark` sets an option apart, also when read                                    |
+| Fields most people never need             | `Disclosure`, closed at first                                                                                                       |
+| Fields for a Surface                      | `SurfaceFields` in `surface`, for the editor and the Theme form                                                                     |
+| A name or an address in the editor        | `NameField` and `AddressField` in `page`, which say what is missing                                                                 |
+| Fields for what is selected on the Page   | `EditorPanel` in `page`, which leaves the Page in sight                                                                             |
+| A whole screen                            | `Screen` with a `Bar` or `TitleBar`, or `EntryScreen` before login                                                                  |
 
 ## Rules for a component
 
@@ -45,15 +49,19 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 - Sizes, corners and colors that repeat come from the variables. A Tailwind class given by a screen wins over the component, so use one for what belongs to that place alone, such as a margin.
 - Text comes from outside as properties. Only `shell` reads the translations.
 
+## Dialog sizes
+
+`Dialog` is `small` unless told otherwise, and `large` for long text, as custom code. `wide` is for an editor with a preview beside its fields. It also keeps the same height, so that changing tabs moves neither the tabs nor the buttons.
+
 ## Field errors
 
-`Field`, `InputField`, `SelectField`, `TextAreaField` and `FileField` take an optional `error`, a text saying what is wrong with the value. It appears under the control, is read aloud as it appears, sets `aria-invalid`, which gives the control the error color, and joins the help in `aria-describedby`. It also makes the control invalid to its form, so the form does not submit and the browser leads to the control. Leave its submit button clickable. Put an error on the field that holds the value, not at the end of its panel, and say what is expected.
+`Field`, `InputField`, `SelectField`, `TextAreaField` and `FileField` take an optional `error`, a text saying what is wrong with the value. It appears under the control, is read aloud as it appears, sets `aria-invalid`, which gives the control the error color, and joins the help in `aria-describedby`. It also makes the control invalid to its form, so the form does not submit and the browser leads to the control. Leave its submit button clickable. Inside `Tabs`, the tab that holds the control opens first, because the browser cannot lead to a hidden one; this needs the browser's own validation, so not a form with `noValidate`. Put an error on the field that holds the value, not at the end of its panel, and say what is expected.
 
 In the editor, use `NameField` and `AddressField` from `page/checked-fields.tsx`, which know what the server accepts. They show their error once the field was left or `EditorPanel` complains, and only after a press ends: an error pushes what is below it, and a button that moves while pressed is not clicked. The panel has `noValidate`, so another kind of field that can be wrong needs an `error` of its own.
 
 When one message is about several fields, as two Theme changes at the same time, show a single `ErrorText` with an `id` and give each of those controls `aria-invalid` and `aria-describedby`, and the message to `setCustomValidity`. The fields keep what a screen adds to them.
 
-An action that saves several sections, one request after the other, passes `unsaved` to `ErrorMessage`, or to `Screen` for an error at the top. The message then names the sections that failed and those still to be saved.
+An action that saves several sections, one request after the other, passes `unsaved` to `ErrorMessage`, or to `Screen` for an error at the top. The message then names the sections that failed and those still to be saved. When an action did part of its work before failing, and that part has no section, `done` tells it before the error.
 
 ## The frame
 

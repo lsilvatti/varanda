@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { colorText } from "./colors.ts";
 import { test } from "./test.ts";
 
 const parts = (page: Page) =>
@@ -59,7 +60,7 @@ test("the Administrator arranges the Header and gives it a look", async ({ page 
   await preview.getByRole("button", { name: "Edit Shortcuts" }).click();
   await panel.getByLabel("Plex").check();
   await panel.getByRole("radio", { name: "Other" }).check();
-  await panel.getByLabel("Chosen color").fill("#102030");
+  await colorText(panel, "Chosen color").fill("#102030");
   await page.getByRole("button", { name: "Save" }).click();
 
   const shortcut = page.getByRole("list", { name: "Shortcuts" }).getByRole("link");

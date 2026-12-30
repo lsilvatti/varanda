@@ -4,6 +4,7 @@ import {
   identitySchema,
   imageTypes,
   maximumImageBytes,
+  maximumThemeFileBytes,
   themeChoiceSchema,
   themeRequestSchema,
 } from "@varanda/contract";
@@ -17,8 +18,12 @@ import {
   updateTheme,
 } from "../../appearance/appearance.ts";
 import type { AppearanceStore, ImageStore } from "../../appearance/ports.ts";
+import { createThemeFile, importThemeFile } from "../../appearance/theme-file.ts";
 import { RefusedError } from "../../errors.ts";
 import { parseBody } from "./errors.ts";
+
+/** Reads its own body, which may hold an image, and only after the login was checked. */
+export const themeImportPath = "/themes/import";
 
 /** Public, because the login screen has the same look as the rest. */
 export function createPublicAppearanceRoutes(appearances: AppearanceStore, images: ImageStore) {
@@ -91,6 +96,19 @@ export function createAppearanceRoutes(appearances: AppearanceStore, images: Ima
     response.json(await appearances.update(deleteTheme(request.params.id)));
   });
 
+  router.get("/themes/:id/export", async (request, response) => {
+    const file = await createThemeFile({ appearances, images }, request.params.id);
+    // In lines, because people may want to read it.
+    response
+      .attachment("varanda-theme.json")
+      .type("json")
+      .send(JSON.stringify(file, null, 2));
+  });
+
+  router.post(themeImportPath, receiveThemeFile, async (request, response) => {
+    response.status(201).json(await importThemeFile({ appearances, images }, request.body));
+  });
+
   router.post("/images", receiveImage, async (request, response) => {
     const type = imageTypes.find((type) => request.is(type));
     if (!type || !Buffer.isBuffer(request.body)) throw new RefusedError("image-not-accepted");
@@ -108,3 +126,12 @@ const receiveImage: RequestHandler = (request, response, next) =>
   readImage(request, response, (error) =>
     next(error ? new RefusedError("image-not-accepted") : undefined),
   );
+
+const readThemeFile = express.json({ limit: maximumThemeFileBytes });
+
+const receiveThemeFile: RequestHandler = (request, response, next) =>
+  readThemeFile(request, response, (error) => {
+    if (!error) return next();
+    const isTooLarge = error.type === "entity.too.large";
+    next(new RefusedError(isTooLarge ? "theme-file-too-large" : "theme-file-not-accepted"));
+  });

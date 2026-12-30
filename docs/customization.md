@@ -95,6 +95,8 @@ Pieces share the same global names, as scripts of any page do. Two of them canno
 
 The Theme sets the colors, except the offline ones, and the wallpaper. The others are the same in every Theme.
 
+When a Theme dims its image, `--varanda-wallpaper` has two layers separated by a comma: the overlay, as a gradient of a single color, and then the image. Setting the variable replaces both.
+
 ## Parts
 
 | Class                         | Part                                                                                                  | Attributes                                                                          |
@@ -171,6 +173,12 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 | `varanda-header-preview-hint` | Editor: text above it, saying that a part can be selected                                             |                                                                                     |
 | `varanda-city-names`          | Editor: cities found                                                                                  |                                                                                     |
 | `varanda-icon-names`          | Editor: icons found in the collection                                                                 |                                                                                     |
+| `varanda-preview-bar`         | Settings: strip above the Theme form on narrow screens, or the preview beside it                      | `data-expanded`                                                                     |
+| `varanda-preview-target`      | Settings: part of the preview of a Theme that a click chooses                                         | `data-surface`, `data-selected`                                                     |
+| `varanda-preview-placeholder` | Settings: preview of an image background before an image is picked                                    |                                                                                     |
+| `varanda-calculated-palette`  | Settings: read-only calculated colors and text contrast ratios in the Theme editor                    |                                                                                     |
+| `varanda-gradient-strip`      | Settings: the gradient of a Theme as set                                                              |                                                                                     |
+| `varanda-gradient-angles`     | Settings: buttons for the common angles of a gradient                                                 |                                                                                     |
 | `varanda-import-summary`      | Settings: export date and counts in the import dialog                                                 |                                                                                     |
 | `varanda-import-warnings`     | Settings: warnings callout in the import dialog                                                       |                                                                                     |
 
@@ -178,6 +186,7 @@ The Theme sets the colors, except the offline ones, and the wallpaper. The other
 - `data-part` is `brand`, `shortcuts`, `search`, `clock`, `weather` or `menu`, and `title` in place of the search in the editor and the Settings. `data-background` is `panel` or `band`, and absent without a background. `data-stays-at-top` is absent when the top scrolls with the page.
 - `data-columns` is the width of a Block, from 3 to 12. `data-shown-as` is `banner` or `tile` on a Service, and `meter`, `history`, `ring` or `number` on a server.
 - In the editor, a Block or Service has `data-selected` while its panel is open, and `data-incomplete` while it lacks a name or a valid link. `data-side` is `left` or `right`.
+- `data-surface` is `header`, `group`, `service` or `server`. The part whose look is being edited has `data-selected`. The Tiles view of the preview of a Theme also uses `varanda-service`, `varanda-service-icon`, `varanda-service-name`, `varanda-service-status`, `varanda-plate` and `varanda-group-background`, so a rule for them reaches it too.
 - `data-has-background` marks a Group with a background of its own, or the icon of a Service with the colored square behind it. `data-has-bare-name` marks a Group without a background behind its name.
 - The look chosen in the editor for the top, a Block or a Service reaches `varanda-surface` as variables, so a rule of yours for that class, `varanda-header-part`, `varanda-server` or `varanda-service`, wins over it.
 - `data-status` is `online`, `offline` or `unknown`. It is absent when the Service is not checked.
@@ -195,12 +204,18 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-field`              | A label, control, help and error                        |                              |
 | `varanda-label`              | The label                                               |                              |
 | `varanda-input`              | The control: text, list, color, file and so on          | `aria-invalid`               |
+| `varanda-color`              | Picker of a color, its `#RRGGBB` text and the swatches  |                              |
+| `varanda-color-swatches`     | The row of colors one press away                        |                              |
+| `varanda-color-swatch`       | One of them                                             |                              |
 | `varanda-file`               | File picker button, preview and chosen file name        |                              |
 | `varanda-file-name`          | Name of the chosen file                                 |                              |
 | `varanda-help`               | Text that explains something                            |                              |
 | `varanda-checkbox`           | A checkbox with its label                               |                              |
 | `varanda-choice`             | A few options side by side, of which one is chosen      |                              |
 | `varanda-choice-option`      | One of them                                             |                              |
+| `varanda-choice-mark`        | Dot on an option that differs, as a changed Surface     |                              |
+| `varanda-surface-group`      | Fill, Border, or Corners and shadow of a Surface        |                              |
+| `varanda-surface-actions`    | Apply, copy and Undo for the Surfaces of a Theme        |                              |
 | `varanda-disclosure`         | Fields that stay closed until they are needed           | `open`                       |
 | `varanda-disclosure-label`   | What opens them                                         |                              |
 | `varanda-disclosure-content` | The fields                                              |                              |
@@ -210,6 +225,10 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-bar-note`           | Status and secondary action inside that strip           | `data-empty`                 |
 | `varanda-bar-tools`          | Tools inside that strip, such as in the editor          |                              |
 | `varanda-section-nav`        | Row of links to sections on wide screens                |                              |
+| `varanda-tabs`               | Parts of a form, of which one is shown                  |                              |
+| `varanda-tab-list`           | The row of their names                                  |                              |
+| `varanda-tab`                | One of the names                                        | `aria-selected`              |
+| `varanda-tab-panel`          | One of the parts                                        | `hidden`                     |
 | `varanda-title`              | Title of a screen, panel or form                        | `data-size`                  |
 | `varanda-columns`            | Things side by side, in fewer columns on narrow screens | `data-count`                 |
 | `varanda-actions`            | Buttons side by side                                    |                              |
@@ -217,6 +236,8 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-list-row`           | One of them                                             |                              |
 | `varanda-list-name`          | Its name                                                |                              |
 | `varanda-dialog`             | Window above the screen                                 | `data-size`                  |
+| `varanda-dialog-heading`     | Title of a dialog, with its tools beside it             |                              |
+| `varanda-dialog-tools`       | Actions on the whole dialog, such as Undo and Redo      |                              |
 | `varanda-dialog-body`        | Scrollable content of a dialog with a footer            |                              |
 | `varanda-dialog-footer`      | Actions kept at the bottom of a dialog                  |                              |
 | `varanda-icon`               | Line drawing in a button                                |                              |
@@ -224,7 +245,7 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-loading`            | What appears while waiting, after a moment              |                              |
 
 - `data-variant` is `primary`, `secondary`, `danger`, `subtle-danger`, for a deletion that can be undone, or `quiet`. `data-shape` is `normal`, `square` or `round`.
-- `data-size` is `small` or `large` on a dialog, and `small` or `normal` on a title.
+- `data-size` is `small`, `large` or `wide` on a dialog, and `small` or `normal` on a title.
 - `data-empty` marks a `varanda-bar-note` that has nothing to show yet.
 - `aria-invalid` is `true` on a control whose value is wrong, and absent otherwise.
 

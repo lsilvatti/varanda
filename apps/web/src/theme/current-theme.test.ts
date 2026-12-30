@@ -13,6 +13,7 @@ const ocean: Theme = {
     imageId: "0b6fd4a2-6c1e-4c39-8a53-0f4f4bb3b0aa",
     fill: "contain",
     color: "#001122",
+    overlay: { color: "#000000", opacityInPercent: 40 },
   },
   blurInPixels: 8,
   headerSurface: {},
@@ -57,11 +58,12 @@ test.each([
   expect(currentTheme(changing, at(time)).id).toBe(expected);
 });
 
-test("finds the image of a Theme", () => {
+test("finds the image of a Theme, and keeps how it is shown", () => {
   expect(currentTheme(changing, at("13:00")).look.background).toEqual({
     kind: "image",
     url: "/api/images/0b6fd4a2-6c1e-4c39-8a53-0f4f4bb3b0aa",
     fill: "contain",
     color: "#001122",
+    overlay: { color: "#000000", opacityInPercent: 40 },
   });
 });

@@ -7,6 +7,7 @@ import {
   defaultIdentity,
   type ErrorCode,
   maximumCodeLength,
+  maximumThemeFileBytes,
   type Settings,
 } from "@varanda/contract";
 import { act } from "react";
@@ -14,6 +15,7 @@ import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { createQueryClient } from "../query-client.ts";
+import { builtInThemes } from "../theme/built-in-themes.ts";
 import { SettingsScreen } from "./settings-screen.tsx";
 
 window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
@@ -67,9 +69,9 @@ const savedAppearance: Appearance = {
 const imageId = "0b6fd4a2-6c1e-4c39-8a53-0f4f4bb3b0aa";
 
 /** Keeps what is saved, as the real one does, except by the paths in `failures`. */
-function createServer() {
+function createServer(initial = savedAppearance) {
   let settings = savedSettings;
-  let appearance = savedAppearance;
+  let appearance = initial;
   const failures = new Map<string, ErrorCode | "unreachable">();
   const requests: string[] = [];
 
@@ -81,6 +83,11 @@ function createServer() {
       return appearance;
     }
     const values = JSON.parse(String(body));
+    if (path === "/api/themes/import") {
+      const id = "22222222-2222-4222-8222-222222222222";
+      appearance = { ...appearance, themes: [...appearance.themes, { id, ...values.theme }] };
+      return appearance;
+    }
     if (path === "/api/settings") {
       settings = values;
       return settings;
@@ -105,18 +112,18 @@ function createServer() {
     return Response.json(save(path, method, body));
   }
 
-  return { failures, requests, answer };
+  return { failures, requests, answer, appearance: () => appearance };
 }
 
 type Server = ReturnType<typeof createServer>;
 
 /** Without a server that answers, saving never ends, so the screen can be looked at meanwhile. */
-async function showSettings(server?: Server) {
+async function showSettings(server?: Server, appearance = savedAppearance) {
   const read: Record<string, unknown> = {
     "/api/access": { state: "administrator" },
     "/api/page": { width: "normal", header: defaultHeader, blocks: [] },
     "/api/settings": savedSettings,
-    "/api/appearance": savedAppearance,
+    "/api/appearance": appearance,
   };
   vi.stubGlobal("fetch", (path: string, { method, body }: RequestInit) => {
     if (method === "GET" && path in read) return Promise.resolve(Response.json(read[path]));
@@ -380,7 +387,7 @@ test("the unsaved state stays visible and is announced in a polite live region",
 test("says that custom Themes need no saving, and what to do before an Export", async () => {
   const { type } = await showSettings();
   expect(
-    screen.getByText("Themes you create, edit or delete here are saved immediately."),
+    screen.getByText("Themes you create, import, edit or delete here are saved immediately."),
   ).toBeTruthy();
 
   type("Home");
@@ -531,4 +538,152 @@ test("labels optional fields and shows the check interval range", async () => {
   expect(screen.getByLabelText("Logo (optional)")).toBeTruthy();
   expect(screen.getByLabelText("Favicon (optional)")).toBeTruthy();
   expect(screen.getByLabelText("Trusted proxies (optional)")).toBeTruthy();
+});
+
+const newTheme = () => screen.getByRole("dialog", { name: "Create a Theme" });
+
+/** Creates a Theme called Ocean with Save & use now. */
+function createAndUse() {
+  fireEvent.click(section("Theme").getByRole("button", { name: "Create a Theme" }));
+  fireEvent.change(within(newTheme()).getByLabelText("Theme name"), { target: { value: "Ocean" } });
+  fireEvent.click(within(newTheme()).getByRole("button", { name: "Save & use now" }));
+}
+
+const themeRadio = (name: string) => section("Theme").findByRole("radio", { name, checked: true });
+
+test("Save & use now saves the new Theme and its choice, and no other change", async () => {
+  const server = createServer();
+  const { name, save, type } = await showSettings(server);
+  type("Home");
+  fireEvent.click(screen.getByRole("radio", { name: "Night" }));
+
+  createAndUse();
+
+  await themeRadio("Ocean");
+  expect(server.requests).toEqual(["/api/themes", "/api/theme-choice"]);
+  expect(server.appearance().choice).toEqual({
+    ...savedAppearance.choice,
+    themeId: server.appearance().themes[0]?.id,
+  });
+  expect(name.value).toBe("Home");
+  expect(save.disabled).toBe(false);
+
+  fireEvent.click(save);
+  await screen.findByText("Saved");
+  expect(server.requests.slice(2)).toEqual(["/api/identity"]);
+});
+
+test("Save & use now leaves nothing to save when nothing else changed", async () => {
+  const { save, discard } = await showSettings(createServer());
+
+  createAndUse();
+
+  await themeRadio("Ocean");
+  expect(save.disabled).toBe(true);
+  expect(discard()).toBeNull();
+});
+
+test("when the new Theme cannot be chosen, it is kept and the choice stays", async () => {
+  const server = createServer();
+  server.failures.set("/api/theme-choice", "internal-error");
+  await showSettings(server);
+
+  createAndUse();
+
+  expect((await within(newTheme()).findByRole("alert")).textContent).toMatch(
+    /^The Theme was saved, but could not be used\. /,
+  );
+  expect(section("Theme").getByRole<HTMLInputElement>("radio", { name: "Ocean" }).checked).toBe(
+    false,
+  );
+
+  server.failures.clear();
+  fireEvent.click(within(newTheme()).getByRole("button", { name: "Save & use now" }));
+
+  await themeRadio("Ocean");
+  expect(server.requests).toEqual(["/api/themes", "/api/theme-choice", "/api/theme-choice"]);
+});
+
+test("Save & use now is not offered while the Theme changes with the time", async () => {
+  await showSettings();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Change with the time of day" }));
+
+  fireEvent.click(section("Theme").getByRole("button", { name: "Create a Theme" }));
+
+  expect(within(newTheme()).queryByRole("button", { name: "Save & use now" })).toBeNull();
+});
+
+test("Save & use now is not offered until the end of changing with the time is saved", async () => {
+  const changing = {
+    ...savedAppearance,
+    choice: { ...savedAppearance.choice, changesWithTime: true },
+  };
+  await showSettings(undefined, changing);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Change with the time of day" }));
+
+  fireEvent.click(section("Theme").getByRole("button", { name: "Create a Theme" }));
+
+  expect(within(newTheme()).queryByRole("button", { name: "Save & use now" })).toBeNull();
+});
+
+test("Save & use now is not offered when editing a Theme", async () => {
+  const look = builtInThemes.night.look;
+  const own = {
+    id: "22222222-2222-4222-8222-222222222222",
+    name: "Sea",
+    ...look,
+    background: { kind: "color" as const, color: "#112233" },
+  };
+  await showSettings(undefined, { ...savedAppearance, themes: [own] });
+
+  fireEvent.click(screen.getByRole("button", { name: "Edit Sea" }));
+
+  expect(screen.getByRole("button", { name: "Save Theme" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Save & use now" })).toBeNull();
+});
+
+const themeFile = {
+  themeFormat: 1,
+  theme: { name: "Ocean", ...builtInThemes.night.look },
+};
+
+function importTheme(content: string) {
+  const file = new File([content], "theme.json", { type: "application/json" });
+  const input = screen
+    .getByRole("region", { name: "Theme" })
+    .querySelector<HTMLInputElement>('input[type="file"]');
+  if (input) fireEvent.change(input, { target: { files: [file] } });
+}
+
+test("importing a Theme adds it, without choosing it or losing other changes", async () => {
+  const server = createServer();
+  const { name, type } = await showSettings(server);
+  type("Not saved");
+
+  importTheme(JSON.stringify(themeFile));
+
+  expect((await section("Theme").findByRole("status")).textContent).toBe("Ocean was added.");
+  expect(section("Theme").getByRole<HTMLInputElement>("radio", { name: "Ocean" }).checked).toBe(
+    false,
+  );
+  expect(server.requests).toEqual(["/api/themes/import"]);
+  expect(name.value).toBe("Not saved");
+
+  importTheme("{ broken");
+  await section("Theme").findByRole("alert");
+  expect(section("Theme").queryByRole("status")).toBeNull();
+});
+
+test.each([
+  ["wrong", "{ broken", /^This file is not a complete Varanda Theme/],
+  ["too new", '{ "themeFormat": 2 }', /^This Theme comes from a newer version of Varanda/],
+  ["too large", " ".repeat(maximumThemeFileBytes + 1), /^This file is too large/],
+])("a %s Theme file is refused before it is sent", async (_problem, content, message) => {
+  const server = createServer();
+  await showSettings(server);
+
+  importTheme(content);
+
+  expect((await section("Theme").findByRole("alert")).textContent).toMatch(message);
+  expect(server.requests).toEqual([]);
 });

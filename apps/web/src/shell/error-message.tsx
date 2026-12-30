@@ -13,15 +13,18 @@ export type UnsavedSections = {
 
 type Props = Omit<ComponentProps<"p">, "children"> & {
   error: Error | null;
+  /** What did work, told before what did not. */
+  done?: string | undefined;
   /** For what is saved in several requests, so that it is clear which of them failed. */
   unsaved?: UnsavedSections | undefined;
 };
 
-export function ErrorMessage({ error, unsaved, ...props }: Props) {
+export function ErrorMessage({ error, done, unsaved, ...props }: Props) {
   const { t } = useTranslation();
   if (!error) return null;
   const { failed = [], waiting = [] } = unsaved ?? {};
   const sentences = [
+    done,
     failed.length > 0 && t("notSaved.failed", { sections: failed }),
     t(`errors.${error instanceof ApiError ? error.code : "unreachable"}`),
     waiting.length > 0 && t("notSaved.waiting", { sections: waiting }),

@@ -58,17 +58,7 @@ export function CodeDialog({
         title={language}
         size="large"
         onClose={(value) => (value === "apply" ? onApply(values) : onCancel())}
-        // Stopped at the key, because browsers do not let a second Escape be refused later.
-        onKeyDown={(event) => {
-          if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
-          event.preventDefault();
-          cancel();
-        }}
-        // What asks to close without a key, such as the back gesture of a phone.
-        onCancel={(event) => {
-          event.preventDefault();
-          cancel();
-        }}
+        onDismiss={cancel}
       >
         <form
           ref={form}

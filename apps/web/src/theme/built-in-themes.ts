@@ -1,4 +1,4 @@
-import type { BuiltInThemeId } from "@varanda/contract";
+import { type BuiltInThemeId, builtInThemeIds } from "@varanda/contract";
 import type { Look, Palette } from "./palette.ts";
 
 /** Their colors were chosen by eye, one by one, instead of being calculated. */
@@ -132,3 +132,24 @@ export const builtInThemes: Record<BuiltInThemeId, { look: Look; palette: Palett
     },
   },
 };
+
+/** The built-in Theme of the other color mode, for the same time of day. */
+const counterparts: Record<BuiltInThemeId, BuiltInThemeId> = {
+  morning: "night",
+  "afternoon-light": "afternoon-dark",
+  "afternoon-dark": "afternoon-light",
+  night: "morning",
+};
+
+/**
+ * A wall taken from a built-in Theme of the other color mode becomes the one of the chosen mode.
+ * Any other background is returned as it is.
+ */
+export function wallFor(background: Look["background"], scheme: Look["scheme"]) {
+  const written = JSON.stringify(background);
+  const id = builtInThemeIds.find(
+    (id) => JSON.stringify(builtInThemes[id].look.background) === written,
+  );
+  if (!id || builtInThemes[id].look.scheme === scheme) return background;
+  return builtInThemes[counterparts[id]].look.background;
+}

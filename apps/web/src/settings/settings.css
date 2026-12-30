@@ -1,4 +1,119 @@
 @layer components {
+  .varanda-gradient-strip {
+    flex: none;
+    height: 3rem;
+    border: 1px solid var(--varanda-control);
+    border-radius: var(--varanda-panel-radius);
+  }
+
+  .varanda-gradient-angles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+
+    & [aria-pressed="true"] {
+      border-color: var(--varanda-primary);
+      background-color: var(--varanda-primary);
+      color: var(--varanda-on-primary);
+    }
+  }
+
+  .varanda-preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    order: -1;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-inline: -1.5rem;
+    padding: 0 1.5rem 0.625rem;
+    border-bottom: 1px solid var(--varanda-line);
+    background-color: var(--varanda-panel);
+
+    &[data-expanded] {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    & > :first-child {
+      flex: 1;
+      min-width: 0;
+    }
+
+    &[data-expanded] > :first-child {
+      flex: initial;
+      max-height: max(8rem, calc(100dvh - 16rem));
+      overflow-y: auto;
+    }
+
+    & > .varanda-button {
+      flex: none;
+    }
+
+    &[data-expanded] > .varanda-button {
+      order: -1;
+      align-self: flex-end;
+    }
+
+    @media (width >= 40rem) {
+      order: 9999;
+      display: block;
+      align-self: start;
+      margin-inline: 0;
+      padding: 0;
+      border-bottom: 0;
+      background-color: transparent;
+
+      & > .varanda-button {
+        display: none;
+      }
+
+      &[data-expanded] > :first-child {
+        max-height: none;
+        overflow-y: visible;
+      }
+    }
+  }
+
+  /* Stands where the preview of an image background would be, until an image is picked. */
+  .varanda-preview-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 8rem;
+    padding: 1rem;
+    border: 1px dashed var(--varanda-line);
+    border-radius: 0.75rem;
+    background-color: var(--varanda-panel);
+    color: var(--varanda-muted);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  .varanda-calculated-palette {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  /* The shadow keeps the outline visible on any wallpaper, beside the one of the Surface itself. */
+  .varanda-preview-target {
+    cursor: pointer;
+
+    &:hover {
+      outline: 2px dashed var(--varanda-ink);
+      outline-offset: 2px;
+    }
+    &[data-selected] {
+      outline: 2px solid var(--varanda-ink);
+      outline-offset: 2px;
+      box-shadow:
+        0 0 0 2px var(--varanda-panel),
+        var(--surface-shadow, 0 0 transparent);
+    }
+  }
+
   .varanda-import-summary {
     display: flex;
     flex-direction: column;

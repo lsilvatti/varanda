@@ -16,6 +16,8 @@ const drawings = {
   cloudSun: (
     <path d="M9 21a4 4 0 0 1-.3-8 5 5 0 0 1 9.5 1.4A3.3 3.3 0 0 1 17.8 21ZM5.3 10.7A3.5 3.5 0 1 1 11.4 7.5M8 2v.8M2 8h.8M3.8 3.8l.6.6M12.2 3.8l-.6.6" />
   ),
+  duplicate: <path d="M9 9h11v11H9zM5 15H4V4h11v1" />,
+  download: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
   down: <path d="m6 10 6 6 6-6" />,
   drizzle: <path d={`${highCloud}M9 18v1M15 18v1M12 20.5v1`} />,
   edit: <path d="m4 20 1-4L16 5l3 3L8 19Z" />,

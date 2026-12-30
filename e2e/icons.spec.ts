@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { colorText } from "./colors.ts";
 import { serveIcons, test } from "./test.ts";
 
 const white = "#ffffff";
@@ -31,7 +32,7 @@ test("a Service shows an icon in place of its letter", async ({ page }) => {
   await expect.poll(drawn).toContain(black);
   await panel.getByText("Look", { exact: true }).click();
   await panel.getByRole("radio", { name: "Other" }).check();
-  await panel.getByLabel("Chosen color").fill("#101010");
+  await colorText(panel, "Chosen color").fill("#101010");
   await expect.poll(drawn).toContain(white);
   await panel.getByText("Look", { exact: true }).click();
 

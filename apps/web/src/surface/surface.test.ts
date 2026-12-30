@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { builtInThemes } from "../theme/built-in-themes.ts";
 import { contrast, mix } from "../theme/color.ts";
+import { createPalette } from "../theme/palette.ts";
 import { inkOn, resolveSurface, surfaceVariables } from "./surface.ts";
 
 const { palette } = builtInThemes.morning;
@@ -51,6 +52,28 @@ test("text on a Service that is seen through is measured on the background of it
   const service = resolveSurface({ color: "#ffffff", opacityInPercent: 15 });
   expect(inkOn(service, palette, group).ink).toBe("#ffffff");
   expect(surfaceVariables(service, palette, group)).toMatchObject({ "--surface-ink": "#ffffff" });
+});
+
+test("text is measured on the image as its overlay leaves it", () => {
+  const paletteWith = (overlay?: { color: string; opacityInPercent: number }) =>
+    createPalette({
+      ...builtInThemes.morning.look,
+      background: {
+        kind: "image",
+        url: "/api/images/1",
+        fill: "cover",
+        color: "#ffffff",
+        ...(overlay && { overlay }),
+      },
+    });
+  const seenThrough = resolveSurface({ opacityInPercent: 0 });
+  const dimmed = paletteWith({ color: "#000000", opacityInPercent: 80 });
+
+  expect(inkOn(seenThrough, paletteWith()).behind).toBe("#ffffff");
+  expect(inkOn(seenThrough, dimmed)).toMatchObject({ ink: "#ffffff", behind: "#333333" });
+  expect(surfaceVariables(seenThrough, dimmed)).toMatchObject({ "--surface-ink": "#ffffff" });
+  // The color behind the image stays as chosen, because the overlay is painted over it.
+  expect(dimmed.background).toBe("#ffffff");
 });
 
 test("keeps the text color of the Theme where it can be read", () => {

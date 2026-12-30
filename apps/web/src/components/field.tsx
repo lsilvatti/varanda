@@ -56,7 +56,7 @@ export function Field({ label, help, error, className, children }: FieldProps) {
 const idList = (...ids: (string | undefined)[]) => ids.filter(Boolean).join(" ") || undefined;
 
 /** A screen may describe a control with more than its own help and error. */
-const connected = (control: Control, ownDescription: string | undefined) => ({
+export const connected = (control: Control, ownDescription: string | undefined) => ({
   ...control,
   "aria-describedby": idList(control["aria-describedby"], ownDescription),
 });

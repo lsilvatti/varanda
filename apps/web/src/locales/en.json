@@ -19,10 +19,6 @@
     "deleted": "Deleted {{name}}",
     "moved": "{{name}} is now at position {{place}}.",
     "movedInGroup": "{{name}} is now at position {{place}} in {{group}}.",
-    "step": {
-      "undo": "Change undone",
-      "redo": "Change redone"
-    },
     "title": "Page",
     "empty": "There are no Services on this page yet.",
     "emptyForAdministrator": "This page is empty. Add Groups with your Services, or Servers to see their Figures.",
@@ -205,13 +201,16 @@
     "hasBackground": "Colored square behind the icon",
     "remove": "Use the first letter"
   },
+  "colorField": {
+    "invalid": "Write a color as #RRGGBB, such as #1a2b3c.",
+    "themeColors": "Theme colors"
+  },
   "surface": {
     "color": "Color",
     "ownColor": "Chosen color",
     "opacity": "Opacity: {{value}}%",
     "opacityHelp": "Text may be hard to read on some parts of the background.",
     "blur": "Blur behind: {{value}}%",
-    "blurHelp": "Appears with an opacity below 100%.",
     "border": "Border: {{value}} px",
     "borderStyle": "Border style",
     "borderStyles": {
@@ -245,7 +244,12 @@
       "strong": "Strong",
       "glow": "Glow"
     },
-    "reset": "Back to the default"
+    "reset": "Back to the default",
+    "groups": {
+      "fill": "Fill",
+      "border": "Border",
+      "cornersAndShadow": "Corners and shadow"
+    }
   },
   "actions": {
     "save": "Save",
@@ -270,6 +274,10 @@
     "moveNamedLater": "Move {{name}} later",
     "undo": "Undo",
     "redo": "Redo",
+    "step": {
+      "undo": "Change undone",
+      "redo": "Change redone"
+    },
     "close": "Close"
   },
   "leave": {
@@ -375,6 +383,7 @@
     "removeImage": "Remove {{image}}"
   },
   "theme": {
+    "confirmDiscard": "Discard the changes to this Theme?",
     "title": "Theme",
     "choose": "Choose a theme",
     "changesWithTime": "Change with the time of day",
@@ -393,10 +402,22 @@
       "afternoon-dark": "Afternoon, dark",
       "night": "Night"
     },
-    "ownHelp": "Themes you create, edit or delete here are saved immediately.",
+    "ownHelp": "Themes you create, import, edit or delete here are saved immediately.",
     "create": "Create a Theme",
     "edit": "Edit {{name}}",
     "name": "Theme name",
+    "startFrom": "Start from",
+    "duplicate": "Duplicate {{name}}",
+    "export": "Export {{name}}",
+    "import": "Import a Theme",
+    "imported": "{{name}} was added.",
+    "copyName": "{{name}} copy",
+    "tabs": {
+      "label": "Parts of the Theme",
+      "palette": "Palette",
+      "background": "Background",
+      "surfaces": "Surfaces"
+    },
     "scheme": "Color mode",
     "schemes": {
       "light": "Light",
@@ -428,9 +449,26 @@
     "gradientColor": "Color {{number}}",
     "addGradientColor": "Add color",
     "removeGradientColor": "Remove color {{number}}",
+    "gradientPreview": "Gradient preview",
+    "commonAngles": "Common angles",
+    "moveColorUp": "Move color {{number}} up",
+    "moveColorDown": "Move color {{number}} down",
+    "colorMoved": "{{color}} is now color {{place}}.",
+    "reverseColors": "Reverse order",
+    "colorsReversed": "The order of the colors was reversed.",
     "image": "Image file",
     "imageHelp": "PNG, JPEG, WebP or SVG, up to 10 MB.",
     "imageFill": "Image fill",
+    "imageRequired": "Choose an image for this background.",
+    "removeImage": "Remove image",
+    "imagePlaceholder": "Choose an image to see it here.",
+    "imageFillHelps": {
+      "cover": "Fills the whole area and crops what does not fit.",
+      "contain": "Shows the whole image. Empty space takes the backdrop color.",
+      "stretch": "Stretches the image to fill the area, which can distort it.",
+      "repeat": "Repeats the image at its own size.",
+      "center": "Shows the image at its own size, in the middle. Empty space takes the backdrop color."
+    },
     "imageFills": {
       "cover": "Cover",
       "contain": "Contain",
@@ -438,19 +476,66 @@
       "repeat": "Repeat",
       "center": "Center"
     },
+    "dimImage": "Dim the image",
+    "overlayColor": "Overlay color",
+    "overlayOpacity": "Overlay opacity: {{value}}%",
     "blur": "Background blur: {{value}} px",
     "save": "Save Theme",
+    "saveAndUse": "Save & use now",
+    "savedNotUsed": "The Theme was saved, but could not be used.",
+    "surfaceTarget": "Part to style",
+    "surfaceTargetHelp": "A dot marks the parts you changed.",
+    "surfaceTargets": {
+      "header": "Header",
+      "group": "Groups",
+      "service": "Services",
+      "server": "Servers"
+    },
+    "surfaceChanged": "changed",
     "headerSurface": "Header look",
     "groupSurface": "Groups look",
     "serviceSurface": "Services look",
     "serverSurface": "Servers look",
     "preview": {
+      "show": "Preview",
+      "hide": "Hide preview",
       "heading": "Media",
       "service": "Jellyfin",
       "server": "Server",
       "status": "Online, 12 ms",
       "description": "Movies, music and photos on the network.",
-      "open": "Open"
+      "open": "Open",
+      "view": "Preview view",
+      "views": {
+        "banners": "Banners",
+        "tiles": "Tiles"
+      }
+    },
+    "applyToAll": "Apply to all Surfaces",
+    "copyFrom": "Copy from…",
+    "copyFromLabel": "Copy from",
+    "appliedToAll": "Applied to all Surfaces.",
+    "copiedFrom": "Copied from {{name}}.",
+    "backToDefault": "{{name}}: back to the default.",
+    "palette": {
+      "title": "Calculated palette",
+      "colors": {
+        "panel": "Panel",
+        "field": "Field",
+        "ink": "Ink",
+        "muted": "Muted",
+        "line": "Line",
+        "control": "Control"
+      },
+      "contrastTitle": "Text contrast",
+      "pairs": {
+        "inkOnPanel": "Ink on panel",
+        "mutedOnPanel": "Muted on panel",
+        "onPrimary": "Text on primary",
+        "onAccent": "Text on accent"
+      },
+      "aa": "AA",
+      "belowAa": "Below AA"
     }
   },
   "customCode": {
@@ -507,6 +592,9 @@
     "not-found": "This no longer exists. Reload the page.",
     "not-logged-in": "Your session has ended. Reload the page to log in again.",
     "page-changed": "The page changed in the meantime. Reload it and try again.",
+    "theme-file-not-accepted": "This file is not a complete Varanda Theme, or it was damaged. Nothing was added.",
+    "theme-file-too-large": "This file is too large to be a Varanda Theme. Nothing was added.",
+    "theme-file-too-new": "This Theme comes from a newer version of Varanda. Update this one first. Nothing was added.",
     "theme-in-use": "This Theme is in use, perhaps at another time of day. Choose another one first.",
     "too-many-attempts": "Too many attempts. Wait a minute and try again.",
     "unreachable": "Varanda could not reach its server. Check that it is running.",

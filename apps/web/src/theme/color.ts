@@ -13,6 +13,10 @@ export function mix(from: Color, to: Color, amount: number): Color {
   return `#${mixed.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
 }
 
+/** For CSS, which then lets the rest show through. */
+export const withOpacity = (color: Color, opacityInPercent: number) =>
+  `rgb(${channels(color).join(" ")} / ${opacityInPercent}%)`;
+
 /** The WCAG contrast ratio, from 1 to 21. */
 export function contrast(one: Color, other: Color) {
   const [darker = 0, lighter = 0] = [luminance(one), luminance(other)].sort((a, b) => a - b);

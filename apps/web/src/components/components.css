@@ -97,6 +97,40 @@
     }
   }
 
+  .varanda-color {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    & .varanda-input[type="text"] {
+      width: 7.5rem;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .varanda-color-swatches {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .varanda-color-swatch {
+    width: 2rem;
+    height: 2rem;
+    /* So that the color of what it stands on is still seen. */
+    border: 1px solid var(--varanda-control);
+    border-radius: 50%;
+    cursor: pointer;
+
+    @media (width < 40rem), (pointer: coarse) {
+      width: var(--varanda-control-height);
+      height: var(--varanda-control-height);
+    }
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+  }
+
   textarea.varanda-input {
     padding-block: 0.75rem;
     font-family: ui-monospace, monospace;
@@ -141,6 +175,8 @@
     /* The browser leaves no gap after a legend. */
     margin-top: 0.375rem;
     display: flex;
+    /* Only when the longest words do not fit on one line. */
+    flex-wrap: wrap;
     gap: 0.25rem;
     padding: 0.25rem;
     border: 1px solid var(--varanda-control);
@@ -183,6 +219,18 @@
       outline: 2px solid var(--varanda-ink);
       outline-offset: 2px;
     }
+  }
+
+  /* In the corner, so that the names stay in place when it appears. */
+  .varanda-choice-mark {
+    position: absolute;
+    top: 0.3125rem;
+    right: 0.3125rem;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background-color: currentColor;
+    pointer-events: none;
   }
 
   .varanda-panel {
@@ -250,6 +298,55 @@
       &:hover {
         background-color: color-mix(in srgb, var(--varanda-accent) 30%, transparent);
       }
+    }
+  }
+
+  .varanda-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+  }
+
+  .varanda-tab-list {
+    display: flex;
+    border-bottom: 1px solid var(--varanda-line);
+  }
+
+  .varanda-tab {
+    flex: 1;
+    min-height: var(--varanda-control-height);
+    padding-inline: 0.25rem;
+    /* Over the line of the list. */
+    margin-bottom: -1px;
+    border-bottom: 3px solid transparent;
+    color: var(--varanda-muted);
+    font-weight: 500;
+    font-size: 0.9375rem;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--varanda-ink);
+    }
+    &[aria-selected="true"] {
+      border-bottom-color: var(--varanda-ink);
+      color: var(--varanda-ink);
+      font-weight: 600;
+    }
+    /* Inside, because what scrolls the tabs would cut it. */
+    &:focus-visible {
+      outline-offset: -2px;
+      box-shadow: none;
+    }
+  }
+
+  .varanda-tab-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+
+    &[hidden] {
+      display: none;
     }
   }
 
@@ -329,6 +426,27 @@
     }
   }
 
+  .varanda-dialog-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+
+    & > .varanda-title {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .varanda-dialog-tools {
+    flex: none;
+    display: flex;
+    gap: 0.25rem;
+    /* The buttons are taller than the title, which keeps the height of the dialog without them. */
+    margin-block: -0.5rem;
+  }
+
   .varanda-dialog {
     width: calc(100% - 2rem);
     margin: auto;
@@ -343,6 +461,10 @@
     &[data-size="large"] {
       max-width: 56rem;
     }
+    &[data-size="wide"] {
+      max-width: 72rem;
+      height: min(40rem, 100dvh - 2rem);
+    }
     &::backdrop {
       background-color: rgb(0 0 0 / 0.5);
     }
@@ -355,8 +477,9 @@
         display: flex;
         flex-direction: column;
       }
-      & > .varanda-title {
+      & > .varanda-dialog-heading {
         flex: none;
+        margin: 0;
         padding: 1.25rem 1.5rem 1rem;
 
         @media (width >= 40rem) {

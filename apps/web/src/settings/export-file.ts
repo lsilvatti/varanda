@@ -6,32 +6,19 @@ import {
   type Settings,
 } from "@varanda/contract";
 import { ApiError, fetchExport } from "../api.ts";
+import { readJson, saveFile } from "./json-file.ts";
 
 /** Saves the current Configuration on the device of the Administrator. */
 export async function downloadExport() {
-  const url = URL.createObjectURL(await fetchExport());
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `varanda-${localDate(new Date())}.json`;
-  link.click();
-  // Some browsers only start reading it after the click.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  saveFile(await fetchExport(), `varanda-${localDate(new Date())}.json`);
 }
 
 /** Finds mistakes before anything is sent. The server checks it again. */
 export async function readExport(file: File): Promise<Export> {
   if (file.size > maximumExportBytes) throw new ApiError("export-not-accepted");
-  const parsed = parseExport(parsedJson(await file.text()));
+  const parsed = parseExport(await readJson(file));
   if ("refusal" in parsed) throw new ApiError(parsed.refusal);
   return parsed.content;
-}
-
-function parsedJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
 }
 
 /** What the Administrator should know before accepting it. */

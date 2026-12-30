@@ -1,0 +1,21 @@
+{
+  "themeFormat": 1,
+  "theme": {
+    "name": "Ocean",
+    "scheme": "dark",
+    "primaryColor": "#00aaff",
+    "accentColor": "#ffcc00",
+    "background": {
+      "kind": "image",
+      "fill": "contain",
+      "color": "#001122",
+      "overlay": { "color": "#000000", "opacityInPercent": 40 },
+      "image": { "type": "image/svg+xml", "content": "PHN2Zy8+" }
+    },
+    "blurInPixels": 4,
+    "headerSurface": { "opacityInPercent": 85, "shadow": "soft", "shadowColor": "black" },
+    "groupSurface": { "opacityInPercent": 60 },
+    "serviceSurface": { "color": "#112233", "borderInPixels": 2, "borderStyle": "dashed" },
+    "serverSurface": { "radiusInPixels": 12 }
+  }
+}

@@ -19,10 +19,6 @@
     "deleted": "Excluído: {{name}}",
     "moved": "{{name}} agora está na posição {{place}}.",
     "movedInGroup": "{{name}} agora está na posição {{place}} em {{group}}.",
-    "step": {
-      "undo": "Alteração desfeita",
-      "redo": "Alteração refeita"
-    },
     "title": "Página",
     "empty": "Ainda não há serviços nesta página.",
     "emptyForAdministrator": "Esta página está vazia. Adicione grupos com seus serviços, ou servidores para ver os números deles.",
@@ -205,13 +201,16 @@
     "hasBackground": "Quadrado colorido atrás do ícone",
     "remove": "Usar a primeira letra"
   },
+  "colorField": {
+    "invalid": "Escreva a cor como #RRGGBB, por exemplo #1a2b3c.",
+    "themeColors": "Cores do tema"
+  },
   "surface": {
     "color": "Cor",
     "ownColor": "Cor escolhida",
     "opacity": "Opacidade: {{value}}%",
     "opacityHelp": "O texto pode ficar difícil de ler sobre algumas partes do fundo.",
     "blur": "Desfoque atrás: {{value}}%",
-    "blurHelp": "Aparece com opacidade abaixo de 100%.",
     "border": "Borda: {{value}} px",
     "borderStyle": "Estilo da borda",
     "borderStyles": {
@@ -245,7 +244,12 @@
       "strong": "Forte",
       "glow": "Brilho"
     },
-    "reset": "Voltar ao padrão"
+    "reset": "Voltar ao padrão",
+    "groups": {
+      "fill": "Preenchimento",
+      "border": "Borda",
+      "cornersAndShadow": "Cantos e sombra"
+    }
   },
   "actions": {
     "save": "Salvar",
@@ -270,6 +274,10 @@
     "moveNamedLater": "Mover {{name}} para depois",
     "undo": "Desfazer",
     "redo": "Refazer",
+    "step": {
+      "undo": "Alteração desfeita",
+      "redo": "Alteração refeita"
+    },
     "close": "Fechar"
   },
   "leave": {
@@ -375,6 +383,7 @@
     "removeImage": "Remover {{image}}"
   },
   "theme": {
+    "confirmDiscard": "Descartar as mudanças neste tema?",
     "title": "Tema",
     "choose": "Escolha um tema",
     "changesWithTime": "Mudar conforme o horário",
@@ -393,10 +402,22 @@
       "afternoon-dark": "Tarde escura",
       "night": "Noite"
     },
-    "ownHelp": "Os temas que você criar, editar ou excluir aqui são salvos na hora.",
+    "ownHelp": "Os temas que você criar, importar, editar ou excluir aqui são salvos na hora.",
     "create": "Criar um tema",
     "edit": "Editar {{name}}",
     "name": "Nome do tema",
+    "startFrom": "Começar a partir de",
+    "duplicate": "Duplicar {{name}}",
+    "export": "Exportar {{name}}",
+    "import": "Importar um tema",
+    "imported": "{{name}} foi adicionado.",
+    "copyName": "Cópia de {{name}}",
+    "tabs": {
+      "label": "Partes do tema",
+      "palette": "Paleta",
+      "background": "Fundo",
+      "surfaces": "Aparência"
+    },
     "scheme": "Modo",
     "schemes": {
       "light": "Claro",
@@ -406,7 +427,7 @@
     "accentColor": "Cor de acento",
     "background": "Fundo",
     "backgrounds": {
-      "cobogo": "Parede de cobogó",
+      "cobogo": "Cobogó",
       "color": "Cor lisa",
       "gradient": "Degradê",
       "image": "Imagem"
@@ -428,9 +449,26 @@
     "gradientColor": "Cor {{number}}",
     "addGradientColor": "Adicionar cor",
     "removeGradientColor": "Remover cor {{number}}",
+    "gradientPreview": "Prévia do gradiente",
+    "commonAngles": "Ângulos comuns",
+    "moveColorUp": "Mover a cor {{number}} para cima",
+    "moveColorDown": "Mover a cor {{number}} para baixo",
+    "colorMoved": "{{color}} agora é a cor {{place}}.",
+    "reverseColors": "Inverter a ordem",
+    "colorsReversed": "A ordem das cores foi invertida.",
     "image": "Arquivo da imagem",
     "imageHelp": "PNG, JPEG, WebP ou SVG, com até 10 MB.",
     "imageFill": "Preenchimento da imagem",
+    "imageRequired": "Escolha uma imagem para este fundo.",
+    "removeImage": "Remover imagem",
+    "imagePlaceholder": "Escolha uma imagem para vê-la aqui.",
+    "imageFillHelps": {
+      "cover": "Preenche toda a área e corta o que não cabe.",
+      "contain": "Mostra a imagem inteira. O espaço vazio recebe a cor de fundo.",
+      "stretch": "Estica a imagem para preencher a área, o que pode distorcê-la.",
+      "repeat": "Repete a imagem no tamanho original.",
+      "center": "Mostra a imagem no tamanho original, no centro. O espaço vazio recebe a cor de fundo."
+    },
     "imageFills": {
       "cover": "Preencher",
       "contain": "Conter",
@@ -438,19 +476,66 @@
       "repeat": "Repetir",
       "center": "Centralizar"
     },
+    "dimImage": "Escurecer a imagem",
+    "overlayColor": "Cor da camada",
+    "overlayOpacity": "Opacidade da camada: {{value}}%",
     "blur": "Desfoque do fundo: {{value}} px",
     "save": "Salvar tema",
+    "saveAndUse": "Salvar e usar agora",
+    "savedNotUsed": "O tema foi salvo, mas não foi possível usá-lo.",
+    "surfaceTarget": "Parte a personalizar",
+    "surfaceTargetHelp": "Um ponto marca as partes que você mudou.",
+    "surfaceTargets": {
+      "header": "Cabeçalho",
+      "group": "Grupos",
+      "service": "Serviços",
+      "server": "Servidores"
+    },
+    "surfaceChanged": "alterado",
     "headerSurface": "Aparência do cabeçalho",
     "groupSurface": "Aparência dos grupos",
     "serviceSurface": "Aparência dos serviços",
     "serverSurface": "Aparência dos servidores",
     "preview": {
+      "show": "Prévia",
+      "hide": "Ocultar prévia",
       "heading": "Mídia",
       "service": "Jellyfin",
       "server": "Servidor",
       "status": "Online, 12 ms",
       "description": "Filmes, música e fotos na rede.",
-      "open": "Abrir"
+      "open": "Abrir",
+      "view": "Vista da prévia",
+      "views": {
+        "banners": "Banners",
+        "tiles": "Mosaicos"
+      }
+    },
+    "applyToAll": "Aplicar a todas as partes",
+    "copyFrom": "Copiar de…",
+    "copyFromLabel": "Copiar de",
+    "appliedToAll": "Aplicado a todas as partes.",
+    "copiedFrom": "Copiado de {{name}}.",
+    "backToDefault": "{{name}}: de volta ao padrão.",
+    "palette": {
+      "title": "Paleta calculada",
+      "colors": {
+        "panel": "Painel",
+        "field": "Campo",
+        "ink": "Texto",
+        "muted": "Secundário",
+        "line": "Linha",
+        "control": "Controle"
+      },
+      "contrastTitle": "Contraste do texto",
+      "pairs": {
+        "inkOnPanel": "Texto no painel",
+        "mutedOnPanel": "Secundário no painel",
+        "onPrimary": "Texto na primária",
+        "onAccent": "Texto no acento"
+      },
+      "aa": "AA",
+      "belowAa": "Abaixo de AA"
     }
   },
   "customCode": {
@@ -507,6 +592,9 @@
     "not-found": "Isto não existe mais. Recarregue a página.",
     "not-logged-in": "Sua sessão terminou. Recarregue a página para entrar novamente.",
     "page-changed": "A página mudou nesse meio-tempo. Recarregue e tente novamente.",
+    "theme-file-not-accepted": "Este arquivo não é um tema completo da Varanda, ou foi danificado. Nada foi adicionado.",
+    "theme-file-too-large": "Este arquivo é grande demais para ser um tema da Varanda. Nada foi adicionado.",
+    "theme-file-too-new": "Este tema é de uma versão mais nova da Varanda. Atualize esta primeiro. Nada foi adicionado.",
     "theme-in-use": "Este tema está em uso, talvez em outro horário. Escolha outro primeiro.",
     "too-many-attempts": "Muitas tentativas. Espere um minuto e tente novamente.",
     "unreachable": "A Varanda não conseguiu acessar o servidor. Verifique se ele está em execução.",

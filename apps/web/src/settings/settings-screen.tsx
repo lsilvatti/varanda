@@ -1,3 +1,4 @@
+import { useMutation } from "@tanstack/react-query";
 import {
   type Appearance,
   codeLength,
@@ -51,8 +52,10 @@ import { ImageField, useImageUrl } from "./image-field.tsx";
 import { isOnlySpaces } from "./names.ts";
 import { NetworkFields } from "./network-fields.tsx";
 import { ThemeFields } from "./theme-fields.tsx";
+import { downloadTheme, importTheme } from "./theme-file.ts";
 import { ThemeForm } from "./theme-form.tsx";
-import { useSave } from "./use-save.ts";
+import { copyName, useThemeOptions } from "./theme-options.ts";
+import { useChoiceAtOnce, useSave } from "./use-save.ts";
 import { useSettings } from "./use-settings.ts";
 
 /** Each in its own words, so that it can be found by those who read no other. */
@@ -103,7 +106,7 @@ const sectionIds = {
 
 type FormProps = { settings: Settings; appearance: Appearance };
 
-/** One button saves everything, except the Themes the Administrator creates. */
+/** One button saves everything, except the Themes and the choice of a new one made with it. */
 function SettingsForm({ settings, appearance }: FormProps) {
   const { t } = useTranslation();
   const formId = useId();
@@ -111,11 +114,23 @@ function SettingsForm({ settings, appearance }: FormProps) {
   const [draft, setDraft] = useState(saved);
   // Held by the code dialog, outside the draft, until it is applied.
   const [hasTypedCode, setHasTypedCode] = useState(false);
-  const [openThemeForm, setOpenThemeForm] = useState<ThemeId | "new">();
+  const [hasThemeChanges, setHasThemeChanges] = useState(false);
+  // A new Theme has a source to start from. One being edited has its own identifier.
+  const [openThemeForm, setOpenThemeForm] = useState<
+    { editedId: ThemeId } | { sourceId: ThemeId; name: string }
+  >();
   const [deletingTheme, setDeletingTheme] = useState<Theme>();
   const removeTheme = useAppearanceChange(deleteTheme);
-  const editedTheme = appearance.themes.find(({ id }) => id === openThemeForm);
+  const exportTheme = useMutation({ mutationFn: downloadTheme });
+  const addFromFile = useAppearanceChange(importTheme);
+  const editedTheme = appearance.themes.find(
+    ({ id }) => openThemeForm && "editedId" in openThemeForm && id === openThemeForm.editedId,
+  );
+  const themeOptions = useThemeOptions(appearance.themes);
   const { save, failed } = useSave(draft, saved, setDraft);
+  const chooseAtOnce = useChoiceAtOnce(appearance.choice, (themeId) => update({ themeId }));
+  // While it changes with the time, on screen or as saved, there is no single Theme to choose.
+  const changesWithTime = draft.changesWithTime || appearance.choice.changesWithTime;
   const logoUrl = useImageUrl(draft.logo);
 
   // Saving takes several requests, and until the last one the changes still count as unsaved.
@@ -146,6 +161,13 @@ function SettingsForm({ settings, appearance }: FormProps) {
     setDraft((current) => ({ ...current, ...values }));
     // While it saves, the result is still to come.
     if (!save.isPending) save.reset();
+  }
+
+  /** What the last action on a Theme led to no longer matters once another one starts. */
+  function clearThemeResults() {
+    removeTheme.reset();
+    exportTheme.reset();
+    addFromFile.reset();
   }
 
   function discard() {
@@ -217,7 +239,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
         ),
       }}
     >
-      <LeaveGuard isChanged={isChanged || hasTypedCode} />
+      <LeaveGuard isChanged={isChanged || hasTypedCode || hasThemeChanges} />
       <SectionNav label={t("settings.sections")} sections={sectionLinks} />
       <form
         id={formId}
@@ -337,19 +359,37 @@ function SettingsForm({ settings, appearance }: FormProps) {
           <ThemeFields
             draft={draft}
             themes={appearance.themes}
-            deleteError={removeTheme.error}
+            error={removeTheme.error ?? exportTheme.error ?? addFromFile.error}
+            importedName={addFromFile.data?.themes.at(-1)?.name}
             isDeleting={removeTheme.isPending}
+            isExporting={exportTheme.isPending}
+            isImporting={addFromFile.isPending}
             onChange={update}
             onCreateTheme={() => {
-              removeTheme.reset();
-              setOpenThemeForm("new");
+              clearThemeResults();
+              setOpenThemeForm({ sourceId: "morning", name: "" });
             }}
             onEditTheme={(id) => {
-              removeTheme.reset();
-              setOpenThemeForm(id);
+              clearThemeResults();
+              setOpenThemeForm({ editedId: id });
+            }}
+            onDuplicateTheme={(sourceId) => {
+              clearThemeResults();
+              const names = themeOptions.map(({ name }) => name);
+              const source = themeOptions.find(({ id }) => id === sourceId)?.name ?? "";
+              const copy = (name: string) => t("theme.copyName", { name });
+              setOpenThemeForm({ sourceId, name: copyName(source, names, copy) });
+            }}
+            onExportTheme={(theme) => {
+              clearThemeResults();
+              exportTheme.mutate(theme);
+            }}
+            onImportTheme={(file) => {
+              clearThemeResults();
+              addFromFile.mutate(file);
             }}
             onDeleteTheme={(theme) => {
-              removeTheme.reset();
+              clearThemeResults();
               setDeletingTheme(theme);
             }}
           />
@@ -363,13 +403,23 @@ function SettingsForm({ settings, appearance }: FormProps) {
           initialLook={resolveTheme(editedTheme.id, appearance.themes).look}
           request={(values) => updateTheme(editedTheme.id, values)}
           onClose={() => setOpenThemeForm(undefined)}
+          onChangedChange={setHasThemeChanges}
         />
       )}
-      {openThemeForm === "new" && (
+      {openThemeForm && "sourceId" in openThemeForm && (
         <ThemeForm
           title={t("theme.create")}
+          name={openThemeForm.name}
+          initialSourceId={openThemeForm.sourceId}
+          sources={themeOptions.map(({ id, name }) => ({
+            id,
+            name,
+            look: resolveTheme(id, appearance.themes).look,
+          }))}
           request={addTheme}
+          choose={changesWithTime ? undefined : chooseAtOnce}
           onClose={() => setOpenThemeForm(undefined)}
+          onChangedChange={setHasThemeChanges}
         />
       )}
       {deletingTheme && (

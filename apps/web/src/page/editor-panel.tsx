@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Icon, Title } from "../components/index.ts";
+import { settlingWith } from "../use-history.ts";
 import { IsComplaining } from "./checked-fields.tsx";
 
 type Props = {
@@ -110,8 +111,7 @@ export function EditorPanel(props: Props) {
       aria-label={title}
       data-side={side}
       className="varanda-editor-panel"
-      onBlur={onSettle}
-      onPointerUp={onSettle}
+      {...settlingWith(onSettle)}
       onSubmit={(event) => {
         event.preventDefault();
         if (isIncomplete) onComplain();

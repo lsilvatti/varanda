@@ -157,7 +157,7 @@ export const theme = sqliteTable("theme", {
     .default("cobogo"),
   /** Wall or plain color, or the backdrop behind a contained/centered image. */
   backgroundColor: text("background_color"),
-  /** Extra options per background kind: cobogó openings, gradient stops/angle, or image fill. */
+  /** Extra options per background kind: cobogó openings, gradient stops/angle, or image fill and overlay. */
   backgroundOptions: text("background_options", { mode: "json" }).$type<Record<string, unknown>>(),
   imageId: text("image_id").references(() => image.id, { onDelete: "restrict" }),
   blurInPixels: integer("blur_in_pixels").notNull(),

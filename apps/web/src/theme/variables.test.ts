@@ -75,3 +75,22 @@ test("maps each image fill mode to its CSS background placement and optional bac
     expect(variables["--varanda-background"]).toBe("#123456");
   }
 });
+
+test("lays the overlay of an image over it, in any fill mode", () => {
+  const wallpaperWith = (opacityInPercent: number) =>
+    themeVariables({
+      ...base,
+      background: {
+        kind: "image",
+        url: "/api/images/1",
+        fill: "contain",
+        color: "#123456",
+        overlay: { color: "#102030", opacityInPercent },
+      },
+    })["--varanda-wallpaper"];
+
+  expect(wallpaperWith(40)).toBe(
+    'linear-gradient(rgb(16 32 48 / 40%) 0 0), url("/api/images/1") center / contain no-repeat',
+  );
+  expect(wallpaperWith(0)).toBe('url("/api/images/1") center / contain no-repeat');
+});

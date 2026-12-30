@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import type { ThemeChoice, ThemeId } from "@varanda/contract";
 import { type Dispatch, type SetStateAction, useState } from "react";
 import { chooseTheme, saveCustomCss, saveIdentity, uploadImage } from "../api.ts";
 import { useAppearanceChange } from "../theme/use-appearance.ts";
@@ -72,4 +73,17 @@ export function useSave(draft: Draft, saved: Draft, setDraft: Dispatch<SetStateA
   });
 
   return { save, failed };
+}
+
+/**
+ * Chooses a Theme without waiting for Save. The rest of the choice goes as it is saved, so that
+ * nothing else of the draft is saved with it.
+ */
+export function useChoiceAtOnce(saved: ThemeChoice, onChosen: (themeId: ThemeId) => void) {
+  const { mutateAsync } = useAppearanceChange(async (themeId: ThemeId) => {
+    const appearance = await chooseTheme({ ...saved, themeId });
+    onChosen(themeId);
+    return appearance;
+  });
+  return mutateAsync;
 }

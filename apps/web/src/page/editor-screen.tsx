@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 import { Button, Icon, LinkButton } from "../components/index.ts";
 import { useAutomaticIcons } from "../icons/use-automatic-icons.ts";
 import { ServerFields } from "../servers/server-fields.tsx";
-import { LeaveGuard, Screen, TitleBar } from "../shell/index.ts";
+import { HistoryButtons, LeaveGuard, Screen, TitleBar } from "../shell/index.ts";
 import { DeletedStatus, type Deletion } from "./deleted-status.tsx";
 import { GroupFields, PageFields, ServiceFields } from "./editor-fields.tsx";
 import { EditorPanel } from "./editor-panel.tsx";
@@ -131,26 +131,7 @@ export function EditorScreen({ page: saved, adding }: Props) {
             title={t("page.editing")}
             tools={
               <>
-                <Button
-                  shape="square"
-                  variant="quiet"
-                  aria-label={t("actions.undo")}
-                  title={t("actions.undo")}
-                  disabled={!undo}
-                  onClick={undo}
-                >
-                  <Icon name="undo" />
-                </Button>
-                <Button
-                  shape="square"
-                  variant="quiet"
-                  aria-label={t("actions.redo")}
-                  title={t("actions.redo")}
-                  disabled={!redo}
-                  onClick={redo}
-                >
-                  <Icon name="redo" />
-                </Button>
+                <HistoryButtons undo={undo} redo={redo} step={step} />
                 <Button
                   variant="quiet"
                   aria-label={t("header.title")}
@@ -235,11 +216,7 @@ export function EditorScreen({ page: saved, adding }: Props) {
         onUndo={() => undo?.()}
         onExpire={() => setDeletion(undefined)}
       />
-      {/* Always there, so that what appears in it is read aloud, also when it repeats. */}
-      <p role="status" className="sr-only">
-        {step && <span key={step.count}>{t(`page.step.${step.direction}`)}</span>}
-      </p>
-      {/* Its own, so that a move and an undone change do not replace each other. */}
+      {/* Apart from the one of Undo and Redo, so that a move and a step do not replace each other. */}
       <p role="status" className="sr-only">
         {announcement.text && <span key={announcement.count}>{announcement.text}</span>}
       </p>

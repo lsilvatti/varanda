@@ -12,7 +12,12 @@ type Props = {
 
 /** Asks before something that cannot be undone. */
 export const ConfirmDialog = ({ title, confirmLabel, cancelLabel, onConfirm, onCancel }: Props) => (
-  <Dialog title={title} onClose={(value) => (value === "confirm" ? onConfirm : onCancel)()}>
+  <Dialog
+    title={title}
+    onClose={(value) => (value === "confirm" ? onConfirm : onCancel)()}
+    // Otherwise, one opened by Escape takes the dialog below with it at the next Escape.
+    onDismiss={(dialog) => dialog.close()}
+  >
     <form method="dialog">
       <Actions>
         <Button type="submit">{cancelLabel}</Button>
