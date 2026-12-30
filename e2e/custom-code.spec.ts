@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
 
 async function logIn(page: Page) {
@@ -37,10 +38,10 @@ const code = {
 test("custom code changes the Page and stays out of where it could do harm", async ({ page }) => {
   const name = page.locator(".varanda-brand-name");
   const runs = () => page.evaluate(() => (window as { runs?: number }).runs);
-  await page.goto("/settings");
+  await page.goto("/settings/code");
   await logIn(page);
   await expect(page.getByRole("button", { name: "Add CSS" })).toBeVisible();
-  await expect(page).toHaveURL("/settings");
+  await expect(page).toHaveURL("/settings/code");
   const before = await (await page.request.get("/api/page")).json();
   const service = {
     id: crypto.randomUUID(),
@@ -85,6 +86,7 @@ test("custom code changes the Page and stays out of where it could do harm", asy
   // What the script started must not live on in the Settings, nor on the login screen.
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
+  await openSection(page, "Custom code");
   await expect(page.getByRole("list", { name: "CSS" }).getByRole("listitem")).toContainText([
     "Draft",
     "Final",
@@ -106,7 +108,7 @@ test("custom code changes the Page and stays out of where it could do harm", asy
 });
 
 test("the code dialog keeps what is typed only when applied", async ({ page }) => {
-  await page.goto("/settings");
+  await page.goto("/settings/code");
   await logIn(page);
   const addCss = page.getByRole("button", { name: "Add CSS" });
   const list = page.getByRole("list", { name: "CSS" });
@@ -147,7 +149,7 @@ test("the code dialog keeps what is typed only when applied", async ({ page }) =
 });
 
 test("CSS that hides everything can be undone, even without a session", async ({ page }) => {
-  await page.goto("/settings");
+  await page.goto("/settings/code");
   await logIn(page);
   for (const name of ["Draft", "Final", "Broken", "Touch"]) await remove(page, name);
   await add(page, "CSS", "Hides everything", "body { display: none; }");
@@ -158,7 +160,7 @@ test("CSS that hides everything can be undone, even without a session", async ({
   await expect(page).toHaveURL("/login");
   await expect(page.getByLabel("Password")).toBeHidden();
 
-  await page.goto("/settings");
+  await page.goto("/settings/code");
   await logIn(page);
   await remove(page, "Hides everything");
   await save(page);

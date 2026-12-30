@@ -6,9 +6,10 @@ import {
   type ThemeId,
 } from "@varanda/contract";
 import { ApiError } from "../api.ts";
+import { type Section, sections } from "../settings-address.ts";
 import { type CodeRow, withoutKey } from "./code-list.tsx";
 import type { PickedImage } from "./image-field.tsx";
-import { networksIn } from "./networks.ts";
+import { type NetworkList, networksOf } from "./networks.ts";
 import { type ChangeRow, sortedByTime } from "./theme-changes.ts";
 
 /** Everything the settings form holds until it is saved. */
@@ -22,15 +23,20 @@ export type Draft = {
   checkInterval: string;
   opensInNewTab: boolean;
   temperatureUnit: Settings["temperatureUnit"];
-  /** Text, with one on each line. */
-  openNetworks: string;
-  trustedProxies: string;
+  openNetworks: NetworkList;
+  trustedProxies: NetworkList;
   customCss: CodeRow[];
   customJavaScript: CodeRow[];
   themeId: ThemeId;
   changesWithTime: boolean;
   changes: ChangeRow[];
 };
+
+/** Each once, although an Import may bring one twice, because the rows are told apart by them. */
+const savedNetworks = (networks: string[]): NetworkList => ({
+  listed: [...new Set(networks)],
+  typed: "",
+});
 
 export function draftOf({ identity, customCss, choice }: Appearance, settings: Settings): Draft {
   return {
@@ -42,8 +48,8 @@ export function draftOf({ identity, customCss, choice }: Appearance, settings: S
     checkInterval: String(settings.checkIntervalInSeconds),
     opensInNewTab: settings.opensInNewTab,
     temperatureUnit: settings.temperatureUnit,
-    openNetworks: settings.openNetworks.join("\n"),
-    trustedProxies: settings.trustedProxies.join("\n"),
+    openNetworks: savedNetworks(settings.openNetworks),
+    trustedProxies: savedNetworks(settings.trustedProxies),
     customCss: customCss.map((code, key) => ({ ...code, key })),
     customJavaScript: settings.customJavaScript.map((code, key) => ({ ...code, key })),
     themeId: choice.themeId,
@@ -62,8 +68,8 @@ export function valuesOf(draft: Draft) {
       searchEngine: draft.searchEngine,
       opensInNewTab: draft.opensInNewTab,
       temperatureUnit: draft.temperatureUnit,
-      openNetworks: networksIn(draft.openNetworks),
-      trustedProxies: networksIn(draft.trustedProxies),
+      openNetworks: networksOf(draft.openNetworks),
+      trustedProxies: networksOf(draft.trustedProxies),
       customJavaScript: draft.customJavaScript.map(savedCode),
       checkIntervalInSeconds: Number(draft.checkInterval),
     },
@@ -90,22 +96,18 @@ export const savesTheSame = (one: Draft, other: Draft) => isSame(valuesOf(one), 
 type Values = ReturnType<typeof valuesOf>;
 export type Part = keyof Values;
 
-/** In the order they have on the screen. */
-const sections = ["identity", "general", "networks", "theme", "customCode"] as const;
-export type Section = (typeof sections)[number];
-
 /** Where each value stands on the screen, because a part may have values of several sections. */
 const sectionOf: { [Name in Part]: Record<keyof Values[Name], Section> } = {
   settings: {
-    searchEngine: "general",
-    opensInNewTab: "general",
-    temperatureUnit: "general",
-    checkIntervalInSeconds: "general",
+    searchEngine: "page",
+    opensInNewTab: "page",
+    temperatureUnit: "page",
+    checkIntervalInSeconds: "page",
     openNetworks: "networks",
     trustedProxies: "networks",
     customJavaScript: "customCode",
   },
-  identity: { language: "general", name: "identity", logo: "identity", favicon: "identity" },
+  identity: { language: "general", name: "general", logo: "general", favicon: "general" },
   css: { customCss: "customCode" },
   choice: { themeId: "theme", changesWithTime: "theme", changes: "theme" },
 };
@@ -129,7 +131,7 @@ export function unsavedSections(part: Part, draft: Draft, saved: Draft): Section
 export function failedSections(part: Part, error: unknown, draft: Draft, saved: Draft): Section[] {
   const code = error instanceof ApiError ? error.code : undefined;
   if (code === "network-not-private") return ["networks"];
-  if (code === "image-not-accepted") return ["identity"];
+  if (code === "image-not-accepted") return ["general"];
   if (code === "invalid-request" && part === "settings") {
     const issues = settingsSchema.safeParse(valuesOf(draft).settings).error?.issues ?? [];
     const invalid = sectionsWith(part, (value) => issues.some(({ path }) => path[0] === value));
@@ -138,13 +140,15 @@ export function failedSections(part: Part, error: unknown, draft: Draft, saved: 
   return unsavedSections(part, draft, saved);
 }
 
+/** The sections where saving everything would change something. */
+export const changedSections = (draft: Draft, saved: Draft): Section[] =>
+  sections.filter((section) =>
+    parts.some((part) => unsavedSections(part, draft, saved).includes(section)),
+  );
+
 /** The sections with something to save, besides those that failed. */
 export const waitingSections = (failed: Section[], draft: Draft, saved: Draft): Section[] =>
-  sections.filter(
-    (section) =>
-      !failed.includes(section) &&
-      parts.some((part) => unsavedSections(part, draft, saved).includes(section)),
-  );
+  changedSections(draft, saved).filter((section) => !failed.includes(section));
 
 /** For when a Theme is deleted after being chosen, but before that choice was saved. */
 export function withoutTheme(draft: Draft, deletedId: ThemeId): Draft {

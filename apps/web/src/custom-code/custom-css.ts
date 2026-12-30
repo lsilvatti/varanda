@@ -1,7 +1,8 @@
 import type { CustomCode } from "@varanda/contract";
+import { isSettingsAddress } from "../settings-address.ts";
 
 /** Left out of the Settings, so that CSS that hides everything can always be undone there. */
-export const acceptsCustomCss = (path: string) => path !== "/settings";
+export const acceptsCustomCss = (path: string) => !isSettingsAddress(path);
 
 /**
  * Outside any layer, so that it wins over Varanda's own CSS. Each has its own element, so that a

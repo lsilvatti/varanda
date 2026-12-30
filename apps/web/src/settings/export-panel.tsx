@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import type { Settings } from "@varanda/contract";
+import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, FileButton, HelpText, Panel } from "../components/index.ts";
 import { ErrorMessage } from "../shell/index.ts";
@@ -7,14 +8,14 @@ import { downloadExport, readExport } from "./export-file.ts";
 import { ImportDialog } from "./import-dialog.tsx";
 import { jsonFileTypes } from "./json-file.ts";
 
-type Props = { id?: string; settings: Settings; hasUnsavedChanges: boolean };
+type Props = ComponentProps<typeof Panel> & { settings: Settings; hasUnsavedChanges: boolean };
 
-export function ExportPanel({ id, settings, hasUnsavedChanges }: Props) {
+export function ExportPanel({ settings, hasUnsavedChanges, ...props }: Props) {
   const { t } = useTranslation();
   const download = useMutation({ mutationFn: downloadExport });
   const reading = useMutation({ mutationFn: readExport });
   return (
-    <Panel id={id} title={t("export.title")}>
+    <Panel {...props}>
       <HelpText>{t("export.help")}</HelpText>
       <div className="flex flex-wrap items-center gap-3">
         <Button

@@ -1,6 +1,7 @@
 import { text } from "node:stream/consumers";
 import { expect } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
 
 test("an Export brings everything back, and may leave the networks as they are", async ({
@@ -9,6 +10,7 @@ test("an Export brings everything back, and may leave the networks as they are",
   await page.goto("/settings");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
+  await openSection(page, "Export and Import");
   const choose = async (name: string, content: string) => {
     const chooser = page.waitForEvent("filechooser");
     await page.getByRole("button", { name: "Import", exact: true }).click();
@@ -37,11 +39,14 @@ test("an Export brings everything back, and may leave the networks as they are",
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("heading", { name: "Imported" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Plex" })).toBeVisible();
-  await page.goto("/settings");
-  await expect(page.getByLabel("Networks without login")).toHaveValue("");
+  await page.goto("/settings/access");
+  await expect(page.getByLabel("New network")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Networks without login" })).toHaveCount(0);
 
   // Nothing leaves while something is not saved, because the file would not have it.
+  await openSection(page, "General");
   await page.getByLabel("Installation name").fill("Not saved");
+  await openSection(page, "Export and Import");
   await expect(page.getByRole("button", { name: "Export", exact: true })).toBeDisabled();
   await page.reload();
 

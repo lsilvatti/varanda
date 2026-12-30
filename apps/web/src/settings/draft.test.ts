@@ -6,7 +6,14 @@ import {
 } from "@varanda/contract";
 import { expect, test } from "vitest";
 import { ApiError } from "../api.ts";
-import { type Draft, draftOf, failedSections, savesTheSame, unsavedSections } from "./draft.ts";
+import {
+  changedSections,
+  type Draft,
+  draftOf,
+  failedSections,
+  savesTheSame,
+  unsavedSections,
+} from "./draft.ts";
 
 const appearance: Appearance = {
   identity: defaultIdentity,
@@ -39,7 +46,8 @@ test("a draft that would save something else is a change", () => {
   expect(isSaved({ checkInterval: "30" })).toBe(false);
   expect(isSaved({ checkInterval: "" })).toBe(false);
   expect(isSaved({ name: "   " })).toBe(false);
-  expect(isSaved({ openNetworks: "home" })).toBe(false);
+  expect(isSaved({ openNetworks: { listed: [], typed: "" } })).toBe(false);
+  expect(isSaved({ openNetworks: { ...saved.openNetworks, typed: "home" } })).toBe(false);
   expect(isSaved({ logo: { id: null, file: new File([], "logo.png") } })).toBe(false);
   expect(isSaved({ customCss: [] })).toBe(false);
 });
@@ -47,14 +55,25 @@ test("a draft that would save something else is a change", () => {
 test("what would be saved the same is not a change", () => {
   expect(isSaved({})).toBe(true);
   expect(isSaved({ name: " Varanda " })).toBe(true);
-  expect(isSaved({ openNetworks: " 192.168.1.0/24\n" })).toBe(true);
+  expect(isSaved({ openNetworks: { ...saved.openNetworks, typed: " " } })).toBe(true);
   expect(isSaved({ customCss: [{ key: 7, name: "Corners ", content: "a {}" }] })).toBe(true);
   // Until its time field loses the focus, a change stands where it was typed.
   expect(isSaved({ changes: saved.changes.toReversed() })).toBe(true);
 });
 
+test("a network saved twice is listed once, which is not a change", () => {
+  const { openNetworks, ...others } = settings;
+  const repeated = { ...others, openNetworks: [...openNetworks, ...openNetworks] };
+  expect(draftOf(appearance, repeated).openNetworks).toEqual(saved.openNetworks);
+});
+
 test("each request answers for the sections with something it would change", () => {
-  const draft: Draft = { ...saved, language: "pt", trustedProxies: "10.0.0.2", customCss: [] };
+  const draft: Draft = {
+    ...saved,
+    language: "pt",
+    trustedProxies: { listed: ["10.0.0.2"], typed: "" },
+    customCss: [],
+  };
 
   expect(unsavedSections("settings", draft, saved)).toEqual(["networks"]);
   expect(unsavedSections("identity", draft, saved)).toEqual(["general"]);
@@ -63,15 +82,39 @@ test("each request answers for the sections with something it would change", () 
 });
 
 test("the sections come in the order they have on the screen", () => {
-  const draft: Draft = { ...saved, name: "Home", language: "pt" };
-  expect(unsavedSections("identity", draft, saved)).toEqual(["identity", "general"]);
+  const draft: Draft = {
+    ...saved,
+    customJavaScript: [{ key: 0, name: "Banner", content: "1" }],
+    openNetworks: { listed: ["10.0.0.0/8"], typed: "" },
+    checkInterval: "30",
+  };
+  expect(unsavedSections("settings", draft, saved)).toEqual(["page", "networks", "customCode"]);
+});
+
+test("the changed sections are those of every request, also by what is typed but not added", () => {
+  expect(changedSections(saved, saved)).toEqual([]);
+  const draft: Draft = {
+    ...saved,
+    language: "pt",
+    checkInterval: "30",
+    openNetworks: { ...saved.openNetworks, typed: "10.0" },
+    customCss: [],
+    themeId: "night",
+  };
+  expect(changedSections(draft, saved)).toEqual([
+    "general",
+    "page",
+    "networks",
+    "theme",
+    "customCode",
+  ]);
 });
 
 test("a failure points at the section the answer is about, or else at all that were not saved", () => {
   const draft: Draft = {
     ...saved,
     checkInterval: "30",
-    openNetworks: "8.8.8.0/24",
+    openNetworks: { listed: ["10.0.0.0/8"], typed: "" },
     customJavaScript: [{ key: 0, name: "Long", content: "x".repeat(maximumCodeLength + 1) }],
     name: "Home",
     language: "pt",
@@ -82,10 +125,10 @@ test("a failure points at the section the answer is about, or else at all that w
   expect(failed("settings", new ApiError("network-not-private"))).toEqual(["networks"]);
   expect(failed("settings", new ApiError("invalid-request"))).toEqual(["customCode"]);
   expect(failed("settings", new TypeError("Failed to fetch"))).toEqual([
-    "general",
+    "page",
     "networks",
     "customCode",
   ]);
-  expect(failed("identity", new ApiError("image-not-accepted"))).toEqual(["identity"]);
-  expect(failed("identity", new ApiError("invalid-request"))).toEqual(["identity", "general"]);
+  expect(failed("identity", new ApiError("image-not-accepted"))).toEqual(["general"]);
+  expect(failed("identity", new ApiError("invalid-request"))).toEqual(["general"]);
 });

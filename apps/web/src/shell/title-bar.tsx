@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Bar, Icon, LinkButton, Title } from "../components/index.ts";
+import { Bar, Icon, isForNewTab, LinkButton, Title } from "../components/index.ts";
 
 type Props = {
   title: string;
   /** Leave out where the main action already leads back. */
   canGoBack?: boolean;
+  /** Where going back leads, when that is not the Page. */
+  parent?: { to: string; label: string; onOpen: () => void } | undefined;
   /** Secondary status and action that stay inline on wide screens and drop to a strip on narrow ones. */
   note?: ReactNode;
   /** Keeps the note mounted for live announcements while hiding its strip until it has text. */
@@ -20,6 +22,7 @@ type Props = {
 export function TitleBar({
   title,
   canGoBack = false,
+  parent,
   note,
   isNoteEmpty = false,
   tools,
@@ -30,7 +33,18 @@ export function TitleBar({
     // A container, so that the actions can take less room in a narrow one.
     <Bar className="@container justify-end">
       {canGoBack && (
-        <LinkButton to="/" replace variant="quiet" shape="square" aria-label={t("page.back")}>
+        <LinkButton
+          to={parent?.to ?? "/"}
+          replace
+          variant="quiet"
+          shape="square"
+          aria-label={parent?.label ?? t("page.back")}
+          onClick={(event) => {
+            if (!parent || isForNewTab(event)) return;
+            event.preventDefault();
+            parent.onOpen();
+          }}
+        >
           <Icon name="back" />
         </LinkButton>
       )}

@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import { password } from "./administrator.ts";
 import { colorText } from "./colors.ts";
+import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
 
 test("undoing in a search box leaves the Page alone", async ({ page }) => {
@@ -76,6 +77,7 @@ test("the Theme editor undoes a pull at a slider, a field and an image, but not 
   await page.getByRole("button", { name: "Log in" }).click();
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
+  await openSection(page, "Theme");
   await page.getByRole("button", { name: "Create a Theme" }).click();
   const dialog = page.getByRole("dialog", { name: "Create a Theme" });
   const undo = dialog.getByRole("button", { name: "Undo" });

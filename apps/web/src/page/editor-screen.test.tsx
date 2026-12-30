@@ -82,11 +82,12 @@ test("each Header part is named by what it edits, and its Settings link asks bef
 
   fireEvent.click(panel().getByRole("button", { name: "Edit Logo and name" }));
   const settings = () => panel().getByRole("link", { name: "Settings" });
-  expect(settings().getAttribute("href")).toBe("/settings");
+  expect(settings().getAttribute("href")).toBe("/settings/general");
 
   fireEvent.click(panel().getByRole("button", { name: "All Header parts" }));
   fireEvent.click(panel().getByRole("button", { name: "Edit Weather" }));
-  expect(settings().getAttribute("href")).toBe("/settings");
+  // Where the unit of the temperature is.
+  expect(settings().getAttribute("href")).toBe("/settings/page");
 
   fireEvent.click(panel().getByRole("checkbox", { name: "Show on the page" }));
   fireEvent.click(settings());

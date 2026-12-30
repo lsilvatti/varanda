@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export { isPrivate, isSameNetwork, tailscaleNetworks } from "./networks.ts";
+
 export const minimumPasswordLength = 12;
 
 export const newPasswordSchema = z.string().min(minimumPasswordLength).max(128);

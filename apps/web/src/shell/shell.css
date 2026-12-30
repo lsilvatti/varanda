@@ -319,6 +319,15 @@
       }
     }
 
+    /* Two lines for a long name, which still fit in the height of the bar. */
+    &:has(.varanda-bar-note) > .varanda-title {
+      @container (width < 32rem) {
+        flex: 1 1 0;
+        line-height: 1.1;
+        white-space: normal;
+      }
+    }
+
     &:has(.varanda-bar-note:not([data-empty])) {
       @container (width < 32rem) {
         flex-wrap: wrap;

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { belongsTo, isPrivate, likelyNetwork, plainAddress } from "./networks.ts";
+import { belongsTo, likelyNetwork, plainAddress } from "./networks.ts";
 
 test("an address belongs to the ranges that contain it", () => {
   expect(belongsTo(["10.0.0.0/8", "192.168.1.0/24"], "192.168.1.20")).toBe(true);
@@ -8,13 +8,6 @@ test("an address belongs to the ranges that contain it", () => {
   expect(belongsTo(["fd00:1::/64"], "fd00:1::5")).toBe(true);
   expect(belongsTo(["0.0.0.0/0"], "unknown")).toBe(false);
   expect(belongsTo([], "192.168.1.20")).toBe(false);
-});
-
-test("a range is private only when all of it is", () => {
-  expect(["192.168.1.0/24", "10.1.2.3", "100.64.0.0/10", "fd00::/8"].every(isPrivate)).toBe(true);
-  expect(["0.0.0.0/0", "192.0.0.0/8", "8.8.8.8", "2001:db8::/64", "::/0"].some(isPrivate)).toBe(
-    false,
-  );
 });
 
 test.each([

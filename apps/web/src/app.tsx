@@ -6,6 +6,7 @@ import { LoginScreen, SetupScreen } from "./entry/index.ts";
 import { PageScreen } from "./page/page-screen.tsx";
 import { useAppliedPageWidth } from "./page/page-width.ts";
 import { SettingsScreen } from "./settings/settings-screen.tsx";
+import { settingsRoute } from "./settings-address.ts";
 import { EntryScreen, QueryStatus } from "./shell/index.ts";
 import { useAppliedAppearance } from "./theme/use-appearance.ts";
 
@@ -35,7 +36,7 @@ function Screens({ state }: { state: Access["state"] }) {
         {state === "visitor" && <Route path="/" element={<PageScreen />} />}
         <Route path="/login" element={<LoginScreen />} />
         {/* Stays at this address, where custom CSS does not apply and so cannot hide the form. */}
-        <Route path="/settings" element={<LoginScreen />} />
+        <Route path={settingsRoute} element={<LoginScreen />} />
         <Route path="*" element={<Navigate to={state === "visitor" ? "/" : "/login"} replace />} />
       </Routes>
     );
@@ -43,7 +44,7 @@ function Screens({ state }: { state: Access["state"] }) {
   return (
     <Routes>
       <Route path="/" element={<PageScreen />} />
-      <Route path="/settings" element={<SettingsScreen />} />
+      <Route path={settingsRoute} element={<SettingsScreen />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

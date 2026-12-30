@@ -5,21 +5,22 @@ import { Title } from "./title.tsx";
 type Props = Omit<ComponentProps<"section">, "title"> & {
   /** Also names the section for screen readers. */
   title?: string;
+  /** For a screen that leads the focus to the title, which can then receive it. */
+  titleId?: string;
 };
 
 /** The surface that keeps its content readable on any wallpaper. */
-export function Panel({ title, className, children, ...props }: Props) {
-  const titleId = useId();
+export function Panel({ title, titleId: givenId, className, children, ...props }: Props) {
+  const ownId = useId();
+  const titleId = givenId ?? ownId;
   return (
     <section
       aria-labelledby={title && titleId}
-      /* Lets jump links move focus to a named section. */
-      tabIndex={props.id ? -1 : undefined}
       {...props}
       className={classes("varanda-panel", className)}
     >
       {title && (
-        <Title as="h3" id={titleId}>
+        <Title as="h3" id={titleId} tabIndex={givenId ? -1 : undefined}>
           {title}
         </Title>
       )}

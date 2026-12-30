@@ -1,6 +1,7 @@
 import type { Identity } from "@varanda/contract";
 import i18next from "i18next";
 import { applyLanguage } from "../i18n.ts";
+import { isSettingsAddress } from "../settings-address.ts";
 import { imageUrl } from "./current-theme.ts";
 
 /** Where the Administrator is. The editor shares its address with the Page, so it says so itself. */
@@ -13,7 +14,7 @@ type Place = { pathname: string; isEditing?: boolean };
 function tabTitle(name: string, { pathname, isEditing }: Place) {
   const installation = name.trim() || "Varanda";
   const screen =
-    (pathname === "/settings" && "settings.title") || (isEditing && "page.editing") || undefined;
+    (isSettingsAddress(pathname) && "settings.title") || (isEditing && "page.editing") || undefined;
   return screen ? `${i18next.t(screen)} — ${installation}` : installation;
 }
 

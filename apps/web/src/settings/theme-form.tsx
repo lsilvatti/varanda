@@ -17,7 +17,6 @@ import {
   Button,
   CheckboxField,
   ChoiceField,
-  Columns,
   ConfirmDialog,
   Dialog,
   FileField,
@@ -354,7 +353,8 @@ export function ThemeForm({
             submit(false);
           }}
         >
-          <Columns count={2} className="lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+          {/* The preview beside the fields. It follows the window, as the dialog does. */}
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
             <Tabs
               label={t("theme.tabs.label")}
               openId={openTab}
@@ -665,7 +665,7 @@ export function ThemeForm({
                 <Icon name={isPreviewOpen ? "up" : "down"} />
               </Button>
             </div>
-          </Columns>
+          </div>
         </form>
       </Dialog>
       {/* Beside the dialog, so that its closing is not taken for the closing of the Theme. */}

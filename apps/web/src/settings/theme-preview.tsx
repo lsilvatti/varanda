@@ -280,7 +280,9 @@ export function CalculatedPalette({ palette }: { palette: Palette }) {
               <span className="truncate font-medium text-ink text-xs">
                 {t(`theme.palette.colors.${role}`)}
               </span>
-              <span className="font-mono text-muted text-[0.7rem]">{palette[role]}</span>
+              <span className="wrap-anywhere font-mono text-muted text-[0.7rem]">
+                {palette[role]}
+              </span>
             </span>
           </li>
         ))}

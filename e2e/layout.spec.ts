@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
 
 // Without a visible scrollbar, a screen that moves sideways because of one would go unnoticed.
@@ -63,13 +64,14 @@ for (const [device, viewport] of [
 
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Settings" }).click();
-    await expect(page.getByLabel("Installation name")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
     expect(await frame(page)).toEqual(onPage);
 
     // The top stays in sight, and nothing is wider than the screen.
+    await openSection(page, "Theme");
     await page.mouse.move(200, 400);
     await page.mouse.wheel(0, 600);
-    await expect.poll(async () => (await frame(page)).content.y).toBeLessThan(0);
+    await expect.poll(async () => (await frame(page)).content.y).toBeLessThan(onPage.content.y);
     const scrolled = await frame(page);
     if (device === "computer") {
       expect(scrolled.bar).toEqual(onPage.bar);

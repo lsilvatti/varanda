@@ -10,7 +10,8 @@ import { createQueryClient } from "./query-client.ts";
 
 // Missing from the test environment.
 Element.prototype.scrollIntoView = () => {};
-window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
+window.matchMedia ??= () =>
+  Object.assign(new EventTarget(), { matches: false }) as unknown as MediaQueryList;
 
 afterEach(() => {
   cleanup();
@@ -26,6 +27,7 @@ function renderWithResponses(...responses: Response[]) {
 function renderWithFetch(
   fetch: (path: string, init?: RequestInit) => Promise<Response>,
   appearance?: object,
+  path = "/",
 ) {
   // The look has its own tests, so it usually fails, and every other request is about something else.
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
@@ -36,11 +38,13 @@ function renderWithFetch(
   });
   const client = createQueryClient();
   client.setDefaultOptions({ queries: { retry: false } });
+  const router = createMemoryRouter([{ path: "*", element: <App /> }], { initialEntries: [path] });
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={createMemoryRouter([{ path: "*", element: <App /> }])} />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return router;
 }
 
 test("recovers from a server failure when the person tries again", async () => {
@@ -64,6 +68,54 @@ test("explains why a login was refused", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Log in" }));
 
   expect((await screen.findByRole("alert")).textContent).toBe("Wrong password.");
+});
+
+test("shows the login form at an address below the Settings, without leaving it", async () => {
+  const router = renderWithFetch(
+    async () => Response.json({ state: "logged-out" }),
+    undefined,
+    "/settings/code",
+  );
+
+  expect(await screen.findByLabelText("Password")).toBeTruthy();
+  expect(router.state.location.pathname).toBe("/settings/code");
+});
+
+test("opens a section of the Settings by its address", async () => {
+  const router = renderWithFetch(
+    async (path) => {
+      if (path === "/api/access") return Response.json({ state: "administrator" });
+      if (path === "/api/settings") {
+        return Response.json({
+          checkIntervalInSeconds: 60,
+          searchEngine: "google",
+          opensInNewTab: false,
+          temperatureUnit: "celsius",
+          openNetworks: [],
+          trustedProxies: [],
+          customJavaScript: [],
+        });
+      }
+      return new Promise<Response>(() => {});
+    },
+    {
+      identity: defaultIdentity,
+      customCss: [],
+      choice: {
+        themeId: "morning",
+        changesWithTime: false,
+        changes: [
+          { startsAt: "07:00", themeId: "morning" },
+          { startsAt: "19:00", themeId: "night" },
+        ],
+      },
+      themes: [],
+    },
+    "/settings/code",
+  );
+
+  expect(await screen.findByRole("region", { name: "Custom code" })).toBeTruthy();
+  expect(router.state.location.pathname).toBe("/settings/code");
 });
 
 test("returns to login when the session ends while the page is open", async () => {
