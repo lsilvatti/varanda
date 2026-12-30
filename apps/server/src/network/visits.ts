@@ -1,9 +1,9 @@
 import { isIP } from "node:net";
-import type { Settings, Visit } from "@varanda/contract";
+import { isPrivate, type Settings, type Visit } from "@varanda/contract";
 import { RefusedError } from "../errors.ts";
 import type { SettingsStore } from "../settings/ports.ts";
 import { readSettings } from "../settings/settings.ts";
-import { belongsTo, isPrivate, likelyNetwork } from "./networks.ts";
+import { belongsTo, likelyNetwork } from "./networks.ts";
 import type { ReadGateways } from "./ports.ts";
 
 /** What a request says about where it comes from. */

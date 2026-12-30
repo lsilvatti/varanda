@@ -1,4 +1,5 @@
 import { BlockList, isIP } from "node:net";
+import { isPrivate, tailscaleNetworks } from "@varanda/contract";
 
 const familyOf = (address: string) => (isIP(address) === 6 ? "ipv6" : "ipv4");
 
@@ -22,32 +23,11 @@ export function belongsTo(networks: string[], address: string) {
   return list.check(address, familyOf(address));
 }
 
-const tailscale = ["100.64.0.0/10", "fd7a:115c:a1e0::/48"];
-
-/** Not reachable from the internet by themselves. */
-const privateNetworks = [
-  "10.0.0.0/8",
-  "172.16.0.0/12",
-  "192.168.0.0/16",
-  "169.254.0.0/16",
-  "127.0.0.0/8",
-  ...tailscale,
-  "::1/128",
-  "fc00::/7",
-  "fe80::/10",
-];
-
-/** Whether all of it is private. A range can start in a private one and go beyond it. */
-export const isPrivate = (network: string) => {
-  const { address, length } = partsOf(network);
-  return privateNetworks.some(
-    (known) => belongsTo([known], address) && length >= partsOf(known).length,
-  );
-};
-
 /** The network an address most likely belongs to. Null for an address of the internet. */
 export function likelyNetwork(address: string) {
-  const known = [...tailscale, "127.0.0.0/8"].find((network) => belongsTo([network], address));
+  const known = [...tailscaleNetworks, "127.0.0.0/8"].find((network) =>
+    belongsTo([network], address),
+  );
   if (known) return known;
   if (!isPrivate(address)) return null;
   // The usual size at home.

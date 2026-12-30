@@ -41,7 +41,7 @@ A pnpm workspace, without Turborepo or Nx because three packages do not need the
 
 - `apps/server`: Express API and status checks
 - `apps/web`: React app
-- `packages/contract`: Zod schemas and the types derived from them
+- `packages/contract`: Zod schemas, the types derived from them, and rules that the server and the web app share
 
 ## Server structure
 
@@ -88,7 +88,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Whoever comes from an Open Network is a Visitor, who only looks. Changing anything requires the password there too, because otherwise any device on the Wi-Fi could change everything.
 - A Visitor sees the whole Page. Choosing what they see for each Block was built and removed: people at home are trusted to look, and it was one more thing to keep in order.
 - `network/visits.ts` decides, and in doubt it requires login. Each reason has a name, and the Settings show how Varanda sees the visit of the Administrator, because the address that arrives is often a surprise.
-- Only private ranges are accepted, including the one of Tailscale. An open range of the internet would be a public Page, which was built and dropped as not what Varanda is for.
+- Only private ranges are accepted, including the one of Tailscale. An open range of the internet would be a public Page, which was built and dropped as not what Varanda is for. The rule is `isPrivate` in `packages/contract`, written once so that the web app can apply it too. The server still checks on every save and Import, because the browser cannot be trusted. IPv4 can be written inside IPv6, where the length counts 128 bits: `::ffff:192.168.1.0/120` is private, while `::ffff:192.168.1.0/24` contains the whole internet and is refused.
 - An address inside the list is not enough:
   - A request that was passed on requires login, unless it came through a trusted proxy and every address it names is on the lists.
   - What carries the mark of Cloudflare or Tailscale Funnel always requires login. Nginx Proxy Manager believes the `X-Real-IP` it receives from a private address, so behind a tunnel a stranger could claim to be at home. The mark cannot be taken out.
