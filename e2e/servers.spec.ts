@@ -330,3 +330,133 @@ test("long disk paths wrap inside the Server editor panel without widening it", 
     glances.stop();
   }
 });
+
+test("figure row buttons stay inside the Server panel at 320px with 200% text", async ({
+  page,
+}) => {
+  const glances = await startGlances();
+  try {
+    await page.goto("/");
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("link", { name: "Edit page" }).click();
+    await page.getByRole("button", { name: "Add Block" }).click();
+    await page.getByRole("button", { name: "Server", exact: true }).click();
+
+    const panel = page.locator(".varanda-editor-panel");
+    await page.keyboard.type("Zoom host");
+    await panel.getByLabel("Glances address").fill(glances.address);
+    await panel.getByText("What to show").click();
+
+    const measure = () =>
+      panel.evaluate((form) => {
+        const body = [...form.children].find(
+          (child) => getComputedStyle(child).overflowY === "auto",
+        ) as HTMLElement | undefined;
+        const bodyRect = body?.getBoundingClientRect() ?? form.getBoundingClientRect();
+        const rows = [...form.querySelectorAll<HTMLElement>("[data-place]")].map((row) => {
+          const checkbox = row.querySelector<HTMLLabelElement>(".varanda-checkbox");
+          const checkboxRect = checkbox?.getBoundingClientRect();
+          const buttons = [...row.querySelectorAll<HTMLButtonElement>("button")].map((button) => {
+            const rect = button.getBoundingClientRect();
+            return {
+              label: button.getAttribute("aria-label") ?? "",
+              left: rect.left,
+              right: rect.right,
+              top: rect.top,
+              bottom: rect.bottom,
+              width: rect.width,
+              height: rect.height,
+            };
+          });
+          return {
+            name: checkbox?.textContent ?? "",
+            checkboxLeft: checkboxRect?.left ?? 0,
+            checkboxRight: checkboxRect?.right ?? 0,
+            checkboxTop: checkboxRect?.top ?? 0,
+            checkboxBottom: checkboxRect?.bottom ?? 0,
+            checkboxWidth: checkboxRect?.width ?? 0,
+            buttons,
+          };
+        });
+        return {
+          bodyScrollWidth: body?.scrollWidth ?? 0,
+          bodyClientWidth: body?.clientWidth ?? 0,
+          bodyLeft: bodyRect.left,
+          bodyRight: bodyRect.right,
+          panelOverflowX: form.scrollWidth - form.clientWidth,
+          pageOverflowX:
+            document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          rows,
+        };
+      });
+
+    for (const [label, viewportWidth, rootFontSize, expectsSingleLine] of [
+      ["320px (200%)", 320, "32px", false],
+      ["375px (200%)", 375, "32px", false],
+      ["1440px (200%)", 1440, "32px", true],
+      ["320px (100%)", 320, "16px", true],
+      ["1440px (100%)", 1440, "16px", true],
+    ] as const) {
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size;
+      }, rootFontSize);
+      await page.setViewportSize({ width: viewportWidth, height: 800 });
+
+      const metrics = await measure();
+      expect(
+        metrics.bodyScrollWidth,
+        `${label}: panel body must not scroll sideways`,
+      ).toBeLessThanOrEqual(metrics.bodyClientWidth);
+      expect(metrics.panelOverflowX, `${label}: panel overflow`).toBeLessThanOrEqual(0);
+      expect(metrics.pageOverflowX, `${label}: page overflow`).toBeLessThanOrEqual(0);
+      expect(metrics.rows).toHaveLength(5);
+
+      for (const row of metrics.rows) {
+        expect(
+          row.checkboxWidth,
+          `${label}: checkbox for ${row.name} stays wide enough to read`,
+        ).toBeGreaterThan(60);
+        expect(
+          row.checkboxRight,
+          `${label}: checkbox for ${row.name} stays inside panel`,
+        ).toBeLessThanOrEqual(metrics.bodyRight + 1);
+        for (const button of row.buttons) {
+          expect(
+            button.left,
+            `${label}: ${button.label} stays inside panel left edge`,
+          ).toBeGreaterThanOrEqual(metrics.bodyLeft - 1);
+          expect(
+            button.right,
+            `${label}: ${button.label} stays inside panel right edge`,
+          ).toBeLessThanOrEqual(metrics.bodyRight + 1);
+        }
+        if (expectsSingleLine) {
+          const [grip, ...others] = row.buttons;
+          expect(grip, `${label}: grip button exists for ${row.name}`).toBeDefined();
+          if (grip) {
+            for (const button of others) {
+              expect(
+                button.top,
+                `${label}: ${button.label} stays on the same line as grip`,
+              ).toBeLessThan(grip.bottom);
+            }
+          }
+        }
+      }
+    }
+
+    // At 320px and 200% text, the options button can still be reached and clicked without horizontal scroll.
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "32px";
+    });
+    await page.setViewportSize({ width: 320, height: 800 });
+    const optionsButton = panel.getByRole("button", { name: "Options for Processor" });
+    await optionsButton.click();
+    await expect(optionsButton).toHaveAttribute("aria-expanded", "true");
+    await expect(panel.getByRole("textbox", { name: "Label" })).toBeVisible();
+  } finally {
+    glances.stop();
+  }
+});

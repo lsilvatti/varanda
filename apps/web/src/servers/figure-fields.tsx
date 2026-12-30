@@ -91,42 +91,47 @@ function FigureRow(props: RowProps) {
   return (
     <li data-dragged={isDragged || undefined}>
       {/* The place is of this line alone: over the options of another, the dragged one would go back and forth. */}
-      <div data-place={index} className="varanda-list-row flex-nowrap gap-0">
-        <Button
-          shape="square"
-          variant="quiet"
-          className="varanda-grip"
-          aria-label={t("actions.move", { name })}
-          {...grip}
-        >
-          <Icon name="grip" />
-        </Button>
-        <CheckboxField
-          label={name}
-          className="flex-1"
-          checked={isShown}
-          onChange={(event) => change({ isShown: event.target.checked }, "show")}
-        />
-        <MoveButtons
-          name={name}
-          canMove={(offset) => server.figureChoices[index + offset] !== undefined}
-          onMove={(offset) => onMove(kind, index + offset)}
-        />
-        {hasOptions ? (
+      <div data-place={index} className="varanda-list-row gap-0">
+        {/* Wraps the move and options buttons below once the panel is too narrow to keep the label readable beside them. */}
+        <div className="flex min-w-0 flex-[1_1_9rem] items-center">
           <Button
             shape="square"
             variant="quiet"
-            aria-label={t("server.figureOptions", { name })}
-            aria-expanded={isOpen}
-            aria-controls={optionsId}
-            onClick={() => setIsOpen(!isOpen)}
+            className="varanda-grip"
+            aria-label={t("actions.move", { name })}
+            {...grip}
           >
-            <Icon name="edit" />
+            <Icon name="grip" />
           </Button>
-        ) : (
-          // As wide as the button of the others, so that the arrows stay in line.
-          <span className="w-(--varanda-control-height) flex-none" />
-        )}
+          <CheckboxField
+            label={name}
+            className="flex-1"
+            checked={isShown}
+            onChange={(event) => change({ isShown: event.target.checked }, "show")}
+          />
+        </div>
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end">
+          <MoveButtons
+            name={name}
+            canMove={(offset) => server.figureChoices[index + offset] !== undefined}
+            onMove={(offset) => onMove(kind, index + offset)}
+          />
+          {hasOptions ? (
+            <Button
+              shape="square"
+              variant="quiet"
+              aria-label={t("server.figureOptions", { name })}
+              aria-expanded={isOpen}
+              aria-controls={optionsId}
+              onClick={() => setIsOpen(!isOpen)}
+            >
+              <Icon name="edit" />
+            </Button>
+          ) : (
+            // As wide as the button of the others, so that the arrows stay in line.
+            <span className="w-(--varanda-control-height) flex-none" />
+          )}
+        </div>
       </div>
       {hasOptions && (
         // Kept while closed, so that the list of disks remembers those it already showed.
