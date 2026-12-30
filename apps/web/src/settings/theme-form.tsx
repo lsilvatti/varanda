@@ -37,7 +37,7 @@ import { GradientFields } from "./gradient-fields.tsx";
 import { isOnlySpaces } from "./names.ts";
 import { SurfaceActions, useSurfaceChanges } from "./surface-actions.tsx";
 import { type SurfaceTarget, surfaceTargets } from "./theme-options.ts";
-import { ThemePreview } from "./theme-preview.tsx";
+import { CalculatedPalette, ThemePreview } from "./theme-preview.tsx";
 
 export type ThemeSource = { id: ThemeId; name: string; look: Look };
 
@@ -393,6 +393,7 @@ export function ThemeForm({
                           onChange={(accentColor) => update({ accentColor }, "accent color")}
                         />
                       </div>
+                      <CalculatedPalette palette={palette} className="sm:hidden" />
                     </>
                   ),
                 },
@@ -605,6 +606,7 @@ export function ThemeForm({
                   selected={openTab === "surfaces" ? target : undefined}
                   onSelect={openTarget}
                 />
+                <CalculatedPalette palette={palette} className="mt-3 max-sm:hidden" />
               </div>
               <Button
                 ref={previewToggle}

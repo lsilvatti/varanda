@@ -510,7 +510,27 @@
     "copyFromLabel": "Copiar de",
     "appliedToAll": "Aplicado a todas as partes.",
     "copiedFrom": "Copiado de {{name}}.",
-    "backToDefault": "{{name}}: de volta ao padrão."
+    "backToDefault": "{{name}}: de volta ao padrão.",
+    "palette": {
+      "title": "Paleta calculada",
+      "colors": {
+        "panel": "Painel",
+        "field": "Campo",
+        "ink": "Texto",
+        "muted": "Secundário",
+        "line": "Linha",
+        "control": "Controle"
+      },
+      "contrastTitle": "Contraste do texto",
+      "pairs": {
+        "inkOnPanel": "Texto no painel",
+        "mutedOnPanel": "Secundário no painel",
+        "onPrimary": "Texto na primária",
+        "onAccent": "Texto no acento"
+      },
+      "aa": "AA",
+      "belowAa": "Abaixo de AA"
+    }
   },
   "customCode": {
     "title": "Código personalizado",

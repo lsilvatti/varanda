@@ -91,6 +91,12 @@
     text-align: center;
   }
 
+  .varanda-calculated-palette {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
   /* The shadow keeps the outline visible on any wallpaper, beside the one of the Surface itself. */
   .varanda-preview-target {
     cursor: pointer;

@@ -2,6 +2,7 @@ import { type CSSProperties, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChoiceField, classes } from "../components/index.ts";
 import { initialBackground, inkOn, resolveSurface, surfaceVariables } from "../surface/surface.ts";
+import { contrast } from "../theme/color.ts";
 import { createPalette, type Look, type Palette } from "../theme/palette.ts";
 import { themeVariables } from "../theme/variables.ts";
 import type { SurfaceTarget } from "./theme-options.ts";
@@ -246,5 +247,75 @@ export function ThemePreview(props: Props) {
       />
       {drawing}
     </>
+  );
+}
+
+const calculatedRoles = ["panel", "field", "ink", "muted", "line", "control"] as const;
+
+/** Read-only summary of the calculated palette tokens and text contrast ratios. */
+export function CalculatedPalette({
+  palette,
+  className,
+}: {
+  palette: Palette;
+  className?: string | undefined;
+}) {
+  const { t } = useTranslation();
+  const pairs = [
+    { key: "inkOnPanel", ratio: contrast(palette.ink, palette.panel) },
+    { key: "mutedOnPanel", ratio: contrast(palette.muted, palette.panel) },
+    { key: "onPrimary", ratio: contrast(palette.onPrimary, palette.primary) },
+    { key: "onAccent", ratio: contrast(palette.onAccent, palette.accent) },
+  ] as const;
+
+  return (
+    <section
+      aria-label={t("theme.palette.title")}
+      className={classes("varanda-calculated-palette", className)}
+    >
+      <p className="font-medium text-muted text-xs">{t("theme.palette.title")}</p>
+      <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+        {calculatedRoles.map((role) => (
+          <li
+            key={role}
+            className="flex min-w-0 items-center gap-2 rounded-[var(--varanda-control-radius)] border border-line bg-field px-2 py-1.5"
+          >
+            <div
+              aria-hidden="true"
+              className="size-4 flex-none rounded border border-line"
+              style={{ backgroundColor: palette[role] }}
+            />
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="truncate font-medium text-ink text-xs">
+                {t(`theme.palette.colors.${role}`)}
+              </span>
+              <span className="font-mono text-muted text-[0.7rem]">{palette[role]}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="font-medium text-muted text-xs">{t("theme.palette.contrastTitle")}</p>
+      <ul className="grid grid-cols-2 gap-1.5">
+        {pairs.map(({ key, ratio }) => {
+          const isAa = ratio >= 4.5;
+          return (
+            <li
+              key={key}
+              className="flex min-w-0 items-baseline justify-between gap-2 rounded-[var(--varanda-control-radius)] border border-line bg-field px-2 py-1 text-xs"
+            >
+              <span className="truncate text-ink">{t(`theme.palette.pairs.${key}`)}</span>
+              <span
+                className={classes(
+                  "flex-none font-medium tabular-nums",
+                  isAa ? "text-muted" : "text-error",
+                )}
+              >
+                {`${ratio.toFixed(1)}:1 ${t(isAa ? "theme.palette.aa" : "theme.palette.belowAa")}`}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

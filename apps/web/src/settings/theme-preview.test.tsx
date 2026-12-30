@@ -2,7 +2,8 @@ import "../i18n.ts";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { builtInThemes } from "../theme/built-in-themes.ts";
-import { ThemePreview } from "./theme-preview.tsx";
+import { contrast } from "../theme/color.ts";
+import { CalculatedPalette, ThemePreview } from "./theme-preview.tsx";
 
 afterEach(cleanup);
 
@@ -63,4 +64,37 @@ test("keeps every part selectable in the Tiles view", () => {
 test("leaves the small preview of a Theme card as it was, without views", () => {
   render(<ThemePreview look={look} palette={palette} />);
   expect(screen.queryByRole("radio")).toBeNull();
+});
+
+test("shows read-only chips for Panel, Field, Ink, Muted, Line and Control with their hex values", () => {
+  render(<CalculatedPalette palette={palette} />);
+  const region = screen.getByRole("region", { name: "Calculated palette" });
+
+  for (const [label, hex] of [
+    ["Panel", palette.panel],
+    ["Field", palette.field],
+    ["Ink", palette.ink],
+    ["Muted", palette.muted],
+    ["Line", palette.line],
+    ["Control", palette.control],
+  ] as const) {
+    expect(region.textContent).toContain(label);
+    expect(region.textContent).toContain(hex);
+  }
+  expect(region.querySelectorAll("input, button, select")).toHaveLength(0);
+});
+
+test("shows contrast ratios for the text pairs, labeled AA or Below AA", () => {
+  const lowContrast = { ...palette, muted: palette.panel };
+  render(<CalculatedPalette palette={lowContrast} />);
+  const region = screen.getByRole("region", { name: "Calculated palette" });
+
+  const inkRatio = `${contrast(lowContrast.ink, lowContrast.panel).toFixed(1)}:1`;
+  expect(region.textContent).toContain("Ink on panel");
+  expect(region.textContent).toContain(inkRatio);
+  expect(region.textContent).toContain("AA");
+
+  expect(region.textContent).toContain("Muted on panel");
+  expect(region.textContent).toContain("1.0:1");
+  expect(region.textContent).toContain("Below AA");
 });

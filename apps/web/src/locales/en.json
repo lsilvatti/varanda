@@ -510,7 +510,27 @@
     "copyFromLabel": "Copy from",
     "appliedToAll": "Applied to all Surfaces.",
     "copiedFrom": "Copied from {{name}}.",
-    "backToDefault": "{{name}}: back to the default."
+    "backToDefault": "{{name}}: back to the default.",
+    "palette": {
+      "title": "Calculated palette",
+      "colors": {
+        "panel": "Panel",
+        "field": "Field",
+        "ink": "Ink",
+        "muted": "Muted",
+        "line": "Line",
+        "control": "Control"
+      },
+      "contrastTitle": "Text contrast",
+      "pairs": {
+        "inkOnPanel": "Ink on panel",
+        "mutedOnPanel": "Muted on panel",
+        "onPrimary": "Text on primary",
+        "onAccent": "Text on accent"
+      },
+      "aa": "AA",
+      "belowAa": "Below AA"
+    }
   },
   "customCode": {
     "title": "Custom code",
