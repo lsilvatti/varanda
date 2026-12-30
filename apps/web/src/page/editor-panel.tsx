@@ -49,7 +49,9 @@ export function EditorPanel(props: Props) {
   }, [subjectId]);
 
   useEffect(() => {
-    const field = startsInField && form.current?.querySelector("input");
+    // Not a choice above the name, which already has a usual answer.
+    const field =
+      startsInField && form.current?.querySelector<HTMLElement>('input:not([type="radio"])');
     (field || form.current)?.focus({ preventScroll: true });
   }, [startsInField]);
 

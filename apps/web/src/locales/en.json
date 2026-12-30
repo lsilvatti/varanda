@@ -83,6 +83,7 @@
   },
   "block": {
     "add": "Add Block",
+    "kind": "Type",
     "kinds": {
       "group": "Group",
       "server": "Server"

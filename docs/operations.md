@@ -76,7 +76,7 @@ services:
       - /:/rootfs:ro
 ```
 
-Then edit the Page, choose "Add Block" and "Server", and enter `http://<machine>:61208`.
+Then edit the Page, choose "Add Block", set its type to "Server", and enter `http://<machine>:61208`.
 
 - **Disks**: Glances only sees what is mounted into its container. `/:/rootfs:ro` shows the system disk and those mounted when the container starts. To add one by itself, mount it too, such as `/mnt/films:/rootfs/mnt/films:ro`. Glances leaves out some types of file system, such as those of network shares. Its configuration file adds them, with `allow=nfs` under `[fs]`, for example.
 - **GPU**: AMD and Intel are read from the system, and an Intel or AMD card may need `devices: ["/dev/dri:/dev/dri"]`. NVIDIA needs the image `nicolargo/glances:ubuntu-latest-full`, because the usual one is based on Alpine and cannot load NVIDIA's library, together with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) and `gpus: all`. A figure the card does not give is left out.

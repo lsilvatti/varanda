@@ -16,8 +16,9 @@ test("the editor says what is missing in its own words, without getting in the w
   const errors = panel.getByRole("alert");
   const addServer = async () => {
     await page.getByRole("button", { name: "Adicionar bloco" }).click();
-    await page.getByRole("button", { name: "Servidor", exact: true }).click();
-    await expect(panel.getByLabel("Nome")).toBeFocused();
+    await expect(panel.getByLabel("Nome do grupo")).toBeFocused();
+    await panel.getByRole("radio", { name: "Servidor" }).click();
+    await panel.getByLabel("Nome").click();
   };
 
   // Leaving the name shows its error, which must not push the pressed button away.

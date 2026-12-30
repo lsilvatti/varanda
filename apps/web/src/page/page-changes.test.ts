@@ -8,6 +8,7 @@ import {
   pageForSaving,
   savesTheSame,
   withBlockAdded,
+  withBlockKindChanged,
   withFigureMoved,
   withHeaderPartChanged,
   withHeaderPartMoved,
@@ -31,6 +32,19 @@ test("finds a new Group and a new Service, which have yet to be filled in", () =
   const { id } = service;
   const withBadLink = withServiceChanged(page, id, { url: "plex" });
   expect(firstIncomplete(withBadLink)).toEqual({ kind: "service", id });
+});
+
+test("a Block of another kind keeps its place, name and width", () => {
+  const media = { ...newGroup(), name: "Media", columns: 6 };
+  const other = newGroup();
+  const both = withBlockAdded(withBlockAdded(empty, media), other);
+
+  const changed = withBlockKindChanged(both, media.id, "server");
+  expect(changed.blocks).toEqual([
+    { ...newServer(), id: media.id, name: "Media", columns: 6 },
+    other,
+  ]);
+  expect(withBlockKindChanged(changed, media.id, "group")).toEqual(both);
 });
 
 test("a part of the Header is changed and moved without affecting the others", () => {

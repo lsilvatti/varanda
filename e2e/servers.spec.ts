@@ -13,12 +13,12 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Edit page" }).click();
   await page.getByRole("button", { name: "Add Block" }).click();
-  await page.getByRole("button", { name: "Server", exact: true }).click();
 
   const panel = page.locator(".varanda-editor-panel");
+  await expect(panel.getByLabel("Group name")).toBeFocused();
+  await panel.getByRole("radio", { name: "Server" }).check();
   const server = page.getByRole("region", { name: "NAS" });
-  await expect(panel.getByLabel("Name")).toBeFocused();
-  await page.keyboard.type("NAS");
+  await panel.getByLabel("Name").fill("NAS");
   await panel.getByLabel("Link (optional)").fill("https://nas.example.com");
   await expect(server.getByRole("link", { name: "NAS" })).toHaveCount(0);
   await panel.getByLabel("Glances address").fill(glances.address);
@@ -99,11 +99,11 @@ test("Server ring figures stay readable at 200% text on narrow screens", async (
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Edit page" }).click();
     await page.getByRole("button", { name: "Add Block" }).click();
-    await page.getByRole("button", { name: "Server", exact: true }).click();
 
     const panel = page.locator(".varanda-editor-panel");
+    await panel.getByRole("radio", { name: "Server" }).check();
     const server = page.getByRole("region", { name: "Ring host" });
-    await page.keyboard.type("Ring host");
+    await panel.getByLabel("Name").fill("Ring host");
     await panel.getByLabel("Glances address").fill(glances.address);
     await panel.getByText("Glances authentication").click();
     await panel.getByLabel("Password", { exact: true }).fill("secret");
@@ -248,10 +248,10 @@ test("long disk paths wrap inside the Server editor panel without widening it", 
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Edit page" }).click();
     await page.getByRole("button", { name: "Add Block" }).click();
-    await page.getByRole("button", { name: "Server", exact: true }).click();
 
     const panel = page.locator(".varanda-editor-panel");
-    await page.keyboard.type("Long disk host");
+    await panel.getByRole("radio", { name: "Server" }).check();
+    await panel.getByLabel("Name").fill("Long disk host");
     await panel.getByLabel("Glances address").fill(glances.address);
     await panel.getByText("Glances authentication").click();
     await panel.getByLabel("Password", { exact: true }).fill("secret");
@@ -342,10 +342,10 @@ test("figure row buttons stay inside the Server panel at 320px with 200% text", 
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Edit page" }).click();
     await page.getByRole("button", { name: "Add Block" }).click();
-    await page.getByRole("button", { name: "Server", exact: true }).click();
 
     const panel = page.locator(".varanda-editor-panel");
-    await page.keyboard.type("Zoom host");
+    await panel.getByRole("radio", { name: "Server" }).check();
+    await panel.getByLabel("Name").fill("Zoom host");
     await panel.getByLabel("Glances address").fill(glances.address);
     await panel.getByText("What to show").click();
 

@@ -106,7 +106,6 @@ test("the error of an address stays until it is corrected", () => {
 test("Save opens the first incomplete item, with its errors, and focuses the first invalid field", () => {
   showEditor(mediaWith({ name: "Plex", url: "" }));
   press("Add Block");
-  press("Server");
   press("Close");
   press("Save");
 

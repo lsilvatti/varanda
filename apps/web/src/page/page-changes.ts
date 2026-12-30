@@ -72,6 +72,19 @@ export const withBlockAdded = (page: Page, block: Block): Page => ({
   blocks: [...page.blocks, block],
 });
 
+export const newBlock = (kind: Block["kind"]): Block =>
+  kind === "group" ? newGroup() : newServer();
+
+/** Only what both kinds have stays, so this is for a Block with nothing else in it yet. */
+export const withBlockKindChanged = (page: Page, id: string, kind: Block["kind"]): Page => ({
+  ...page,
+  blocks: page.blocks.map((block) =>
+    block.id === id && block.kind !== kind
+      ? { ...newBlock(kind), id, name: block.name, columns: block.columns }
+      : block,
+  ),
+});
+
 export const withGroupChanged = (page: Page, id: string, values: Partial<Group>): Page => ({
   ...page,
   blocks: page.blocks.map((block) =>

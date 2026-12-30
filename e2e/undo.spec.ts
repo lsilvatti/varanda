@@ -14,7 +14,6 @@ test("undoing in a search box leaves the Page alone", async ({ page }) => {
   const announced = page.getByRole("status").filter({ hasText: /^Change (undone|redone)$/ });
 
   await page.getByRole("button", { name: "Add Block" }).click();
-  await page.getByRole("button", { name: "Group", exact: true }).click();
   await page.keyboard.type("Undone");
   const group = page.getByRole("region", { name: "Undone" });
   await page.getByRole("button", { name: "Add Service to Undone" }).click();
@@ -57,7 +56,6 @@ test("the City search has its own undo too", async ({ page }) => {
   await page.getByRole("link", { name: "Edit page" }).click();
   const panel = page.locator(".varanda-editor-panel");
   await page.getByRole("button", { name: "Add Block" }).click();
-  await page.getByRole("button", { name: "Group", exact: true }).click();
   await page.keyboard.type("Kept");
   await page.getByRole("button", { name: "Header", exact: true }).click();
   await panel.getByRole("checkbox", { name: "Weather" }).click();

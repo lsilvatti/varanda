@@ -69,7 +69,7 @@ Stop it with `docker stop varanda-browser`.
 
 ## Trying Servers
 
-Run Glances next to `pnpm dev`, and add a Server with the address `http://localhost:61208`:
+Run Glances next to `pnpm dev`, and add a Block of type "Server" with the address `http://localhost:61208`:
 
 ```sh
 docker run --rm --name varanda-glances -p 127.0.0.1:61208:61208 -e GLANCES_OPT=-w \

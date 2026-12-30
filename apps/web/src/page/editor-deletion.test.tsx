@@ -85,7 +85,7 @@ test("names the deleted Group or server, also one that has no name yet", () => {
   expect(status().textContent).toContain("Deleted Network");
 
   press("Add Block");
-  press("Server");
+  fireEvent.click(screen.getByRole("radio", { name: "Server" }));
   press("Delete server");
   expect(status().textContent).toContain("Deleted New server");
 });

@@ -14,7 +14,6 @@ test("a Service shows an icon in place of its letter", async ({ page }) => {
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Edit page" }).click();
   await page.getByRole("button", { name: "Add Block" }).click();
-  await page.getByRole("button", { name: "Group", exact: true }).click();
   await page.keyboard.type("Icons");
   await page.getByRole("button", { name: "Add Service to Icons" }).click();
 

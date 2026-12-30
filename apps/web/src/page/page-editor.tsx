@@ -5,7 +5,6 @@ import { Button, classes, Disclosure, Icon, Plate } from "../components/index.ts
 import { ServerBlock } from "../servers/server-block.tsx";
 import { isSameConnection } from "../servers/server-changes.ts";
 import { useSurfaces } from "../surface/use-surfaces.ts";
-import { AddBlock } from "./add-block.tsx";
 import { headingId } from "./block-layout.ts";
 import { focusGrip, Grip } from "./grip.tsx";
 import { GroupBlock } from "./group-block.tsx";
@@ -34,7 +33,7 @@ type Props = {
   onSelect: (selection: Selection) => void;
   /** With the arrow keys. Whoever drags sees where it goes. */
   onMoved: (moved: Page, id: string) => void;
-  onAddBlock: (kind: Block["kind"]) => void;
+  onAddBlock: () => void;
   onAddService: (groupId: string) => void;
 };
 
@@ -195,7 +194,12 @@ export function PageEditor(props: Props) {
               </GroupBlock>
             );
           })}
-          <AddBlock onAdd={onAddBlock} />
+          <div className="varanda-add">
+            <Button onClick={onAddBlock}>
+              <Icon name="add" />
+              {t("block.add")}
+            </Button>
+          </div>
         </div>
       </div>
       {/* What describes the grips, also while the tips are closed. */}

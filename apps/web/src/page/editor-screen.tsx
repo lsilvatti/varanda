@@ -8,7 +8,7 @@ import {
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { Button, Icon, LinkButton } from "../components/index.ts";
+import { Button, ChoiceField, Icon, LinkButton } from "../components/index.ts";
 import { useAutomaticIcons } from "../icons/use-automatic-icons.ts";
 import { ServerFields } from "../servers/server-fields.tsx";
 import { HistoryButtons, LeaveGuard, Screen, TitleBar } from "../shell/index.ts";
@@ -29,6 +29,7 @@ import {
   pageForSaving,
   type Selection,
   withBlockAdded,
+  withBlockKindChanged,
   withFigureMoved,
   withGroupChanged,
   withHeaderChanged,
@@ -196,9 +197,9 @@ export function EditorScreen({ page: saved, adding }: Props) {
         selectedId={selection && "id" in selection ? selection.id : undefined}
         onSelect={select}
         onMoved={announceMove}
-        onAddBlock={(kind) => {
-          const block = kind === "group" ? newGroup() : newServer();
-          add(block.id, kind, (page) => withBlockAdded(page, block));
+        onAddBlock={() => {
+          const block = newGroup();
+          add(block.id, block.kind, (page) => withBlockAdded(page, block));
         }}
         onAddService={(groupId) => {
           const service = newService();
@@ -335,59 +336,61 @@ function SelectionPanel(props: PanelProps) {
       if (moved !== page) onMoved(moved, id);
     },
   });
-  if (selection.kind === "group") {
-    const group = groupsOf(page).find((group) => group.id === id);
-    if (!group) return null;
-    const name = group.name || t("group.new");
+  if (selection.kind !== "service") {
+    // Its kind comes from the Page, because Undo can change it while it is selected.
+    const block = page.blocks.find((block) => block.id === id);
+    if (!block) return null;
+    const name = block.name || t(`${block.kind}.new`);
+    const common = {
+      moves: movesWith(withBlockMoved),
+      onDelete: () => onDelete({ id, name }, withoutBlock),
+    };
     return (
       <EditorPanel
         {...panel}
         subjectId={id}
-        isIncomplete={isBlockIncomplete(group)}
+        isIncomplete={isBlockIncomplete(block)}
         // Not only the name, which the Block's own heading already is.
         title={t("actions.editNamed", { name })}
       >
-        <GroupFields
-          group={group}
-          onChange={(values, action) =>
-            change((page) => withGroupChanged(page, id, values), `${id} ${action}`)
-          }
-          moves={movesWith(withBlockMoved)}
-          onDelete={() => onDelete({ id, name }, withoutBlock)}
-        />
-      </EditorPanel>
-    );
-  }
-
-  if (selection.kind === "server") {
-    const server = page.blocks.find((block) => block.id === id);
-    if (server?.kind !== "server") return null;
-    const name = server.name || t("server.new");
-    return (
-      <EditorPanel
-        {...panel}
-        subjectId={id}
-        isIncomplete={isBlockIncomplete(server)}
-        // Not only the name, which the Block's own heading already is.
-        title={t("actions.editNamed", { name })}
-      >
-        <ServerFields
-          server={server}
-          onChange={(values, action) =>
-            change((page) => withServerChanged(page, id, values), `${id} ${action}`)
-          }
-          // Without an action, so that each move is undone by itself.
-          onMoveFigure={(kind, to) => {
-            const moved = withFigureMoved(page, id, kind, to);
-            change(() => moved);
-            if (moved !== page) onFigureMoved(kind, to);
-          }}
-          onDragFigure={(kind, to) =>
-            change((page) => withFigureMoved(page, id, kind, to), `${id} move ${kind}`)
-          }
-          moves={movesWith(withBlockMoved)}
-          onDelete={() => onDelete({ id, name }, withoutBlock)}
-        />
+        {canChangeKind(draft.before, block) && (
+          <ChoiceField
+            label={t("block.kind")}
+            options={(["group", "server"] as const).map((value) => ({
+              value,
+              label: t(`block.kinds.${value}`),
+            }))}
+            value={block.kind}
+            // Without an action, so that it is undone by itself.
+            onChange={(kind) => change((page) => withBlockKindChanged(page, id, kind))}
+          />
+        )}
+        {block.kind === "group" ? (
+          <GroupFields
+            {...common}
+            group={block}
+            onChange={(values, action) =>
+              change((page) => withGroupChanged(page, id, values), `${id} ${action}`)
+            }
+          />
+        ) : (
+          <ServerFields
+            {...common}
+            server={block}
+            onChange={(values, action) =>
+              change((page) => withServerChanged(page, id, values), `${id} ${action}`)
+            }
+            // Without an action, so that each move is undone by itself.
+            onMoveFigure={(kind, to) => {
+              const moved = withFigureMoved(page, id, kind, to);
+              change(() => moved);
+              if (moved !== page) onFigureMoved(kind, to);
+            }}
+            onDragFigure={(kind, to) =>
+              change((page) => withFigureMoved(page, id, kind, to), `${id} move ${kind}`)
+            }
+          />
+        )}
       </EditorPanel>
     );
   }
@@ -416,6 +419,11 @@ function SelectionPanel(props: PanelProps) {
     </EditorPanel>
   );
 }
+
+/** Until it is saved or holds a Service, so that nothing the Administrator relies on is lost. */
+const canChangeKind = (before: Page, block: Block) =>
+  !before.blocks.some(({ id }) => id === block.id) &&
+  (block.kind === "server" || block.services.length === 0);
 
 /** A Server, the first Group, or the first Service when there is already a Group for it. */
 function withFirstStep(page: Page, adding: FirstStep) {

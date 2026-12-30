@@ -10,7 +10,6 @@ async function editNewGroup(page: Page, name: string) {
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Edit page" }).click();
   await page.getByRole("button", { name: "Add Block" }).click();
-  await page.getByRole("button", { name: "Group", exact: true }).click();
   await page.keyboard.type(name);
   await page.keyboard.press("Escape");
 }
