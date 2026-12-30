@@ -1,4 +1,23 @@
 @layer components {
+  .varanda-gradient-strip {
+    flex: none;
+    height: 3rem;
+    border: 1px solid var(--varanda-control);
+    border-radius: var(--varanda-panel-radius);
+  }
+
+  .varanda-gradient-angles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+
+    & [aria-pressed="true"] {
+      border-color: var(--varanda-primary);
+      background-color: var(--varanda-primary);
+      color: var(--varanda-on-primary);
+    }
+  }
+
   .varanda-preview-bar {
     position: sticky;
     top: 0;

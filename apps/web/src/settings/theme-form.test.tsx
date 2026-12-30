@@ -1090,3 +1090,74 @@ test("redoing a replaced Surface does not offer its own Undo again", () => {
   expect(fieldsOf("Header").getByLabelText<HTMLSelectElement>("Shadow").value).not.toBe("medium");
   expect(undoButton()).toBeNull();
 });
+
+const gradientColors = () => [1, 2, 3].map((number) => colorText(`Color ${number}`).value);
+
+function renderGradient() {
+  renderForm({
+    initialLook: {
+      ...builtInThemes.morning.look,
+      background: {
+        kind: "gradient",
+        style: "linear",
+        angleInDegrees: 135,
+        colors: ["#110000", "#002200", "#000033"],
+      },
+    },
+  });
+  openTab("Background");
+}
+
+const strip = () => screen.getByRole("img", { name: "Gradient preview" });
+const pressWithFocus = (name: string) => {
+  const button = screen.getByRole("button", { name });
+  button.focus();
+  fireEvent.click(button);
+};
+
+test("shows the gradient as set in a strip", () => {
+  renderGradient();
+  expect(strip().style.background).toBe(
+    "linear-gradient(135deg, rgb(17, 0, 0), rgb(0, 34, 0), rgb(0, 0, 51))",
+  );
+  choose("Gradient style", "Radial");
+  expect(strip().style.background).toMatch(/^radial-gradient\(circle, /);
+});
+
+test("sets the angle with a button, which tells that it is the one in use", () => {
+  renderGradient();
+  for (const angle of [0, 45, 90, 180, 135]) {
+    pressWithFocus(`${angle}°`);
+    expect(screen.getByLabelText(`Angle: ${angle}°`)).toBeTruthy();
+    expect(screen.getByRole("button", { name: `${angle}°` }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+  }
+  expect(screen.getByRole("button", { name: "0°" }).getAttribute("aria-pressed")).toBe("false");
+});
+
+test("moves a gradient color up and down, says so and keeps the focus", () => {
+  renderGradient();
+  const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+  expect(button("Move color 1 up").disabled).toBe(true);
+  expect(button("Move color 3 down").disabled).toBe(true);
+
+  pressWithFocus("Move color 1 down");
+  expect(gradientColors()).toEqual(["#002200", "#110000", "#000033"]);
+  expect(screen.getByText("#110000 is now color 2.")).toBeTruthy();
+  expect(document.activeElement).toBe(button("Move color 2 down"));
+
+  pressWithFocus("Move color 2 up");
+  expect(gradientColors()).toEqual(["#110000", "#002200", "#000033"]);
+  expect(screen.getByText("#110000 is now color 1.")).toBeTruthy();
+  expect(document.activeElement).toBe(button("Move color 1 down"));
+});
+
+test("reverses the order of the gradient colors, which Undo takes back", () => {
+  renderGradient();
+  pressWithFocus("Reverse order");
+  expect(gradientColors()).toEqual(["#000033", "#002200", "#110000"]);
+  expect(screen.getByText("The order of the colors was reversed.")).toBeTruthy();
+  pressWithFocus("Undo");
+  expect(gradientColors()).toEqual(["#110000", "#002200", "#000033"]);
+});

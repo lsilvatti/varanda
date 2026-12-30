@@ -1,6 +1,5 @@
 import {
   type Appearance,
-  gradientStyles,
   imageFillModes,
   imageTypes,
   maximumImageBytes,
@@ -33,6 +32,7 @@ import { builtInThemes, wallFor } from "../theme/built-in-themes.ts";
 import { createPalette, type Look } from "../theme/palette.ts";
 import { useAppearanceChange } from "../theme/use-appearance.ts";
 import { settlingWith, useHistory } from "../use-history.ts";
+import { GradientFields } from "./gradient-fields.tsx";
 import { isOnlySpaces } from "./names.ts";
 import { SurfaceActions, useSurfaceChanges } from "./surface-actions.tsx";
 import { type SurfaceTarget, surfaceTargets } from "./theme-options.ts";
@@ -66,8 +66,6 @@ type Props = {
 };
 
 const backgroundKinds = ["cobogo", "color", "gradient", "image"] as const;
-const maximumGradientColors = 4;
-const minimumGradientColors = 2;
 
 export function ThemeForm({
   title,
@@ -431,107 +429,14 @@ export function ThemeForm({
                         />
                       )}
                       {background.kind === "gradient" && (
-                        <>
-                          <ChoiceField
-                            label={t("theme.gradientStyle")}
-                            options={gradientStyles.map((value) => ({
-                              value,
-                              label: t(`theme.gradientStyles.${value}`),
-                            }))}
-                            value={background.style}
-                            onChange={(style) => update({ background: { ...background, style } })}
-                          />
-                          {background.style === "linear" && (
-                            <InputField
-                              label={t("theme.gradientAngle", { value: background.angleInDegrees })}
-                              type="range"
-                              min={0}
-                              max={360}
-                              step={5}
-                              value={background.angleInDegrees}
-                              onChange={(event) =>
-                                update(
-                                  {
-                                    background: {
-                                      ...background,
-                                      angleInDegrees: Number(event.target.value),
-                                    },
-                                  },
-                                  "angle",
-                                )
-                              }
-                            />
-                          )}
-                          <fieldset className="flex flex-col gap-3">
-                            <legend className="varanda-label mb-1.5">
-                              {t("theme.gradientColors")}
-                            </legend>
-                            <div className="flex flex-wrap items-start gap-4">
-                              {background.colors.map((color, index) => (
-                                <ThemeColorField
-                                  key={stopIds[index]}
-                                  palette={palette}
-                                  label={t("theme.gradientColor", { number: index + 1 })}
-                                  value={color}
-                                  onChange={(next) =>
-                                    update(
-                                      {
-                                        background: {
-                                          ...background,
-                                          colors: background.colors.map((item, place) =>
-                                            place === index ? next : item,
-                                          ),
-                                        },
-                                      },
-                                      `gradient color ${stopIds[index]}`,
-                                    )
-                                  }
-                                  actions={
-                                    background.colors.length > minimumGradientColors && (
-                                      <Button
-                                        shape="square"
-                                        variant="quiet"
-                                        aria-label={t("theme.removeGradientColor", {
-                                          number: index + 1,
-                                        })}
-                                        onClick={() => {
-                                          const isKept = (_: unknown, place: number) =>
-                                            place !== index;
-                                          const colors = background.colors.filter(isKept);
-                                          change({
-                                            look: {
-                                              ...look,
-                                              background: { ...background, colors },
-                                            },
-                                            stopIds: stopIds.filter(isKept),
-                                          });
-                                        }}
-                                      >
-                                        <Icon name="close" />
-                                      </Button>
-                                    )
-                                  }
-                                />
-                              ))}
-                            </div>
-                            {background.colors.length < maximumGradientColors && (
-                              <Button
-                                className="self-start"
-                                onClick={() => {
-                                  const last = background.colors.at(-1) ?? look.accentColor;
-                                  const colors = [...background.colors, last];
-                                  change({
-                                    look: { ...look, background: { ...background, colors } },
-                                    stopIds: [...stopIds, Math.max(-1, ...stopIds) + 1],
-                                  });
-                                }}
-                              >
-                                <Icon name="add" />
-                                {t("theme.addGradientColor")}
-                              </Button>
-                            )}
-                          </fieldset>
-                        </>
+                        <GradientFields
+                          background={background}
+                          stopIds={stopIds}
+                          palette={palette}
+                          onChange={({ background, stopIds }, action) =>
+                            change({ look: { ...look, background }, stopIds }, action)
+                          }
+                        />
                       )}
                       {background.kind === "image" && (
                         <>

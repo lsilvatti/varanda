@@ -33,13 +33,21 @@ const imagePlacement: Record<ImageFillMode, string> = {
   center: "center / auto no-repeat",
 };
 
+export function gradientImage({
+  style,
+  angleInDegrees,
+  colors,
+}: Extract<Look["background"], { kind: "gradient" }>) {
+  const stops = colors.join(", ");
+  return style === "radial"
+    ? `radial-gradient(circle, ${stops})`
+    : `linear-gradient(${angleInDegrees}deg, ${stops})`;
+}
+
 function wallpaper({ background }: Look, palette: Palette) {
   if (background.kind === "color") return "none";
   if (background.kind === "gradient") {
-    const stops = background.colors.join(", ");
-    return background.style === "radial"
-      ? `radial-gradient(circle, ${stops})`
-      : `linear-gradient(${background.angleInDegrees}deg, ${stops})`;
+    return gradientImage(background);
   }
   if (background.kind === "image") {
     return `url("${background.url}") ${imagePlacement[background.fill]}`;

@@ -90,7 +90,7 @@ export function ColorField({
     >
       {(control) => (
         <div className="varanda-color">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               type="color"
               aria-label={label}
