@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { builtInThemes } from "../theme/built-in-themes.ts";
 import { contrast, mix } from "../theme/color.ts";
 import { createPalette } from "../theme/palette.ts";
-import { inkOn, resolveSurface, surfaceVariables } from "./surface.ts";
+import { inkOn, meterVariables, resolveSurface, surfaceVariables } from "./surface.ts";
 
 const { palette } = builtInThemes.morning;
 const variablesOf = (...levels: Parameters<typeof resolveSurface>) =>
@@ -108,4 +108,60 @@ test("builds colored shadows and glow into --surface-shadow", () => {
     "--surface-shadow":
       "0 0 18px 2px color-mix(in srgb, #ff00aa 55%, transparent), 0 0 6px color-mix(in srgb, #ff00aa 35%, transparent)",
   });
+});
+
+test("leaves the four built-in Themes untouched on their default panel Surface", () => {
+  for (const { palette: builtIn } of Object.values(builtInThemes)) {
+    expect(meterVariables(resolveSurface({}), builtIn)).toEqual({});
+  }
+});
+
+test("keeps server bars, rings and history at 3:1 or more on Primary, Accent and custom Surfaces", () => {
+  const lightCustom = createPalette({
+    ...builtInThemes.morning.look,
+    scheme: "light",
+    primaryColor: "#0b6e66",
+    accentColor: "#c0562b",
+  });
+  const darkCustom = createPalette({
+    ...builtInThemes.night.look,
+    scheme: "dark",
+    primaryColor: "#5fd0c2",
+    accentColor: "#c0562b",
+  });
+  const palettes = [
+    ...Object.values(builtInThemes).map((theme) => theme.palette),
+    lightCustom,
+    darkCustom,
+  ];
+  const colors = [
+    "panel",
+    "primary",
+    "accent",
+    "#000000",
+    "#ffffff",
+    "#757575",
+    "#767676",
+    "#2563eb",
+  ] as const;
+
+  for (const current of palettes) {
+    for (const color of colors) {
+      for (const opacityInPercent of [100, 50, 0]) {
+        const surface = resolveSurface({ color, opacityInPercent });
+        const { behind, ink } = inkOn(surface, current);
+        const variables = meterVariables(surface, current) as Record<string, string>;
+        const usual = variables["--surface-meter"] ?? current.primary;
+        const almostFull = variables["--surface-meter-full"] ?? current.error;
+        const barTrack = mix(behind, ink, 0.24);
+        const ringTrack = mix(behind, ink, 0.26);
+
+        for (const fill of [usual, almostFull]) {
+          expect(contrast(fill, behind)).toBeGreaterThanOrEqual(3);
+          expect(contrast(fill, barTrack)).toBeGreaterThanOrEqual(3);
+          expect(contrast(fill, ringTrack)).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
+  }
 });

@@ -115,14 +115,45 @@ export function inkOn(
 export const iconBackgroundOn = (behind: string, palette: Palette) =>
   contrast(palette.accent, behind) < 1.15 ? "panel" : "accent";
 
-/** The bars of a server's figures, which must stand out from what they are on. */
-export function meterVariables(behind: string, palette: Palette) {
+/**
+ * The strongest share of currentColor painted under a server's bar or ring: the bar track is 24%
+ * with a 28% inset outline, and the ring track is 26% (in page.css). Clearing 28% keeps both
+ * fill-to-track ratios at 3:1 or more, even under browser color-mix rounding.
+ */
+const meterTrackShare = 0.28;
+
+/**
+ * The bars, rings and history columns of a server, which must stand out from both the Surface
+ * itself and the track painted on top of it.
+ */
+export function meterVariables(
+  surface: ResolvedSurface,
+  palette: Palette,
+  base = behindSurfaces(palette),
+) {
+  const { behind, ink } = inkOn(surface, palette, base);
+  const track = mix(behind, ink, meterTrackShare);
   const { primary, error } = palette;
-  const [usual, almostFull] = [primary, error].map((color) => readable(color, behind, 3));
+  const [usual, almostFull] = [primary, error].map((color) => meterColor(color, behind, track));
   return {
     ...(usual !== primary && { "--surface-meter": usual }),
     ...(almostFull !== error && { "--surface-meter-full": almostFull }),
   } as CSSProperties;
+}
+
+function meterColor(color: string, behind: string, track: string) {
+  const clears = (candidate: string) =>
+    contrast(candidate, behind) >= 3 && contrast(candidate, track) >= 3;
+  if (clears(color)) return color;
+  // Move toward the same side as text on this Surface; on mid-tone Surfaces where the track
+  // leaves less than 3:1 on that side, move toward the opposite extreme instead.
+  const preferred = textOn(behind);
+  const target = clears(preferred) ? preferred : preferred === "#ffffff" ? "#000000" : "#ffffff";
+  for (let amount = 0.05; amount < 1; amount += 0.05) {
+    const candidate = mix(color, target, amount);
+    if (clears(candidate)) return candidate;
+  }
+  return target;
 }
 
 /** As #rrggbb, for calculating and for a color field to start from. */

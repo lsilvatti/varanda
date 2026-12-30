@@ -260,6 +260,7 @@
     grid-row: 4;
   }
 
+  /* Keep track opacity in sync with meterTrackShare in surface/surface.ts. */
   .varanda-meter {
     height: 0.5rem;
     margin-top: 0.25rem;
@@ -320,6 +321,7 @@
     grid-column-start: 1;
   }
 
+  /* Keep track opacity in sync with meterTrackShare in surface/surface.ts. */
   .varanda-ring {
     & circle {
       fill: none;

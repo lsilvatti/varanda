@@ -51,11 +51,11 @@ export function ThemePreview(props: Props) {
   const headerSurface = surfaceVariables(resolveSurface(look.headerSurface), palette);
   const groupSurface = surfaceVariables(resolveSurface(look.groupSurface), palette);
   const serviceSurface = surfaceVariables(resolveSurface(look.serviceSurface), palette);
-  // As the Page does for a Server: its bars are measured on what the Server stands on.
-  const serverBehind = inkOn(resolveSurface(look.serverSurface), palette).behind;
+  // As the Page does for a Server: its bars are measured on the Surface and its track.
+  const serverLook = resolveSurface(look.serverSurface);
   const serverSurface = {
-    ...surfaceVariables(resolveSurface(look.serverSurface), palette),
-    ...meterVariables(serverBehind, palette),
+    ...surfaceVariables(serverLook, palette),
+    ...meterVariables(serverLook, palette),
   };
   const partProps = (target: SurfaceTarget) =>
     onSelect && {
@@ -233,8 +233,8 @@ export function ThemePreview(props: Props) {
                 42%
               </span>
             </span>
-            <span className="h-2 overflow-hidden rounded bg-[color-mix(in_srgb,currentColor_14%,transparent)]">
-              <span className="block h-full w-2/5 rounded bg-[var(--surface-meter,var(--varanda-primary))]" />
+            <span className="varanda-meter mt-0 block">
+              <span className="block h-full w-2/5 rounded-[inherit] bg-[var(--surface-meter,var(--varanda-primary))]" />
             </span>
           </span>
         </span>
