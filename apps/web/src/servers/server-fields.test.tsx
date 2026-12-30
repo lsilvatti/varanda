@@ -32,6 +32,8 @@ const baseServer: Server = {
   columns: 6,
   surface: {},
   figuresShownAs: "meter",
+  layout: "grid",
+  almostFullPercent: 90,
   figureChoices: usualFigureChoices,
   disks: [],
 };
@@ -126,6 +128,7 @@ test("orders the fields: connection, content, then width and appearance", () => 
   const inOrder = [
     screen.getByRole("button", { name: "Test the connection" }),
     screen.getByRole("group", { name: "Display style" }),
+    screen.getByRole("group", { name: "Layout" }),
     screen.getByText("What to show"),
     screen.getByRole("slider", { name: "Width" }),
     screen.getByText("Look"),
@@ -222,6 +225,8 @@ test.each<[string, Partial<Server>]>([
   ["Glances authentication", { username: "admin" }],
   ["What to show", { figureChoices: showing("processor") }],
   ["What to show", { disks: savedDisks }],
+  ["What to show", { almostFullPercent: 75 }],
+  ["What to show", { almostFullPercent: null }],
   ["Look", { surface: { opacityInPercent: 50 } }],
 ])("marks %s when it holds %o", (label, overrides) => {
   renderFields(overrides);
@@ -388,4 +393,36 @@ test("keeps what is chosen for a figure", () => {
   fireEvent.change(style, { target: { value: "" } });
   expect(style.selectedOptions[0]?.textContent).toBe("Follow block style");
   expect(summaryOf("What to show")).toContain("(customized)");
+});
+
+test("offers the three layouts, and keeps the one that is chosen", () => {
+  renderFields();
+  const layouts = within(screen.getByRole("group", { name: "Layout" }));
+  const chosen = () =>
+    (layouts.getAllByRole("radio") as HTMLInputElement[])
+      .filter(({ checked }) => checked)
+      .map(({ labels }) => labels?.[0]?.textContent);
+  expect(layouts.getAllByRole("radio")).toHaveLength(3);
+  expect(chosen()).toEqual(["Grid"]);
+
+  fireEvent.click(layouts.getByRole("radio", { name: "Compact" }));
+  expect(chosen()).toEqual(["Compact"]);
+});
+
+test("changes from which use on the memory and the disks are marked, or never marks them", () => {
+  renderFields();
+  const isMarked = screen.getByRole<HTMLInputElement>("checkbox", {
+    name: "Mark memory and disks that are almost full",
+  });
+  const slider = () => screen.queryByRole<HTMLInputElement>("slider", { name: /^Mark from/ });
+  expect([isMarked.checked, slider()?.value]).toEqual([true, "90"]);
+  expect([slider()?.min, slider()?.max]).toEqual(["50", "99"]);
+
+  fireEvent.change(slider() as HTMLElement, { target: { value: "75" } });
+  expect(screen.getByRole("slider", { name: "Mark from 75% in use" })).toBeTruthy();
+
+  fireEvent.click(isMarked);
+  expect([isMarked.checked, slider()]).toEqual([false, null]);
+  fireEvent.click(isMarked);
+  expect(slider()?.value).toBe("90");
 });

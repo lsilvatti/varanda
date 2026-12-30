@@ -96,6 +96,8 @@ test("a Visitor receives the choices for what is shown, in order, and none of th
     password: { kind: "none" },
     acceptsInvalidCertificate: false,
     figuresShownAs: "meter",
+    layout: "compact",
+    almostFullPercent: 75,
     figureChoices: [disks, memory, uptime, gpu, processor],
     disks: [],
   };
@@ -104,7 +106,11 @@ test("a Visitor receives the choices for what is shown, in order, and none of th
 
   // The label of the disks is already in the figures.
   expect(seen.blocks).toMatchObject([
-    { figureChoices: [{ ...disks, label: "" }, uptime, gpu, processor] },
+    {
+      layout: "compact",
+      almostFullPercent: 75,
+      figureChoices: [{ ...disks, label: "" }, uptime, gpu, processor],
+    },
   ]);
   expect(visitorPageSchema.parse(seen)).toEqual(seen);
   expect(JSON.stringify(seen)).not.toMatch(/Secret|"memory"/);

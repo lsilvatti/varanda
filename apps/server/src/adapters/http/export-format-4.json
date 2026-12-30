@@ -109,6 +109,8 @@
         },
         "acceptsInvalidCertificate": false,
         "figuresShownAs": "history",
+        "layout": "compact",
+        "almostFullPercent": 75,
         "figureChoices": [
           {
             "kind": "disks",

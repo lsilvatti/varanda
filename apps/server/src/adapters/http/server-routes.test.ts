@@ -39,6 +39,8 @@ const nas: Server = {
   password: { kind: "typed", text: "secret" },
   acceptsInvalidCertificate: true,
   figuresShownAs: "history",
+  layout: "list",
+  almostFullPercent: null,
   figureChoices: usualFigureChoices
     .map(
       (choice): FigureChoice =>

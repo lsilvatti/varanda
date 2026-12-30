@@ -4,9 +4,13 @@ import {
   type Figures,
   figureStyles,
   historyInMinutes,
+  maximumAlmostFullPercent,
+  minimumAlmostFullPercent,
   type Server,
   type ServerTest,
+  serverLayouts,
   serverTestRequestSchema,
+  usualAlmostFullPercent,
 } from "@varanda/contract";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
@@ -51,12 +55,18 @@ export function ServerFields(props: Props) {
     surface,
     figuresShownAs,
     figureChoices,
+    layout,
+    almostFullPercent,
     acceptsInvalidCertificate,
   } = server;
   const { t } = useTranslation();
   const { look, palette } = useCurrentTheme();
   const { username, password } = server;
   const customized = t("server.customized");
+  const isShownCustomized =
+    hasFigureChoices(figureChoices) ||
+    server.disks.length > 0 ||
+    almostFullPercent !== usualAlmostFullPercent;
   return (
     <>
       <NameField
@@ -130,16 +140,41 @@ export function ServerFields(props: Props) {
         value={figuresShownAs}
         onChange={(figuresShownAs) => onChange({ figuresShownAs }, "figuresShownAs")}
       />
-      <Disclosure
-        label={t("server.shown")}
-        mark={hasFigureChoices(figureChoices) || server.disks.length > 0 ? customized : undefined}
-      >
+      <ChoiceField
+        label={t("server.layout")}
+        options={serverLayouts.map((value) => ({ value, label: t(`server.layouts.${value}`) }))}
+        value={layout}
+        onChange={(layout) => onChange({ layout }, "layout")}
+      />
+      <Disclosure label={t("server.shown")} mark={isShownCustomized ? customized : undefined}>
         <FigureFields
           server={server}
           onChange={onChange}
           onMove={onMoveFigure}
           onDrag={onDragFigure}
         />
+        <CheckboxField
+          label={t("server.marksAlmostFull")}
+          checked={almostFullPercent !== null}
+          onChange={(event) =>
+            onChange(
+              { almostFullPercent: event.target.checked ? usualAlmostFullPercent : null },
+              "marksAlmostFull",
+            )
+          }
+        />
+        {almostFullPercent !== null && (
+          <InputField
+            label={t("server.almostFullFrom", { value: almostFullPercent })}
+            type="range"
+            min={minimumAlmostFullPercent}
+            max={maximumAlmostFullPercent}
+            value={almostFullPercent}
+            onChange={(event) =>
+              onChange({ almostFullPercent: Number(event.target.value) }, "almostFullPercent")
+            }
+          />
+        )}
       </Disclosure>
       <WidthSlider columns={columns} onChange={(columns) => onChange({ columns }, "columns")} />
       <MoveButtons {...moves} />

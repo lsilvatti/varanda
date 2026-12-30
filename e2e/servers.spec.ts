@@ -34,7 +34,16 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   await expect(panel.getByRole("button", { name: "Move earlier" })).toBeVisible();
   await expect(panel.getByRole("button", { name: "Move later" })).toBeDisabled();
   await panel.getByRole("radio", { name: "History" }).check();
+  await panel.getByRole("radio", { name: "List" }).check();
+  await expect(server).toHaveAttribute("data-layout", "list");
   await panel.getByText("What to show").click();
+  await expect(server.locator("[data-is-almost-full]")).toHaveCount(1);
+  await panel.getByRole("slider", { name: "Mark from 90% in use" }).fill("50");
+  await expect(server.locator("[data-is-almost-full]")).toHaveCount(2);
+  await panel.getByRole("checkbox", { name: /^Mark memory/ }).uncheck();
+  await expect(server.locator("[data-is-almost-full]")).toHaveCount(0);
+  await panel.getByRole("checkbox", { name: /^Mark memory/ }).check();
+  await panel.getByRole("slider", { name: "Mark from 90% in use" }).fill("93");
   await panel.getByRole("button", { name: "Options for Disks" }).click();
   await panel
     .getByRole("textbox", { name: "Display name", description: "/mnt/films" })
@@ -50,6 +59,7 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   await expect(page.getByRole("searchbox")).toBeVisible();
   await page.reload();
 
+  await expect(server).toHaveAttribute("data-layout", "list");
   await expect(server.locator("dt")).toHaveText(["RAM", "Processor", "System disk", "Films"]);
   await expect(server.locator(".varanda-figure-model")).toHaveText(["Intel Core i5-8500T"]);
   await expect(server.locator("[data-is-almost-full]")).toContainText("Films");

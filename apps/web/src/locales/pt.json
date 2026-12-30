@@ -164,6 +164,14 @@
       "ring": "Anel",
       "number": "Número"
     },
+    "layout": "Disposição",
+    "layouts": {
+      "grid": "Grade",
+      "list": "Lista",
+      "compact": "Compacta"
+    },
+    "marksAlmostFull": "Destacar memória e discos quase cheios",
+    "almostFullFrom": "Destacar a partir de {{value}}% em uso",
     "historyHelp": "Os últimos {{minutes}} minutos, enquanto alguém estiver com a página aberta. Os discos continuam em barra, porque mudam devagar.",
     "historyCaption": "{{minutes}} min · mín {{lowest}} · máx {{highest}}",
     "historyCollecting": "Coletando histórico ({{minutes}} min)…",

@@ -78,6 +78,8 @@ const server = (name: string): Server => ({
   password: { kind: "typed", text: "secret" },
   acceptsInvalidCertificate: true,
   figuresShownAs: "meter",
+  layout: "grid",
+  almostFullPercent: 90,
   figureChoices: usualFigureChoices.map((choice) =>
     choice.kind === "processor"
       ? { ...choice, label: "Chip", shownAs: "ring", hiddenDetails: ["temperature"] }

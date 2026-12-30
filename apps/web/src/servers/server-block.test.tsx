@@ -7,6 +7,7 @@ import {
   type Figures,
   type Server,
   type ServerReport,
+  serverLayouts,
   usualFigureChoices,
 } from "@varanda/contract";
 import { afterEach, expect, test, vi } from "vitest";
@@ -30,6 +31,8 @@ const baseServer: Server = {
   columns: 6,
   surface: {},
   figuresShownAs: "meter",
+  layout: "grid",
+  almostFullPercent: 90,
   figureChoices: usualFigureChoices,
   disks: [],
 };
@@ -90,6 +93,12 @@ test("draws each figure in its own style, and the others in that of the Block", 
   expect(figure("memory")?.getAttribute("data-shown-as")).toBe("meter");
   expect(figure("memory")?.querySelector(".varanda-meter")).toBeTruthy();
   expect(figure("memory")?.querySelector("dt")?.textContent).toBe("RAM");
+});
+
+test.each(serverLayouts)("says that its layout is %s", (layout) => {
+  const { container } = renderBlock({ server: { layout }, report: online(sampleFigures) });
+
+  expect(container.querySelector(".varanda-server")?.getAttribute("data-layout")).toBe(layout);
 });
 
 test("puts the uptime where it was moved to", () => {

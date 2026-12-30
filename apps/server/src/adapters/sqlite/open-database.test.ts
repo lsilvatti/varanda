@@ -114,14 +114,9 @@ test("a server keeps showing what it did before its figures had choices of their
   before.$client.close();
 
   const after = openDatabase({ dataDirectory });
-  const choices = new Map(
-    after
-      .select()
-      .from(server)
-      .all()
-      .map(({ id, figureChoices }) => [id, figureChoices]),
-  );
+  const servers = after.select().from(server).all();
   after.$client.close();
+  const choices = new Map(servers.map(({ id, figureChoices }) => [id, figureChoices]));
 
   expect(choices.get("untouched")).toEqual(usualFigureChoices);
   expect(choices.get("chosen")).toEqual(
@@ -131,4 +126,8 @@ test("a server keeps showing what it did before its figures had choices of their
       hiddenDetails: ["processor", "gpu"].includes(choice.kind) ? ["temperature"] : [],
     })),
   );
+  expect(servers).toMatchObject([
+    { layout: "grid", almostFullPercent: 90 },
+    { layout: "grid", almostFullPercent: 90 },
+  ]);
 });

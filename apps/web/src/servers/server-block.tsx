@@ -20,7 +20,7 @@ type Props = ComponentProps<"section"> & {
 /** The figures of one server, in its place on the Page. */
 export function ServerBlock(props: Props) {
   const { server, surface, isSaved, heading, className, style, ...others } = props;
-  const { id, name, columns, figuresShownAs } = server;
+  const { id, name, columns, figuresShownAs, layout } = server;
   const isPasswordMissing = server.password.kind === "missing";
   const { t } = useTranslation();
   const measures = useMeasures();
@@ -36,6 +36,7 @@ export function ServerBlock(props: Props) {
       data-columns={columns}
       data-status={state}
       data-shown-as={figuresShownAs}
+      data-layout={layout}
       className={classes("varanda-block varanda-server varanda-surface", className)}
       style={{ ...blockStyle(columns), ...surface, ...style }}
     >

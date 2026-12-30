@@ -322,6 +322,102 @@
     }
   }
 
+  /* The same grid with less room around everything, and nothing left out. */
+  .varanda-server[data-layout="compact"] {
+    padding: 0.5rem 0.75rem 0.75rem;
+
+    & > .varanda-server-name {
+      margin-bottom: 0.25rem;
+      font-size: 1rem;
+    }
+    & .varanda-figures {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+      gap: 0.5rem 1rem;
+    }
+    & :is(.varanda-server-note + .varanda-figures, .varanda-figures + .varanda-server-note) {
+      margin-top: 0.5rem;
+    }
+    & .varanda-figure {
+      font-size: 0.875rem;
+      line-height: 1.25;
+    }
+    & .varanda-figure[data-shown-as="ring"] {
+      grid-template-columns: 3.5rem minmax(0, 1fr);
+      column-gap: 0.5rem;
+    }
+    & .varanda-figure-value {
+      font-size: 1rem;
+    }
+    & .varanda-figure-details {
+      margin-top: 0.125rem;
+    }
+    & .varanda-meter {
+      height: 0.25rem;
+    }
+    & .varanda-history {
+      height: 2rem;
+
+      /* What it says until there is something to draw may need more lines. */
+      &:has(> span) {
+        height: auto;
+        min-height: 2rem;
+      }
+    }
+  }
+
+  /* One figure to a line, in columns that all of them share: name, bar, and number or ring. */
+  .varanda-server[data-layout="list"] {
+    & .varanda-figures {
+      grid-template-columns: fit-content(45%) minmax(0, 1fr) auto;
+      gap: 0 0.75rem;
+    }
+    & .varanda-figure {
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      padding-block: 0.5rem;
+
+      & + .varanda-figure {
+        border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+      }
+    }
+    & .varanda-figure-value {
+      grid-column: 3;
+      text-align: end;
+    }
+    & .varanda-meter {
+      grid-area: 1 / 2;
+      align-self: center;
+      margin-top: 0;
+    }
+    & .varanda-figure:not([data-shown-as="meter"]) .varanda-figure-name {
+      grid-column: 1 / 3;
+    }
+    & .varanda-figure[data-shown-as="ring"] {
+      & :is(.varanda-figure-model, .varanda-figure-details) {
+        grid-column: 1 / 3;
+      }
+      & :is(.varanda-ring, .varanda-figure-value) {
+        grid-column: 3;
+        justify-self: end;
+        width: 3.5rem;
+        text-align: center;
+      }
+    }
+  }
+
+  /* Both keep the number beside the name, and the ring small. */
+  .varanda-server:is([data-layout="list"], [data-layout="compact"]) {
+    & .varanda-figure[data-shown-as="number"] .varanda-figure-value {
+      grid-row: 1;
+      grid-column: -2;
+      font-size: 1.125rem;
+    }
+    & .varanda-figure[data-shown-as="ring"] .varanda-figure-value {
+      padding-inline: 0.25rem;
+      font-size: 0.8125rem;
+    }
+  }
+
   .varanda-services {
     display: grid;
     grid-template-columns: repeat(var(--tiles), minmax(0, 1fr));

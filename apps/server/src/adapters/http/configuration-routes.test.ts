@@ -30,7 +30,7 @@ const importFile = (file: object) => send("post", "/import", file);
 const readExport = async (): Promise<Export> => (await send("get", "/export").expect(200)).body;
 
 /** The older files hide the uptime, and had no other choice to keep. */
-const withFigureChoices = (page: { blocks: { kind: string; hiddenFigures?: string[] }[] }) => ({
+const withServerChoices = (page: { blocks: { kind: string; hiddenFigures?: string[] }[] }) => ({
   ...page,
   blocks: page.blocks.map(({ hiddenFigures, ...block }) => {
     if (block.kind !== "server") return block;
@@ -39,7 +39,7 @@ const withFigureChoices = (page: { blocks: { kind: string; hiddenFigures?: strin
       ...choice,
       isShown: choice.kind !== "uptime",
     }));
-    return { ...block, figureChoices };
+    return { ...block, figureChoices, layout: "grid", almostFullPercent: 90 };
   }),
 });
 
@@ -87,7 +87,7 @@ test("an Export of format 2 still imports, and its Themes stay without an overla
   const exported = await readExport();
   expect(exported.format).toBe(4);
   expect(exported.appearance).toEqual(format2.appearance);
-  expect(exported.page).toEqual(withFigureChoices(format2.page));
+  expect(exported.page).toEqual(withServerChoices(format2.page));
   expect(exported.settings).toEqual(format2.settings);
 });
 
@@ -96,7 +96,7 @@ test("an Export of format 3 still imports, and its server shows what it did", as
 
   const exported = await readExport();
   expect(exported.format).toBe(4);
-  expect(exported.page).toEqual(withFigureChoices(format3.page));
+  expect(exported.page).toEqual(withServerChoices(format3.page));
   expect(exported.appearance).toEqual(format3.appearance);
   expect(exported.settings).toEqual(format3.settings);
 });

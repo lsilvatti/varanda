@@ -407,6 +407,22 @@
           "autoincrement": false,
           "default": "'meter'"
         },
+        "layout": {
+          "name": "layout",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'grid'"
+        },
+        "almost_full_percent": {
+          "name": "almost_full_percent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": 90
+        },
         "figure_choices": {
           "name": "figure_choices",
           "type": "text",

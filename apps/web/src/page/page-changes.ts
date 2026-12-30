@@ -11,6 +11,7 @@ import {
   type Server,
   type Service,
   serviceSchema,
+  usualAlmostFullPercent,
   usualFigureChoices,
 } from "@varanda/contract";
 
@@ -45,6 +46,8 @@ export const newServer = (): Server => ({
   password: { kind: "none" },
   acceptsInvalidCertificate: false,
   figuresShownAs: "meter",
+  layout: "grid",
+  almostFullPercent: usualAlmostFullPercent,
   figureChoices: usualFigureChoices,
   disks: [],
 });

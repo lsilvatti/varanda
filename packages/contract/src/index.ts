@@ -167,6 +167,14 @@ export const figureKinds = ["processor", "memory", "gpu", "disks", "uptime"] as 
 /** How the share in use is drawn. */
 export const figureStyles = ["meter", "history", "ring", "number"] as const;
 
+/** How the figures of a Block are arranged. */
+export const serverLayouts = ["grid", "list", "compact"] as const;
+
+/** Below the least, almost everything would be marked. At 100% it would be full, not almost. */
+export const minimumAlmostFullPercent = 50;
+export const maximumAlmostFullPercent = 99;
+export const usualAlmostFullPercent = 90;
+
 /** What a figure says besides the share in use. The memory is that of a GPU. */
 const figureDetails = ["model", "temperature", "memory", "amount"] as const;
 
@@ -230,6 +238,9 @@ export const serverSchema = z.object({
   password: passwordSchema,
   acceptsInvalidCertificate: z.boolean(),
   figuresShownAs: z.enum(figureStyles),
+  layout: z.enum(serverLayouts),
+  /** The use from which memory or a disk is marked. Null to never mark them. */
+  almostFullPercent: z.int().min(minimumAlmostFullPercent).max(maximumAlmostFullPercent).nullable(),
   /** One for each kind, in the order they are shown. Those that are hidden keep their place. */
   figureChoices: z.array(figureChoiceSchema).length(figureKinds.length).refine(areOfDifferentKinds),
   /** Only those the Administrator named or hid. The others are shown as they come. */
@@ -680,7 +691,7 @@ function upgradeExport(file: unknown, format: number | undefined): unknown {
   if (!isRecord(file) || format === undefined || format < 1 || format >= exportFormat) return file;
   // Format 3 added the overlay of an image, and a Theme without one is complete.
   const themed = format === 1 ? withElementSurfaces(file) : file;
-  return { ...withFigureChoices(themed), format: exportFormat };
+  return { ...withServerChoices(themed), format: exportFormat };
 }
 
 /** Format 2 gave each element of the Page a Surface of its own, and an image a way to fill. */
@@ -711,8 +722,11 @@ function withElementSurfaces(file: Record<string, unknown>) {
 
 const olderHiddenFiguresSchema = z.array(z.enum([...figureKinds, "temperature"]));
 
-/** Format 4 gave each figure choices of its own. Before, some were hidden, or all temperatures. */
-function withFigureChoices(file: Record<string, unknown>) {
+/**
+ * Format 4 gave each figure choices of its own. Before, some were hidden, or all temperatures. It
+ * also added the layout and the use from which memory or a disk is marked.
+ */
+function withServerChoices(file: Record<string, unknown>) {
   const page = isRecord(file.page) ? file.page : null;
   if (!page || !Array.isArray(page.blocks)) return file;
   const blocks = page.blocks.map((block) => {
@@ -728,7 +742,7 @@ function withFigureChoices(file: Record<string, unknown>) {
         figureOptions[choice.kind].details.includes(detail),
       ),
     }));
-    return { ...rest, figureChoices };
+    return { ...rest, figureChoices, layout: "grid", almostFullPercent: usualAlmostFullPercent };
   });
   return { ...file, page: { ...page, blocks } };
 }

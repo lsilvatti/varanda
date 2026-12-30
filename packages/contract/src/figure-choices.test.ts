@@ -19,6 +19,8 @@ const server: Server = {
   password: { kind: "none" },
   acceptsInvalidCertificate: false,
   figuresShownAs: "meter",
+  layout: "grid",
+  almostFullPercent: 90,
   figureChoices: usualFigureChoices,
   disks: [],
 };
@@ -59,7 +61,24 @@ test("trims a label", () => {
   expect(figureChoices.find(({ kind }) => kind === "gpu")?.label).toBe("Graphics");
 });
 
-const { figureChoices: _, ...older } = server;
+test.each<[Partial<Server>, boolean]>([
+  [{ layout: "list" }, true],
+  [{ layout: "compact" }, true],
+  [{ almostFullPercent: 50 }, true],
+  [{ almostFullPercent: 99 }, true],
+  [{ almostFullPercent: null }, true],
+  [{ almostFullPercent: 49 }, false],
+  [{ almostFullPercent: 100 }, false],
+  [{ almostFullPercent: 90.5 }, false],
+])("a server with %o is accepted: %s", (values, expected) => {
+  expect(isAccepted({ ...server, ...values })).toBe(expected);
+});
+
+test("refuses a layout that does not exist", () => {
+  expect(isAccepted({ ...server, layout: "masonry" })).toBe(false);
+});
+
+const { figureChoices: _, layout: _layout, almostFullPercent: _percent, ...older } = server;
 /** As it was before figures had choices of their own. */
 const olderExport = (format: number, hiddenFigures: unknown) => ({
   format,
@@ -103,11 +122,15 @@ const olderExport = (format: number, hiddenFigures: unknown) => ({
   },
   images: [],
 });
-const choicesAfter = (file: unknown) => {
+const serverAfter = (file: unknown) => {
   const parsed = parseExport(file);
   if (!("content" in parsed)) return parsed.refusal;
   const [block] = parsed.content.page.blocks;
-  return block?.kind === "server" && block.figureChoices;
+  return block?.kind === "server" ? block : undefined;
+};
+const choicesAfter = (file: unknown) => {
+  const imported = serverAfter(file);
+  return typeof imported === "object" ? imported.figureChoices : imported;
 };
 
 test.each([1, 2, 3])("an Export of format %i keeps what its servers showed", (format) => {
@@ -123,6 +146,13 @@ test.each([1, 2, 3])("an Export of format %i keeps what its servers showed", (fo
       hiddenDetails: kind === "processor" || kind === "gpu" ? ["temperature"] : [],
     })),
   );
+});
+
+test.each([1, 2, 3])("an Export of format %i keeps the look its servers had", (format) => {
+  expect(serverAfter(olderExport(format, []))).toMatchObject({
+    layout: "grid",
+    almostFullPercent: 90,
+  });
 });
 
 test("an older Export with an unknown figure is still refused", () => {

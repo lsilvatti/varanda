@@ -25,9 +25,7 @@ export type Figure = {
   usedAt?: (moment: UsageMoment) => number | null;
 };
 
-const almostFullPercent = 90;
-
-type Choices = Pick<Server, "figuresShownAs" | "figureChoices" | "disks">;
+type Choices = Pick<Server, "figuresShownAs" | "figureChoices" | "almostFullPercent" | "disks">;
 
 /** What the Administrator wants to see, in the order it is shown. The uptime is not drawn. */
 export const figureList = (figures: Figures, choices: Choices): Figure[] =>
@@ -60,6 +58,9 @@ function figuresOf(choice: FigureChoice, figures: Figures, choices: Choices): Fi
   const shownAs = styles.includes(chosenStyle) ? chosenStyle : "meter";
   const detail = <Value>(name: FigureChoice["hiddenDetails"][number], value: Value) =>
     hiddenDetails.includes(name) ? null : value;
+  const { almostFullPercent } = choices;
+  const isAlmostFull = (usedPercent: number) =>
+    almostFullPercent !== null && usedPercent >= almostFullPercent;
   const common = { name: label || null, shownAs };
 
   if (kind === "processor" && processor) {
@@ -85,7 +86,7 @@ function figuresOf(choice: FigureChoice, figures: Figures, choices: Choices): Fi
         kind,
         usedPercent: memory.usedPercent,
         amount: detail("amount", memory.amount),
-        isAlmostFull: memory.usedPercent >= almostFullPercent,
+        isAlmostFull: isAlmostFull(memory.usedPercent),
         usedAt: ({ memory }) => memory,
       },
     ];
@@ -115,7 +116,7 @@ function figuresOf(choice: FigureChoice, figures: Figures, choices: Choices): Fi
           name: own?.name || label || disk.name,
           usedPercent: disk.usedPercent,
           amount: detail("amount", disk.amount),
-          isAlmostFull: disk.usedPercent >= almostFullPercent,
+          isAlmostFull: isAlmostFull(disk.usedPercent),
         },
       ];
     });

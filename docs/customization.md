@@ -145,7 +145,7 @@ When a Theme dims its image, `--varanda-wallpaper` has two layers separated by a
 | `varanda-service-image`       | Image inside it                                                                                       |                                                                                     |
 | `varanda-service-name`        | Name of the Service, which is also its link                                                           |                                                                                     |
 | `varanda-service-status`      | Text of its Status                                                                                    |                                                                                     |
-| `varanda-server`              | One server                                                                                            | `data-status`, `data-shown-as`                                                      |
+| `varanda-server`              | One server                                                                                            | `data-status`, `data-shown-as`, `data-layout`                                       |
 | `varanda-server-name`         | Name of the server                                                                                    |                                                                                     |
 | `varanda-figures`             | Its figures                                                                                           |                                                                                     |
 | `varanda-figure`              | One of them                                                                                           | `data-kind`, `data-shown-as`, `data-is-almost-full`                                 |
@@ -188,12 +188,13 @@ When a Theme dims its image, `--varanda-wallpaper` has two layers separated by a
 - `data-screen` is `page`, `editor`, `settings`, `login`, `setup` or `loading`.
 - `data-part` is `brand`, `shortcuts`, `search`, `clock`, `weather` or `menu`, and `title` in place of the search in the editor and the Settings. `data-background` is `panel` or `band`, and absent without a background. `data-stays-at-top` is absent when the top scrolls with the page.
 - `data-columns` is the width of a Block, from 3 to 12. `data-shown-as` is `banner` or `tile` on a Service, and `meter`, `history`, `ring` or `number` on a server and on each of its figures. A figure can have a style of its own, so what depends on the style belongs to `.varanda-figure[data-shown-as="ring"]`, not to the server.
+- `data-layout` is `grid`, `list` or `compact`: how a server arranges its figures. In `list` they share the columns of `varanda-figures`.
 - In the editor, a Block or Service has `data-selected` while its panel is open, and `data-incomplete` while it lacks a name or a valid link. `data-side` is `left` or `right`.
 - `data-surface` is `header`, `group`, `service` or `server`. The part whose look is being edited has `data-selected`. The Tiles view of the preview of a Theme also uses `varanda-service`, `varanda-service-icon`, `varanda-service-name`, `varanda-service-status`, `varanda-plate` and `varanda-group-background`, so a rule for them reaches it too.
 - `data-has-background` marks a Group with a background of its own, or the icon of a Service with the colored square behind it. `data-has-bare-name` marks a Group without a background behind its name.
 - The look chosen in the editor for the top, a Block or a Service reaches `varanda-surface` as variables, so a rule of yours for that class, `varanda-header-part`, `varanda-server` or `varanda-service`, wins over it.
 - `data-status` is `online`, `offline` or `unknown`. It is absent when the Service is not checked.
-- `data-kind` is `processor`, `memory`, `gpu` or `disk`. `data-is-almost-full` marks memory or a disk from 90% on.
+- `data-kind` is `processor`, `memory`, `gpu` or `disk`. `data-is-almost-full` marks memory or a disk from the use chosen for its server, 90% at first, and is never there when the marking is off.
 - `data-id` never changes, while `data-name` follows the name.
 - The `html` element has `data-width`, which is `normal`, `wide` or `full`, `data-scheme`, which is `light` or `dark`, and `data-theme`: `morning`, `afternoon-light`, `afternoon-dark`, `night`, or the identifier of a Theme the Administrator created.
 

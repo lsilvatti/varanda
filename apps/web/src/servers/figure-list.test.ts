@@ -22,6 +22,7 @@ const figures: Figures = {
 const everything: Parameters<typeof figureList>[1] = {
   figuresShownAs: "meter",
   figureChoices: usualFigureChoices,
+  almostFullPercent: 90,
   disks: [],
 };
 type Changes = Partial<Record<FigureKind, Partial<FigureChoice>>>;
@@ -58,8 +59,16 @@ test("shows everything until something is hidden", () => {
 });
 
 test("only what fills up is ever almost full", () => {
-  const almostFull = figureList(figures, everything).filter(({ isAlmostFull }) => isAlmostFull);
-  expect(idsOf(almostFull)).toEqual(["disk /"]);
+  const almostFullFrom = (almostFullPercent: number | null) =>
+    idsOf(
+      figureList(figures, { ...everything, almostFullPercent }).filter(
+        ({ isAlmostFull }) => isAlmostFull,
+      ),
+    );
+  expect(almostFullFrom(90)).toEqual(["disk /"]);
+  expect(almostFullFrom(89)).toEqual(["memory", "disk /"]);
+  expect(almostFullFrom(91)).toEqual([]);
+  expect(almostFullFrom(null)).toEqual([]);
 });
 
 test("gives the processor and every GPU their model, under the usual name", () => {

@@ -72,6 +72,9 @@ export const server = sqliteTable("server", {
     .$type<Server["figuresShownAs"]>()
     .notNull()
     .default("meter"),
+  layout: text().$type<Server["layout"]>().notNull().default("grid"),
+  /** Null to never mark memory or a disk. */
+  almostFullPercent: integer("almost_full_percent").default(90),
   /** Always written whole. The default is only for the column to be added to existing rows. */
   figureChoices: text("figure_choices", { mode: "json" })
     .$type<Server["figureChoices"]>()
