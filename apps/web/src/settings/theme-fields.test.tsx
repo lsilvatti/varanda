@@ -48,6 +48,7 @@ function renderFields(overrides: Partial<Parameters<typeof ThemeFields>[0]> = {}
   const onCreateTheme = vi.fn();
   const onEditTheme = vi.fn();
   const onDeleteTheme = vi.fn();
+  const onDuplicateTheme = vi.fn();
   render(
     <ThemeFields
       draft={baseDraft}
@@ -56,10 +57,11 @@ function renderFields(overrides: Partial<Parameters<typeof ThemeFields>[0]> = {}
       onCreateTheme={onCreateTheme}
       onEditTheme={onEditTheme}
       onDeleteTheme={onDeleteTheme}
+      onDuplicateTheme={onDuplicateTheme}
       {...overrides}
     />,
   );
-  return { onChange, onCreateTheme, onEditTheme, onDeleteTheme };
+  return { onChange, onCreateTheme, onEditTheme, onDeleteTheme, onDuplicateTheme };
 }
 
 test("shows built-in and custom Themes with a Create a Theme card, without Start from", () => {
@@ -118,3 +120,19 @@ test("shows a deletion error next to the custom Themes", () => {
   renderFields({ deleteError: new ApiError("theme-in-use") });
   expect(screen.getByRole("alert").textContent).toMatch(/Theme is in use/);
 });
+
+test.each([false, true])(
+  "built-in and own Themes can be duplicated (changes with time: %s)",
+  (changesWithTime) => {
+    const { onChange, onDuplicateTheme } = renderFields({
+      draft: { ...baseDraft, changesWithTime },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate Night" }));
+    expect(onDuplicateTheme).toHaveBeenLastCalledWith("night");
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate Cyberpunk" }));
+    expect(onDuplicateTheme).toHaveBeenLastCalledWith(customTheme.id);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Edit Night" })).toBeNull();
+  },
+);

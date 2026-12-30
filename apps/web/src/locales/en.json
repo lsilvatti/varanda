@@ -406,6 +406,9 @@
     "create": "Create a Theme",
     "edit": "Edit {{name}}",
     "name": "Theme name",
+    "startFrom": "Start from",
+    "duplicate": "Duplicate {{name}}",
+    "copyName": "{{name}} copy",
     "tabs": {
       "label": "Parts of the Theme",
       "palette": "Palette",

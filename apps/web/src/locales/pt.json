@@ -406,6 +406,9 @@
     "create": "Criar um tema",
     "edit": "Editar {{name}}",
     "name": "Nome do tema",
+    "startFrom": "Começar a partir de",
+    "duplicate": "Duplicar {{name}}",
+    "copyName": "Cópia de {{name}}",
     "tabs": {
       "label": "Partes do tema",
       "palette": "Paleta",
@@ -421,7 +424,7 @@
     "accentColor": "Cor de acento",
     "background": "Fundo",
     "backgrounds": {
-      "cobogo": "Parede de cobogó",
+      "cobogo": "Cobogó",
       "color": "Cor lisa",
       "gradient": "Degradê",
       "image": "Imagem"

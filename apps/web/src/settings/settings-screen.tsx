@@ -52,6 +52,7 @@ import { isOnlySpaces } from "./names.ts";
 import { NetworkFields } from "./network-fields.tsx";
 import { ThemeFields } from "./theme-fields.tsx";
 import { ThemeForm } from "./theme-form.tsx";
+import { copyName, useThemeOptions } from "./theme-options.ts";
 import { useSave } from "./use-save.ts";
 import { useSettings } from "./use-settings.ts";
 
@@ -112,10 +113,16 @@ function SettingsForm({ settings, appearance }: FormProps) {
   // Held by the code dialog, outside the draft, until it is applied.
   const [hasTypedCode, setHasTypedCode] = useState(false);
   const [hasThemeChanges, setHasThemeChanges] = useState(false);
-  const [openThemeForm, setOpenThemeForm] = useState<ThemeId | "new">();
+  // A new Theme has a source to start from. One being edited has its own identifier.
+  const [openThemeForm, setOpenThemeForm] = useState<
+    { editedId: ThemeId } | { sourceId: ThemeId; name: string }
+  >();
   const [deletingTheme, setDeletingTheme] = useState<Theme>();
   const removeTheme = useAppearanceChange(deleteTheme);
-  const editedTheme = appearance.themes.find(({ id }) => id === openThemeForm);
+  const editedTheme = appearance.themes.find(
+    ({ id }) => openThemeForm && "editedId" in openThemeForm && id === openThemeForm.editedId,
+  );
+  const themeOptions = useThemeOptions(appearance.themes);
   const { save, failed } = useSave(draft, saved, setDraft);
   const logoUrl = useImageUrl(draft.logo);
 
@@ -343,11 +350,18 @@ function SettingsForm({ settings, appearance }: FormProps) {
             onChange={update}
             onCreateTheme={() => {
               removeTheme.reset();
-              setOpenThemeForm("new");
+              setOpenThemeForm({ sourceId: "morning", name: "" });
             }}
             onEditTheme={(id) => {
               removeTheme.reset();
-              setOpenThemeForm(id);
+              setOpenThemeForm({ editedId: id });
+            }}
+            onDuplicateTheme={(sourceId) => {
+              removeTheme.reset();
+              const names = themeOptions.map(({ name }) => name);
+              const source = themeOptions.find(({ id }) => id === sourceId)?.name ?? "";
+              const copy = (name: string) => t("theme.copyName", { name });
+              setOpenThemeForm({ sourceId, name: copyName(source, names, copy) });
             }}
             onDeleteTheme={(theme) => {
               removeTheme.reset();
@@ -367,9 +381,16 @@ function SettingsForm({ settings, appearance }: FormProps) {
           onChangedChange={setHasThemeChanges}
         />
       )}
-      {openThemeForm === "new" && (
+      {openThemeForm && "sourceId" in openThemeForm && (
         <ThemeForm
           title={t("theme.create")}
+          name={openThemeForm.name}
+          initialSourceId={openThemeForm.sourceId}
+          sources={themeOptions.map(({ id, name }) => ({
+            id,
+            name,
+            look: resolveTheme(id, appearance.themes).look,
+          }))}
           request={addTheme}
           onClose={() => setOpenThemeForm(undefined)}
           onChangedChange={setHasThemeChanges}

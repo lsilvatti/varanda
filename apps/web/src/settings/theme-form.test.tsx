@@ -814,3 +814,78 @@ test("offers the colors of the Theme to every color, the Surfaces included", asy
     }),
   );
 });
+
+const sources = [
+  { id: "morning", name: "Morning", look: builtInThemes.morning.look },
+  { id: "night", name: "Night", look: builtInThemes.night.look },
+];
+const startFrom = (id: string) =>
+  fireEvent.change(screen.getByLabelText("Start from"), { target: { value: id } });
+const wallColor = () => {
+  openTab("Background");
+  const { value } = colorText("Wall color");
+  openTab("Palette");
+  return value;
+};
+
+test("a new Theme can start from another one, keeping the name", () => {
+  renderForm({ sources, initialSourceId: "morning" });
+  const name = screen.getByLabelText<HTMLInputElement>("Theme name");
+  fireEvent.change(name, { target: { value: "Mine" } });
+
+  startFrom("night");
+
+  expect(screen.queryByRole("dialog", { name: /Discard/ })).toBeNull();
+  expect(name.value).toBe("Mine");
+  expect(colorText("Primary color").value).toBe(builtInThemes.night.look.primaryColor);
+  expect(wallColor()).toBe("#111c33");
+});
+
+test("choosing another source after changes asks first", () => {
+  renderForm({ sources, initialSourceId: "morning" });
+  const source = screen.getByLabelText<HTMLSelectElement>("Start from");
+  fireEvent.change(colorText("Primary color"), { target: { value: "#123456" } });
+
+  startFrom("night");
+  fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+  expect(source.value).toBe("morning");
+  expect(colorText("Primary color").value).toBe("#123456");
+
+  startFrom("night");
+  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+  expect(source.value).toBe("night");
+  expect(colorText("Primary color").value).toBe(builtInThemes.night.look.primaryColor);
+});
+
+test("a Theme being edited has no Start from", () => {
+  renderForm({ name: "Sea" });
+  expect(screen.queryByLabelText("Start from")).toBeNull();
+});
+
+test("the untouched default background follows Light and Dark", () => {
+  renderForm();
+  choose("Color mode", "Dark");
+  expect(wallColor()).toBe("#111c33");
+  choose("Color mode", "Light");
+  expect(wallColor()).toBe("#efdfbf");
+});
+
+test("a changed background stays when switching Light and Dark", () => {
+  renderForm();
+  openTab("Background");
+  fireEvent.change(colorText("Wall color"), { target: { value: "#223344" } });
+  openTab("Palette");
+  choose("Color mode", "Dark");
+  expect(wallColor()).toBe("#223344");
+});
+
+test("going back to the cobogó wall gives the default of the chosen mode", () => {
+  renderForm();
+  openTab("Background");
+  choose("Background", "Plain color");
+  openTab("Palette");
+  choose("Color mode", "Dark");
+  openTab("Background");
+  choose("Background", "Cobogó wall");
+  expect(colorText("Wall color").value).toBe("#111c33");
+});

@@ -183,6 +183,18 @@ test("keeps an image only while a Theme uses it", async () => {
   await request(context.app).get(`/api/images/${imageId}`).expect(404);
 });
 
+test("keeps an image shared by two Themes until neither uses it", async () => {
+  const imageId = await uploadImage();
+  const background = { kind: "image", imageId, fill: "cover" };
+  const original = await addTheme({ ...ocean, background });
+  const duplicate = await addTheme({ ...ocean, name: "Ocean copy", background });
+
+  await send("delete", `/themes/${original}`).expect(200);
+  await request(context.app).get(`/api/images/${imageId}`).expect(200);
+  await send("delete", `/themes/${duplicate}`).expect(200);
+  await request(context.app).get(`/api/images/${imageId}`).expect(404);
+});
+
 test("shows the name, logo and favicon of the installation before login", async () => {
   const logoId = await uploadImage();
   const faviconId = await uploadImage();

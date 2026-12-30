@@ -446,3 +446,40 @@ test("a changed Theme is not lost without asking", async ({ page }) => {
   await expect(dialog).toBeHidden();
   await expect(create).toBeFocused();
 });
+
+test("a duplicated Theme keeps the image after the original is deleted", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create a Theme" });
+  const saveTheme = dialog.getByRole("button", { name: "Save Theme" });
+  const remove = async (name: string) => {
+    await page.getByRole("button", { name: `Delete ${name}`, exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(page.getByRole("radio", { name, exact: true })).toHaveCount(0);
+  };
+
+  await page.getByRole("button", { name: "Create a Theme" }).click();
+  await dialog.getByLabel("Theme name").fill("Tiles");
+  await dialog.getByRole("tab", { name: "Background" }).click();
+  await dialog.getByRole("radio", { name: "Image" }).check();
+  await dialog
+    .getByLabel("Image file")
+    .setInputFiles({ name: "tiles.svg", mimeType: "image/svg+xml", buffer: wallpaper });
+  await saveTheme.click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole("button", { name: "Duplicate Tiles" }).click();
+  await expect(dialog.getByLabel("Theme name")).toHaveValue("Tiles copy");
+  const uploaded = page.waitForRequest("**/api/themes");
+  await saveTheme.click();
+  const { background } = (await uploaded).postDataJSON();
+  await expect(dialog).toBeHidden();
+
+  await remove("Tiles");
+  expect((await page.request.get(`/api/images/${background.imageId}`)).status()).toBe(200);
+  await remove("Tiles copy");
+  expect((await page.request.get(`/api/images/${background.imageId}`)).status()).toBe(404);
+});
