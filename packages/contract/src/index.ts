@@ -440,6 +440,7 @@ export const builtInThemeIds = ["morning", "afternoon-light", "afternoon-dark", 
 
 export const gradientStyles = ["linear", "radial"] as const;
 export const imageFillModes = ["cover", "contain", "stretch", "repeat", "center"] as const;
+export const maximumOverlayOpacityInPercent = 80;
 
 const themeIdSchema = z.union([z.enum(builtInThemeIds), idSchema]);
 
@@ -470,6 +471,13 @@ export const themeRequestSchema = z.object({
       fill: z.enum(imageFillModes),
       /** Color behind the image when it does not fill the whole screen. */
       color: colorSchema.optional(),
+      /** Painted over the image, so that what stands on it can be read. */
+      overlay: z
+        .object({
+          color: colorSchema,
+          opacityInPercent: z.int().min(0).max(maximumOverlayOpacityInPercent),
+        })
+        .optional(),
     }),
   ]),
   blurInPixels: z.int().min(0).max(40),
@@ -549,7 +557,7 @@ export const iconRequestSchema = z.object({ name: z.string().min(1).max(200) });
 export const storedIconSchema = z.object({ imageIds: z.array(idSchema).min(1).max(2) });
 
 /** Raise it whenever the Configuration changes. See docs/development.md. */
-export const exportFormat = 2;
+export const exportFormat = 3;
 export const maximumExportBytes = 200 * 1024 * 1024;
 
 /** The whole Configuration in one file, without any password. */
@@ -601,9 +609,12 @@ export function parseExport(
 }
 
 function upgradeExport(file: unknown, format: number | undefined): unknown {
-  if (format !== 1 || !isRecord(file)) return file;
+  if (!isRecord(file)) return file;
+  // Format 3 added the overlay of an image, and a Theme without one is complete.
+  if (format === 2) return { ...file, format: exportFormat };
+  if (format !== 1) return file;
   const appearance = isRecord(file.appearance) ? file.appearance : null;
-  if (!appearance || !Array.isArray(appearance.themes)) return { ...file, format: 2 };
+  if (!appearance || !Array.isArray(appearance.themes)) return { ...file, format: exportFormat };
   const themes = appearance.themes.map((theme) => {
     if (!isRecord(theme)) return theme;
     const { blockSurface, ...rest } = theme;
@@ -623,7 +634,7 @@ function upgradeExport(file: unknown, format: number | undefined): unknown {
       serverSurface: "serverSurface" in rest ? rest.serverSurface : baseSurface,
     };
   });
-  return { ...file, format: 2, appearance: { ...appearance, themes } };
+  return { ...file, format: exportFormat, appearance: { ...appearance, themes } };
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -709,6 +720,7 @@ export type ThemeRequest = z.infer<typeof themeRequestSchema>;
 export type Theme = z.infer<typeof themeSchema>;
 export type GradientStyle = (typeof gradientStyles)[number];
 export type ImageFillMode = (typeof imageFillModes)[number];
+export type ImageBackground = Extract<ThemeRequest["background"], { kind: "image" }>;
 export type ThemeId = z.infer<typeof themeIdSchema>;
 export type BuiltInThemeId = (typeof builtInThemeIds)[number];
 export type ThemeChange = z.infer<typeof themeChangeSchema>;

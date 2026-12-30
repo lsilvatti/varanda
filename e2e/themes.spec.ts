@@ -15,7 +15,7 @@ async function save(page: Page) {
   await expect(page.getByRole("status")).toHaveText("Saved");
 }
 
-test("the Administrator chooses and creates Themes", async ({ page }) => {
+test("the Administrator chooses and creates Themes", async ({ page, browser }) => {
   const document = page.locator("html");
   await page.goto("/");
   await page.getByLabel("Password").fill(password);
@@ -51,12 +51,33 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
   await expect(themeDialog.getByText("sea.svg")).toBeVisible();
   await page.getByLabel("Image fill").selectOption("Repeat");
   await page.getByLabel("Background blur").fill("12");
+  await page.getByLabel("Dim the image").check();
+  await page.getByLabel("Overlay opacity").fill("60");
+  const dimmed = /^\s*linear-gradient\(rgb\(0 0 0 \/ 60%\) 0 0\), url\(.*repeat/;
+  await expect(themeDialog.locator('span[aria-hidden="true"]')).toHaveCSS(
+    "--varanda-wallpaper",
+    dimmed,
+  );
   await page.getByRole("button", { name: "Save Theme" }).click();
   await page.getByRole("radio", { name: "Ocean" }).check();
   await save(page);
   await expect(document).toHaveAttribute("data-theme", /^[0-9a-f-]{36}$/);
   await expect(document).toHaveCSS("--varanda-primary", "#00aaff");
   await expect(document).toHaveCSS("--varanda-wallpaper", /\/api\/images\/.*repeat/);
+  await expect(document).toHaveCSS("--varanda-wallpaper", dimmed);
+
+  // Whoever is not logged in sees the same wallpaper.
+  const visit = await browser.newContext();
+  const login = await visit.newPage();
+  await login.goto("/");
+  await expect(login.getByLabel("Password")).toBeVisible();
+  await expect(login.locator("html")).toHaveCSS("--varanda-wallpaper", dimmed);
+  // Painted, and not only set: an invalid value would leave no image at all.
+  const painted = await login
+    .locator("body")
+    .evaluate((body) => getComputedStyle(body, "::before").backgroundImage);
+  expect(painted).toMatch(/^linear-gradient\(rgba\(0, 0, 0, 0\.6\).*url\(/);
+  await visit.close();
 
   // Editing from the custom Theme card supports gradients and cobogó opening colors too.
   await page.getByRole("button", { name: "Edit Ocean" }).click();

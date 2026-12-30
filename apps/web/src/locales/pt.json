@@ -473,6 +473,9 @@
       "repeat": "Repetir",
       "center": "Centralizar"
     },
+    "dimImage": "Escurecer a imagem",
+    "overlayColor": "Cor da camada",
+    "overlayOpacity": "Opacidade da camada: {{value}}%",
     "blur": "Desfoque do fundo: {{value}} px",
     "save": "Salvar tema",
     "saveAndUse": "Salvar e usar agora",

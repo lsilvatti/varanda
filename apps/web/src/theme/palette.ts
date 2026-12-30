@@ -1,11 +1,11 @@
-import type { ImageFillMode, ThemeRequest } from "@varanda/contract";
+import type { ImageBackground, ThemeRequest } from "@varanda/contract";
 import { mix, readable, textOn } from "./color.ts";
 
 /** What a Theme looks like, apart from its name and from where its image is stored. */
 export type Look = Omit<ThemeRequest, "name" | "background"> & {
   background:
     | Exclude<ThemeRequest["background"], { kind: "image" }>
-    | { kind: "image"; url: string; fill: ImageFillMode; color?: string };
+    | (Omit<ImageBackground, "imageId"> & { url: string });
 };
 
 /** Three tones of the same color, so that the openings of the wall are not all alike. */
@@ -13,6 +13,8 @@ export type Tones = [string, string, string];
 
 export type Palette = {
   background: string;
+  /** The background under the overlay of an image, when there is one. */
+  dimmedBackground?: string;
   primary: string;
   onPrimary: string;
   accent: string;
@@ -62,8 +64,13 @@ export function createPalette(look: Look): Palette {
           tonesOf(mix(background, textOn(background), 0.1)),
         ];
 
+  const overlay = look.background.kind === "image" ? look.background.overlay : undefined;
+
   return {
     background,
+    ...(overlay && {
+      dimmedBackground: mix(background, overlay.color, overlay.opacityInPercent / 100),
+    }),
     primary,
     onPrimary: textOn(primary),
     accent,

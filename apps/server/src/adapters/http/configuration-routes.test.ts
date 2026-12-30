@@ -7,10 +7,11 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { createTestApp } from "../../test-app.ts";
 
 /** Installations have files like these. If any is refused, theirs are too. */
-const format1 = JSON.parse(readFileSync(join(import.meta.dirname, "export-format-1.json"), "utf8"));
-const example: Export = JSON.parse(
-  readFileSync(join(import.meta.dirname, "export-format-2.json"), "utf8"),
-);
+const readFormat = (format: number) =>
+  JSON.parse(readFileSync(join(import.meta.dirname, `export-format-${format}.json`), "utf8"));
+const format1 = readFormat(1);
+const format2 = readFormat(2);
+const example: Export = readFormat(3);
 
 let context: ReturnType<typeof createTestApp>;
 let cookie: string;
@@ -47,11 +48,11 @@ test("an Export recreates the whole Configuration, images included", async () =>
   await send("get", "/settings").expect(200, example.settings);
 });
 
-test("an Export from an older format still imports and fills in new fields", async () => {
+test("an Export of format 1 still imports and fills in new fields", async () => {
   await importFile(format1).expect(200);
 
   const exported = await readExport();
-  expect(exported.format).toBe(2);
+  expect(exported.format).toBe(3);
   expect(exported.appearance.themes[0]?.background).toEqual({
     kind: "image",
     imageId: "3f2b8c1e-5d4a-4f6b-8a7c-000000000014",
@@ -63,6 +64,16 @@ test("an Export from an older format still imports and fills in new fields", asy
     serviceSurface: { borderInPixels: 1 },
     serverSurface: { borderInPixels: 1 },
   });
+});
+
+test("an Export of format 2 still imports, and its Themes stay without an overlay", async () => {
+  await importFile(format2).expect(200);
+
+  const exported = await readExport();
+  expect(exported.format).toBe(3);
+  expect(exported.appearance).toEqual(format2.appearance);
+  expect(exported.page).toEqual(format2.page);
+  expect(exported.settings).toEqual(format2.settings);
 });
 
 test("an installation that nobody changed can be exported and imported", async () => {
@@ -114,7 +125,7 @@ test("a file with any mistake changes nothing", async () => {
   const { appearance, settings } = example;
 
   const refused: [object, string][] = [
-    [{ ...example, format: 3, page: "unknown" }, "export-too-new"],
+    [{ ...example, format: 4, page: "unknown" }, "export-too-new"],
     [{ name: "another program" }, "export-not-accepted"],
     [{ ...example, page: { ...example.page, width: "huge" } }, "export-not-accepted"],
     [{ ...example, images: [first] }, "export-not-accepted"],

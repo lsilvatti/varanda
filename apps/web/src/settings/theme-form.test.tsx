@@ -275,6 +275,49 @@ test("lets image backgrounds choose fill mode and backdrop color when contained 
   });
 });
 
+test("dims an image background with a color and an opacity, only once asked to", async () => {
+  const request = vi.fn().mockResolvedValue({ themes: [] } as unknown as Appearance);
+  const { container } = renderForm({
+    request,
+    name: "Poster",
+    initialLook: {
+      ...builtInThemes.morning.look,
+      background: { kind: "image", url: "/api/images/a", fill: "cover" },
+    },
+  });
+  const wallpaper = () =>
+    container
+      .querySelector<HTMLElement>('span[aria-hidden="true"][style]')
+      ?.style.getPropertyValue("--varanda-wallpaper");
+  const save = async (times: number) => {
+    fireEvent.click(screen.getByRole("button", { name: "Save Theme" }));
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(times));
+    return request.mock.calls[times - 1]?.[0].background;
+  };
+  const image = { kind: "image", imageId: "a", fill: "cover" };
+  openTab("Background");
+  const dims = screen.getByRole<HTMLInputElement>("checkbox", { name: "Dim the image" });
+  expect(dims.checked).toBe(false);
+  expect(screen.queryByLabelText(/^Overlay opacity/)).toBeNull();
+  expect(await save(1)).toEqual(image);
+
+  fireEvent.click(dims);
+  expect(wallpaper()).toContain("rgb(0 0 0 / 40%)");
+  const opacity = screen.getByLabelText<HTMLInputElement>("Overlay opacity: 40%");
+  expect([opacity.min, opacity.max]).toEqual(["0", "80"]);
+  fireEvent.change(opacity, { target: { value: "65" } });
+  fireEvent.change(colorText("Overlay color"), { target: { value: "#102030" } });
+  expect(wallpaper()).toContain("rgb(16 32 48 / 65%)");
+  expect(await save(2)).toEqual({
+    ...image,
+    overlay: { color: "#102030", opacityInPercent: 65 },
+  });
+
+  fireEvent.click(dims);
+  expect(wallpaper()).not.toContain("linear-gradient");
+  expect(await save(3)).toEqual(image);
+});
+
 test("uses a translated image picker and keeps a new image background required", () => {
   const createObjectURL = vi.fn(() => "blob:wallpaper");
   const revokeObjectURL = vi.fn();

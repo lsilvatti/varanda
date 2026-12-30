@@ -95,6 +95,8 @@ Pieces share the same global names, as scripts of any page do. Two of them canno
 
 The Theme sets the colors, except the offline ones, and the wallpaper. The others are the same in every Theme.
 
+When a Theme dims its image, `--varanda-wallpaper` has two layers separated by a comma: the overlay, as a gradient of a single color, and then the image. Setting the variable replaces both.
+
 ## Parts
 
 | Class                         | Part                                                                                                  | Attributes                                                                          |

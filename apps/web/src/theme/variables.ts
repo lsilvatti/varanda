@@ -1,5 +1,6 @@
-import type { ImageFillMode } from "@varanda/contract";
+import type { ImageBackground, ImageFillMode } from "@varanda/contract";
 import { cobogoWallUrl } from "./cobogo-wall.ts";
+import { withOpacity } from "./color.ts";
 import { createPalette, type Look, type Palette } from "./palette.ts";
 
 /**
@@ -44,13 +45,20 @@ export function gradientImage({
     : `linear-gradient(${angleInDegrees}deg, ${stops})`;
 }
 
+/** A layer of its own above the image. CSS takes a color only behind all images, so it is a gradient. */
+function overlayImage(overlay: ImageBackground["overlay"]) {
+  if (!overlay || overlay.opacityInPercent === 0) return "";
+  return `linear-gradient(${withOpacity(overlay.color, overlay.opacityInPercent)} 0 0), `;
+}
+
 function wallpaper({ background }: Look, palette: Palette) {
   if (background.kind === "color") return "none";
   if (background.kind === "gradient") {
     return gradientImage(background);
   }
   if (background.kind === "image") {
-    return `url("${background.url}") ${imagePlacement[background.fill]}`;
+    const image = `url("${background.url}") ${imagePlacement[background.fill]}`;
+    return overlayImage(background.overlay) + image;
   }
   return `url("${cobogoWallUrl(palette)}") repeat-x top left / auto max(100lvh, 40rem)`;
 }

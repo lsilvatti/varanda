@@ -473,6 +473,9 @@
       "repeat": "Repeat",
       "center": "Center"
     },
+    "dimImage": "Dim the image",
+    "overlayColor": "Overlay color",
+    "overlayOpacity": "Overlay opacity: {{value}}%",
     "blur": "Background blur: {{value}} px",
     "save": "Save Theme",
     "saveAndUse": "Save & use now",

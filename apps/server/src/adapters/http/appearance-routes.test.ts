@@ -111,6 +111,7 @@ test("remembers each kind of background", async () => {
     fill: "contain",
     color: "#112233",
   };
+  const dimmed = { ...image, overlay: { color: "#000000", opacityInPercent: 80 } };
   const cobogo = { kind: "cobogo", color: "#efdfbf" };
   const customCobogo = {
     kind: "cobogo",
@@ -123,11 +124,12 @@ test("remembers each kind of background", async () => {
     angleInDegrees: 135,
     colors: ["#112233", "#445566", "#778899"],
   };
-  for (const background of [image, cobogo, customCobogo, gradient]) {
+  for (const background of [image, dimmed, cobogo, customCobogo, gradient]) {
     await addTheme({ ...ocean, background });
   }
   expect((await getAppearance()).themes.map(({ background }) => background)).toEqual([
     image,
+    dimmed,
     cobogo,
     customCobogo,
     gradient,
@@ -167,6 +169,16 @@ test("refuses what does not exist or is not valid", async () => {
       openingColors: ["#445566", "#778899"],
     },
   }).expect(400);
+  const imageId = await uploadImage();
+  for (const overlay of [
+    { color: "#000000", opacityInPercent: 81 },
+    { color: "#000000", opacityInPercent: -1 },
+    { color: "black", opacityInPercent: 40 },
+    { opacityInPercent: 40 },
+  ]) {
+    const background = { kind: "image", imageId, fill: "cover", overlay };
+    await send("post", "/themes", { ...ocean, background }).expect(400);
+  }
   const background = { kind: "image", imageId: randomUUID(), fill: "cover" };
   await send("post", "/themes", { ...ocean, background }).expect(404);
 });

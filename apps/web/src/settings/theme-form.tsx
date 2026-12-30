@@ -4,6 +4,7 @@ import {
   imageFillModes,
   imageTypes,
   maximumImageBytes,
+  maximumOverlayOpacityInPercent,
   type ThemeId,
   type ThemeRequest,
 } from "@varanda/contract";
@@ -14,6 +15,7 @@ import { updateTheme, uploadImage } from "../api.ts";
 import {
   Actions,
   Button,
+  CheckboxField,
   ChoiceField,
   Columns,
   ConfirmDialog,
@@ -67,6 +69,9 @@ type Props = {
   /** Tells whether there are changes that leaving the screen would lose. */
   onChangedChange?: ((hasChanges: boolean) => void) | undefined;
 };
+
+/** Dark enough to be noticed when it is turned on, with the image still in sight. */
+const initialOverlay = { color: "#000000", opacityInPercent: 40 };
 
 const backgroundKinds = ["cobogo", "color", "gradient", "image"] as const;
 
@@ -232,6 +237,18 @@ export function ThemeForm({
   function removeImage() {
     if (background.kind !== "image") return;
     update({ background: { ...background, url: "" } });
+  }
+
+  function changeOverlay(isShown: boolean) {
+    if (background.kind !== "image") return;
+    const { overlay: _overlay, ...image } = background;
+    update({ background: isShown ? { ...image, overlay: initialOverlay } : image });
+  }
+
+  function updateOverlay(values: Partial<typeof initialOverlay>, action: string) {
+    if (background.kind !== "image" || !background.overlay) return;
+    const overlay = { ...background.overlay, ...values };
+    update({ background: { ...background, overlay } }, action);
   }
 
   function startFrom({ id, look }: ThemeSource) {
@@ -533,6 +550,37 @@ export function ThemeForm({
                               }
                             />
                           )}
+                          <CheckboxField
+                            label={t("theme.dimImage")}
+                            checked={background.overlay !== undefined}
+                            onChange={(event) => changeOverlay(event.target.checked)}
+                          />
+                          {background.overlay && (
+                            <>
+                              <ThemeColorField
+                                palette={palette}
+                                label={t("theme.overlayColor")}
+                                value={background.overlay.color}
+                                onChange={(color) => updateOverlay({ color }, "overlay color")}
+                              />
+                              <InputField
+                                label={t("theme.overlayOpacity", {
+                                  value: background.overlay.opacityInPercent,
+                                })}
+                                type="range"
+                                min={0}
+                                max={maximumOverlayOpacityInPercent}
+                                step={5}
+                                value={background.overlay.opacityInPercent}
+                                onChange={(event) =>
+                                  updateOverlay(
+                                    { opacityInPercent: Number(event.target.value) },
+                                    "overlay opacity",
+                                  )
+                                }
+                              />
+                            </>
+                          )}
                         </>
                       )}
                       {(background.kind === "cobogo" || background.kind === "image") && (
@@ -662,9 +710,8 @@ async function toStored(
   file: File | undefined,
 ): Promise<ThemeRequest["background"]> {
   if (background.kind !== "image") return background;
-  const { fill, color } = background;
-  const options = color ? { fill, color } : { fill };
+  const { url, ...options } = background;
   // Without a new file, the address is still the one of the image already stored.
-  if (!file) return { kind: "image", imageId: background.url.split("/").at(-1) ?? "", ...options };
-  return { kind: "image", imageId: await uploadImage(file), ...options };
+  const imageId = file ? await uploadImage(file) : (url.split("/").at(-1) ?? "");
+  return { ...options, imageId };
 }

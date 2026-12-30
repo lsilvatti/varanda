@@ -102,7 +102,7 @@ export function writeAppearance(transaction: Transaction, appearance: Appearance
               colors: background.colors,
             }
           : background.kind === "image"
-            ? { fill: background.fill }
+            ? { fill: background.fill, overlay: background.overlay }
             : null;
     const values = {
       ...details,

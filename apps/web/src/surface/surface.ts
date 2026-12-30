@@ -48,6 +48,9 @@ function shadowValue(shadow: ResolvedSurface["shadow"], color: ResolvedSurface["
   return "none";
 }
 
+/** What a Surface stands on, unless it is on a Group or on the Header. */
+const behindSurfaces = ({ background, dimmedBackground = background }: Palette) => dimmedBackground;
+
 /**
  * What page.css needs to paint a surface. As variables, because properties set on the element would
  * win over custom CSS. Those left out keep the look of the Theme.
@@ -55,7 +58,7 @@ function shadowValue(shadow: ResolvedSurface["shadow"], color: ResolvedSurface["
 export function surfaceVariables(
   surface: ResolvedSurface,
   palette: Palette,
-  base = palette.background,
+  base = behindSurfaces(palette),
 ) {
   const { color, opacityInPercent, borderInPixels, radiusInPixels, shadow } = surface;
   const variables: Record<`--surface-${string}`, string> = {};
@@ -88,12 +91,12 @@ export function surfaceVariables(
 
 /**
  * The colors for text on a surface, measured on what is seen when the base shows through it: the
- * background of the Theme, or that of the Group.
+ * background of the Theme under its overlay, or that of the Group.
  */
 export function inkOn(
   { color, opacityInPercent }: ResolvedSurface,
   palette: Palette,
-  base = palette.background,
+  base = behindSurfaces(palette),
 ) {
   const own = colorOf(color, palette);
   const behind = mix(base, own, opacityInPercent / 100);
