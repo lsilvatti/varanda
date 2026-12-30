@@ -1,6 +1,7 @@
 import "../i18n.ts";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { inkOn, resolveSurface } from "../surface/surface.ts";
 import { builtInThemes } from "../theme/built-in-themes.ts";
 import { contrast } from "../theme/color.ts";
 import { CalculatedPalette, ThemePreview } from "./theme-preview.tsx";
@@ -59,6 +60,21 @@ test("keeps every part selectable in the Tiles view", () => {
     fireEvent.click(all(container, `[data-surface="${surface}"]`)[0] as HTMLElement);
     expect(onSelect.mock.calls).toEqual([[surface]]);
   }
+});
+
+test("gives the Server bar a meter color with at least 3:1 contrast, as the Page does", () => {
+  const primaryServer = { ...look, serverSurface: { color: "primary" as const } };
+  const { container } = render(<ThemePreview look={primaryServer} palette={palette} detailed />);
+
+  const card = screen.getByText("42%").closest<HTMLElement>(".varanda-surface") as HTMLElement;
+  const meter = card.style.getPropertyValue("--surface-meter");
+  expect(meter).not.toBe("");
+
+  const behind = inkOn(resolveSurface(primaryServer.serverSurface), palette).behind;
+  expect(contrast(meter, behind)).toBeGreaterThanOrEqual(3);
+
+  const bar = all(container, ".h-full.w-2\\/5")[0] as HTMLElement;
+  expect(bar.className).toContain("bg-[var(--surface-meter,var(--varanda-primary))]");
 });
 
 test("leaves the small preview of a Theme card as it was, without views", () => {
