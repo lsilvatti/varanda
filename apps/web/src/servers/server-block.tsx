@@ -26,7 +26,8 @@ export function ServerBlock(props: Props) {
   const measures = useMeasures();
   const momentOf = useMoment();
   const { state, offlineSince, figures, history } = useServerReport(id, isSaved);
-  const uptime = !hiddenFigures.includes("uptime") && figures?.uptimeInSeconds;
+  const shownFigures = figures ? figureList(figures, server) : [];
+  const uptime = hiddenFigures.includes("uptime") ? null : (figures?.uptimeInSeconds ?? null);
   return (
     <section
       {...others}
@@ -40,9 +41,9 @@ export function ServerBlock(props: Props) {
       style={{ ...blockStyle(columns), ...surface, ...style }}
     >
       {heading}
-      {figures && (
+      {shownFigures.length > 0 && (
         <dl className="varanda-figures">
-          {figureList(figures, server).map((figure) => (
+          {shownFigures.map((figure) => (
             <FigureItem
               key={figure.id}
               figure={figure}
@@ -52,7 +53,7 @@ export function ServerBlock(props: Props) {
           ))}
         </dl>
       )}
-      {uptime && (
+      {uptime !== null && (
         <p className="varanda-server-note">
           {t("server.uptime", { duration: measures.duration(uptime) })}
         </p>
@@ -63,10 +64,11 @@ export function ServerBlock(props: Props) {
           {t("server.offline", { since: offlineSince && momentOf(offlineSince) })}
         </p>
       )}
-      {state === "unknown" && !isPasswordMissing && (
-        <LoadingText className="varanda-server-note">
-          {t(isSaved === false ? "server.untested" : "server.waiting")}
-        </LoadingText>
+      {state === "unknown" && !isPasswordMissing && isSaved === false && (
+        <p className="varanda-server-note">{t("server.untested")}</p>
+      )}
+      {state === "unknown" && !isPasswordMissing && isSaved !== false && (
+        <LoadingText className="varanda-server-note">{t("server.waiting")}</LoadingText>
       )}
     </section>
   );

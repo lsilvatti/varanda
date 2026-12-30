@@ -132,6 +132,9 @@ export function ServerFields({ server, onChange, moves, onDelete }: Props) {
             />
           ))}
         </div>
+        {figureKinds.every((kind) => hiddenFigures.includes(kind)) && (
+          <HelpText role="status">{t("server.allHidden")}</HelpText>
+        )}
         {!hiddenFigures.includes("disks") && <DiskFields server={server} onChange={onChange} />}
       </Disclosure>
       <Disclosure label={t("service.surface")}>

@@ -162,6 +162,7 @@
     "historyHelp": "The last {{minutes}} minutes, for as long as someone has the page open. Disks keep the bar, because they change slowly.",
     "historySummary": "Lowest {{lowest}} and highest {{highest}} in the last {{minutes}} minutes.",
     "shown": "What to show",
+    "allHidden": "Everything is hidden, so nothing will be shown on the server.",
     "kinds": {
       "processor": "Processor",
       "memory": "Memory",
