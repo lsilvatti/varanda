@@ -20,6 +20,7 @@ import {
   shadowColorOf,
   usualRadiusInPixels,
 } from "./surface.ts";
+import { ThemeColorField } from "./theme-color-field.tsx";
 
 type Props = {
   surface: Surface;
@@ -202,12 +203,7 @@ function SurfaceColorField({ label, ownLabel, color, palette, onChange }: ColorP
         onChange={(value) => onChange(value === "own" ? ownColor : value)}
       />
       {!isOfTheme(color) && (
-        <InputField
-          label={ownLabel}
-          type="color"
-          value={color}
-          onChange={(event) => onChange(event.target.value)}
-        />
+        <ThemeColorField label={ownLabel} value={color} palette={palette} onChange={onChange} />
       )}
     </>
   );
@@ -234,11 +230,11 @@ function ShadowColorField({ color, palette, onChange }: ShadowColorProps) {
         onChange={(value) => onChange(value === "own" ? ownColor : value)}
       />
       {!isShadowPreset(color) && (
-        <InputField
+        <ThemeColorField
           label={t("surface.ownShadowColor")}
-          type="color"
           value={color}
-          onChange={(event) => onChange(event.target.value)}
+          palette={palette}
+          onChange={onChange}
         />
       )}
     </>

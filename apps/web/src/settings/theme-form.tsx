@@ -26,6 +26,7 @@ import {
 import { ErrorMessage } from "../shell/index.ts";
 import { usualRadiusInPixels } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
+import { ThemeColorField } from "../surface/theme-color-field.tsx";
 import { builtInThemes } from "../theme/built-in-themes.ts";
 import { createPalette, type Look } from "../theme/palette.ts";
 import { useAppearanceChange } from "../theme/use-appearance.ts";
@@ -250,12 +251,14 @@ export function ThemeForm({
                         onChange={(scheme) => update({ scheme })}
                       />
                       <div className="flex flex-wrap gap-6">
-                        <ColorField
+                        <ThemeColorField
+                          palette={palette}
                           label={t("theme.primaryColor")}
                           value={look.primaryColor}
                           onChange={(primaryColor) => update({ primaryColor })}
                         />
-                        <ColorField
+                        <ThemeColorField
+                          palette={palette}
                           label={t("theme.accentColor")}
                           value={look.accentColor}
                           onChange={(accentColor) => update({ accentColor })}
@@ -280,7 +283,8 @@ export function ThemeForm({
                       />
                       {background.kind === "cobogo" && (
                         <>
-                          <ColorField
+                          <ThemeColorField
+                            palette={palette}
                             label={t("theme.cobogoWallColor")}
                             value={background.color}
                             onChange={(color) => update({ background: { ...background, color } })}
@@ -292,7 +296,8 @@ export function ThemeForm({
                             <div className="flex flex-wrap gap-4">
                               {(["cobogoTop", "cobogoMiddle", "cobogoBottom"] as const).map(
                                 (label, band) => (
-                                  <ColorField
+                                  <ThemeColorField
+                                    palette={palette}
                                     key={label}
                                     label={t(`theme.${label}`)}
                                     value={
@@ -323,7 +328,8 @@ export function ThemeForm({
                         </>
                       )}
                       {background.kind === "color" && (
-                        <ColorField
+                        <ThemeColorField
+                          palette={palette}
                           label={t("theme.backgroundColor")}
                           value={background.color}
                           onChange={(color) => update({ background: { ...background, color } })}
@@ -362,48 +368,50 @@ export function ThemeForm({
                             <legend className="varanda-label mb-1.5">
                               {t("theme.gradientColors")}
                             </legend>
-                            <div className="flex flex-wrap items-end gap-4">
+                            <div className="flex flex-wrap items-start gap-4">
                               {background.colors.map((color, index) => (
-                                <div key={stopIds[index]} className="flex items-end gap-1">
-                                  <ColorField
-                                    label={t("theme.gradientColor", { number: index + 1 })}
-                                    value={color}
-                                    onChange={(next) =>
-                                      update({
-                                        background: {
-                                          ...background,
-                                          colors: background.colors.map((item, place) =>
-                                            place === index ? next : item,
-                                          ),
-                                        },
-                                      })
-                                    }
-                                  />
-                                  {background.colors.length > minimumGradientColors && (
-                                    <Button
-                                      shape="square"
-                                      variant="quiet"
-                                      aria-label={t("theme.removeGradientColor", {
-                                        number: index + 1,
-                                      })}
-                                      onClick={() => {
-                                        setStopIds((ids) =>
-                                          ids.filter((_, place) => place !== index),
-                                        );
-                                        update({
-                                          background: {
-                                            ...background,
-                                            colors: background.colors.filter(
-                                              (_, place) => place !== index,
-                                            ),
-                                          },
-                                        });
-                                      }}
-                                    >
-                                      <Icon name="close" />
-                                    </Button>
-                                  )}
-                                </div>
+                                <ThemeColorField
+                                  key={stopIds[index]}
+                                  palette={palette}
+                                  label={t("theme.gradientColor", { number: index + 1 })}
+                                  value={color}
+                                  onChange={(next) =>
+                                    update({
+                                      background: {
+                                        ...background,
+                                        colors: background.colors.map((item, place) =>
+                                          place === index ? next : item,
+                                        ),
+                                      },
+                                    })
+                                  }
+                                  actions={
+                                    background.colors.length > minimumGradientColors && (
+                                      <Button
+                                        shape="square"
+                                        variant="quiet"
+                                        aria-label={t("theme.removeGradientColor", {
+                                          number: index + 1,
+                                        })}
+                                        onClick={() => {
+                                          setStopIds((ids) =>
+                                            ids.filter((_, place) => place !== index),
+                                          );
+                                          update({
+                                            background: {
+                                              ...background,
+                                              colors: background.colors.filter(
+                                                (_, place) => place !== index,
+                                              ),
+                                            },
+                                          });
+                                        }}
+                                      >
+                                        <Icon name="close" />
+                                      </Button>
+                                    )
+                                  }
+                                />
                               ))}
                             </div>
                             {background.colors.length < maximumGradientColors && (
@@ -473,7 +481,8 @@ export function ThemeForm({
                             ))}
                           </SelectField>
                           {(background.fill === "contain" || background.fill === "center") && (
-                            <ColorField
+                            <ThemeColorField
+                              palette={palette}
                               label={t("theme.backgroundColor")}
                               value={background.color ?? palette.background}
                               onChange={(color) => update({ background: { ...background, color } })}
@@ -589,14 +598,3 @@ async function toStored(
   if (!file) return { kind: "image", imageId: background.url.split("/").at(-1) ?? "", ...options };
   return { kind: "image", imageId: await uploadImage(file), ...options };
 }
-
-type ColorFieldProps = { label: string; value: string; onChange: (color: string) => void };
-
-const ColorField = ({ label, value, onChange }: ColorFieldProps) => (
-  <InputField
-    label={label}
-    type="color"
-    value={value}
-    onChange={(event) => onChange(event.target.value)}
-  />
-);

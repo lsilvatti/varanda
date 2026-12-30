@@ -205,6 +205,10 @@
     "hasBackground": "Colored square behind the icon",
     "remove": "Use the first letter"
   },
+  "colorField": {
+    "invalid": "Write a color as #RRGGBB, such as #1a2b3c.",
+    "themeColors": "Theme colors"
+  },
   "surface": {
     "color": "Color",
     "ownColor": "Chosen color",

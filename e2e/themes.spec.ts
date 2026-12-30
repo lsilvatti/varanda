@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { colorText } from "./colors.ts";
 import { test } from "./test.ts";
 
 // The browser may run in another place than the tests, so its time zone is fixed.
@@ -32,7 +33,7 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
   await page.getByRole("button", { name: "Create a Theme" }).click();
   await page.getByLabel("Theme name").fill("Ocean");
   await page.getByRole("radio", { name: "Dark", exact: true }).check();
-  await page.getByLabel("Primary color").fill("#00aaff");
+  await colorText(page, "Primary color").fill("#00aaff");
   await page.getByRole("tab", { name: "Background" }).click();
   await page.getByRole("radio", { name: "Image" }).check();
   // A required Theme image cannot be skipped, and Save leads to it from another tab.
@@ -61,8 +62,9 @@ test("the Administrator chooses and creates Themes", async ({ page }) => {
   await page.getByLabel("Theme name").fill("Deep Ocean");
   await page.getByRole("tab", { name: "Background" }).click();
   await page.getByRole("radio", { name: "Gradient" }).check();
-  await page.getByLabel("Color 1").fill("#001122");
-  await page.getByLabel("Color 2").fill("#004466");
+  await colorText(page, "Color 1").fill("001122");
+  // The short form counts once the field is left, which pressing Save does.
+  await colorText(page, "Color 2").fill("046");
   await page.getByRole("button", { name: "Save Theme" }).click();
   await expect(page.getByRole("radio", { name: "Deep Ocean" })).toBeChecked();
   await expect(document).toHaveCSS(
@@ -150,8 +152,8 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   await page.getByRole("button", { name: "Create a Theme" }).click();
   await page.getByLabel("Theme name").fill("Twilight");
   await page.getByRole("tab", { name: "Background" }).click();
-  await page.getByLabel("Wall color").fill("#1b2838");
-  await page.getByLabel("Top").fill("#66c0f4");
+  await colorText(page, "Wall color").fill("#1b2838");
+  await colorText(page, "Top").fill("#66c0f4");
   await page.getByRole("button", { name: "Save Theme" }).click();
   await expect(themes.first().getByRole("option", { name: "Twilight" })).toHaveCount(1);
   await page.getByRole("button", { name: "Delete Twilight" }).click();
@@ -313,7 +315,7 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   await expectInSight(dialog.getByLabel(/^Background blur/));
   await expectInSight(dialog.getByRole("radio", { name: "Cobogó wall" }));
   await tab("Palette").click();
-  await expectInSight(dialog.getByLabel("Accent color"));
+  await expectInSight(colorText(dialog, "Accent color"));
   await expectInSight(nameField);
 
   // Save leads to the missing name from another tab, and the arrow keys move between tabs.

@@ -39,6 +39,9 @@ function renderForm(props: Partial<Parameters<typeof ThemeForm>[0]> = {}) {
   );
 }
 
+/** The written one of the two controls of a color. */
+const colorText = (name: string, from: Pick<typeof screen, "getByRole"> = screen) =>
+  from.getByRole<HTMLInputElement>("textbox", { name });
 const openTab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const choose = (group: string, name: string) =>
   fireEvent.click(within(screen.getByRole("group", { name: group })).getByRole("radio", { name }));
@@ -57,14 +60,15 @@ test("sorts its fields into the Palette, Background and Surfaces tabs", () => {
     "Surfaces",
   ]);
   expect(document.activeElement).toBe(screen.getByLabelText("Theme name"));
-  for (const label of ["Theme name", "Primary color", "Accent color"]) {
-    expect(panel("Palette").getByLabelText(label)).toBeTruthy();
+  expect(panel("Palette").getByLabelText("Theme name")).toBeTruthy();
+  for (const label of ["Primary color", "Accent color"]) {
+    expect(colorText(label, panel("Palette"))).toBeTruthy();
   }
   expect(panel("Palette").getByRole("group", { name: "Color mode" })).toBeTruthy();
 
   openTab("Background");
   expect(panel("Background").getByRole("group", { name: "Background" })).toBeTruthy();
-  expect(panel("Background").getByLabelText("Wall color")).toBeTruthy();
+  expect(colorText("Wall color", panel("Background"))).toBeTruthy();
   expect(panel("Background").getByLabelText(/^Background blur/)).toBeTruthy();
 
   openTab("Surfaces");
@@ -165,10 +169,10 @@ test("customizes cobogó wall and opening colors and can reset openings to Theme
 
   fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Beach" } });
   openTab("Background");
-  fireEvent.change(screen.getByLabelText("Wall color"), { target: { value: "#223344" } });
-  fireEvent.change(screen.getByLabelText("Top"), { target: { value: "#11aaee" } });
-  fireEvent.change(screen.getByLabelText("Middle"), { target: { value: "#22ccbb" } });
-  fireEvent.change(screen.getByLabelText("Bottom"), { target: { value: "#ddbb88" } });
+  fireEvent.change(colorText("Wall color"), { target: { value: "#223344" } });
+  fireEvent.change(colorText("Top"), { target: { value: "#11aaee" } });
+  fireEvent.change(colorText("Middle"), { target: { value: "#22ccbb" } });
+  fireEvent.change(colorText("Bottom"), { target: { value: "#ddbb88" } });
 
   const reset = screen.getByRole("button", { name: "Match the Theme colors" });
   expect(reset).toBeTruthy();
@@ -198,11 +202,11 @@ test("configures linear and radial gradients with two to four colors", async () 
 
   expect(screen.getByLabelText("Angle: 135°")).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Angle: 135°"), { target: { value: "90" } });
-  fireEvent.change(screen.getByLabelText("Color 1"), { target: { value: "#ff6600" } });
-  fireEvent.change(screen.getByLabelText("Color 2"), { target: { value: "#6600ff" } });
+  fireEvent.change(colorText("Color 1"), { target: { value: "#ff6600" } });
+  fireEvent.change(colorText("Color 2"), { target: { value: "#6600ff" } });
 
   fireEvent.click(screen.getByRole("button", { name: "Add color" }));
-  fireEvent.change(screen.getByLabelText("Color 3"), { target: { value: "#00ccff" } });
+  fireEvent.change(colorText("Color 3"), { target: { value: "#00ccff" } });
   fireEvent.click(screen.getByRole("button", { name: "Add color" }));
   expect(screen.queryByRole("button", { name: "Add color" })).toBeNull();
 
@@ -247,10 +251,11 @@ test("lets image backgrounds choose fill mode and backdrop color when contained 
   });
 
   fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Poster" } });
+  openTab("Background");
   expect(screen.queryByLabelText("Background color")).toBeNull();
 
   fireEvent.change(screen.getByLabelText("Image fill"), { target: { value: "contain" } });
-  fireEvent.change(screen.getByLabelText("Background color"), { target: { value: "#101010" } });
+  fireEvent.change(colorText("Background color"), { target: { value: "#101010" } });
 
   fireEvent.click(screen.getByRole("button", { name: "Save Theme" }));
   await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
@@ -704,4 +709,51 @@ test("groups the fields of a Surface and shows blur only below full opacity", ()
   expect(header.queryByLabelText(/^Blur behind:/)).toBeNull();
   fireEvent.change(header.getByLabelText(/^Opacity:/), { target: { value: "95" } });
   expect(group("Fill").getByLabelText(/^Blur behind:/)).toBeTruthy();
+});
+
+test("offers the colors of the Theme to every color, the Surfaces included", async () => {
+  const request = vi.fn(() => new Promise<Appearance>(() => {}));
+  const { look, palette } = builtInThemes.morning;
+  renderForm({ request, name: "Ocean" });
+  const swatch = (field: string, name: string) =>
+    within(screen.getByRole("group", { name: `${field}: Theme colors` })).getByRole("button", {
+      name,
+    });
+
+  const offered = within(
+    screen.getByRole("group", { name: "Primary color: Theme colors" }),
+  ).getAllByRole("button");
+  expect(offered.map((button) => button.ariaLabel)).toEqual([
+    "Primary",
+    "Accent",
+    "Background",
+    "Panel",
+  ]);
+  fireEvent.click(swatch("Primary color", "Accent"));
+  expect(colorText("Primary color").value).toBe(look.accentColor);
+
+  openTab("Surfaces");
+  fireEvent.click(fieldsOf("Header").getByRole("radio", { name: "Other" }));
+  fireEvent.click(swatch("Chosen color", "Background"));
+  fireEvent.change(fieldsOf("Header").getByLabelText(/^Border:/), { target: { value: "2" } });
+  const borderColor = fieldsOf("Header").getByRole("group", { name: "Border color" });
+  fireEvent.click(within(borderColor).getByRole("radio", { name: "Other" }));
+  fireEvent.change(colorText("Chosen border color"), { target: { value: "abcdef" } });
+  fireEvent.change(fieldsOf("Header").getByLabelText("Shadow"), { target: { value: "soft" } });
+  const shadowColor = fieldsOf("Header").getByRole("group", { name: "Shadow color" });
+  fireEvent.click(within(shadowColor).getByRole("radio", { name: "Other" }));
+  fireEvent.change(colorText("Chosen shadow color"), { target: { value: "#FEDCBA" } });
+
+  fireEvent.click(screen.getByRole("button", { name: "Save Theme" }));
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+  expect(request).toHaveBeenCalledWith(
+    expect.objectContaining({
+      primaryColor: look.accentColor,
+      headerSurface: expect.objectContaining({
+        color: palette.background,
+        borderColor: "#abcdef",
+        shadowColor: "#fedcba",
+      }),
+    }),
+  );
 });

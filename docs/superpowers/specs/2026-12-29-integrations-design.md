@@ -1,6 +1,6 @@
 # Integrations: design
 
-Status: planned, waiting for the maintainer's approval. Nothing here is built.
+Status: planned, reviewed by the maintainer on 2026-12-29. Nothing here is built.
 
 Points marked **(proposal)** were not decided by the maintainer one by one. They are open to change in the review.
 
@@ -36,14 +36,14 @@ qBittorrent                       ● online
  debian-13.iso         ▓▓░░░░░░  21%
 ```
 
-- Up to 4 figures, each with a description, and one list of up to 5 rows. A row has a title and, optionally, a detail and its progress. When there are more rows, the list says how many. **(proposal: the limits)**
+- Up to 4 figures, each with a description, and one list of up to 5 rows. A row has a title and, optionally, a detail and its progress. When there are more rows, the list says how many.
 - Only a Banner shows them, because a Tile has no room.
 - In the panel of the Service, the Administrator chooses the Integration, types its key and any extra field, tests it, and can turn off each figure and the list.
 - Visitors see what the Page shows, as with everything else on it. They never receive the key, the routes, the extra fields, or what was turned off.
 
 ### The editor
 
-A section of the Settings lists the ready-made Integrations and the Administrator's own, as the Theme section does. **(proposal: the place)**
+A section of the Settings lists the ready-made Integrations and the Administrator's own, as the Theme section does. The Settings are due for a review of their navigation, where Integrations may get a tab of their own. That review is separate work, and this section must not depend on it.
 
 ```
 Name     qBittorrent
@@ -84,7 +84,7 @@ An Integration is data. It is separate from the Service: two Services can use th
 
 ### Expressions
 
-The proposed language is JMESPath, through `@jmespath-community/jmespath`. **(proposal)** A trial with invented data compared three:
+The language is JMESPath, through `@jmespath-community/jmespath`, because users write and share the expressions. A trial with invented data compared three:
 
 | Language | Count, sum, filter, join two answers | Against it |
 | --- | --- | --- |
@@ -97,7 +97,8 @@ In JMESPath an expression can define neither loops nor functions. No advisory wa
 ## Reading the API
 
 - The server asks, never the browser, and only while someone has the Page or the editor in sight. One request serves everybody. Nothing read is saved.
-- It asks every 10 seconds, and figures older than 30 are not shown. **(proposal)**
+- The Administrator chooses how often it asks, never more than once every 10 seconds. The Settings offer recommended values. One choice serves the whole installation, like the time between Checks, with 10 seconds, 30 seconds (the default), 1 minute and 5 minutes. **(proposal: the scope and the values above the minimum)**
+- Figures older than three times that interval are not shown, because they would pass for current ones. **(proposal)**
 - It uses the Check Address when there is one, otherwise the link, because a public link may lead to the login of a proxy. It follows the Service's choice about invalid certificates.
 - A failure never changes the Status: a wrong key does not mean that the Service stopped. The figures become a dash, and the panel says why:
   - the key is missing or was refused

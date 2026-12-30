@@ -4,6 +4,7 @@ export { Bar } from "./bar.tsx";
 export { Button, LinkButton } from "./button.tsx";
 export { ChoiceField } from "./choice-field.tsx";
 export { classes } from "./classes.ts";
+export { ColorField } from "./color-field.tsx";
 export { Columns } from "./columns.tsx";
 export { ConfirmDialog } from "./confirm-dialog.tsx";
 export { Dialog } from "./dialog.tsx";

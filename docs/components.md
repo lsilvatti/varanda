@@ -19,6 +19,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | An action                                 | `Button`. One `primary` per screen or dialog, `danger` to confirm what cannot be undone              |
 | A way to another screen                   | `LinkButton`                                                                                         |
 | A form control                            | `InputField`, `SelectField`, `TextAreaField`, `CheckboxField`, `FileField`                           |
+| A color                                   | `ColorField`: picker, hex text and swatches. For a color of a Theme, `ThemeColorField` in `surface`  |
 | A label around any other control          | `Field`, which hands the control the attributes that connect them                                    |
 | A surface around related things           | `Panel`, with a `title` when it is a section                                                         |
 | Links to the sections of a long screen    | `SectionNav`, shown only on wide screens                                                             |

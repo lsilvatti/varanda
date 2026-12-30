@@ -198,6 +198,9 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-field`              | A label, control, help and error                        |                              |
 | `varanda-label`              | The label                                               |                              |
 | `varanda-input`              | The control: text, list, color, file and so on          | `aria-invalid`               |
+| `varanda-color`              | Picker of a color, its `#RRGGBB` text and the swatches  |                              |
+| `varanda-color-swatches`     | The row of colors one press away                        |                              |
+| `varanda-color-swatch`       | One of them                                             |                              |
 | `varanda-file`               | File picker button, preview and chosen file name        |                              |
 | `varanda-file-name`          | Name of the chosen file                                 |                              |
 | `varanda-help`               | Text that explains something                            |                              |

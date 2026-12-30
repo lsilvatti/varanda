@@ -205,6 +205,10 @@
     "hasBackground": "Quadrado colorido atrás do ícone",
     "remove": "Usar a primeira letra"
   },
+  "colorField": {
+    "invalid": "Escreva a cor como #RRGGBB, por exemplo #1a2b3c.",
+    "themeColors": "Cores do tema"
+  },
   "surface": {
     "color": "Cor",
     "ownColor": "Cor escolhida",

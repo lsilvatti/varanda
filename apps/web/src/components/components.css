@@ -97,6 +97,40 @@
     }
   }
 
+  .varanda-color {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    & .varanda-input[type="text"] {
+      width: 7.5rem;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .varanda-color-swatches {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .varanda-color-swatch {
+    width: 2rem;
+    height: 2rem;
+    /* So that the color of what it stands on is still seen. */
+    border: 1px solid var(--varanda-control);
+    border-radius: 50%;
+    cursor: pointer;
+
+    @media (width < 40rem), (pointer: coarse) {
+      width: var(--varanda-control-height);
+      height: var(--varanda-control-height);
+    }
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+  }
+
   textarea.varanda-input {
     padding-block: 0.75rem;
     font-family: ui-monospace, monospace;

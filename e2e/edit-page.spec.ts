@@ -1,5 +1,6 @@
 import { expect, type Locator } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { colorText } from "./colors.ts";
 import { serveIcons, test } from "./test.ts";
 
 test("the Administrator starts an empty page with a Server", async ({ page }) => {
@@ -241,7 +242,7 @@ test("Groups and Services can look different from the Theme", async ({ page }) =
   await panel.getByText("Group background").click();
   await panel.getByText("Look of its Services").click();
   await panel.getByRole("radio", { name: "Other" }).check();
-  await panel.getByLabel("Chosen color").fill("#102030");
+  await colorText(panel, "Chosen color").fill("#102030");
   await expect(jellyfin).toHaveCSS("background-color", "color(srgb 0.0627451 0.12549 0.188235)");
   await expect(jellyfin).toHaveCSS("color", "rgb(255, 255, 255)");
   await page.keyboard.press("Escape");
