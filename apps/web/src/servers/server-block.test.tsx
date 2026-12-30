@@ -149,3 +149,34 @@ test("keeps the almostFull marker inside the figure value outside ring mode", ()
   expect(marker?.getAttribute("aria-label")).toBe("Almost full");
   expect(marker?.textContent?.trim()).toBe("!");
 });
+
+test("separates multiple figure detail items with a middle dot", () => {
+  const { container } = renderBlock({
+    report: {
+      state: "online",
+      offlineSince: null,
+      figures: {
+        processor: { usedPercent: 25, temperatureInCelsius: 45 },
+        memory: { usedPercent: 50, usedBytes: 8e9, totalBytes: 16e9 },
+        gpus: [
+          {
+            id: "gpu-0",
+            name: "RTX",
+            usedPercent: 40,
+            memoryUsedPercent: 30,
+            temperatureInCelsius: 62,
+          },
+        ],
+        disks: [],
+        uptimeInSeconds: 60,
+      },
+      history: [],
+    },
+  });
+
+  const gpuDetails = container.querySelector(
+    '.varanda-figure[data-kind="gpu"] .varanda-figure-details',
+  );
+  expect(gpuDetails?.textContent).toContain(" · ");
+  expect(gpuDetails?.textContent).not.toContain(", ");
+});

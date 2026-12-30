@@ -111,7 +111,7 @@ function FigureItem({ figure, shownAs, history }: FigureProps) {
         {shownAs !== "ring" && almostFullMark}
       </dd>
       <UsageDrawing figure={figure} shownAs={shownAs} history={history} />
-      {details.length > 0 && <dd className="varanda-figure-details">{details.join(", ")}</dd>}
+      {details.length > 0 && <dd className="varanda-figure-details">{details.join(" · ")}</dd>}
     </div>
   );
 }
