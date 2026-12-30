@@ -60,6 +60,8 @@ export const group = sqliteTable("group", {
 export const server = sqliteTable("server", {
   id: text().primaryKey(),
   name: text().notNull(),
+  /** Optional web link opened from the heading. */
+  url: text(),
   columns: integer().notNull(),
   surface: surface("surface").notNull(),
   address: text().notNull(),

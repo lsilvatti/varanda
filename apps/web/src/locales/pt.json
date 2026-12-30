@@ -129,6 +129,7 @@
   },
   "server": {
     "name": "Nome",
+    "link": "Link",
     "address": "Endereço do Glances",
     "addressHelp": "O Glances precisa estar rodando nesse servidor. Use um endereço que a Varanda alcance (evite localhost, a menos que seja o mesmo computador).",
     "login": "Autenticação do Glances",

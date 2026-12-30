@@ -71,6 +71,7 @@ const server = (name: string): Server => ({
   kind: "server",
   id: randomUUID(),
   name,
+  url: `https://${name}.local`,
   columns: 4,
   surface: {},
   address: "http://private-glances:61208",
@@ -130,6 +131,7 @@ test("a Visitor receives the Page, and nothing private", async () => {
   expect(visitorPageSchema.parse(seenPage)).toEqual(seenPage);
   expect(seenPage.blocks.map(({ name }: Group) => name)).toEqual(["media", "nas"]);
   expect(seenPage.blocks[0].services[0].url).toBe("http://media-service");
+  expect(seenPage.blocks[1].url).toBe("https://nas.local");
   expect(seenPage.blocks[1].figureChoices).toMatchObject([
     { kind: "processor", label: "Chip", shownAs: "ring" },
     { kind: "disks" },

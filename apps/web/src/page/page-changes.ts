@@ -39,6 +39,7 @@ export const newServer = (): Server => ({
   kind: "server",
   id: newId(),
   name: "",
+  url: null,
   columns: initialColumns,
   surface: {},
   address: "",

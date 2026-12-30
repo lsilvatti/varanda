@@ -127,7 +127,7 @@ test("a server keeps showing what it did before its figures had choices of their
     })),
   );
   expect(servers).toMatchObject([
-    { layout: "grid", almostFullPercent: 90 },
-    { layout: "grid", almostFullPercent: 90 },
+    { url: null, layout: "grid", almostFullPercent: 90 },
+    { url: null, layout: "grid", almostFullPercent: 90 },
   ]);
 });

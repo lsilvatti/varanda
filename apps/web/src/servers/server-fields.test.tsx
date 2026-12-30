@@ -25,6 +25,7 @@ const baseServer: Server = {
   id: "00000000-0000-4000-8000-000000000001",
   kind: "server",
   name: "Home",
+  url: null,
   address: "http://192.168.1.10:61208",
   username: "",
   password: { kind: "none" },
@@ -122,10 +123,13 @@ const nameFields = () => screen.queryAllByRole("textbox", { name: "Display name"
 const certificate = () => screen.queryByRole("checkbox", { name: /invalid certificate/i });
 const summaryOf = (label: string) => screen.getByText(label).closest("summary")?.textContent;
 
-test("orders the fields: connection, content, then width and appearance", () => {
+test("orders the fields: name, optional link, connection, content, then width and appearance", () => {
   renderFields();
 
   const inOrder = [
+    screen.getByRole("textbox", { name: "Name" }),
+    screen.getByRole("textbox", { name: "Link (optional)" }),
+    screen.getByRole("textbox", { name: "Glances address" }),
     screen.getByRole("button", { name: "Test the connection" }),
     screen.getByRole("group", { name: "Display style" }),
     screen.getByRole("group", { name: "Layout" }),
@@ -137,6 +141,25 @@ test("orders the fields: connection, content, then width and appearance", () => 
     const before = inOrder[index] as HTMLElement;
     expect(before.compareDocumentPosition(element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   }
+});
+
+test("accepts an optional http/https link and rejects other schemes", () => {
+  renderFields();
+  const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Link (optional)" });
+
+  fireEvent.blur(field);
+  expect(field.getAttribute("aria-invalid")).toBeNull();
+
+  fireEvent.change(field, { target: { value: "javascript:alert(1)" } });
+  fireEvent.blur(field);
+  expect(field.getAttribute("aria-invalid")).toBe("true");
+  expect(screen.getByText(/starts with http:\/\/ or https:\/\//i)).toBeTruthy();
+
+  fireEvent.change(field, { target: { value: "https://proxmox.local:8006" } });
+  expect(field.getAttribute("aria-invalid")).toBeNull();
+
+  fireEvent.change(field, { target: { value: "" } });
+  expect(field.getAttribute("aria-invalid")).toBeNull();
 });
 
 test("offers to accept an invalid certificate only where there can be one", () => {

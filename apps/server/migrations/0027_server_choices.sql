@@ -8,4 +8,5 @@ UPDATE `server` SET `figure_choices` = json_array(
 );--> statement-breakpoint
 ALTER TABLE `server` DROP COLUMN `hidden_figures`;--> statement-breakpoint
 ALTER TABLE `server` ADD `layout` text DEFAULT 'grid' NOT NULL;--> statement-breakpoint
-ALTER TABLE `server` ADD `almost_full_percent` integer DEFAULT 90;
+ALTER TABLE `server` ADD `almost_full_percent` integer DEFAULT 90;--> statement-breakpoint
+ALTER TABLE `server` ADD `url` text;

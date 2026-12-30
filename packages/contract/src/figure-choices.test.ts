@@ -12,6 +12,7 @@ const server: Server = {
   kind: "server",
   id: "3f2b8c1e-5d4a-4f6b-8a7c-000000000003",
   name: "NAS",
+  url: null,
   columns: 4,
   surface: {},
   address: "http://192.168.1.10:61208",
@@ -62,6 +63,12 @@ test("trims a label", () => {
 });
 
 test.each<[Partial<Server>, boolean]>([
+  [{ url: null }, true],
+  [{ url: "http://192.168.1.10:8006" }, true],
+  [{ url: "https://proxmox.local" }, true],
+  [{ url: "javascript:alert(1)" }, false],
+  [{ url: "ftp://nas.local" }, false],
+  [{ url: "" }, false],
   [{ layout: "list" }, true],
   [{ layout: "compact" }, true],
   [{ almostFullPercent: 50 }, true],
@@ -78,7 +85,13 @@ test("refuses a layout that does not exist", () => {
   expect(isAccepted({ ...server, layout: "masonry" })).toBe(false);
 });
 
-const { figureChoices: _, layout: _layout, almostFullPercent: _percent, ...older } = server;
+const {
+  url: _url,
+  figureChoices: _,
+  layout: _layout,
+  almostFullPercent: _percent,
+  ...older
+} = server;
 /** As it was before figures had choices of their own. */
 const olderExport = (format: number, hiddenFigures: unknown) => ({
   format,
@@ -150,6 +163,7 @@ test.each([1, 2, 3])("an Export of format %i keeps what its servers showed", (fo
 
 test.each([1, 2, 3])("an Export of format %i keeps the look its servers had", (format) => {
   expect(serverAfter(olderExport(format, []))).toMatchObject({
+    url: null,
     layout: "grid",
     almostFullPercent: 90,
   });

@@ -39,7 +39,7 @@ const withServerChoices = (page: { blocks: { kind: string; hiddenFigures?: strin
       ...choice,
       isShown: choice.kind !== "uptime",
     }));
-    return { ...block, figureChoices, layout: "grid", almostFullPercent: 90 };
+    return { ...block, url: null, figureChoices, layout: "grid", almostFullPercent: 90 };
   }),
 });
 

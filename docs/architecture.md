@@ -143,6 +143,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 ## Servers
 
 - A Server shows how much of its processor, memory, GPUs and disks is in use, with temperatures and the time since it started when it says them. What a Server does not say is left out.
+- A Server may also have an optional HTTP or HTTPS link on its heading, such as its management interface. It follows the same rules as a Service link—honoring the setting to open in a new tab and remaining available to Visitors on Open Networks—while staying non-navigable in the editor. It is not checked on its own: a Server's online or offline status comes only from Glances.
 - The Administrator puts the Figures in order and hides what is not wanted, in a list like that of the parts of the Header. The processor, memory, GPUs and disks also have options, closed at first because most people never need them: a label, a style, and which details appear beside the use. `figureOptions` in `packages/contract` says which ones each kind has. The time since the Server started is a sentence, so it only has a place, on a line of its own.
 - A Figure without a style of its own follows the Block, also when that changes later. A label takes the place of the usual name. The one for the disks applies to every disk without a name of its own, so it can also keep from the Page where they are mounted.
 - A Visitor receives the choices for the Figures that are shown, and neither the hidden ones nor the values of hidden details, because hiding them only on the screen would protect nothing.

@@ -98,6 +98,7 @@
         "kind": "server",
         "id": "3f2b8c1e-5d4a-4f6b-8a7c-000000000003",
         "name": "NAS",
+        "url": "https://nas.example.com",
         "columns": 4,
         "surface": {
           "color": "accent"

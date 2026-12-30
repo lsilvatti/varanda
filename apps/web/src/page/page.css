@@ -122,6 +122,24 @@
       min-height: var(--varanda-control-height);
       margin-bottom: 0.5rem;
     }
+
+    & a {
+      border-radius: 0.25rem;
+      text-decoration: underline;
+      text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 0.2em;
+    }
+  }
+
+  :where(.varanda-server-name) a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  :where(.varanda-server-name) a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+    box-shadow: none;
   }
 
   .varanda-server-note {

@@ -32,6 +32,7 @@ const nas: Server = {
   kind: "server",
   id: randomUUID(),
   name: "NAS",
+  url: "https://nas.local:8006",
   columns: 6,
   surface: { color: "accent" },
   address: "http://nas:61208",

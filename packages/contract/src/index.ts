@@ -229,6 +229,8 @@ export const serverSchema = z.object({
   kind: z.literal("server"),
   id: idSchema,
   name: nameSchema,
+  /** Optional web link opened from the heading, such as Proxmox or TrueNAS. */
+  url: webAddressSchema.nullable(),
   columns: z.int().min(minimumBlockColumns).max(pageColumns),
   surface: surfaceSchema,
   /** Of the Glances that runs on it. */
@@ -724,7 +726,8 @@ const olderHiddenFiguresSchema = z.array(z.enum([...figureKinds, "temperature"])
 
 /**
  * Format 4 gave each figure choices of its own. Before, some were hidden, or all temperatures. It
- * also added the layout and the use from which memory or a disk is marked.
+ * also added the optional heading link, the layout and the use from which memory or a disk is
+ * marked.
  */
 function withServerChoices(file: Record<string, unknown>) {
   const page = isRecord(file.page) ? file.page : null;
@@ -742,7 +745,13 @@ function withServerChoices(file: Record<string, unknown>) {
         figureOptions[choice.kind].details.includes(detail),
       ),
     }));
-    return { ...rest, figureChoices, layout: "grid", almostFullPercent: usualAlmostFullPercent };
+    return {
+      ...rest,
+      url: null,
+      figureChoices,
+      layout: "grid",
+      almostFullPercent: usualAlmostFullPercent,
+    };
   });
   return { ...file, page: { ...page, blocks } };
 }

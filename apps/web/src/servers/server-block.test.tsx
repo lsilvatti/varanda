@@ -24,6 +24,7 @@ const baseServer: Server = {
   id: "srv-1",
   kind: "server",
   name: "Home",
+  url: null,
   address: "http://192.168.1.10:61208",
   username: "",
   password: { kind: "none" },

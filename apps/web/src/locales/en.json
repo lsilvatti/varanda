@@ -129,6 +129,7 @@
   },
   "server": {
     "name": "Name",
+    "link": "Link",
     "address": "Glances address",
     "addressHelp": "Glances must be running on that server. Use an address reachable from Varanda (avoid localhost unless on the same host).",
     "login": "Glances authentication",

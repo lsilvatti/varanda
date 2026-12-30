@@ -19,6 +19,8 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   const server = page.getByRole("region", { name: "NAS" });
   await expect(panel.getByLabel("Name")).toBeFocused();
   await page.keyboard.type("NAS");
+  await panel.getByLabel("Link (optional)").fill("https://nas.example.com");
+  await expect(server.getByRole("link", { name: "NAS" })).toHaveCount(0);
   await panel.getByLabel("Glances address").fill(glances.address);
   await panel.getByRole("button", { name: "Test the connection" }).click();
   await expect(panel.getByRole("alert")).toHaveText("Glances refused the user or the password.");
@@ -60,6 +62,10 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   await page.reload();
 
   await expect(server).toHaveAttribute("data-layout", "list");
+  await expect(server.getByRole("link", { name: "NAS" })).toHaveAttribute(
+    "href",
+    "https://nas.example.com",
+  );
   await expect(server.locator("dt")).toHaveText(["RAM", "Processor", "System disk", "Films"]);
   await expect(server.locator(".varanda-figure-model")).toHaveText(["Intel Core i5-8500T"]);
   await expect(server.locator("[data-is-almost-full]")).toContainText("Films");

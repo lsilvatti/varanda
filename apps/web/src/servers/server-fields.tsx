@@ -50,6 +50,7 @@ export function ServerFields(props: Props) {
   const { server, onChange, moves, onMoveFigure, onDragFigure, onDelete } = props;
   const {
     name,
+    url,
     address,
     columns,
     surface,
@@ -73,6 +74,12 @@ export function ServerFields(props: Props) {
         label={t("server.name")}
         value={name}
         onChange={(event) => onChange({ name: event.target.value }, "name")}
+      />
+      <AddressField
+        label={t("fields.optional", { label: t("server.link") })}
+        example="https://192.168.1.10:8006"
+        value={url ?? ""}
+        onChange={(event) => onChange({ url: event.target.value || null }, "url")}
       />
       <AddressField
         label={t("server.address")}

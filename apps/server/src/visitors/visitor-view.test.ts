@@ -89,6 +89,7 @@ test("a Visitor receives the choices for what is shown, in order, and none of th
     kind: "server",
     id: "3f2b8c1e-5d4a-4f6b-8a7c-000000000003",
     name: "NAS",
+    url: "https://nas.local",
     columns: 4,
     surface: {},
     address: "http://nas:61208",
@@ -107,6 +108,7 @@ test("a Visitor receives the choices for what is shown, in order, and none of th
   // The label of the disks is already in the figures.
   expect(seen.blocks).toMatchObject([
     {
+      url: "https://nas.local",
       layout: "compact",
       almostFullPercent: 75,
       figureChoices: [{ ...disks, label: "" }, uptime, gpu, processor],
