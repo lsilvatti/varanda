@@ -67,15 +67,15 @@ Route    /api/v2/transfer/info        [Test]
 
 An Integration is data. It is separate from the Service: two Services can use the same one, each with its own address and key.
 
-| Part | Rule |
-| --- | --- |
-| Format | A number. A newer one is refused, as in the Export |
-| Name | Shown in lists |
-| Key | Sent in a named header, with a pattern such as `Bearer {key}`, in a named query parameter, or not needed |
+| Part         | Rule                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Format       | A number. A newer one is refused, as in the Export                                                                 |
+| Name         | Shown in lists                                                                                                     |
+| Key          | Sent in a named header, with a pattern such as `Bearer {key}`, in a named query parameter, or not needed           |
 | Extra fields | Up to 3 values asked for in the Service, such as the environment of Portainer. Each is used in a route as `{name}` |
-| Routes | Up to 5, each with a short name. Always `GET`, always JSON |
-| Figures | A stable identifier, a description, an expression and a unit |
-| List | An expression for the rows, and one each for title, detail and progress |
+| Routes       | Up to 5, each with a short name. Always `GET`, always JSON                                                         |
+| Figures      | A stable identifier, a description, an expression and a unit                                                       |
+| List         | An expression for the rows, and one each for title, detail and progress                                            |
 
 - Expressions see the answers of all routes together, by the name of the route. Sonarr, for example, may need its series to name what is in the queue.
 - The units are a closed list: number, percentage (0 to 100), fraction (0 to 1), bytes, bytes per second, seconds and text.
@@ -86,11 +86,11 @@ An Integration is data. It is separate from the Service: two Services can use th
 
 The language is JMESPath, through `@jmespath-community/jmespath`, because users write and share the expressions. A trial with invented data compared three:
 
-| Language | Count, sum, filter, join two answers | Against it |
-| --- | --- | --- |
-| JMESPath Community | All four | Joining is verbose |
-| JSONata | All four, easier to read | Critical advisories for running code from an expression, fixed in 2.2.1. An endless expression blocked the process in the trial |
-| CEL | Counted and filtered | No sum without an extension |
+| Language           | Count, sum, filter, join two answers | Against it                                                                                                                      |
+| ------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| JMESPath Community | All four                             | Joining is verbose                                                                                                              |
+| JSONata            | All four, easier to read             | Critical advisories for running code from an expression, fixed in 2.2.1. An endless expression blocked the process in the trial |
+| CEL                | Counted and filtered                 | No sum without an extension                                                                                                     |
 
 In JMESPath an expression can define neither loops nor functions. No advisory was found for it, which does not prove that it is safe, so the limits below apply anyway. Changing the language later would break every shared Integration.
 
@@ -114,15 +114,15 @@ Pi-hole and Nginx Proxy Manager exchange a password for a temporary token. Varan
 
 There is no code in an Integration to scan. The danger is a valid definition that asks for the wrong thing.
 
-| Risk | Rule |
-| --- | --- |
-| The key goes somewhere else | A route is a path below the address of the Service. The final address is compared again after the extra fields are filled in. `..`, `//`, `\` and a full address are refused, and redirects are not followed |
-| The key leaks | It is stored like the password for Glances: never sent back to the browser, logged, or put in an Export or a shared file. Expressions cannot read it. Logs leave out the query |
-| A request causes an action | Only `GET`. This is not enough, because some APIs act on `GET`, so the routes are shown before use |
-| A secret from the answer appears on the Page | The values are shown before saving |
-| Varanda freezes | Answers and expressions have a maximum size. Expressions run in a worker thread that is stopped after 1 second and has a memory limit. Proposed maximum: 10 MB for each answer **(proposal)** |
-| Something is injected into the Page | Results are text and numbers. Never HTML, links or images |
-| A request is disguised | An Integration names one header, for the key. `Host`, `Cookie`, `Content-Length`, `Transfer-Encoding`, `Connection` and those starting with `X-Forwarded-` are refused |
+| Risk                                         | Rule                                                                                                                                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The key goes somewhere else                  | A route is a path below the address of the Service. The final address is compared again after the extra fields are filled in. `..`, `//`, `\` and a full address are refused, and redirects are not followed |
+| The key leaks                                | It is stored like the password for Glances: never sent back to the browser, logged, or put in an Export or a shared file. Expressions cannot read it. Logs leave out the query                               |
+| A request causes an action                   | Only `GET`. This is not enough, because some APIs act on `GET`, so the routes are shown before use                                                                                                           |
+| A secret from the answer appears on the Page | The values are shown before saving                                                                                                                                                                           |
+| Varanda freezes                              | Answers and expressions have a maximum size. Expressions run in a worker thread that is stopped after 1 second and has a memory limit. Proposed maximum: 10 MB for each answer **(proposal)**                |
+| Something is injected into the Page          | Results are text and numbers. Never HTML, links or images                                                                                                                                                    |
+| A request is disguised                       | An Integration names one header, for the key. `Host`, `Cookie`, `Content-Length`, `Transfer-Encoding`, `Connection` and those starting with `X-Forwarded-` are refused                                       |
 
 The worker protects from slow expressions. It is not a sandbox for hostile code.
 
@@ -153,11 +153,11 @@ Contributing:
 
 First set:
 
-| Access | Services |
-| --- | --- |
-| Key | Sonarr, Radarr, Prowlarr, Bazarr, Seerr, Jellyfin, qBittorrent (5.2 or later), RomM, Cleanuparr |
-| Key and an extra field | Portainer |
-| Login with a session | Pi-hole, Nginx Proxy Manager |
+| Access                 | Services                                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| Key                    | Sonarr, Radarr, Prowlarr, Bazarr, Seerr, Jellyfin, qBittorrent (5.2 or later), RomM, Cleanuparr |
+| Key and an extra field | Portainer                                                                                       |
+| Login with a session   | Pi-hole, Nginx Proxy Manager                                                                    |
 
 - Each is tested against the real program before it is included, and records the version that was tested. One nobody tested is a broken promise.
 - Maintainerr and TeamSpeak 6 are candidates, once their APIs are confirmed.
@@ -177,12 +177,12 @@ The validation of step 4 already exists in step 1, because ready-made Integratio
 
 ## Approaches considered
 
-| Approach | For | Against |
-| --- | --- | --- |
-| **Definitions as data, with code only for logins** (chosen) | One format for everybody, easy to review and share | The format must be right early |
-| Code for each Service | Covers any API | Everything depends on a release and on the maintainer |
-| Clicks only, without expressions | Simplest | Filters and calculated progress would need code |
-| Plugins in JavaScript | No limits | Code from strangers beside every key |
+| Approach                                                    | For                                                | Against                                               |
+| ----------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------- |
+| **Definitions as data, with code only for logins** (chosen) | One format for everybody, easy to review and share | The format must be right early                        |
+| Code for each Service                                       | Covers any API                                     | Everything depends on a release and on the maintainer |
+| Clicks only, without expressions                            | Simplest                                           | Filters and calculated progress would need code       |
+| Plugins in JavaScript                                       | No limits                                          | Code from strangers beside every key                  |
 
 ## To confirm with real answers
 
