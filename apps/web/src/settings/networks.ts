@@ -48,3 +48,24 @@ export function refusedIn(list: NetworkList) {
   }
   return networks;
 }
+
+/** What a network covers: one address, or the first and last of an IPv4 range. */
+export type NetworkSpan = "single" | { first: string; last: string };
+
+const formatIPv4 = (bits: bigint) =>
+  [24n, 16n, 8n, 0n].map((shift) => Number((bits >> shift) & 255n)).join(".");
+
+/** Explains what a network covers. IPv6 ranges are left out because their limits help nobody. */
+export function spanOf(network: string): NetworkSpan | null {
+  if (!networkSchema.safeParse(network).success) return null;
+  const [address = "", length] = network.split("/");
+  if (address.includes(":"))
+    return length === undefined || Number(length) === 128 ? "single" : null;
+  const prefix = length === undefined ? 32 : Number(length);
+  if (prefix === 32) return "single";
+  const ip = address.split(".").reduce((bits, octet) => (bits << 8n) | BigInt(octet), 0n);
+  const hostBits = BigInt(32 - prefix);
+  const first = (ip >> hostBits) << hostBits;
+  const last = first | ((1n << hostBits) - 1n);
+  return { first: formatIPv4(first), last: formatIPv4(last) };
+}

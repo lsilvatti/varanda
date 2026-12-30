@@ -360,6 +360,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
           id={sectionIds.networks}
           failure={failureIn("networks")}
           draft={draft}
+          saved={saved}
           onChange={update}
         />
         <Panel id={sectionIds.theme} title={sectionTitles.theme}>

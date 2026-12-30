@@ -94,6 +94,7 @@ test("networks are pasted, typed and removed, and only Save keeps them", async (
   await page.goto("/settings");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByText("I use a reverse proxy").click();
   const field = page.getByLabel("New proxy");
   const proxies = page.getByRole("list", { name: "Trusted proxies" }).getByRole("listitem");
   const save = page.getByRole("button", { name: "Save", exact: true });
@@ -106,7 +107,10 @@ test("networks are pasted, typed and removed, and only Save keeps them", async (
       new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
     );
   });
-  await expect(proxies).toHaveText(["10.9.0.1", "10.9.0.2"]);
+  await expect(proxies).toHaveText([
+    /10\.9\.0\.1.*Applies once saved.*Only this address/,
+    /10\.9\.0\.2.*Applies once saved.*Only this address/,
+  ]);
   await expect(field).toHaveValue("8.8.8.8");
   await expect(page.getByText("Not private: 8.8.8.8.")).toBeVisible();
 
@@ -124,7 +128,13 @@ test("networks are pasted, typed and removed, and only Save keeps them", async (
   await save.click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.reload();
-  await expect(proxies).toHaveText(["10.9.0.1", "10.9.0.3", "10.9.0.4"]);
+  // Starts open when there are saved proxies.
+  await expect(proxies).toHaveText([
+    /10\.9\.0\.1.*Only this address/,
+    /10\.9\.0\.3.*Only this address/,
+    /10\.9\.0\.4.*Only this address/,
+  ]);
+  await expect(page.getByText("Applies once saved")).toHaveCount(0);
 
   for (const last of ["1", "3", "4"]) {
     await page.getByRole("button", { name: `Remove 10.9.0.${last}` }).click();
@@ -132,6 +142,19 @@ test("networks are pasted, typed and removed, and only Save keeps them", async (
   await expect(field).toBeFocused();
   await save.click();
   await expect(page.getByRole("status")).toHaveText("Saved");
+
+  // Long IPv6 addresses break into lines and nothing scrolls sideways at 320 px.
+  await page.setViewportSize({ width: 320, height: 568 });
+  const openField = page.getByLabel("New network");
+  await openField.fill("fd7a:115c:a1e0:ab12:4843:cd96:626b:430b/128");
+  await openField.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Remove fd7a:115c:a1e0:ab12:4843:cd96:626b:430b/128" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    await page.evaluate(() => document.documentElement.clientWidth),
+  );
+  await page.getByRole("button", { name: "Discard" }).click();
 });
 
 /** Not behind the top, which stays in sight while the rest scrolls. */

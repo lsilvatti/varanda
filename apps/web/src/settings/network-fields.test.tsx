@@ -16,12 +16,19 @@ const listOf = (...listed: string[]): NetworkList => ({ listed, typed: "" });
 
 const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
 
-function Form(lists: { openNetworks: NetworkList; trustedProxies: NetworkList }) {
-  const [draft, setDraft] = useState(lists);
+function Form({
+  initial,
+  saved = initial,
+}: {
+  initial: { openNetworks: NetworkList; trustedProxies: NetworkList };
+  saved?: { openNetworks: NetworkList; trustedProxies: NetworkList };
+}) {
+  const [draft, setDraft] = useState(initial);
   return (
     <form aria-label="Settings" onSubmit={onSubmit}>
       <NetworkFields
         draft={draft}
+        saved={saved}
         onChange={(values) => setDraft((current) => ({ ...current, ...values }))}
       />
       <button type="submit">Save</button>
@@ -29,16 +36,24 @@ function Form(lists: { openNetworks: NetworkList; trustedProxies: NetworkList })
   );
 }
 
-type Lists = { open?: NetworkList; proxies?: NetworkList; visit?: object };
+type Lists = {
+  open?: NetworkList;
+  proxies?: NetworkList;
+  savedOpen?: NetworkList;
+  savedProxies?: NetworkList;
+  visit?: object;
+};
 
-function show({ open = listOf(), proxies = listOf(), visit }: Lists = {}) {
+function show({ open = listOf(), proxies = listOf(), savedOpen, savedProxies, visit }: Lists = {}) {
   onSubmit.mockClear();
   vi.stubGlobal("fetch", () =>
     visit ? Promise.resolve(Response.json(visit)) : new Promise(() => {}),
   );
+  const initial = { openNetworks: open, trustedProxies: proxies };
+  const saved = { openNetworks: savedOpen ?? open, trustedProxies: savedProxies ?? proxies };
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <Form openNetworks={open} trustedProxies={proxies} />
+      <Form initial={initial} saved={saved} />
     </QueryClientProvider>,
   );
   return screen.getByLabelText<HTMLInputElement>("New network");
@@ -48,8 +63,14 @@ const rowsOf = (name: string) => {
   const list = screen.queryByRole("list", { name });
   return list ? within(list).getAllByRole("listitem") : [];
 };
-const networks = () => rowsOf("Networks without login").map((row) => row.textContent);
-const proxies = () => rowsOf("Trusted proxies (optional)").map((row) => row.textContent);
+const addressOf = (row: HTMLElement) =>
+  row
+    .querySelector("button")
+    ?.getAttribute("aria-label")
+    ?.replace(/^Remove /, "") ?? "";
+const networks = () => rowsOf("Networks without login").map(addressOf);
+const proxies = () => rowsOf("Trusted proxies").map(addressOf);
+const proxiesDisclosure = () => screen.getByText("I use a reverse proxy").closest("details");
 
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
@@ -79,6 +100,8 @@ test("Enter adds, and never saves the Settings", () => {
 
 test("each list has its own field", () => {
   show();
+  const details = proxiesDisclosure();
+  if (details) details.open = true;
   type(screen.getByLabelText("New proxy"), "10.0.0.2");
   press("Add proxy");
 
@@ -187,5 +210,60 @@ test("the suggestion of a proxy goes to the list of proxies", async () => {
   show({ visit: { address: "10.0.0.2", verdict: "unknown-proxy", suggestion: "10.0.0.2" } });
   fireEvent.click(await screen.findByRole("button", { name: "Trust the proxy 10.0.0.2" }));
 
+  expect(proxiesDisclosure()?.open).toBe(true);
   expect(proxies()).toEqual(["10.0.0.2"]);
+});
+
+test("explains each network and marks those not yet saved", () => {
+  const field = show({ open: listOf("192.168.1.0/24", "10.0.0.5", "fd00::/8") });
+  type(field, "100.64.0.0/10");
+  press("Add network");
+
+  const rows = rowsOf("Networks without login");
+  expect(rows[0]?.textContent).toContain("192.168.1.0 to 192.168.1.255");
+  expect(rows[0]?.textContent).not.toContain("Applies once saved");
+  expect(rows[1]?.textContent).toContain("Only this address");
+  expect(rows[1]?.textContent).not.toContain("Applies once saved");
+  expect(rows[2]?.textContent).toBe("fd00::/8");
+  expect(rows[3]?.textContent).toContain("100.64.0.0 to 100.127.255.255");
+  expect(rows[3]?.textContent).toContain("Applies once saved");
+});
+
+test("an empty list says that everybody has to log in", () => {
+  const field = show();
+  expect(screen.getByText("Everyone has to log in.")).toBeTruthy();
+
+  type(field, "10.0.0.5");
+  press("Add network");
+  expect(screen.queryByText("Everyone has to log in.")).toBeNull();
+});
+
+test("proxies start closed, with the warning inside, and open when needed", async () => {
+  show();
+  expect(proxiesDisclosure()?.open).toBe(false);
+  expect(
+    screen.getByText(/A proxy inside an allowed network must say on whose behalf it asks/),
+  ).toBeTruthy();
+
+  cleanup();
+  show({ proxies: listOf("10.0.0.2") });
+  expect(proxiesDisclosure()?.open).toBe(true);
+
+  cleanup();
+  show({ visit: { address: "10.0.0.2", verdict: "unknown-proxy", suggestion: "10.0.0.2" } });
+  await screen.findByRole("button", { name: "Trust the proxy 10.0.0.2" });
+  expect(proxiesDisclosure()?.open).toBe(true);
+});
+
+test("proxies open on Save when a closed proxy field has an error", () => {
+  show();
+  const details = proxiesDisclosure();
+  if (details) details.open = true;
+  type(screen.getByLabelText("New proxy"), "home");
+  if (details) details.open = false;
+
+  press("Save");
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(proxiesDisclosure()?.open).toBe(true);
+  expect(screen.getByRole("alert").textContent).toMatch(/^Not a network: home\./);
 });

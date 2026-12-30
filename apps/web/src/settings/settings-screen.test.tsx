@@ -536,7 +536,7 @@ test("labels optional fields and shows the check interval range", async () => {
   );
   expect(screen.getByLabelText("Logo (optional)")).toBeTruthy();
   expect(screen.getByLabelText("Favicon (optional)")).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Trusted proxies (optional)" })).toBeTruthy();
+  expect(screen.getByText("I use a reverse proxy").closest("details")?.open).toBe(false);
 });
 
 test("a network left in its field is unsaved, and Save adds it to the list", async () => {

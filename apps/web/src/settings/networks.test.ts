@@ -1,6 +1,6 @@
 import { maximumNetworks } from "@varanda/contract";
 import { expect, test } from "vitest";
-import { isListed, networksOf, refusedIn, withTypedAdded } from "./networks.ts";
+import { isListed, networksOf, refusedIn, spanOf, withTypedAdded } from "./networks.ts";
 
 const addresses = (count: number) => Array.from({ length: count }, (_, index) => `10.0.0.${index}`);
 
@@ -62,4 +62,31 @@ test("what was typed counts along with the list", () => {
     "10.0.0.6",
     "home",
   ]);
+});
+
+test("explains IPv4 ranges by their first and last address", () => {
+  expect(spanOf("192.168.1.0/24")).toEqual({ first: "192.168.1.0", last: "192.168.1.255" });
+  expect(spanOf("192.168.1.20/24")).toEqual({ first: "192.168.1.0", last: "192.168.1.255" });
+  expect(spanOf("100.64.0.0/10")).toEqual({ first: "100.64.0.0", last: "100.127.255.255" });
+  expect(spanOf("10.0.0.0/8")).toEqual({ first: "10.0.0.0", last: "10.255.255.255" });
+  expect(spanOf("172.16.0.0/12")).toEqual({ first: "172.16.0.0", last: "172.31.255.255" });
+  expect(spanOf("10.0.0.1/31")).toEqual({ first: "10.0.0.0", last: "10.0.0.1" });
+});
+
+test("marks single IPv4 and IPv6 addresses", () => {
+  expect(spanOf("192.168.1.20")).toBe("single");
+  expect(spanOf("192.168.1.20/32")).toBe("single");
+  expect(spanOf("::1")).toBe("single");
+  expect(spanOf("::1/128")).toBe("single");
+  expect(spanOf("fd00::1")).toBe("single");
+  expect(spanOf("::ffff:192.168.1.20")).toBe("single");
+});
+
+test("leaves IPv6 ranges and invalid text without an explanation", () => {
+  expect(spanOf("fd00::/8")).toBeNull();
+  expect(spanOf("fd7a:115c:a1e0::/48")).toBeNull();
+  expect(spanOf("fe80::/10")).toBeNull();
+  expect(spanOf("home")).toBeNull();
+  expect(spanOf("192.168.1.300/24")).toBeNull();
+  expect(spanOf("10.0.0.0/33")).toBeNull();
 });

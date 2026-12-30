@@ -1,56 +1,91 @@
 import { useQuery } from "@tanstack/react-query";
-import { maximumNetworks } from "@varanda/contract";
-import type { ReactNode } from "react";
+import { maximumNetworks, type Visit as VisitInfo } from "@varanda/contract";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fetchVisit } from "../api.ts";
-import { Button, Columns, HelpText, Panel } from "../components/index.ts";
+import { Button, Disclosure, HelpText, Panel } from "../components/index.ts";
 import type { Draft } from "./draft.ts";
 import { NetworkList } from "./network-list.tsx";
 import { isListed, networksOf } from "./networks.ts";
 import { visitQueryKey } from "./use-settings.ts";
 
 type Lists = Pick<Draft, "openNetworks" | "trustedProxies">;
-type Props = { draft: Lists; onChange: (values: Partial<Lists>) => void };
+type Props = { draft: Lists; saved: Lists; onChange: (values: Partial<Lists>) => void };
 
 /** From where the Page opens without a login. */
 export function NetworkFields({
   id,
   failure,
   draft,
+  saved,
   onChange,
 }: Props & { id?: string; failure?: ReactNode }) {
   const { t } = useTranslation();
+  const visit = useQuery({ queryKey: visitQueryKey, queryFn: fetchVisit }).data;
+  const proxiesDisclosure = useRef<HTMLDetailsElement>(null);
+  const [isProxiesOpen, setIsProxiesOpen] = useState(
+    () => networksOf(draft.trustedProxies).length > 0,
+  );
+  const isUnknownProxy = visit?.verdict === "unknown-proxy";
+
+  useEffect(() => {
+    if (isUnknownProxy) setIsProxiesOpen(true);
+  }, [isUnknownProxy]);
+
+  function openProxies() {
+    // Open synchronously too, so the browser can focus an invalid field inside it.
+    if (proxiesDisclosure.current) proxiesDisclosure.current.open = true;
+    setIsProxiesOpen(true);
+  }
+
   return (
     <Panel id={id} title={t("networks.title")}>
       {failure}
       <HelpText>{t("networks.help")}</HelpText>
-      <Visit draft={draft} onChange={onChange} />
-      <Columns count={2}>
+      <Visit visit={visit} draft={draft} onChange={onChange} onAddProxy={openProxies} />
+      <NetworkList
+        title={t("networks.open")}
+        emptyText={t("networks.openEmpty")}
+        fieldLabel={t("networks.newNetwork")}
+        addLabel={t("networks.addNetwork")}
+        list={draft.openNetworks}
+        saved={saved.openNetworks.listed}
+        onChange={(openNetworks) => onChange({ openNetworks })}
+      />
+      <Disclosure
+        ref={proxiesDisclosure}
+        label={t("networks.usesProxy")}
+        open={isProxiesOpen}
+        onToggle={(event) => setIsProxiesOpen(event.currentTarget.open)}
+      >
         <NetworkList
-          title={t("networks.open")}
-          help={t("networks.openHelp")}
-          fieldLabel={t("networks.newNetwork")}
-          addLabel={t("networks.addNetwork")}
-          list={draft.openNetworks}
-          onChange={(openNetworks) => onChange({ openNetworks })}
-        />
-        <NetworkList
-          title={t("fields.optional", { label: t("networks.proxies") })}
+          title={t("networks.proxies")}
           help={t("networks.proxiesHelp")}
           fieldLabel={t("networks.newProxy")}
           addLabel={t("networks.addNewProxy")}
           list={draft.trustedProxies}
+          saved={saved.trustedProxies.listed}
           onChange={(trustedProxies) => onChange({ trustedProxies })}
+          onInvalid={openProxies}
         />
-      </Columns>
+      </Disclosure>
     </Panel>
   );
 }
 
 /** Says how Varanda sees this very visit, with what was last saved. */
-function Visit({ draft, onChange }: Props) {
+function Visit({
+  visit,
+  draft,
+  onChange,
+  onAddProxy,
+}: {
+  visit: VisitInfo | undefined;
+  draft: Lists;
+  onChange: (values: Partial<Lists>) => void;
+  onAddProxy: () => void;
+}) {
   const { t } = useTranslation();
-  const visit = useQuery({ queryKey: visitQueryKey, queryFn: fetchVisit }).data;
   if (!visit) return null;
   const { address, verdict, suggestion } = visit;
   const name = verdict === "unknown-proxy" ? "trustedProxies" : "openNetworks";
@@ -58,13 +93,16 @@ function Visit({ draft, onChange }: Props) {
   // Saving would send a network left in the field, so it is not suggested again.
   const canAdd = suggestion && !isListed(networksOf(list), suggestion);
   return (
-    <div className="flex flex-col items-start gap-3">
-      <p>
+    <div className="flex min-w-0 flex-col items-start gap-3">
+      <p className="min-w-0 max-w-full [overflow-wrap:anywhere]">
         {t("networks.seenAt", { address })} {t(`networks.verdicts.${verdict}`)}
       </p>
       {canAdd && list.listed.length < maximumNetworks && (
         <Button
-          onClick={() => onChange({ [name]: { ...list, listed: [...list.listed, suggestion] } })}
+          onClick={() => {
+            onChange({ [name]: { ...list, listed: [...list.listed, suggestion] } });
+            if (name === "trustedProxies") onAddProxy();
+          }}
         >
           {t(name === "trustedProxies" ? "networks.addProxy" : "networks.add", { suggestion })}
         </Button>
