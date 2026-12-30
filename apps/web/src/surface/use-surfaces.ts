@@ -47,8 +47,7 @@ export function useSurfaces() {
     },
     ofServer: ({ surface: own }: Server) => {
       const surface = resolveSurface(serverSurface, own);
-      const { behind } = inkOn(surface, palette);
-      return { ...surfaceVariables(surface, palette), ...meterVariables(behind, palette) };
+      return { ...surfaceVariables(surface, palette), ...meterVariables(surface, palette) };
     },
     ofHeader: ({ background, partSurface, parts }: Header) => {
       const base = inkOnBackground(headerSurface, background?.surface ?? null).behind;

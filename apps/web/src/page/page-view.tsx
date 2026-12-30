@@ -24,7 +24,17 @@ export function PageView({ page }: { page: Page }) {
               surface={surfaces.ofServer(block)}
               heading={
                 <h2 id={headingId(block.id)} className="varanda-server-name">
-                  {block.name}
+                  {block.url ? (
+                    <a
+                      href={block.url}
+                      target={opensInNewTab ? "_blank" : undefined}
+                      rel="noopener"
+                    >
+                      {block.name}
+                    </a>
+                  ) : (
+                    block.name
+                  )}
                 </h2>
               }
             />

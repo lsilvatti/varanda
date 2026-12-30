@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Export, Page } from "@varanda/contract";
+import { type Export, type Page, usualFigureChoices } from "@varanda/contract";
 import request from "supertest";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createTestApp } from "../../test-app.ts";
@@ -11,7 +11,8 @@ const readFormat = (format: number) =>
   JSON.parse(readFileSync(join(import.meta.dirname, `export-format-${format}.json`), "utf8"));
 const format1 = readFormat(1);
 const format2 = readFormat(2);
-const example: Export = readFormat(3);
+const format3 = readFormat(3);
+const example: Export = readFormat(4);
 
 let context: ReturnType<typeof createTestApp>;
 let cookie: string;
@@ -27,6 +28,20 @@ const send = (method: "get" | "put" | "post", path: string, body?: object) =>
   request(context.app)[method](`/api${path}`).set("Cookie", cookie).send(body);
 const importFile = (file: object) => send("post", "/import", file);
 const readExport = async (): Promise<Export> => (await send("get", "/export").expect(200)).body;
+
+/** The older files hide the uptime, and had no other choice to keep. */
+const withServerChoices = (page: { blocks: { kind: string; hiddenFigures?: string[] }[] }) => ({
+  ...page,
+  blocks: page.blocks.map(({ hiddenFigures, ...block }) => {
+    if (block.kind !== "server") return block;
+    expect(hiddenFigures).toEqual(["uptime"]);
+    const figureChoices = usualFigureChoices.map((choice) => ({
+      ...choice,
+      isShown: choice.kind !== "uptime",
+    }));
+    return { ...block, url: null, figureChoices, layout: "grid", almostFullPercent: 90 };
+  }),
+});
 
 const nas = example.page.blocks.find((block) => block.kind === "server");
 const pageWithPassword = (address: string): Page => ({
@@ -52,7 +67,7 @@ test("an Export of format 1 still imports and fills in new fields", async () => 
   await importFile(format1).expect(200);
 
   const exported = await readExport();
-  expect(exported.format).toBe(3);
+  expect(exported.format).toBe(4);
   expect(exported.appearance.themes[0]?.background).toEqual({
     kind: "image",
     imageId: "3f2b8c1e-5d4a-4f6b-8a7c-000000000014",
@@ -70,10 +85,20 @@ test("an Export of format 2 still imports, and its Themes stay without an overla
   await importFile(format2).expect(200);
 
   const exported = await readExport();
-  expect(exported.format).toBe(3);
+  expect(exported.format).toBe(4);
   expect(exported.appearance).toEqual(format2.appearance);
-  expect(exported.page).toEqual(format2.page);
+  expect(exported.page).toEqual(withServerChoices(format2.page));
   expect(exported.settings).toEqual(format2.settings);
+});
+
+test("an Export of format 3 still imports, and its server shows what it did", async () => {
+  await importFile(format3).expect(200);
+
+  const exported = await readExport();
+  expect(exported.format).toBe(4);
+  expect(exported.page).toEqual(withServerChoices(format3.page));
+  expect(exported.appearance).toEqual(format3.appearance);
+  expect(exported.settings).toEqual(format3.settings);
 });
 
 test("an installation that nobody changed can be exported and imported", async () => {
@@ -125,7 +150,7 @@ test("a file with any mistake changes nothing", async () => {
   const { appearance, settings } = example;
 
   const refused: [object, string][] = [
-    [{ ...example, format: 4, page: "unknown" }, "export-too-new"],
+    [{ ...example, format: 5, page: "unknown" }, "export-too-new"],
     [{ name: "another program" }, "export-not-accepted"],
     [{ ...example, page: { ...example.page, width: "huge" } }, "export-not-accepted"],
     [{ ...example, images: [first] }, "export-not-accepted"],

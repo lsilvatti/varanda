@@ -129,6 +129,7 @@
   },
   "server": {
     "name": "Nome",
+    "link": "Link",
     "address": "Endereço do Glances",
     "addressHelp": "O Glances precisa estar rodando nesse servidor. Use um endereço que a Varanda alcance (evite localhost, a menos que seja o mesmo computador).",
     "login": "Autenticação do Glances",
@@ -139,16 +140,21 @@
       "stored": "Há uma guardada. Digite para trocar.",
       "missing": "Ela não vem em uma importação. Digite de novo."
     },
-    "passwordMissing": "O Glances precisa da senha de novo. Digite em “Editar página”.",
+    "passwordMissing": "O Glances precisa da senha de novo. Digite em Menu → Editar página.",
     "removePassword": "Remover a senha",
-    "noPassword": "Não tem senha",
+    "noPassword": "Usar sem senha",
     "test": "Testar a conexão",
     "testHelp": "Preencha o endereço do Glances para testar a conexão.",
     "testing": "Testando…",
     "connected": "Conectado.",
+    "connectedSummary": "Conectado: {{resources}}.",
+    "gpuCount_one": "{{count}} GPU",
+    "gpuCount_other": "{{count}} GPUs",
+    "diskCount_one": "{{count}} disco",
+    "diskCount_other": "{{count}} discos",
     "failures": {
       "unreachable": "Nada respondeu neste endereço. Verifique-o, e se o Glances está rodando como servidor web.",
-      "invalid-certificate": "O certificado deste endereço não é válido. Aceite-o acima se confiar nele.",
+      "invalid-certificate": "O certificado deste endereço não é válido. Marque “Aceitar certificado inválido” se confiar nele.",
       "wrong-password": "O Glances recusou o usuário ou a senha.",
       "not-glances": "Algo respondeu, mas não é o Glances 4 nem o 5."
     },
@@ -159,15 +165,39 @@
       "ring": "Anel",
       "number": "Número"
     },
+    "layout": "Disposição",
+    "layouts": {
+      "grid": "Grade",
+      "list": "Lista",
+      "compact": "Compacta"
+    },
+    "marksAlmostFull": "Destacar memória e discos quase cheios",
+    "almostFullFrom": "Destacar a partir de {{value}}% em uso",
     "historyHelp": "Os últimos {{minutes}} minutos, enquanto alguém estiver com a página aberta. Os discos continuam em barra, porque mudam devagar.",
+    "historyCaption": "{{minutes}} min · mín {{lowest}} · máx {{highest}}",
+    "historyCollecting": "Coletando histórico ({{minutes}} min)…",
     "historySummary": "Mínimo de {{lowest}} e máximo de {{highest}} nos últimos {{minutes}} minutos.",
     "shown": "O que mostrar",
+    "allHidden": "Tudo está oculto, então nada será mostrado no servidor.",
+    "figureOrder": "Itens, em ordem",
+    "figureOrderHelp": "Arraste um item pelos pontos, ou selecione os pontos e use as setas do teclado. Os dois botões de seta de cada item também o movem.",
+    "figureOptions": "Opções de {{name}}",
+    "figureLabel": "Rótulo",
+    "disksLabelHelp": "Substitui o nome de cada disco que você não nomear abaixo.",
+    "figureStyle": "Estilo",
+    "followsBlock": "Seguir o estilo do bloco",
+    "details": "Detalhes",
+    "detailKinds": {
+      "model": "Modelo",
+      "temperature": "Temperatura",
+      "memory": "Memória da GPU",
+      "amount": "Quantidade em uso"
+    },
     "kinds": {
       "processor": "Processador",
       "memory": "Memória",
       "gpu": "GPU",
       "disks": "Discos",
-      "temperature": "Temperaturas",
       "uptime": "Tempo ligado"
     },
     "figures": {
@@ -177,7 +207,10 @@
       "disk": "Disco do sistema"
     },
     "disksHelp": "Teste a conexão para escolher os discos.",
-    "diskName": "Nome de {{disk}}",
+    "diskName": "Nome exibido",
+    "diskUsage": "{{disk}} ({{size}} · {{percent}})",
+    "disksOffline": "O servidor não está respondendo. Até voltar, só aparecem os discos que você renomeou ou ocultou.",
+    "customized": "personalizado",
     "diskNamePlaceholder": "Outro nome",
     "amount": "{{used}} de {{total}}",
     "gpuMemory": "Memória {{value}}",

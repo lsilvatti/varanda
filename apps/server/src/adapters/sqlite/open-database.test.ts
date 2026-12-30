@@ -9,10 +9,11 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { usualFigureChoices } from "@varanda/contract";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { migrationsDirectory, openDatabase } from "./open-database.ts";
-import { administrator } from "./schema.ts";
+import { administrator, server } from "./schema.ts";
 
 let directory: string;
 let dataDirectory: string;
@@ -29,11 +30,26 @@ const backups = () => {
   return existsSync(path) ? readdirSync(path) : [];
 };
 
-function migrationsWithOneMore() {
+/** A copy whose list of migrations the test can change. */
+function copyMigrations() {
   const path = join(directory, "migrations");
   cpSync(migrationsDirectory, path, { recursive: true });
   const journalPath = join(path, "meta", "_journal.json");
-  const journal = JSON.parse(readFileSync(journalPath, "utf8"));
+  return { path, journalPath, journal: JSON.parse(readFileSync(journalPath, "utf8")) };
+}
+
+/** As an installation that stopped before this one. */
+function migrationsBefore(tag: string) {
+  const { path, journalPath, journal } = copyMigrations();
+  const index = journal.entries.findIndex((entry: { tag: string }) => entry.tag === tag);
+  expect(index).toBeGreaterThan(0);
+  journal.entries.length = index;
+  writeFileSync(journalPath, JSON.stringify(journal));
+  return path;
+}
+
+function migrationsWithOneMore() {
+  const { path, journalPath, journal } = copyMigrations();
   const last = journal.entries.at(-1);
   journal.entries.push({ ...last, idx: last.idx + 1, when: last.when + 1, tag: "9999_next" });
   writeFileSync(journalPath, JSON.stringify(journal));
@@ -81,4 +97,37 @@ test("refuses a second Administrator", () => {
       .run(),
   ).toThrow();
   database.$client.close();
+});
+
+test("a server keeps showing what it did before its figures had choices of their own", () => {
+  const before = openDatabase({
+    dataDirectory,
+    migrations: migrationsBefore("0027_server_choices"),
+  });
+  const insert = before.$client.prepare(
+    `INSERT INTO server (id, name, columns, surface, address, username,
+      accepts_invalid_certificate, figures_shown_as, hidden_figures, disks, position)
+    VALUES (?, 'NAS', 4, '{}', 'http://nas:61208', '', 0, 'ring', ?, '[]', 0)`,
+  );
+  insert.run("untouched", "[]");
+  insert.run("chosen", '["gpu","temperature","uptime"]');
+  before.$client.close();
+
+  const after = openDatabase({ dataDirectory });
+  const servers = after.select().from(server).all();
+  after.$client.close();
+  const choices = new Map(servers.map(({ id, figureChoices }) => [id, figureChoices]));
+
+  expect(choices.get("untouched")).toEqual(usualFigureChoices);
+  expect(choices.get("chosen")).toEqual(
+    usualFigureChoices.map((choice) => ({
+      ...choice,
+      isShown: choice.kind !== "gpu" && choice.kind !== "uptime",
+      hiddenDetails: ["processor", "gpu"].includes(choice.kind) ? ["temperature"] : [],
+    })),
+  );
+  expect(servers).toMatchObject([
+    { url: null, layout: "grid", almostFullPercent: 90 },
+    { url: null, layout: "grid", almostFullPercent: 90 },
+  ]);
 });

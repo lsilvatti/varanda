@@ -1,4 +1,13 @@
-import type { Figures, Page, Server, ServerReport, Settings, VisitorPage } from "@varanda/contract";
+import type {
+  FigureDetail,
+  FigureKind,
+  Figures,
+  Page,
+  Server,
+  ServerReport,
+  Settings,
+  VisitorPage,
+} from "@varanda/contract";
 
 type VisitorBlock = VisitorPage["blocks"][number];
 
@@ -26,7 +35,11 @@ export function pageForVisitors({ width, header, blocks }: Page): VisitorPage {
               username: "",
               password: { kind: "none" },
               acceptsInvalidCertificate: false,
-              hiddenFigures: [],
+              figureChoices: block.figureChoices.flatMap(({ isShown, ...choice }) =>
+                isShown
+                  ? { ...choice, isShown, label: choice.kind === "disks" ? "" : choice.label }
+                  : [],
+              ),
               disks: [],
             },
     ),
@@ -39,12 +52,23 @@ export const settingsForVisitors = (settings: Settings): Settings => ({
   customJavaScript: [],
 });
 
-type Choices = Pick<Server, "hiddenFigures" | "disks">;
+type Choices = Pick<Server, "figureChoices" | "disks">;
 
-/** Without the figures and disks the Administrator hid, nor where the others are mounted. */
+const askAbout = ({ figureChoices }: Choices) => {
+  const choiceOf = (kind: FigureKind) => figureChoices.find((choice) => choice.kind === kind);
+  return {
+    isShown: (kind: FigureKind) => choiceOf(kind)?.isShown === true,
+    /** The detail, or what stands for a server that does not say it. */
+    detail: <Value>(kind: FigureKind, detail: FigureDetail, value: Value, missing: Value) =>
+      choiceOf(kind)?.hiddenDetails.includes(detail) ? missing : value,
+    labelOf: (kind: FigureKind) => choiceOf(kind)?.label,
+  };
+};
+
+/** Without the figures, details and disks the Administrator hid, nor where the others are mounted. */
 export function reportForVisitors(report: ServerReport, choices: Choices): ServerReport {
   const { figures, history } = report;
-  const isShown = (kind: Server["hiddenFigures"][number]) => !choices.hiddenFigures.includes(kind);
+  const { isShown } = askAbout(choices);
   return {
     ...report,
     figures: figures && figuresForVisitors(figures, choices),
@@ -57,19 +81,46 @@ export function reportForVisitors(report: ServerReport, choices: Choices): Serve
   };
 }
 
-function figuresForVisitors(figures: Figures, { hiddenFigures, disks }: Choices): Figures {
+function figuresForVisitors(figures: Figures, choices: Choices): Figures {
   const { processor, memory, gpus, uptimeInSeconds } = figures;
-  const isShown = (kind: Server["hiddenFigures"][number]) => !hiddenFigures.includes(kind);
-  const withTemperature = <Part extends { temperatureInCelsius: number | null }>(part: Part) =>
-    isShown("temperature") ? part : { ...part, temperatureInCelsius: null };
+  const { isShown, detail, labelOf } = askAbout(choices);
   const shownDisks = figures.disks.flatMap((disk) => {
-    const choice = disks.find(({ id }) => id === disk.id);
-    return choice?.isShown === false ? [] : [{ ...disk, name: choice?.name || disk.name }];
+    const choice = choices.disks.find(({ id }) => id === disk.id);
+    if (choice?.isShown === false) return [];
+    return [
+      {
+        ...disk,
+        name: choice?.name || labelOf("disks") || disk.name,
+        amount: detail("disks", "amount", disk.amount, null),
+      },
+    ];
   });
   return {
-    processor: processor && isShown("processor") ? withTemperature(processor) : null,
-    memory: isShown("memory") ? memory : null,
-    gpus: isShown("gpu") ? gpus.map(withTemperature) : [],
+    processor:
+      processor && isShown("processor")
+        ? {
+            ...processor,
+            name: detail("processor", "model", processor.name, null),
+            temperatureInCelsius: detail(
+              "processor",
+              "temperature",
+              processor.temperatureInCelsius,
+              null,
+            ),
+          }
+        : null,
+    memory:
+      memory && isShown("memory")
+        ? { ...memory, amount: detail("memory", "amount", memory.amount, null) }
+        : null,
+    gpus: isShown("gpu")
+      ? gpus.map((gpu) => ({
+          ...gpu,
+          name: detail("gpu", "model", gpu.name, ""),
+          memoryUsedPercent: detail("gpu", "memory", gpu.memoryUsedPercent, null),
+          temperatureInCelsius: detail("gpu", "temperature", gpu.temperatureInCelsius, null),
+        }))
+      : [],
     disks: isShown("disks") ? shownDisks.map((disk, index) => ({ ...disk, id: `${index}` })) : [],
     uptimeInSeconds: isShown("uptime") ? uptimeInSeconds : null,
   };

@@ -1,8 +1,10 @@
 import "../i18n.ts";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { inkOn, resolveSurface } from "../surface/surface.ts";
 import { builtInThemes } from "../theme/built-in-themes.ts";
-import { contrast } from "../theme/color.ts";
+import { contrast, mix } from "../theme/color.ts";
+import { createPalette } from "../theme/palette.ts";
 import { CalculatedPalette, ThemePreview } from "./theme-preview.tsx";
 
 afterEach(cleanup);
@@ -58,6 +60,42 @@ test("keeps every part selectable in the Tiles view", () => {
     onSelect.mockClear();
     fireEvent.click(all(container, `[data-surface="${surface}"]`)[0] as HTMLElement);
     expect(onSelect.mock.calls).toEqual([[surface]]);
+  }
+});
+
+test("gives the Server bar a meter color and track matching the Page, with 3:1 fill-to-track contrast", () => {
+  const cases = [
+    {
+      ...look,
+      primaryColor: "#0b6e66",
+      accentColor: "#c0562b",
+      serverSurface: { color: "primary" as const },
+    },
+    {
+      ...builtInThemes.night.look,
+      primaryColor: "#5fd0c2",
+      accentColor: "#c0562b",
+      serverSurface: { color: "primary" as const },
+    },
+  ];
+
+  for (const primaryServer of cases) {
+    cleanup();
+    const current = createPalette(primaryServer);
+    const { container } = render(<ThemePreview look={primaryServer} palette={current} detailed />);
+
+    const card = screen.getByText("42%").closest<HTMLElement>(".varanda-surface") as HTMLElement;
+    const meter = card.style.getPropertyValue("--surface-meter");
+    expect(meter).not.toBe("");
+
+    const { behind, ink } = inkOn(resolveSurface(primaryServer.serverSurface), current);
+    const barTrack = mix(behind, ink, 0.24);
+    expect(contrast(meter, behind)).toBeGreaterThanOrEqual(3);
+    expect(contrast(meter, barTrack)).toBeGreaterThanOrEqual(3);
+
+    const bar = all(container, ".h-full.w-2\\/5")[0] as HTMLElement;
+    expect(bar.className).toContain("bg-[var(--surface-meter,var(--varanda-primary))]");
+    expect(bar.parentElement?.classList.contains("varanda-meter")).toBe(true);
   }
 });
 

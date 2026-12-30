@@ -60,6 +60,8 @@ export const group = sqliteTable("group", {
 export const server = sqliteTable("server", {
   id: text().primaryKey(),
   name: text().notNull(),
+  /** Optional web link opened from the heading. */
+  url: text(),
   columns: integer().notNull(),
   surface: surface("surface").notNull(),
   address: text().notNull(),
@@ -72,9 +74,14 @@ export const server = sqliteTable("server", {
     .$type<Server["figuresShownAs"]>()
     .notNull()
     .default("meter"),
-  hiddenFigures: text("hidden_figures", { mode: "json" })
-    .$type<Server["hiddenFigures"]>()
-    .notNull(),
+  layout: text().$type<Server["layout"]>().notNull().default("grid"),
+  /** Null to never mark memory or a disk. */
+  almostFullPercent: integer("almost_full_percent").default(90),
+  /** Always written whole. The default is only for the column to be added to existing rows. */
+  figureChoices: text("figure_choices", { mode: "json" })
+    .$type<Server["figureChoices"]>()
+    .notNull()
+    .default([]),
   disks: text({ mode: "json" }).$type<Server["disks"]>().notNull(),
   position: integer().notNull(),
 });

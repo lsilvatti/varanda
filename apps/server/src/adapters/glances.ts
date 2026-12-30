@@ -1,6 +1,7 @@
 import { text } from "node:stream/consumers";
-import type { Figures, ServerTest } from "@varanda/contract";
+import { type Figures, insideContainer, nameOfDisk, type ServerTest } from "@varanda/contract";
 import { z } from "zod";
+import { modelName } from "../servers/model-name.ts";
 import type { ReadFigures, ServerTarget } from "../servers/ports.ts";
 import { request } from "./http-client.ts";
 
@@ -48,19 +49,25 @@ export function createGlances({ timeoutInMilliseconds = 5_000 } = {}): ReadFigur
       const memory = memorySchema.safeParse(await get(target, api, "mem"));
       if (!memory.success) continue;
       knownApis.set(target.address, api);
-      const [processor, gpus, disks, sensors, uptime] = await Promise.all(
-        ["cpu", "gpu", "fs", "sensors", "uptime"].map((plugin) => get(target, api, plugin)),
+      const [processor, quicklook, gpus, disks, sensors, uptime] = await Promise.all(
+        ["cpu", "quicklook", "gpu", "fs", "sensors", "uptime"].map((plugin) =>
+          get(target, api, plugin),
+        ),
       );
       const { percent, used, total } = memory.data;
       const usage = processorSchema.safeParse(processor).data;
       return {
         processor: usage
-          ? { usedPercent: usage.total, temperatureInCelsius: processorTemperature(sensors) }
+          ? {
+              name: modelName(quicklookSchema.safeParse(quicklook).data?.cpu_name ?? ""),
+              usedPercent: usage.total,
+              temperatureInCelsius: processorTemperature(sensors),
+            }
           : null,
-        memory: { usedPercent: percent, usedBytes: used, totalBytes: total },
+        memory: { usedPercent: percent, amount: { usedBytes: used, totalBytes: total } },
         gpus: listOf(gpuSchema, gpus).map(({ gpu_id: id, name, proc, mem, temperature }) => ({
           id: String(id),
-          name: name || "GPU",
+          name: modelName(name ?? "") ?? "",
           usedPercent: proc,
           memoryUsedPercent: mem,
           temperatureInCelsius: temperature,
@@ -99,6 +106,7 @@ const amount = z.number().min(0);
 const optionalAmount = amount.nullable().catch(null);
 
 const processorSchema = z.object({ total: amount });
+const quicklookSchema = z.object({ cpu_name: z.string() });
 const memorySchema = z.object({ percent: amount, used: amount, total: amount });
 const gpuSchema = z.object({
   gpu_id: z.union([z.string(), z.number()]),
@@ -128,10 +136,6 @@ function listOf<Schema extends z.ZodType>(schema: Schema, answer: unknown): z.in
 const withoutDisk = new Set(["squashfs", "erofs", "iso9660", "overlay", "tmpfs", "devtmpfs"]);
 /** Below this it is a part of the system, such as the one it starts from. */
 const smallestDisk = 1_000_000_000;
-/** What Docker puts inside every container, from the disk that holds the system. */
-const insideContainer = /^\/etc\//;
-/** Where the disks of the server are usually mounted in the container of Glances. */
-const mountedRoot = /^\/(rootfs|host|hostfs)(?=\/|$)/;
 
 /** Each disk once: a container sees the same one in many places. */
 function toDisks(fileSystems: z.infer<typeof fileSystemSchema>[]): Figures["disks"] {
@@ -145,18 +149,12 @@ function toDisks(fileSystems: z.infer<typeof fileSystemSchema>[]): Figures["disk
       id: mnt_point,
       name: nameOfDisk(mnt_point),
       usedPercent: percent,
-      usedBytes: used,
-      totalBytes: size,
+      amount: { usedBytes: used, totalBytes: size },
     }));
 }
 
 /** The shortest path is the one that shows the whole disk. */
 const preference = (path: string) => path.length + (insideContainer.test(path) ? 10_000 : 0);
-
-function nameOfDisk(path: string) {
-  const onServer = path.replace(mountedRoot, "");
-  return insideContainer.test(path) || onServer === "" || onServer === "/" ? null : onServer;
-}
 
 /** Of the whole processor when there is one, or of its first core. */
 function processorTemperature(answer: unknown) {

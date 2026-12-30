@@ -37,7 +37,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | Parts of a long form, one at a time       | `Tabs`. All stay on the page, so nothing typed is lost. `openId` lets something else open one                                       |
 | One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`. A `mark` sets an option apart, also when read                                    |
 | A list of networks                        | `NetworkList` in `settings`, with a field that adds only what the server accepts                                                    |
-| Fields most people never need             | `Disclosure`, closed at first                                                                                                       |
+| Fields most people never need             | `Disclosure`, closed at first. A `mark` says that something is set inside, also when read                                           |
 | Fields for a Surface                      | `SurfaceFields` in `surface`, for the editor and the Theme form                                                                     |
 | A name or an address in the editor        | `NameField` and `AddressField` in `page`, which say what is missing                                                                 |
 | Fields for what is selected on the Page   | `EditorPanel` in `page`, which leaves the Page in sight                                                                             |

@@ -1,12 +1,16 @@
 import { useMutation } from "@tanstack/react-query";
 import {
   type FigureKind,
-  figureKinds,
+  type Figures,
   figureStyles,
   historyInMinutes,
+  maximumAlmostFullPercent,
+  minimumAlmostFullPercent,
   type Server,
   type ServerTest,
+  serverLayouts,
   serverTestRequestSchema,
+  usualAlmostFullPercent,
 } from "@varanda/contract";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,36 +30,56 @@ import { WidthSlider } from "../page/width-slider.tsx";
 import { ErrorMessage } from "../shell/index.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
-import { withAddress, withDisk } from "./server-changes.ts";
-import { useServerReport, useShowFigures } from "./use-server-report.ts";
+import { FigureFields } from "./figure-fields.tsx";
+import { hasFigureChoices, withAddress } from "./server-changes.ts";
+import { useShowFigures } from "./use-server-report.ts";
 
 type Props = {
   server: Server;
   /** The action tells which changes are undone together. */
   onChange: (values: Partial<Server>, action: string) => void;
   moves: Moves;
+  /** With the arrow keys or the buttons. */
+  onMoveFigure: (kind: FigureKind, to: number) => void;
+  /** Called for every place passed on the way. */
+  onDragFigure: (kind: FigureKind, to: number) => void;
   onDelete: () => void;
 };
 
-export function ServerFields({ server, onChange, moves, onDelete }: Props) {
+export function ServerFields(props: Props) {
+  const { server, onChange, moves, onMoveFigure, onDragFigure, onDelete } = props;
   const {
     name,
+    url,
     address,
     columns,
     surface,
     figuresShownAs,
-    hiddenFigures,
+    figureChoices,
+    layout,
+    almostFullPercent,
     acceptsInvalidCertificate,
   } = server;
   const { t } = useTranslation();
   const { look, palette } = useCurrentTheme();
   const { username, password } = server;
+  const customized = t("server.customized");
+  const isShownCustomized =
+    hasFigureChoices(figureChoices) ||
+    server.disks.length > 0 ||
+    almostFullPercent !== usualAlmostFullPercent;
   return (
     <>
       <NameField
         label={t("server.name")}
         value={name}
         onChange={(event) => onChange({ name: event.target.value }, "name")}
+      />
+      <AddressField
+        label={t("fields.optional", { label: t("server.link") })}
+        example="https://192.168.1.10:8006"
+        value={url ?? ""}
+        onChange={(event) => onChange({ url: event.target.value || null }, "url")}
       />
       <AddressField
         label={t("server.address")}
@@ -65,7 +89,10 @@ export function ServerFields({ server, onChange, moves, onDelete }: Props) {
         required
         onChange={(event) => onChange(withAddress(server, event.target.value), "address")}
       />
-      <Disclosure label={t("server.login")}>
+      <Disclosure
+        label={t("server.login")}
+        mark={username || password.kind !== "none" ? customized : undefined}
+      >
         <InputField
           label={t("server.username")}
           value={username}
@@ -95,16 +122,20 @@ export function ServerFields({ server, onChange, moves, onDelete }: Props) {
           </Button>
         )}
       </Disclosure>
-      <CheckboxField
-        label={t("service.acceptsInvalidCertificate")}
-        checked={acceptsInvalidCertificate}
-        onChange={(event) =>
-          onChange({ acceptsInvalidCertificate: event.target.checked }, "acceptsInvalidCertificate")
-        }
-      />
+      {/* Only https has a certificate. One already accepted stays in sight, to be undone. */}
+      {(/^\s*https:/i.test(address) || acceptsInvalidCertificate) && (
+        <CheckboxField
+          label={t("service.acceptsInvalidCertificate")}
+          checked={acceptsInvalidCertificate}
+          onChange={(event) =>
+            onChange(
+              { acceptsInvalidCertificate: event.target.checked },
+              "acceptsInvalidCertificate",
+            )
+          }
+        />
+      )}
       <ConnectionTest server={server} />
-      <WidthSlider columns={columns} onChange={(columns) => onChange({ columns }, "columns")} />
-      <MoveButtons {...moves} />
       <ChoiceField
         label={t("server.shownAs")}
         help={
@@ -116,25 +147,48 @@ export function ServerFields({ server, onChange, moves, onDelete }: Props) {
         value={figuresShownAs}
         onChange={(figuresShownAs) => onChange({ figuresShownAs }, "figuresShownAs")}
       />
-      <Disclosure label={t("server.shown")}>
-        <div>
-          {figureKinds.map((kind) => (
-            <CheckboxField
-              key={kind}
-              label={t(`server.kinds.${kind}`)}
-              checked={!hiddenFigures.includes(kind)}
-              onChange={(event) =>
-                onChange(
-                  { hiddenFigures: toggled(hiddenFigures, kind, !event.target.checked) },
-                  `show ${kind}`,
-                )
-              }
-            />
-          ))}
-        </div>
-        {!hiddenFigures.includes("disks") && <DiskFields server={server} onChange={onChange} />}
+      <ChoiceField
+        label={t("server.layout")}
+        options={serverLayouts.map((value) => ({ value, label: t(`server.layouts.${value}`) }))}
+        value={layout}
+        onChange={(layout) => onChange({ layout }, "layout")}
+      />
+      <Disclosure label={t("server.shown")} mark={isShownCustomized ? customized : undefined}>
+        <FigureFields
+          server={server}
+          onChange={onChange}
+          onMove={onMoveFigure}
+          onDrag={onDragFigure}
+        />
+        <CheckboxField
+          label={t("server.marksAlmostFull")}
+          checked={almostFullPercent !== null}
+          onChange={(event) =>
+            onChange(
+              { almostFullPercent: event.target.checked ? usualAlmostFullPercent : null },
+              "marksAlmostFull",
+            )
+          }
+        />
+        {almostFullPercent !== null && (
+          <InputField
+            label={t("server.almostFullFrom", { value: almostFullPercent })}
+            type="range"
+            min={minimumAlmostFullPercent}
+            max={maximumAlmostFullPercent}
+            value={almostFullPercent}
+            onChange={(event) =>
+              onChange({ almostFullPercent: Number(event.target.value) }, "almostFullPercent")
+            }
+          />
+        )}
       </Disclosure>
-      <Disclosure label={t("service.surface")}>
+      <WidthSlider columns={columns} onChange={(columns) => onChange({ columns }, "columns")} />
+      <MoveButtons {...moves} />
+      <Disclosure
+        label={t("service.surface")}
+        mark={Object.keys(surface).length > 0 ? customized : undefined}
+      >
         <SurfaceFields
           surface={surface}
           inherited={[look.serverSurface]}
@@ -152,11 +206,13 @@ export function ServerFields({ server, onChange, moves, onDelete }: Props) {
 function ConnectionTest({ server }: { server: Server }) {
   const { t } = useTranslation();
   const helpId = useId();
-  const showFigures = useShowFigures(server.id);
+  const showFigures = useShowFigures();
   const request = serverTestRequestSchema.safeParse(server).data;
   const { mutate, data, variables, isPending, error } = useMutation({
     mutationFn: testServer,
-    onSuccess: (result: ServerTest) => result.isReachable && showFigures(result.figures),
+    // Under what was tested, which may no longer be what is typed.
+    onSuccess: (result: ServerTest, tested) =>
+      result.isReachable && showFigures(tested, result.figures),
   });
   // What was found is about what was tested, not about what was typed since.
   const isAboutThis = JSON.stringify(variables) === JSON.stringify(request);
@@ -172,7 +228,7 @@ function ConnectionTest({ server }: { server: Server }) {
         {t(isPending ? "server.testing" : "server.test")}
       </Button>
       {!request && <HelpText id={helpId}>{t("server.testHelp")}</HelpText>}
-      {result?.isReachable && <p role="status">{t("server.connected")}</p>}
+      {result?.isReachable && <p role="status">{connectionSummary(result.figures, t)}</p>}
       {result?.isReachable === false && (
         <ErrorText>{t(`server.failures.${result.reason}`)}</ErrorText>
       )}
@@ -181,45 +237,13 @@ function ConnectionTest({ server }: { server: Server }) {
   );
 }
 
-function DiskFields({ server, onChange }: Pick<Props, "server" | "onChange">) {
-  const { t } = useTranslation();
-  // The Block is already asking, so this only listens.
-  const known = useServerReport(server.id, false).figures?.disks ?? [];
-  if (known.length === 0) return <HelpText>{t("server.disksHelp")}</HelpText>;
-  return (
-    <fieldset>
-      <legend className="varanda-label">{t("server.kinds.disks")}</legend>
-      <div className="flex flex-col gap-3">
-        {known.map((disk) => {
-          const usualName = disk.name ?? t("server.figures.disk");
-          const choice = server.disks.find(({ id }) => id === disk.id);
-          const { name = "", isShown = true } = choice ?? {};
-          const change = (values: Partial<Server["disks"][number]>, action: string) =>
-            onChange({ disks: withDisk(server.disks, disk.id, values) }, `${action} ${disk.id}`);
-          return (
-            <div key={disk.id}>
-              <CheckboxField
-                label={usualName}
-                checked={isShown}
-                onChange={(event) => change({ isShown: event.target.checked }, "show")}
-              />
-              {isShown && (
-                <input
-                  className="varanda-input"
-                  aria-label={t("server.diskName", { disk: usualName })}
-                  value={name}
-                  placeholder={t("server.diskNamePlaceholder")}
-                  maxLength={100}
-                  onChange={(event) => change({ name: event.target.value }, "name")}
-                />
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
+function connectionSummary(figures: Figures, t: ReturnType<typeof useTranslation>["t"]): string {
+  const resources = [
+    figures.processor && t("server.kinds.processor"),
+    figures.memory && t("server.kinds.memory"),
+    figures.gpus.length > 0 && t("server.gpuCount", { count: figures.gpus.length }),
+    figures.disks.length > 0 && t("server.diskCount", { count: figures.disks.length }),
+  ].filter(Boolean);
+  if (resources.length === 0) return t("server.connected");
+  return t("server.connectedSummary", { resources: resources.join(", ") });
 }
-
-const toggled = (kinds: FigureKind[], kind: FigureKind, isIncluded: boolean) =>
-  isIncluded ? [...kinds, kind] : kinds.filter((other) => other !== kind);

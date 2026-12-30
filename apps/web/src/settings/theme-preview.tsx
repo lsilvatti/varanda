@@ -1,7 +1,13 @@
 import { type CSSProperties, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChoiceField, classes } from "../components/index.ts";
-import { initialBackground, inkOn, resolveSurface, surfaceVariables } from "../surface/surface.ts";
+import {
+  initialBackground,
+  inkOn,
+  meterVariables,
+  resolveSurface,
+  surfaceVariables,
+} from "../surface/surface.ts";
 import { contrast } from "../theme/color.ts";
 import { createPalette, type Look, type Palette } from "../theme/palette.ts";
 import { themeVariables } from "../theme/variables.ts";
@@ -45,7 +51,12 @@ export function ThemePreview(props: Props) {
   const headerSurface = surfaceVariables(resolveSurface(look.headerSurface), palette);
   const groupSurface = surfaceVariables(resolveSurface(look.groupSurface), palette);
   const serviceSurface = surfaceVariables(resolveSurface(look.serviceSurface), palette);
-  const serverSurface = surfaceVariables(resolveSurface(look.serverSurface), palette);
+  // As the Page does for a Server: its bars are measured on the Surface and its track.
+  const serverLook = resolveSurface(look.serverSurface);
+  const serverSurface = {
+    ...surfaceVariables(serverLook, palette),
+    ...meterVariables(serverLook, palette),
+  };
   const partProps = (target: SurfaceTarget) =>
     onSelect && {
       "data-surface": target,
@@ -222,8 +233,8 @@ export function ThemePreview(props: Props) {
                 42%
               </span>
             </span>
-            <span className="h-2 overflow-hidden rounded bg-[color-mix(in_srgb,currentColor_14%,transparent)]">
-              <span className="block h-full w-2/5 rounded bg-primary" />
+            <span className="varanda-meter mt-0 block">
+              <span className="block h-full w-2/5 rounded-[inherit] bg-[var(--surface-meter,var(--varanda-primary))]" />
             </span>
           </span>
         </span>

@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import {
   defaultHeader,
+  type FigureKind,
   type Group,
   type Page,
   type Server,
   type Service,
+  usualFigureChoices,
   visitorPageSchema,
 } from "@varanda/contract";
 import request from "supertest";
@@ -61,10 +63,15 @@ const group = (name: string): Group => ({
   serviceSurface: {},
   services: [service(`${name}-service`)],
 });
+const hiddenLabels: Partial<Record<FigureKind, string>> = {
+  memory: "private-memory",
+  gpu: "private-gpu",
+};
 const server = (name: string): Server => ({
   kind: "server",
   id: randomUUID(),
   name,
+  url: `https://${name}.local`,
   columns: 4,
   surface: {},
   address: "http://private-glances:61208",
@@ -72,7 +79,13 @@ const server = (name: string): Server => ({
   password: { kind: "typed", text: "secret" },
   acceptsInvalidCertificate: true,
   figuresShownAs: "meter",
-  hiddenFigures: ["memory", "temperature", "uptime"],
+  layout: "grid",
+  almostFullPercent: 90,
+  figureChoices: usualFigureChoices.map((choice) =>
+    choice.kind === "processor"
+      ? { ...choice, label: "Chip", shownAs: "ring", hiddenDetails: ["temperature"] }
+      : { ...choice, isShown: choice.kind === "disks", label: hiddenLabels[choice.kind] ?? "" },
+  ),
   disks: [
     { id: "/rootfs", name: "private-disk", isShown: false },
     { id: "/mnt/films", name: "Films", isShown: true },
@@ -118,13 +131,18 @@ test("a Visitor receives the Page, and nothing private", async () => {
   expect(visitorPageSchema.parse(seenPage)).toEqual(seenPage);
   expect(seenPage.blocks.map(({ name }: Group) => name)).toEqual(["media", "nas"]);
   expect(seenPage.blocks[0].services[0].url).toBe("http://media-service");
+  expect(seenPage.blocks[1].url).toBe("https://nas.local");
+  expect(seenPage.blocks[1].figureChoices).toMatchObject([
+    { kind: "processor", label: "Chip", shownAs: "ring" },
+    { kind: "disks" },
+  ]);
   expect(settings.customJavaScript).toEqual([]);
   expect(statuses.statuses).toMatchObject([{ serviceId: media.services[0]?.id, state: "online" }]);
   expect(report.figures).toEqual({
-    processor: { usedPercent: 12, temperatureInCelsius: null },
+    processor: { name: "Ryzen", usedPercent: 12, temperatureInCelsius: null },
     memory: null,
     gpus: [],
-    disks: [{ id: "0", name: "Films", usedPercent: 2, usedBytes: 2, totalBytes: 100 }],
+    disks: [{ id: "0", name: "Films", usedPercent: 2, amount: { usedBytes: 2, totalBytes: 100 } }],
     uptimeInSeconds: null,
   });
   expect(report.history).toMatchObject([{ processor: 12, memory: null }]);

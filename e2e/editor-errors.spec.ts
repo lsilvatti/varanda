@@ -23,15 +23,15 @@ test("the editor says what is missing in its own words, without getting in the w
   // Leaving the name shows its error, which must not push the pressed button away.
   await addServer();
   await expect(errors).toHaveCount(0);
-  const certificate = panel.getByRole("checkbox", { name: /certificado inválido/ });
-  const box = await certificate.boundingBox();
+  const login = panel.getByText("Autenticação do Glances");
+  const box = await login.boundingBox();
   if (!box) throw new Error("The panel is not in place");
   await page.mouse.move(box.x + box.width / 2, box.y + 2);
   await page.mouse.down();
   await expect(panel.getByLabel("Nome")).not.toBeFocused();
   await expect(errors).toHaveCount(0);
   await page.mouse.up();
-  await expect(certificate).toBeChecked();
+  await expect(panel.getByLabel("Usuário")).toBeVisible();
   await expect(errors).toHaveText(["Digite um nome."]);
 
   // Enter and Save show the rest, and lead to the first.

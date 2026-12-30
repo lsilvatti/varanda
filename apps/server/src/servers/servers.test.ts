@@ -5,7 +5,7 @@ import { createServers } from "./servers.ts";
 
 const start = Date.parse("2030-01-01T00:00:00Z");
 const figures = (uptimeInSeconds: number): Figures => ({
-  processor: { usedPercent: uptimeInSeconds, temperatureInCelsius: null },
+  processor: { name: null, usedPercent: uptimeInSeconds, temperatureInCelsius: null },
   memory: null,
   gpus: [],
   disks: [],

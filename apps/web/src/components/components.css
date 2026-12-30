@@ -170,7 +170,11 @@
     align-self: flex-start;
     align-items: center;
     gap: 0.625rem;
+    min-width: 0;
+    max-width: 100%;
     min-height: var(--varanda-control-height);
+    padding-block: 0.375rem;
+    overflow-wrap: anywhere;
   }
 
   .varanda-choice {
@@ -342,6 +346,7 @@
       forced-color-adjust: none;
     }
     .varanda-choice-mark,
+    .varanda-disclosure-mark,
     .varanda-side-menu-mark {
       background-color: CanvasText;
 
@@ -595,6 +600,20 @@
     }
     [open] > & .varanda-icon {
       rotate: 180deg;
+    }
+  }
+
+  .varanda-disclosure-mark {
+    display: inline-block;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    margin-inline-start: 0.25rem;
+    vertical-align: middle;
+    border-radius: 50%;
+    background-color: currentColor;
+
+    [open] > .varanda-disclosure-label & {
+      display: none;
     }
   }
 

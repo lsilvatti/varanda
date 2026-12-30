@@ -129,6 +129,7 @@
   },
   "server": {
     "name": "Name",
+    "link": "Link",
     "address": "Glances address",
     "addressHelp": "Glances must be running on that server. Use an address reachable from Varanda (avoid localhost unless on the same host).",
     "login": "Glances authentication",
@@ -139,16 +140,21 @@
       "stored": "One is stored. Type to replace it.",
       "missing": "It does not come with an import. Type it again."
     },
-    "passwordMissing": "Glances needs its password again. Type it in “Edit page”.",
+    "passwordMissing": "Glances needs its password again. Type it in Menu → Edit page.",
     "removePassword": "Remove the password",
-    "noPassword": "It has no password",
+    "noPassword": "Use without a password",
     "test": "Test the connection",
     "testHelp": "Fill in the address of Glances to test the connection.",
     "testing": "Testing…",
     "connected": "Connected.",
+    "connectedSummary": "Connected: {{resources}}.",
+    "gpuCount_one": "{{count}} GPU",
+    "gpuCount_other": "{{count}} GPUs",
+    "diskCount_one": "{{count}} disk",
+    "diskCount_other": "{{count}} disks",
     "failures": {
       "unreachable": "Nothing answered at this address. Check it, and whether Glances is running as a web server.",
-      "invalid-certificate": "The certificate at this address is not valid. Accept it above if you trust it.",
+      "invalid-certificate": "The certificate at this address is not valid. Check “Accept an invalid certificate” if you trust it.",
       "wrong-password": "Glances refused the user or the password.",
       "not-glances": "Something answered, but it is not Glances 4 or 5."
     },
@@ -159,15 +165,39 @@
       "ring": "Ring",
       "number": "Number"
     },
+    "layout": "Layout",
+    "layouts": {
+      "grid": "Grid",
+      "list": "List",
+      "compact": "Compact"
+    },
+    "marksAlmostFull": "Mark memory and disks that are almost full",
+    "almostFullFrom": "Mark from {{value}}% in use",
     "historyHelp": "The last {{minutes}} minutes, for as long as someone has the page open. Disks keep the bar, because they change slowly.",
+    "historyCaption": "{{minutes}} min · min {{lowest}} · max {{highest}}",
+    "historyCollecting": "Collecting history ({{minutes}} min)…",
     "historySummary": "Lowest {{lowest}} and highest {{highest}} in the last {{minutes}} minutes.",
     "shown": "What to show",
+    "allHidden": "Everything is hidden, so nothing will be shown on the server.",
+    "figureOrder": "Figures, in order",
+    "figureOrderHelp": "Drag a figure by its dots, or select the dots and use the arrow keys. The two arrow buttons of each figure move it too.",
+    "figureOptions": "Options for {{name}}",
+    "figureLabel": "Label",
+    "disksLabelHelp": "Takes the place of the name of every disk that you do not name below.",
+    "figureStyle": "Style",
+    "followsBlock": "Follow block style",
+    "details": "Details",
+    "detailKinds": {
+      "model": "Model",
+      "temperature": "Temperature",
+      "memory": "GPU memory",
+      "amount": "Amount in use"
+    },
     "kinds": {
       "processor": "Processor",
       "memory": "Memory",
       "gpu": "GPU",
       "disks": "Disks",
-      "temperature": "Temperatures",
       "uptime": "Time since it started"
     },
     "figures": {
@@ -177,7 +207,10 @@
       "disk": "System disk"
     },
     "disksHelp": "Test the connection to choose the disks.",
-    "diskName": "Name of {{disk}}",
+    "diskName": "Display name",
+    "diskUsage": "{{disk}} ({{size}} · {{percent}})",
+    "disksOffline": "The server is not answering. Until it does, only disks you renamed or hid are listed.",
+    "customized": "customized",
     "diskNamePlaceholder": "Another name",
     "amount": "{{used}} of {{total}}",
     "gpuMemory": "Memory {{value}}",
