@@ -87,6 +87,8 @@ function renderFields(overrides?: Partial<Parameters<typeof IntegrationFields>[0
     onViewIntegration: vi.fn(),
     onEditIntegration: vi.fn(),
     onDuplicateIntegration: vi.fn(),
+    onExportIntegration: vi.fn(),
+    onImportIntegrationFile: vi.fn(),
     onDeleteIntegration: vi.fn(),
   };
   render(
@@ -101,7 +103,7 @@ function renderFields(overrides?: Partial<Parameters<typeof IntegrationFields>[0
   return handlers;
 }
 
-test("offers View and Duplicate for ready-made Integrations and Edit, Duplicate and Delete for custom ones", () => {
+test("offers View and Duplicate for ready-made Integrations and Edit, Duplicate, Export and Delete for custom ones", () => {
   const handlers = renderFields();
 
   const readyMade = within(screen.getByRole("list", { name: "Ready-made" }));
@@ -112,6 +114,7 @@ test("offers View and Duplicate for ready-made Integrations and Edit, Duplicate 
   fireEvent.click(readyMade.getByRole("button", { name: "Duplicate Jellyfin" }));
   expect(handlers.onDuplicateIntegration).toHaveBeenCalledWith(builtIn);
   expect(readyMade.queryByRole("button", { name: /Edit/ })).toBeNull();
+  expect(readyMade.queryByRole("button", { name: /Export/ })).toBeNull();
   expect(readyMade.queryByRole("button", { name: /Delete/ })).toBeNull();
 
   const own = within(screen.getByRole("list", { name: "Your Integrations" }));
@@ -122,6 +125,10 @@ test("offers View and Duplicate for ready-made Integrations and Edit, Duplicate 
 
   fireEvent.click(own.getByRole("button", { name: "Edit My Media" }));
   expect(handlers.onEditIntegration).toHaveBeenCalledWith(created);
+  fireEvent.click(own.getByRole("button", { name: "Export My Media" }));
+  expect(handlers.onExportIntegration).toHaveBeenCalledWith(created);
+  fireEvent.click(own.getByRole("button", { name: "Export Imported NAS" }));
+  expect(handlers.onExportIntegration).toHaveBeenCalledWith(imported);
   fireEvent.click(own.getByRole("button", { name: "Delete My Media" }));
   expect(handlers.onDeleteIntegration).toHaveBeenCalledWith(created);
 });
@@ -153,7 +160,7 @@ test("shows an empty state when the Administrator has no custom Integrations yet
   expect(screen.queryByRole("list", { name: "Your Integrations" })).toBeNull();
   expect(
     screen.getByText(
-      "No custom Integrations yet. Create one, or duplicate a ready-made one to customize it.",
+      "No custom Integrations yet. Create one, import an Integration File, or duplicate a ready-made one to customize it.",
     ),
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Create an Integration" }));
@@ -165,14 +172,14 @@ test("changes the global Integration update interval and notes immediate saving 
 
   expect(
     screen.getByText(
-      "Integrations you create, edit, duplicate or delete here are saved immediately.",
+      "Integrations you create, import, edit, duplicate or delete here are saved immediately.",
     ),
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("radio", { name: "1 min" }));
   expect(onChange).toHaveBeenCalledWith({ integrationInterval: 60 });
 });
 
-test("keeps Integrations translations in sync between English and Portuguese", () => {
+test("keeps Integrations translations in sync between English and Portuguese and avoids safe/verified claims", () => {
   const keys = (object: Record<string, unknown>, prefix = ""): string[] =>
     Object.entries(object)
       .flatMap(([key, value]) => {
@@ -183,7 +190,17 @@ test("keeps Integrations translations in sync between English and Portuguese", (
       })
       .sort();
 
+  const values = (object: Record<string, unknown>): string[] =>
+    Object.values(object).flatMap((value) =>
+      typeof value === "object" && value !== null
+        ? values(value as Record<string, unknown>)
+        : [String(value)],
+    );
+
   expect(keys(en.integrations)).toEqual(keys(pt.integrations));
   expect(en.errors["integration-in-use-named"]).toBeTruthy();
   expect(pt.errors["integration-in-use-named"]).toBeTruthy();
+  for (const copy of [...values(en.integrations), ...values(pt.integrations)]) {
+    expect(copy).not.toMatch(/\b(safe|verified|segur[ao]|verificad[ao])\b/i);
+  }
 });

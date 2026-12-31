@@ -7,9 +7,18 @@ import {
 } from "@varanda/contract";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, ChoiceField, HelpText, ItemList, ItemRow, Title } from "../components/index.ts";
+import {
+  Button,
+  ChoiceField,
+  FileButton,
+  HelpText,
+  ItemList,
+  ItemRow,
+  Title,
+} from "../components/index.ts";
 import { ErrorMessage, QueryStatus } from "../shell/index.ts";
 import type { Draft } from "./draft.ts";
+import { jsonFileTypes } from "./json-file.ts";
 
 /** Those offered, and the saved one when an Import brought another. */
 const intervalOptions = (chosen: number) =>
@@ -40,13 +49,19 @@ type Props = {
   error?: Error | null;
   /** Name of the Integration just duplicated. */
   duplicatedName?: string | undefined;
+  /** Name of the Integration just imported. */
+  importedName?: string | undefined;
   isDuplicating?: boolean;
   isDeleting?: boolean;
+  isExporting?: boolean;
+  isReadingFile?: boolean;
   onChange: (values: Partial<Draft>) => void;
   onCreateIntegration: () => void;
   onViewIntegration: (integration: Integration) => void;
   onEditIntegration: (integration: Integration) => void;
   onDuplicateIntegration: (integration: Integration) => void;
+  onExportIntegration: (integration: Integration) => void;
+  onImportIntegrationFile: (file: File) => void;
   onDeleteIntegration: (integration: Integration) => void;
 };
 
@@ -57,13 +72,18 @@ export function IntegrationFields({
   servicesByIntegration,
   error = null,
   duplicatedName,
+  importedName,
   isDuplicating = false,
   isDeleting = false,
+  isExporting = false,
+  isReadingFile = false,
   onChange,
   onCreateIntegration,
   onViewIntegration,
   onEditIntegration,
   onDuplicateIntegration,
+  onExportIntegration,
+  onImportIntegrationFile,
   onDeleteIntegration,
 }: Props) {
   const { t } = useTranslation();
@@ -94,6 +114,9 @@ export function IntegrationFields({
           <HelpText role="status">
             {t("integrations.duplicated", { name: duplicatedName })}
           </HelpText>
+        )}
+        {importedName !== undefined && (
+          <HelpText role="status">{t("integrations.imported", { name: importedName })}</HelpText>
         )}
         {!integrations && query ? (
           <QueryStatus query={query} />
@@ -135,7 +158,16 @@ export function IntegrationFields({
                 <Title as="h4" size="small">
                   {t("integrations.own")}
                 </Title>
-                <Button onClick={onCreateIntegration}>{t("integrations.create")}</Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <FileButton
+                    accept={jsonFileTypes}
+                    disabled={isReadingFile}
+                    onFile={onImportIntegrationFile}
+                  >
+                    {t("integrations.import")}
+                  </FileButton>
+                  <Button onClick={onCreateIntegration}>{t("integrations.create")}</Button>
+                </div>
               </div>
               {own.length === 0 ? (
                 <HelpText>{t("integrations.ownEmpty")}</HelpText>
@@ -171,6 +203,13 @@ export function IntegrationFields({
                           onClick={() => onDuplicateIntegration(integration)}
                         >
                           {t("integrations.duplicate")}
+                        </Button>
+                        <Button
+                          aria-label={t("integrations.exportNamed", { name })}
+                          disabled={isExporting}
+                          onClick={() => onExportIntegration(integration)}
+                        >
+                          {t("integrations.export")}
                         </Button>
                         <Button
                           aria-label={t("actions.delete", { name })}

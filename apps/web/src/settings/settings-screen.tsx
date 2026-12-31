@@ -3,6 +3,7 @@ import {
   type Appearance,
   codeLength,
   type Integration,
+  type IntegrationFile,
   type Language,
   languageSchema,
   maximumCodeLength,
@@ -21,6 +22,7 @@ import {
   deleteIntegration,
   deleteTheme,
   duplicateIntegration,
+  importIntegrationFile,
   updateTheme,
 } from "../api.ts";
 import {
@@ -69,6 +71,8 @@ import {
 import { ExportPanel } from "./export-panel.tsx";
 import { ImageField, useImageUrl } from "./image-field.tsx";
 import { IntegrationFields, servicesUsingIntegrations } from "./integration-fields.tsx";
+import { downloadIntegration, readIntegrationFile } from "./integration-file.ts";
+import { IntegrationImportDialog } from "./integration-import-dialog.tsx";
 import { IntegrationViewDialog } from "./integration-view-dialog.tsx";
 import { isOnlySpaces } from "./names.ts";
 import { NetworkFields } from "./network-fields.tsx";
@@ -141,6 +145,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
   // Empty for a new one. As it was when opened, because it is what the changes are told against.
   const [openIntegrationForm, setOpenIntegrationForm] = useState<{ edited?: EditedIntegration }>();
   const [viewedIntegration, setViewedIntegration] = useState<Integration>();
+  const [reviewingIntegration, setReviewingIntegration] = useState<IntegrationFile>();
   const [deletingIntegration, setDeletingIntegration] = useState<Integration>();
   const integrationsQuery = useIntegrations();
   const page = usePage().data;
@@ -150,6 +155,9 @@ function SettingsForm({ settings, appearance }: FormProps) {
     duplicateIntegration(id, name),
   );
   const removeIntegration = useIntegrationChange(deleteIntegration);
+  const exportIntegration = useMutation({ mutationFn: downloadIntegration });
+  const readIntegration = useMutation({ mutationFn: readIntegrationFile });
+  const importIntegration = useIntegrationChange(importIntegrationFile);
   const exportTheme = useMutation({ mutationFn: downloadTheme });
   const addFromFile = useAppearanceChange(importTheme);
   const editedTheme = appearance.themes.find(
@@ -230,6 +238,10 @@ function SettingsForm({ settings, appearance }: FormProps) {
   function clearIntegrationResults() {
     copyIntegration.reset();
     removeIntegration.reset();
+    exportIntegration.reset();
+    readIntegration.reset();
+    importIntegration.reset();
+    setReviewingIntegration(undefined);
   }
 
   function handleDuplicateIntegration(integration: Integration) {
@@ -517,10 +529,18 @@ function SettingsForm({ settings, appearance }: FormProps) {
                 integrations={integrationsQuery.data?.integrations}
                 query={integrationsQuery}
                 servicesByIntegration={servicesByIntegration}
-                error={copyIntegration.error ?? removeIntegration.error}
+                error={
+                  copyIntegration.error ??
+                  removeIntegration.error ??
+                  exportIntegration.error ??
+                  readIntegration.error
+                }
                 duplicatedName={copyIntegration.data?.definition.name}
+                importedName={importIntegration.data?.definition.name}
                 isDuplicating={copyIntegration.isPending}
                 isDeleting={removeIntegration.isPending}
+                isExporting={exportIntegration.isPending}
+                isReadingFile={readIntegration.isPending}
                 onChange={update}
                 onCreateIntegration={() => {
                   clearIntegrationResults();
@@ -537,6 +557,14 @@ function SettingsForm({ settings, appearance }: FormProps) {
                   setOpenIntegrationForm({ edited: { id, definition } });
                 }}
                 onDuplicateIntegration={handleDuplicateIntegration}
+                onExportIntegration={(integration) => {
+                  clearIntegrationResults();
+                  exportIntegration.mutate(integration);
+                }}
+                onImportIntegrationFile={(file) => {
+                  clearIntegrationResults();
+                  readIntegration.mutate(file, { onSuccess: setReviewingIntegration });
+                }}
                 onDeleteIntegration={(integration) => {
                   clearIntegrationResults();
                   setDeletingIntegration(integration);
@@ -614,6 +642,25 @@ function SettingsForm({ settings, appearance }: FormProps) {
           isDuplicating={copyIntegration.isPending}
           onDuplicate={handleDuplicateIntegration}
           onClose={() => setViewedIntegration(undefined)}
+        />
+      )}
+      {reviewingIntegration && (
+        <IntegrationImportDialog
+          file={reviewingIntegration}
+          existingNames={(integrationsQuery.data?.integrations ?? []).map(
+            ({ definition }) => definition.name,
+          )}
+          isImporting={importIntegration.isPending}
+          error={importIntegration.error}
+          onAccept={(file) =>
+            importIntegration.mutate(file, {
+              onSuccess: () => setReviewingIntegration(undefined),
+            })
+          }
+          onClose={() => {
+            setReviewingIntegration(undefined);
+            importIntegration.reset();
+          }}
         />
       )}
       {openIntegrationForm && (

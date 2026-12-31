@@ -150,6 +150,20 @@ function createServer(
       return {};
     }
     const values = JSON.parse(String(body));
+    if (method === "POST" && path === "/api/integrations/import") {
+      const taken = new Set(integrations.map(({ definition }) => definition.name.toLowerCase()));
+      let name = values.name as string;
+      for (let number = 2; taken.has(name.toLowerCase()); number++) {
+        name = `${values.name} ${number}`;
+      }
+      const imported: Integration = {
+        id: "55555555-5555-4555-8555-555555555555",
+        testedVersion: null,
+        definition: { ...values, name, origin: "imported" },
+      };
+      integrations = [...integrations, imported];
+      return imported;
+    }
     if (method === "POST" && path.startsWith("/api/integrations/") && path.endsWith("/duplicate")) {
       const sourceId = path.slice("/api/integrations/".length, -"/duplicate".length);
       const source = integrations.find((item) => item.id === sourceId) ?? builtInIntegration;
@@ -1248,4 +1262,87 @@ test("keeps Delete disabled and names the Services using a custom Integration", 
   expect(document.getElementById(explanationId ?? "")?.textContent).toBe(
     "Cannot be deleted while used by Cinema.",
   );
+});
+
+test("imports an Integration File only after accepting the security review dialog", async () => {
+  const server = createServer(savedAppearance, [builtInIntegration]);
+  await showSettings(server, savedAppearance, ["/settings/integrations"]);
+
+  const integrationsSection = section("Integrations");
+  const importButton = await integrationsSection.findByRole("button", {
+    name: "Import Integration File",
+  });
+  const input = importButton.nextElementSibling as HTMLInputElement;
+
+  const validFile = {
+    integrationFormat: 1,
+    name: "Jellyfin",
+    key: { kind: "header", name: "X-Emby-Token", pattern: "Bearer {key}" },
+    extraFields: [],
+    routes: [{ name: "counts", path: "/Items/Counts" }],
+    figures: [
+      { id: "movies", description: "Movies", expression: "counts.MovieCount", unit: "number" },
+    ],
+  };
+
+  fireEvent.change(input, {
+    target: {
+      files: [new File([JSON.stringify(validFile)], "jellyfin.json", { type: "application/json" })],
+    },
+  });
+
+  const dialog = await screen.findByRole("dialog", { name: "Review Integration File" });
+  expect(within(dialog).getByText(/It will be saved as Jellyfin 2/)).toBeTruthy();
+  expect(within(dialog).getByText("/Items/Counts")).toBeTruthy();
+  expect(within(dialog).getByText(/cannot tell whether a GET route/)).toBeTruthy();
+  expect(server.requests).toEqual([]);
+
+  // Canceling discards with zero writes or network calls.
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog", { name: "Review Integration File" })).toBeNull();
+  expect(server.requests).toEqual([]);
+
+  // Re-importing and accepting saves as Imported.
+  fireEvent.change(input, {
+    target: {
+      files: [new File([JSON.stringify(validFile)], "jellyfin.json", { type: "application/json" })],
+    },
+  });
+  const reviewAgain = await screen.findByRole("dialog", { name: "Review Integration File" });
+  await act(async () => {
+    fireEvent.click(within(reviewAgain).getByRole("button", { name: "Import Integration" }));
+  });
+
+  expect(server.requests).toEqual(["/api/integrations/import"]);
+  expect((await integrationsSection.findByRole("status")).textContent).toBe(
+    "Jellyfin 2 was imported.",
+  );
+  expect(integrationsSection.getByText("Imported")).toBeTruthy();
+});
+
+test("refuses invalid Integration Files before opening the review dialog", async () => {
+  const server = createServer(savedAppearance, [builtInIntegration]);
+  await showSettings(server, savedAppearance, ["/settings/integrations"]);
+
+  const integrationsSection = section("Integrations");
+  const importButton = await integrationsSection.findByRole("button", {
+    name: "Import Integration File",
+  });
+  const input = importButton.nextElementSibling as HTMLInputElement;
+
+  fireEvent.change(input, {
+    target: {
+      files: [
+        new File([JSON.stringify({ integrationFormat: 99, name: "Future" })], "future.json", {
+          type: "application/json",
+        }),
+      ],
+    },
+  });
+
+  expect((await integrationsSection.findByRole("alert")).textContent).toContain(
+    "comes from a newer version of Varanda",
+  );
+  expect(screen.queryByRole("dialog", { name: "Review Integration File" })).toBeNull();
+  expect(server.requests).toEqual([]);
 });

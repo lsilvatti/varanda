@@ -301,7 +301,7 @@ One of the Administrator's own Integrations can leave in an Integration File, so
 - Importing it always adds a new Integration, marked as imported, and asks nothing of anyone: there is no address or key yet. When the name is taken, also by a ready-made one, a number is added, as in "Containers 2". It requires login.
 - It states its format in `integrationFormat`, the same number as the definition it holds. A newer format is refused.
 - A file that is wrong, too new or larger than 128 KB is refused whole, saying which. That size fits the longest definition there can be.
-- Planned: the dialogs that export a file and show what it asks before it is imported.
+- `/settings/integrations` offers Export on the Administrator's own Integrations (`Created here` and `Imported`) and Import Integration File. Importing always opens a mandatory review dialog before anything is saved: it shows the name (including any numbered copy name on collision), where the key goes, extra fields, every route path uncollapsed, the figures and whether a list is included, raw JMESPath expressions inside a collapsed disclosure, and an explicit warning that Varanda cannot tell whether a `GET` route triggers an action. Canceling discards the file with zero writes or network requests; accepting saves it as `Imported`.
 
 ## Status checks
 
