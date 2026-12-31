@@ -12,6 +12,6 @@ export const defaultSettings: Settings = {
   customJavaScript: [],
 };
 
-export async function readSettings(store: SettingsStore): Promise<Settings> {
+export async function readSettings(store: Pick<SettingsStore, "read">): Promise<Settings> {
   return (await store.read()) ?? defaultSettings;
 }

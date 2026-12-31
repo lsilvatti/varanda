@@ -139,4 +139,4 @@ Changes made after the update stay only in `/data/replaced`.
 
 ## Logs
 
-The server writes one JSON object per line to the standard output. Passwords, cookies and the addresses of checked Services are left out. The Setup Code is the one secret written on purpose, and only until the installation is set up.
+The server writes one JSON object per line to the standard output. Passwords, keys, cookies and the addresses of checked Services are left out. The Setup Code is the one secret written on purpose, and only until the installation is set up.

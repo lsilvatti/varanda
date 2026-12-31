@@ -63,6 +63,7 @@ flowchart LR
     G[Server adapter: Glances] -->|implements ports| C
     W[Weather adapter: Open-Meteo] -->|implements ports| C
     X[Expression adapter: JMESPath in a worker thread] -->|implements ports| C
+    R[Integration adapter: HTTP client] -->|implements ports| C
     C[Core: appearance, auth, configuration, icons, integrations, network, page, servers, settings, status, visitors and weather]
 ```
 
@@ -316,7 +317,12 @@ Still to build: the richer Page below.
 
 Planned for the Page:
 
-- An Integration is a definition in JSON, never code, so that one from a stranger can be read before it receives a key. See [ADR 0009](adr/0009-integrations-are-data-not-code.md). The format and its rules are in `packages/contract/src/integrations.ts`, but nothing asks a Service yet: the server can turn answers into figures and a list, but neither fetches them nor stores the Integration of a Service nor the time between two questions, and no screen offers them.
+- An Integration is a definition in JSON, never code, so that one from a stranger can be read before it receives a key. See [ADR 0009](adr/0009-integrations-are-data-not-code.md). The format and its rules are in `packages/contract/src/integrations.ts`, but nothing uses them yet: the server can ask a Service and turn its answers into figures and a list, but it does not store the Integration of a Service or the time between two questions, no route of the API leads there, and no screen offers them. The entry points do not connect these parts yet either.
+- The server asks a Service only while someone looks, once for everybody, and never more often than the time chosen in the Settings. Figures stay in memory. After a failure the last ones are still shown, until they are older than three of those intervals. A failure never changes the Status, because a wrong key does not mean that the Service stopped.
+- Every route is asked below the address of the Service, at its Check Address when it has one, and its base path stays, as in `http://host/sonarr`. An extra field is encoded before it fills in a route, and the result is checked again: a value with a slash, `..`, a percent sign or an `@` in front is refused. The key goes along with each question, so a redirect is a failure and is never followed.
+- The routes are asked one after the other, each with 10 seconds, and the first one that fails ends the reading. Asked together, a wrong key would be refused up to five times at once, which is enough for Fail2ban or CrowdSec to block Varanda. For the same reason Varanda does not ask again after a 401 or 403 until the key, the address, an extra field, the choice about certificates or the Integration changes, or until a test of what is saved gets past the refusal. This is kept in memory, so a restart tries once more.
+- A stored key belongs to an origin and an Integration, with its routes and the place where the key goes. A test before saving uses it only when all of these are the same. Otherwise it has to be typed again.
+- When asking fails, the log has the route as the definition has it, without its query, and the reason. The address, the key, the extra fields and the answer are never in it.
 - Each reading of the answers runs in a worker thread of its own, which starts in about a tenth of a second and leaves nothing behind for the next one. It gets the text of the answers, up to 10 MB each, and the expressions, but never the key, the extra fields or the environment. It reads the JSON too, because 10 MB of it would hold up the server. The expressions have one second, counted from when the JSON was read, and the thread has 256 MB, enough for five answers of the largest size.
 - A figure that is missing or has the wrong type fails the whole reading as "the answer changed", so that it never looks like a zero. A number in quotes is text: an expression converts it with `to_number`. An expression that cannot be read is told apart, because then the definition is what has to change.
 - Rows can differ from each other, so the list is less strict: a row without a title is left out, and a detail or progress that does not fit is only missing. The rows that remain are counted among those with a title.

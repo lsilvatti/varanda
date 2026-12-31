@@ -3,7 +3,7 @@ import { type Figures, insideContainer, nameOfDisk, type ServerTest } from "@var
 import { z } from "zod";
 import { modelName } from "../servers/model-name.ts";
 import type { ReadFigures, ServerTarget } from "../servers/ports.ts";
-import { request } from "./http-client.ts";
+import { isCertificateError, request } from "./http-client.ts";
 
 /** Versions 5 and 4 of Glances, which differ in their addresses and in the form of some answers. */
 const apis = [5, 4];
@@ -90,8 +90,7 @@ export function createGlances({ timeoutInMilliseconds = 5_000 } = {}): ReadFigur
 
 function reasonOf(error: unknown): Reason {
   if (error instanceof GlancesError) return error.reason;
-  const code = error instanceof Error && "code" in error ? String(error.code) : "";
-  return /CERT|SIGNATURE/.test(code) ? "invalid-certificate" : "unreachable";
+  return isCertificateError(error) ? "invalid-certificate" : "unreachable";
 }
 
 function parsed(json: string): unknown {

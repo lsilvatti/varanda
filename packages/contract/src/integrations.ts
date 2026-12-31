@@ -279,6 +279,8 @@ export const integrationFailures = [
   "wrong-key",
   /** One without a default that nobody filled in. */
   "missing-extra-field",
+  /** Filled in, it would lead out of the route, such as with "../". */
+  "wrong-extra-field",
   /** It did not answer in time, or answered with a redirect, which is never followed. */
   "unreachable",
   "invalid-certificate",

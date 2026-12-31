@@ -1,4 +1,9 @@
-import type { IntegrationTest } from "@varanda/contract";
+import type {
+  IntegrationDefinition,
+  IntegrationFailure,
+  IntegrationTest,
+  ServiceIntegration,
+} from "@varanda/contract";
 import type { Expressions } from "./results.ts";
 
 /** Larger ones are refused. Whoever fetches one can stop there. */
@@ -7,9 +12,57 @@ export const maximumAnswerBytes = 10_000_000;
 /** What each route answered, by its name and still as text, because reading JSON takes time. */
 export type Answers = Record<string, string>;
 
+type KeyPlacement<Kind> = Extract<IntegrationDefinition["key"], { kind: Kind }>;
+
+/** The key together with where it goes, so that it is never sent without knowing. */
+export type SentKey =
+  | (KeyPlacement<"header"> & { text: string })
+  | (KeyPlacement<"query"> & { text: string })
+  | KeyPlacement<"none">;
+
+export type Question = {
+  /** Of the Service. Nothing outside of it is asked. */
+  address: string;
+  acceptsInvalidCertificate: boolean;
+  routes: IntegrationDefinition["routes"];
+  extraFields: Record<string, string>;
+  key: SentKey;
+};
+
+export type FetchResult =
+  { isSuccessful: true; answers: Answers } | { isSuccessful: false; reason: IntegrationFailure };
+
+/**
+ * Gets the answers of all routes or of none, because those of different moments do not fit
+ * together. Never rejects: whatever goes wrong while asking is one of the reasons.
+ */
+export type FetchAnswers = (question: Question) => Promise<FetchResult>;
+
 /**
  * Never gets the key or the extra fields, so that no expression can show them. Whatever is wrong
  * with the answers or with an expression is one of the reasons, and it rejects only when it could
  * not work at all.
  */
 export type ReadAnswers = (answers: Answers, expressions: Expressions) => Promise<IntegrationTest>;
+
+/** What one Service said is not about it anymore once any of these changes. */
+export type IntegrationTarget = {
+  integrationId: string;
+  definition: IntegrationDefinition;
+  /** The Check Address when there is one, because a link may lead to the login of a proxy. */
+  address: string;
+  acceptsInvalidCertificate: boolean;
+  /** Null when there is none, and also when it has to be typed again. */
+  key: string | null;
+  extraFields: Record<string, string>;
+};
+
+export type IntegratedService = Pick<ServiceIntegration, "hiddenFigures" | "hidesList"> & {
+  target: IntegrationTarget;
+};
+
+export interface IntegrationStore {
+  /** Undefined also when the Service has no Integration. */
+  findService(serviceId: string): Promise<IntegratedService | undefined>;
+  findDefinition(integrationId: string): Promise<IntegrationDefinition | undefined>;
+}

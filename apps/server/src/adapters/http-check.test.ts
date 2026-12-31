@@ -1,12 +1,9 @@
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer, type RequestListener, type Server } from "node:http";
 import { createServer as createSecureServer } from "node:https";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { createHttpCheck } from "./http-check.ts";
+import { createSelfSignedCertificate } from "./test-certificate.ts";
 
 const runCheck = createHttpCheck({ timeoutInMilliseconds: 300 });
 const servers: Server[] = [];
@@ -58,21 +55,10 @@ test("a refused connection and a server that never answers are unreachable", asy
 });
 
 test("a self-signed certificate is reachable only when accepted", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "varanda-certificate-"));
-  const [key, cert] = [join(directory, "key.pem"), join(directory, "cert.pem")];
-  execFileSync(
-    "openssl",
-    ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=nas"].concat([
-      "-keyout",
-      key,
-      "-out",
-      cert,
-    ]),
-    { stdio: "ignore" },
+  const address = await listen(
+    createSecureServer(createSelfSignedCertificate(), answering(200)),
+    "https",
   );
-  const options = { key: readFileSync(key), cert: readFileSync(cert) };
-  rmSync(directory, { recursive: true });
-  const address = await listen(createSecureServer(options, answering(200)), "https");
 
   expect(await check(address)).toEqual({ isReachable: false });
   expect(await check(address, true)).toMatchObject({ isReachable: true });
