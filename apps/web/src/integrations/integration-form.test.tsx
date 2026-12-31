@@ -655,6 +655,125 @@ test("evaluates expressions live on edit and unit change, showing inline values,
   expect(sent.every(({ path }) => path === "/api/integration-example-tests")).toBe(true);
 });
 
+test("clears stale Banner preview and inline feedback when figures are removed or cleared and list is disabled", async () => {
+  showForm(
+    {},
+    {
+      "/api/integration-example-tests": (body: Record<string, unknown>): IntegrationPreview => {
+        const figures = (
+          body.figures as Array<{
+            id: string;
+            description: string;
+            unit: "number";
+          }>
+        ).map((figure) => ({ ...figure, value: 84 }));
+        return {
+          figures,
+          list: body.list
+            ? {
+                rows: [{ title: "Example Book", detail: null, progressPercent: 50 }],
+                remainingCount: 0,
+              }
+            : null,
+          failure: null,
+          figureFailures: {},
+          listFailure: null,
+        };
+      },
+    },
+  );
+
+  choose("Answers come from", "Pasted JSON");
+  type("Answer of data", '{"books": 84, "items": [{"title": "Example Book", "progress": 0.5}]}');
+  openTab("Figures");
+  type("Description", "Books");
+  type("Expression", "data.books");
+  openTab("List");
+  fireEvent.click(screen.getByLabelText("Show a list"));
+  type("Rows", "data.items");
+  type("Title", "title");
+
+  await waitFor(() => {
+    const banner = document.querySelector(".varanda-integration-reading");
+    expect(banner?.querySelector(".varanda-service-figure-value")?.textContent).toBe("84");
+    expect(banner?.querySelector(".varanda-service-list-title")?.textContent).toBe("Example Book");
+  });
+
+  // Unchecking the list hides the list immediately while keeping the remaining figure.
+  fireEvent.click(screen.getByLabelText("Show a list"));
+  expect(
+    document.querySelector(".varanda-integration-reading .varanda-service-list-title"),
+  ).toBeNull();
+  expect(
+    document.querySelector(".varanda-integration-reading .varanda-service-figure-value")
+      ?.textContent,
+  ).toBe("84");
+
+  // Clearing the figure's expression clears both the Banner preview and inline feedback immediately.
+  openTab("Figures");
+  type("Expression", "");
+  expect(document.querySelector(".varanda-integration-reading")).toBeNull();
+  expect(document.querySelector(".varanda-expression-feedback")).toBeNull();
+
+  // Re-entering an expression re-evaluates cleanly, and removing all figures clears the preview.
+  type("Expression", "data.books");
+  await waitFor(() => {
+    expect(
+      document.querySelector(".varanda-integration-reading .varanda-service-figure-value")
+        ?.textContent,
+    ).toBe("84");
+  });
+  press("Remove Books");
+  expect(document.querySelector(".varanda-integration-reading")).toBeNull();
+});
+
+test("does not fall back to stale figures or disabled list in Banner preview after a live service test", async () => {
+  showForm(
+    { edited },
+    {
+      "/api/integration-draft-tests": {
+        isSuccessful: true,
+        answers: { books: '{"books": 84, "items": [{"title": "Example Book"}]}' },
+        preview: {
+          figures: [{ id: "total", description: "Books", unit: "number", value: 84 }],
+          list: {
+            rows: [{ title: "Example Book", detail: null, progressPercent: null }],
+            remainingCount: 0,
+          },
+          failure: null,
+          figureFailures: {},
+          listFailure: null,
+        } satisfies IntegrationPreview,
+      },
+    },
+  );
+
+  openTab("List");
+  fireEvent.click(screen.getByLabelText("Show a list"));
+  type("Rows", "books.items");
+  type("Title", "title");
+  type("Test address", "http://nas:8080");
+  press("Test");
+
+  await waitFor(() => {
+    const banner = document.querySelector(".varanda-integration-reading");
+    expect(banner?.querySelector(".varanda-service-figure-value")?.textContent).toBe("84");
+    expect(banner?.querySelector(".varanda-service-list-title")?.textContent).toBe("Example Book");
+  });
+
+  fireEvent.click(screen.getByLabelText("Show a list"));
+  openTab("Figures");
+  press("Remove Books");
+  press("Remove Late");
+  press("Remove Size");
+
+  expect(document.querySelector(".varanda-integration-reading .varanda-service-figure")).toBeNull();
+  expect(
+    document.querySelector(".varanda-integration-reading .varanda-service-list-row"),
+  ).toBeNull();
+  expect(screen.getByText(/Nothing yet/)).toBeTruthy();
+});
+
 test("renders a collapsed syntax reference with localized examples in EN and PT", async () => {
   showForm();
   openTab("Figures");

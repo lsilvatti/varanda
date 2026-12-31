@@ -53,16 +53,11 @@ export function useLiveEvaluation({ draft, answers, seeded, debounceMs = 250 }: 
   );
   latestRequest.current = request;
   const key = request ? JSON.stringify(request) : undefined;
-  const hasAnswers = answers !== undefined && Object.keys(answers).length > 0;
 
   // Prefer a matching seeded preview from a manual test, otherwise the latest live result.
   const active =
-    seeded && seeded.key === key
-      ? seeded
-      : hasAnswers && evaluated && evaluated.key === key
-        ? evaluated
-        : undefined;
-  const lastPreview = hasAnswers ? (active?.preview ?? evaluated?.preview) : undefined;
+    key && seeded?.key === key ? seeded : key && evaluated?.key === key ? evaluated : undefined;
+  const lastPreview = key ? (active?.preview ?? evaluated?.preview) : undefined;
   const needsEvaluation = Boolean(request && key && active?.key !== key);
 
   useEffect(() => {
@@ -93,19 +88,19 @@ export function useLiveEvaluation({ draft, answers, seeded, debounceMs = 250 }: 
     };
   }, [debounceMs, key, needsEvaluation]);
 
-  // Clear stale results when answers disappear (e.g. switched source or cleared pasted JSON).
+  // Clear stale results when answers or evaluable expressions disappear.
   useEffect(() => {
-    if (!hasAnswers) {
+    if (!key) {
       sequence.current += 1;
       setEvaluated(undefined);
       setError(null);
       setIsPending(false);
     }
-  }, [hasAnswers]);
+  }, [key]);
 
   return {
     preview: lastPreview,
     isPending,
-    error: hasAnswers ? error : null,
+    error: key ? error : null,
   };
 }

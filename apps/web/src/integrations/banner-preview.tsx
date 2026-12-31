@@ -26,9 +26,10 @@ export function BannerPreview({ draft, preview }: Props) {
   const serviceName = draft.name.trim() || t("integrations.editor.preview.serviceName");
   const initial = [...serviceName][0] ?? "V";
 
-  // Follow the draft's current order and descriptions immediately, even before a re-evaluation.
+  // Follow the draft's current order, expressions and descriptions immediately, even before a re-evaluation.
   const evaluatedById = new Map(figures.map((figure) => [figure.id, figure]));
-  const orderedFigures = draft.figures.flatMap((figure, index) => {
+  const shownFigures = draft.figures.flatMap((figure, index) => {
+    if (!figure.expression.trim()) return [];
     const evaluated = evaluatedById.get(figure.id);
     if (!evaluated) return [];
     const label =
@@ -37,12 +38,13 @@ export function BannerPreview({ draft, preview }: Props) {
       t("integrations.editor.figure", { number: index + 1 });
     return [{ ...evaluated, label }];
   });
-  const shownFigures =
-    orderedFigures.length > 0
-      ? orderedFigures
-      : figures.map((figure) => ({ ...figure, label: written(figure.description) }));
 
-  const hasContent = shownFigures.length > 0 || Boolean(list && list.rows.length > 0);
+  const isListActive =
+    draft.hasList && draft.list.rows.trim() !== "" && draft.list.title.trim() !== "";
+  const shownList = isListActive ? list : null;
+  const shownListFailure = isListActive ? listFailure : null;
+
+  const hasContent = shownFigures.length > 0 || Boolean(shownList && shownList.rows.length > 0);
   const failedFigures = shownFigures.flatMap((figure) => {
     const reason = figureFailures[figure.id];
     return reason ? [{ id: figure.id, label: figure.label, reason }] : [];
@@ -78,25 +80,27 @@ export function BannerPreview({ draft, preview }: Props) {
                   ))}
                 </dl>
               )}
-              {list && <IntegrationRows {...list} />}
+              {shownList && <IntegrationRows {...shownList} />}
             </div>
           )}
         </div>
       </div>
-      {shownFigures.length === 0 && !list && !listFailure && (
+      {shownFigures.length === 0 && !shownList && !shownListFailure && (
         <HelpText>{t("integrations.editor.test.nothingRead")}</HelpText>
       )}
-      {list?.rows.length === 0 && <HelpText>{t("integrations.editor.test.emptyList")}</HelpText>}
+      {shownList?.rows.length === 0 && (
+        <HelpText>{t("integrations.editor.test.emptyList")}</HelpText>
+      )}
       {failedFigures.map(({ id, label, reason }) => (
         <div key={id} className="flex min-w-0 flex-col gap-0.5 text-sm">
           <p className="font-medium [overflow-wrap:anywhere]">{label}</p>
           <FailureText reason={reason} />
         </div>
       ))}
-      {listFailure && (
+      {shownListFailure && (
         <div className="flex min-w-0 flex-col gap-0.5 text-sm">
           <p className="font-medium">{t("integrations.details.list")}</p>
-          <FailureText reason={listFailure} />
+          <FailureText reason={shownListFailure} />
         </div>
       )}
     </div>

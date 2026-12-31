@@ -53,6 +53,7 @@ export function listFeedbackOf(
   t: TFunction,
 ): FieldFeedback | undefined {
   if (!preview || preview.failure) return undefined;
+  if (!list.rows.trim() || !list.title.trim()) return undefined;
   if (preview.listFailure) return part === "rows" ? { error: preview.listFailure } : undefined;
   if (!preview.list) return undefined;
   const { rows, remainingCount } = preview.list;
