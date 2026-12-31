@@ -72,10 +72,12 @@ test("settings have defaults, can be changed, and have limits", async () => {
     openNetworks: [],
     trustedProxies: [],
     customJavaScript: [],
+    integrationIntervalInSeconds: 30,
   });
 
   const changed = {
     checkIntervalInSeconds: 30,
+    integrationIntervalInSeconds: 30,
     searchEngine: "duckduckgo",
     opensInNewTab: true,
     temperatureUnit: "celsius",

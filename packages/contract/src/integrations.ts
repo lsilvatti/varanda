@@ -1,0 +1,358 @@
+import { z } from "zod";
+import { areUnique, nameSchema, secretSchema } from "./basics.ts";
+import type { Language } from "./index.ts";
+
+/** Raise it whenever a definition changes. An older Varanda refuses it instead of guessing. */
+export const integrationFormat = 1;
+
+// Limits against abuse, not targets.
+export const maximumExtraFields = 3;
+export const maximumRoutes = 5;
+export const maximumIntegrationFigures = 4;
+export const maximumListRows = 5;
+export const maximumExpressionLength = 1000;
+/** What an API answers is cut to this, so that it cannot break a Banner. */
+export const maximumResultTextLength = 200;
+
+/** Plain text, or one for each language. Ready-made definitions have them all. */
+const localizedTextSchema = (maximumLength: number) => {
+  const textSchema = z.string().trim().min(1).max(maximumLength);
+  const languages = { en: textSchema.optional(), pt: textSchema.optional() } satisfies Record<
+    Language,
+    unknown
+  >;
+  return z.union([
+    textSchema,
+    z.strictObject(languages).refine((texts) => Object.values(texts).some(Boolean)),
+  ]);
+};
+
+const labelSchema = localizedTextSchema(100);
+
+export type LocalizedText = z.infer<typeof labelSchema>;
+
+/** Falls back to English, and then to the first one there is. */
+export function textIn(text: LocalizedText, language: Language): string {
+  if (typeof text === "string") return text;
+  return text[language] ?? text.en ?? Object.values(text).find(Boolean) ?? "";
+}
+
+/**
+ * Usable in an expression without quotes. The names every object already has, such as "constructor",
+ * are refused, because looking one up would find something nobody wrote.
+ */
+const identifierSchema = z
+  .string()
+  .max(40)
+  .regex(/^[a-z][a-z0-9_]*$/i)
+  .refine((name) => !(name in {}));
+
+/** "{key}" stands for the key itself, and only in the pattern of a header. */
+const extraFieldNameSchema = identifierSchema.refine((name) => name !== "key");
+
+/** Those that would disguise a request, or change where it goes and how it is read. */
+const refusedHeaders =
+  /^(?:host|cookie|content-length|transfer-encoding|connection|origin|referer|te|upgrade|proxy-.*|x-forwarded-.*)$/i;
+
+const headerKeySchema = z.strictObject({
+  kind: z.literal("header"),
+  name: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9!#$%&'*+.^_`|~-]+$/i)
+    .refine((name) => !refusedHeaders.test(name)),
+  /** What is sent, with the key once, such as "Bearer {key}". */
+  pattern: z
+    .string()
+    .max(200)
+    .regex(/^[\x20-\x7e]*$/)
+    .refine((pattern) => /^[^{}]*\{key\}[^{}]*$/.test(pattern)),
+});
+
+const customKeySchemas = [
+  headerKeySchema,
+  z.strictObject({
+    kind: z.literal("query"),
+    name: z
+      .string()
+      .max(100)
+      .regex(/^[a-z0-9._~-]+$/i),
+  }),
+  z.strictObject({ kind: z.literal("none") }),
+] as const;
+
+/** Names code of Varanda that exchanges a login for a token, so only Varanda's own can use it. */
+const sessionKeySchema = z.strictObject({
+  kind: z.literal("session"),
+  login: z
+    .string()
+    .max(64)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+});
+
+const extraFieldSchema = z.strictObject({
+  /** A route has "{name}" where the value goes. */
+  name: extraFieldNameSchema,
+  label: labelSchema,
+  help: localizedTextSchema(500).optional(),
+  default: z.string().trim().max(200).optional(),
+});
+
+/**
+ * Whether what is asked is exactly what is read here, below the address of the Service. Beyond the
+ * obvious, a browser and a server read "%2e%2e" as "..", a backslash as a slash, and leave out a tab,
+ * so none is accepted, not even in the query. Check it again once the extra fields are filled in.
+ */
+export const isSafeRoute = (path: string) =>
+  /^\/(?:[a-z0-9\-._~!$&'()*+,;=:@/?[\]]|%[0-9a-f]{2})*$/i.test(path) &&
+  !/\/\/|\.\.|\/\.(?:[/?]|$)|%(?:2e|2f|5c|25)/i.test(path);
+
+const placeholders = /\{([^{}]*)\}/g;
+
+const routeSchema = z.strictObject({
+  /** Expressions find the answer by it. */
+  name: identifierSchema,
+  /** Always asked with GET, and always answered in JSON. */
+  path: z
+    .string()
+    .max(500)
+    // Not a digit, which could finish an encoded character such as "%2{field}".
+    .refine((path) => isSafeRoute(path.replace(placeholders, "x"))),
+});
+
+/** JMESPath. Whether it can be read is only known by whoever evaluates it. */
+const expressionSchema = z.string().trim().min(1).max(maximumExpressionLength);
+
+const numericUnits = [
+  "number",
+  /** From 0 to 100. */
+  "percentage",
+  /** From 0 to 1. */
+  "fraction",
+  "bytes",
+  "bytes-per-second",
+  /** In seconds. */
+  "duration",
+] as const;
+export const integrationUnits = [...numericUnits, "text"] as const;
+
+/** Stays the same when the figure is moved or described differently, so that hiding it lasts. */
+const figureIdSchema = z
+  .string()
+  .max(64)
+  .regex(/^[a-z0-9][a-z0-9_-]*$/i);
+
+const figureSchema = z.strictObject({
+  id: figureIdSchema,
+  description: labelSchema,
+  expression: expressionSchema,
+  unit: z.enum(integrationUnits),
+});
+
+const listSchema = z
+  .strictObject({
+    rows: expressionSchema,
+    /** These three are read in each row. */
+    title: expressionSchema,
+    detail: expressionSchema.optional(),
+    progress: expressionSchema.optional(),
+    /** Whether a finished one is 1 or 100. It cannot be told from the values. */
+    progressScale: z.enum(["fraction", "percentage"]).optional(),
+  })
+  .refine(
+    ({ progress, progressScale }) => (progress === undefined) === (progressScale === undefined),
+  );
+
+const definitionFields = {
+  integrationFormat: z.literal(integrationFormat),
+  name: nameSchema,
+  extraFields: z
+    .array(extraFieldSchema)
+    .max(maximumExtraFields)
+    .refine((fields) => areUnique(fields.map(({ name }) => name))),
+  routes: z
+    .array(routeSchema)
+    .min(1)
+    .max(maximumRoutes)
+    .refine((routes) => areUnique(routes.map(({ name }) => name))),
+  figures: z
+    .array(figureSchema)
+    .max(maximumIntegrationFigures)
+    .refine((figures) => areUnique(figures.map(({ id }) => id))),
+  list: listSchema.optional(),
+};
+
+type DefinitionParts = {
+  extraFields: { name: string }[];
+  routes: { path: string }[];
+  figures: unknown[];
+  list?: unknown;
+};
+
+/** What no part can tell by itself: that it shows something, and asks only for its own fields. */
+const isConsistent = ({ extraFields, routes, figures, list }: DefinitionParts) =>
+  (figures.length > 0 || list !== undefined) &&
+  routes.every(({ path }) =>
+    [...path.matchAll(placeholders)].every(([, name]) =>
+      extraFields.some((field) => field.name === name),
+    ),
+  );
+
+const builtInIntegrationSchema = z
+  .strictObject({
+    ...definitionFields,
+    origin: z.literal("builtin"),
+    key: z.discriminatedUnion("kind", [...customKeySchemas, sessionKeySchema]),
+  })
+  .refine(isConsistent);
+
+const customIntegrationSchema = z
+  .strictObject({
+    ...definitionFields,
+    origin: z.enum(["created", "imported"]),
+    key: z.discriminatedUnion("kind", customKeySchemas),
+  })
+  .refine(isConsistent);
+
+/**
+ * How to read figures from one kind of Service. It is data that may come from a stranger, so
+ * whatever is not known is refused. See ADR 0009.
+ */
+export const integrationDefinitionSchema = z.discriminatedUnion("origin", [
+  builtInIntegrationSchema,
+  customIntegrationSchema,
+]);
+
+/**
+ * For every definition that does not come with Varanda. Being ready-made is what allows a login
+ * with a session, so none can say that of itself.
+ */
+export function parseCustomIntegration(
+  definition: unknown,
+):
+  | { content: CustomIntegration }
+  | { refusal: "integration-too-new" | "integration-not-accepted" } {
+  const { data } = z.object({ integrationFormat: z.int() }).safeParse(definition);
+  if (data && data.integrationFormat > integrationFormat) return { refusal: "integration-too-new" };
+  const parsed = customIntegrationSchema.safeParse(definition);
+  return parsed.success ? { content: parsed.data } : { refusal: "integration-not-accepted" };
+}
+
+/** Of a ready-made one, such as "qbittorrent", or the UUID of one of the Administrator's own. */
+const integrationIdSchema = z
+  .string()
+  .max(64)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+
+/** What a Service adds to the definition, which has no address, key or value of its own. */
+export const serviceIntegrationSchema = z.object({
+  integrationId: integrationIdSchema,
+  key: secretSchema,
+  extraFields: z
+    .record(extraFieldNameSchema, z.string().trim().max(200))
+    .refine((values) => Object.keys(values).length <= maximumExtraFields),
+  hiddenFigures: z.array(figureIdSchema).max(maximumIntegrationFigures).refine(areUnique),
+  hidesList: z.boolean(),
+});
+
+const nothingPrivate: {
+  key: { kind: "none" };
+  extraFields: Record<string, never>;
+  hiddenFigures: [];
+  hidesList: false;
+} = { key: { kind: "none" }, extraFields: {}, hiddenFigures: [], hidesList: false };
+
+/** Which one it is tells the browser that there is something to ask for. The rest is left out. */
+export const visitorIntegrationSchema = serviceIntegrationSchema
+  .pick({ integrationId: true })
+  .transform(({ integrationId }) => ({ integrationId, ...nothingPrivate }));
+
+/** Below the least, a homelab would be asked all the time. */
+export const minimumIntegrationIntervalInSeconds = 10;
+export const usualIntegrationIntervalInSeconds = 30;
+/** Those the Settings offer. */
+export const integrationIntervalChoices = [10, 30, 60, 300] as const;
+
+/** Why there are no figures, for the Administrator alone. */
+export const integrationFailures = [
+  "missing-key",
+  "wrong-key",
+  /** One without a default that nobody filled in. */
+  "missing-extra-field",
+  /** It did not answer in time, or answered with a redirect, which is never followed. */
+  "unreachable",
+  "invalid-certificate",
+  /** Often the login page of a proxy. */
+  "not-json",
+  "answer-too-large",
+  /** A value is missing or has the wrong type. It is never shown as zero. */
+  "answer-changed",
+  /** It took too long, or more memory than it may. */
+  "expression-timeout",
+] as const;
+
+const failureSchema = z.enum(integrationFailures);
+const resultTextSchema = z.string().max(maximumResultTextLength);
+
+const numericResultSchema = z.object({
+  id: figureIdSchema,
+  description: labelSchema,
+  unit: z.enum(numericUnits),
+  value: z.number(),
+});
+const textResultSchema = numericResultSchema.extend({
+  unit: z.literal("text"),
+  value: resultTextSchema,
+});
+
+const listResultSchema = z.object({
+  rows: z
+    .array(
+      z.object({
+        title: resultTextSchema.min(1),
+        detail: resultTextSchema.nullable(),
+        progressPercent: z.number().min(0).max(100).nullable(),
+      }),
+    )
+    .max(maximumListRows),
+  /** How many more there are. */
+  remainingCount: z.int().min(0),
+});
+
+/** Of one Service, now. It describes itself, so that a Visitor never needs the definition. */
+export const integrationReportSchema = z.object({
+  /** Those that are shown, in order. Without a current value, it is null. */
+  figures: z
+    .array(
+      z.discriminatedUnion("unit", [
+        numericResultSchema.extend({ value: numericResultSchema.shape.value.nullable() }),
+        textResultSchema.extend({ value: textResultSchema.shape.value.nullable() }),
+      ]),
+    )
+    .max(maximumIntegrationFigures),
+  /** Null when there is none, when it is hidden and when it could not be read. */
+  list: listResultSchema.nullable(),
+  /** Always null for a Visitor, even when it failed. */
+  failure: failureSchema.nullable(),
+});
+
+/** Everything the definition has, also what the Service hides, so that it can be chosen. */
+export const integrationTestSchema = z.discriminatedUnion("isSuccessful", [
+  z.object({
+    isSuccessful: z.literal(true),
+    figures: z
+      .array(z.discriminatedUnion("unit", [numericResultSchema, textResultSchema]))
+      .max(maximumIntegrationFigures),
+    list: listResultSchema.nullable(),
+  }),
+  z.object({ isSuccessful: z.literal(false), reason: failureSchema }),
+]);
+
+export type IntegrationDefinition = z.infer<typeof integrationDefinitionSchema>;
+export type CustomIntegration = z.infer<typeof customIntegrationSchema>;
+export type IntegrationUnit = (typeof integrationUnits)[number];
+export type IntegrationFailure = (typeof integrationFailures)[number];
+export type IntegrationReport = z.infer<typeof integrationReportSchema>;
+export type IntegrationTest = z.infer<typeof integrationTestSchema>;
+export type ServiceIntegration = z.infer<typeof serviceIntegrationSchema>;
+export type VisitorIntegration = z.infer<typeof visitorIntegrationSchema>;

@@ -1,4 +1,4 @@
-import type { Settings } from "@varanda/contract";
+import { type Settings, usualIntegrationIntervalInSeconds } from "@varanda/contract";
 import type { SettingsStore } from "../../settings/ports.ts";
 import { readCustomCode, writeCustomCode } from "./custom-code.ts";
 import type { AppDatabase, Transaction } from "./open-database.ts";
@@ -30,11 +30,18 @@ export function readSettings(transaction: Transaction): Settings | undefined {
     })
     .from(settings)
     .get();
-  return saved && { ...saved, customJavaScript: readCustomCode(transaction, "javascript") };
+  return (
+    saved && {
+      ...saved,
+      // Planned: nothing asks an Integration yet, so there is no column for it.
+      integrationIntervalInSeconds: usualIntegrationIntervalInSeconds,
+      customJavaScript: readCustomCode(transaction, "javascript"),
+    }
+  );
 }
 
 export function writeSettings(transaction: Transaction, changed: Settings) {
-  const { customJavaScript, ...values } = changed;
+  const { customJavaScript, integrationIntervalInSeconds: _interval, ...values } = changed;
   transaction
     .insert(settings)
     .values(values)

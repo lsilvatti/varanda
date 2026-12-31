@@ -2,6 +2,7 @@ import {
   defaultHeader,
   type FigureChoice,
   type FigureKind,
+  type Group,
   type Server,
   type ServerReport,
   usualFigureChoices,
@@ -117,4 +118,47 @@ test("a Visitor receives the choices for what is shown, in order, and none of th
   ]);
   expect(visitorPageSchema.parse(seen)).toEqual(seen);
   expect(JSON.stringify(seen)).not.toMatch(/Secret|"memory"/);
+});
+
+test("a Visitor learns that a Service has an Integration, and nothing private about it", () => {
+  const group: Group = {
+    kind: "group",
+    id: "3f2b8c1e-5d4a-4f6b-8a7c-000000000001",
+    name: "Containers",
+    columns: 4,
+    isCollapsible: false,
+    background: null,
+    hasNameBackground: true,
+    serviceSurface: {},
+    services: [
+      {
+        id: "3f2b8c1e-5d4a-4f6b-8a7c-000000000002",
+        name: "Portainer",
+        url: "https://portainer.example.com",
+        shownAs: "banner",
+        surface: {},
+        isChecked: true,
+        isShortcut: false,
+        icon: null,
+        hasIconBackground: false,
+        checkAddress: null,
+        acceptsInvalidCertificate: false,
+        integration: {
+          integrationId: "portainer",
+          key: { kind: "stored" },
+          extraFields: { environment: "private-environment" },
+          hiddenFigures: ["private-figure"],
+          hidesList: true,
+        },
+      },
+    ],
+  };
+
+  const seen = pageForVisitors({ width: "normal", header: defaultHeader, blocks: [group] });
+
+  expect(seen.blocks).toMatchObject([
+    { services: [{ integration: { integrationId: "portainer" } }] },
+  ]);
+  expect(visitorPageSchema.parse(seen)).toEqual(seen);
+  expect(JSON.stringify(seen)).not.toMatch(/private|stored/);
 });

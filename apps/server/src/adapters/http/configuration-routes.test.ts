@@ -12,7 +12,30 @@ const readFormat = (format: number) =>
 const format1 = readFormat(1);
 const format2 = readFormat(2);
 const format3 = readFormat(3);
-const example: Export = readFormat(4);
+const format4 = readFormat(4);
+
+type OlderFile = Omit<Export, "page" | "settings"> & {
+  page: { blocks: { services?: object[] }[] };
+  settings: object;
+};
+
+/** What an Import fills in, for a file that did not have it yet. */
+const withIntegrations = <File extends OlderFile>(file: File) => ({
+  ...file,
+  page: {
+    ...file.page,
+    blocks: file.page.blocks.map((block) =>
+      block.services
+        ? {
+            ...block,
+            services: block.services.map((service) => ({ ...service, integration: null })),
+          }
+        : block,
+    ),
+  },
+  settings: { ...file.settings, integrationIntervalInSeconds: 30 },
+});
+const example = withIntegrations(format4) as Export;
 
 let context: ReturnType<typeof createTestApp>;
 let cookie: string;
@@ -94,8 +117,8 @@ test("an Export of format 2 still imports, and its Themes stay without an overla
   const exported = await readExport();
   expect(exported.format).toBe(4);
   expect(exported.appearance).toEqual(format2.appearance);
-  expect(exported.page).toEqual(withServerChoices(format2.page));
-  expect(exported.settings).toEqual(format2.settings);
+  expect(exported.page).toEqual(withServerChoices(withIntegrations(format2).page));
+  expect(exported.settings).toEqual(withIntegrations(format2).settings);
 });
 
 test("an Export of format 3 still imports, and its server shows what it did", async () => {
@@ -103,9 +126,17 @@ test("an Export of format 3 still imports, and its server shows what it did", as
 
   const exported = await readExport();
   expect(exported.format).toBe(4);
-  expect(exported.page).toEqual(withServerChoices(format3.page));
+  expect(exported.page).toEqual(withServerChoices(withIntegrations(format3).page));
   expect(exported.appearance).toEqual(format3.appearance);
-  expect(exported.settings).toEqual(format3.settings);
+  expect(exported.settings).toEqual(withIntegrations(format3).settings);
+});
+
+test("an Export of format 4 still imports, and its Services have no Integration", async () => {
+  await importFile(format4).expect(200);
+
+  const exported = await readExport();
+  expect(exported.page).toEqual(example.page);
+  expect(exported.settings).toEqual(example.settings);
 });
 
 test("an installation that nobody changed can be exported and imported", async () => {

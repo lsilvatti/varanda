@@ -28,6 +28,7 @@ const baseDraft: Draft = {
   logo: { id: null },
   favicon: { id: null },
   searchEngine: "google",
+  integrationInterval: 30,
   checkInterval: "60",
   opensInNewTab: false,
   temperatureUnit: "celsius",

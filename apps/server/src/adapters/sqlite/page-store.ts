@@ -62,7 +62,12 @@ function toPassword(password: string | null, isMissing: boolean): Server["passwo
 function toService(row: typeof service.$inferSelect): Service {
   const { groupId: _groupId, position: _position, ...values } = row;
   const { iconImageId: imageId, iconOnDarkImageId: onDarkImageId, ...details } = values;
-  return { ...details, icon: imageId === null ? null : { imageId, onDarkImageId } };
+  return {
+    ...details,
+    icon: imageId === null ? null : { imageId, onDarkImageId },
+    // Planned: no screen offers one yet, so there is no column for it.
+    integration: null,
+  };
 }
 
 /** Updates rows instead of recreating them, so data that refers to a Service survives an edit. */
@@ -79,8 +84,9 @@ export function writePage(transaction: Transaction, changed: Page) {
     else writeServer(transaction, block, position);
   }
   for (const { id: groupId, services } of groups) {
-    for (const [position, { id, icon, ...details }] of services.entries()) {
-      const values = {
+    for (const [position, values] of services.entries()) {
+      const { id, icon, integration: _integration, ...details } = values;
+      const row = {
         ...details,
         iconImageId: icon?.imageId ?? null,
         iconOnDarkImageId: icon?.onDarkImageId ?? null,
@@ -89,8 +95,8 @@ export function writePage(transaction: Transaction, changed: Page) {
       };
       transaction
         .insert(service)
-        .values({ id, ...values })
-        .onConflictDoUpdate({ target: service.id, set: values })
+        .values({ id, ...row })
+        .onConflictDoUpdate({ target: service.id, set: row })
         .run();
     }
   }

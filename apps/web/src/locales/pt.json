@@ -639,6 +639,8 @@
     "export-too-new": "Este arquivo é de uma versão mais nova da Varanda. Atualize esta primeiro. Nada foi alterado.",
     "icons-unreachable": "Não foi possível acessar a coleção de ícones. Verifique se o servidor tem acesso à internet, ou use uma imagem sua.",
     "image-not-accepted": "Esta imagem não foi aceita. Use um arquivo PNG, JPEG, WebP ou SVG de até 10 MB.",
+    "integration-not-accepted": "Esta não é uma integração completa da Varanda, ou ela pede algo que não é permitido. Nada foi adicionado.",
+    "integration-too-new": "Esta integração é de uma versão mais nova da Varanda. Atualize esta primeiro. Nada foi adicionado.",
     "internal-error": "O servidor não conseguiu responder. Consulte o log para ver os detalhes.",
     "invalid-request": "Alguma informação não é válida. Confira os campos e tente novamente.",
     "network-not-private": "Só redes privadas podem ser liberadas, como 192.168.1.0/24.",

@@ -67,6 +67,7 @@ export const newService = (): Service => ({
   hasIconBackground: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
+  integration: null,
 });
 
 export const withBlockAdded = (page: Page, block: Block): Page => ({

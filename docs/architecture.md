@@ -314,6 +314,8 @@ Still to build: the richer Page below.
 
 Planned for the Page:
 
+- An Integration is a definition in JSON, never code, so that one from a stranger can be read before it receives a key. See [ADR 0009](adr/0009-integrations-are-data-not-code.md). The format and its rules are in `packages/contract/src/integrations.ts`, but nothing reads a Service yet: the server neither stores the Integration of a Service nor the time between two questions, and no screen offers them.
+- A Visitor learns which Integration a Service has, because the browser needs to know that there is something to ask for. The key, the extra fields, what is hidden and why something failed stay with the Administrator.
 - The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
 - Keys used by Integrations are stored in the database, never sent back to the browser and left out of an Export, like the passwords for Glances.
 

@@ -52,6 +52,7 @@ const service = (name: string): Service => ({
   hasIconBackground: false,
   checkAddress: "http://private-check",
   acceptsInvalidCertificate: true,
+  integration: null,
 });
 const group = (name: string): Group => ({
   kind: "group",

@@ -5,7 +5,9 @@ import type {
   Page,
   Server,
   ServerReport,
+  Service,
   Settings,
+  VisitorIntegration,
   VisitorPage,
 } from "@varanda/contract";
 
@@ -27,6 +29,7 @@ export function pageForVisitors({ width, header, blocks }: Page): VisitorPage {
                 ...service,
                 checkAddress: null,
                 acceptsInvalidCertificate: false,
+                integration: integrationForVisitors(service.integration),
               })),
             }
           : {
@@ -45,6 +48,16 @@ export function pageForVisitors({ width, header, blocks }: Page): VisitorPage {
     ),
   };
 }
+
+/** Which one it is only tells the browser that there are figures to ask for. */
+const integrationForVisitors = (integration: Service["integration"]): VisitorIntegration | null =>
+  integration && {
+    integrationId: integration.integrationId,
+    key: { kind: "none" },
+    extraFields: {},
+    hiddenFigures: [],
+    hidesList: false,
+  };
 
 /** The custom JavaScript may hold keys to other services. */
 export const settingsForVisitors = (settings: Settings): Settings => ({

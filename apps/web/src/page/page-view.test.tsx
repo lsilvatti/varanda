@@ -42,6 +42,7 @@ const server = (overrides: Partial<Server> = {}): Server => ({
 const baseSettings: Settings = {
   customJavaScript: [],
   checkIntervalInSeconds: 60,
+  integrationIntervalInSeconds: 30,
   searchEngine: "google",
   opensInNewTab: false,
   temperatureUnit: "celsius",

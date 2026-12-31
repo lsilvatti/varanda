@@ -9,6 +9,8 @@ const statuses: Record<ErrorCode, number> = {
   "export-too-new": 400,
   "icons-unreachable": 502,
   "image-not-accepted": 400,
+  "integration-not-accepted": 400,
+  "integration-too-new": 400,
   "internal-error": 500,
   "invalid-request": 400,
   "network-not-private": 400,
