@@ -14,6 +14,7 @@ const server: Server = {
   name: "NAS",
   url: null,
   columns: 4,
+  isCollapsible: false,
   surface: {},
   address: "http://192.168.1.10:61208",
   username: "",

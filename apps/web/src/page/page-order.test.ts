@@ -26,6 +26,7 @@ const group = (id: string, ...services: string[]) => ({
   name: `Group ${id}`,
   kind: "group" as const,
   columns: 4,
+  isCollapsible: false,
   background: null,
   hasNameBackground: true,
   serviceSurface: {},

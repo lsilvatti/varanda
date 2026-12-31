@@ -61,6 +61,7 @@ test("custom code changes the Page and stays out of where it could do harm", asy
     name: "Touched",
     kind: "group" as const,
     columns: 4,
+    isCollapsible: false,
     background: null,
     hasNameBackground: true,
     serviceSurface: {},

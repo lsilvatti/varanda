@@ -1,7 +1,8 @@
-import type { Server, UsageMoment } from "@varanda/contract";
+import type { Server, ServerReport, UsageMoment } from "@varanda/contract";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { classes, LoadingText } from "../components/index.ts";
+import { BlockContent } from "../page/block-content.tsx";
 import { blockStyle, headingId } from "../page/block-layout.ts";
 import { useMoment } from "../page/status-text.tsx";
 import { useMeasures } from "../use-measures.ts";
@@ -15,18 +16,15 @@ type Props = ComponentProps<"section"> & {
   isSaved?: boolean;
   /** The name, with whatever goes beside it. */
   heading: ReactNode;
+  /** Shows only the heading. Undefined for one that cannot be collapsed. */
+  isCollapsed?: boolean | undefined;
 };
 
 /** The figures of one server, in its place on the Page. */
 export function ServerBlock(props: Props) {
-  const { server, surface, isSaved, heading, className, style, ...others } = props;
+  const { server, surface, isSaved, heading, isCollapsed, className, style, ...others } = props;
   const { id, name, columns, figuresShownAs, layout } = server;
-  const isPasswordMissing = server.password.kind === "missing";
-  const { t } = useTranslation();
-  const measures = useMeasures();
-  const momentOf = useMoment();
-  const { state, offlineSince, figures, history } = useServerReport(server, isSaved);
-  const content = figures && blockContent(figures, server);
+  const report = useServerReport(server, isSaved);
   return (
     <section
       {...others}
@@ -34,13 +32,32 @@ export function ServerBlock(props: Props) {
       data-id={id}
       data-name={name}
       data-columns={columns}
-      data-status={state}
+      data-status={report.state}
       data-shown-as={figuresShownAs}
       data-layout={layout}
+      data-collapsed={isCollapsed || undefined}
       className={classes("varanda-block varanda-server varanda-surface", className)}
       style={{ ...blockStyle(columns), ...surface, ...style }}
     >
       {heading}
+      <BlockContent isCollapsed={isCollapsed}>
+        <ServerContent server={server} report={report} isSaved={isSaved} />
+      </BlockContent>
+    </section>
+  );
+}
+
+type ContentProps = { server: Server; report: ServerReport; isSaved: boolean | undefined };
+
+function ServerContent({ server, report, isSaved }: ContentProps) {
+  const { state, offlineSince, figures, history } = report;
+  const isPasswordMissing = server.password.kind === "missing";
+  const { t } = useTranslation();
+  const measures = useMeasures();
+  const momentOf = useMoment();
+  const content = figures && blockContent(figures, server);
+  return (
+    <>
       {content && (
         <>
           <FigureItems figures={content.above} history={history} />
@@ -64,7 +81,7 @@ export function ServerBlock(props: Props) {
       {state === "unknown" && !isPasswordMissing && isSaved !== false && (
         <LoadingText className="varanda-server-note">{t("server.waiting")}</LoadingText>
       )}
-    </section>
+    </>
   );
 }
 

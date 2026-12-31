@@ -83,6 +83,9 @@
   },
   "block": {
     "add": "Add Block",
+    "isCollapsible": "Can be collapsed",
+    "isCollapsibleHelp": "Adds an arrow beside the name on the Page, which hides everything below it. Each browser remembers what was hidden. Here in the editor it is always open.",
+    "contents": "Contents of {{name}}",
     "kind": "Type",
     "kinds": {
       "group": "Group",
@@ -324,7 +327,8 @@
     "online": "Online",
     "onlineWithLatency": "Online, {{latency}} ms",
     "offline": "Offline since {{since}}",
-    "offlineShort": "Offline"
+    "offlineShort": "Offline",
+    "offlineCount": "{{count}} offline"
   },
   "weather": {
     "title": "Weather in {{city}}",

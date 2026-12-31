@@ -30,6 +30,7 @@ const baseServer: Server = {
   password: { kind: "none" },
   acceptsInvalidCertificate: false,
   columns: 6,
+  isCollapsible: false,
   surface: {},
   figuresShownAs: "meter",
   layout: "grid",

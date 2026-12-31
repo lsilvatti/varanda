@@ -33,13 +33,20 @@ const readExport = async (): Promise<Export> => (await send("get", "/export").ex
 const withServerChoices = (page: { blocks: { kind: string; hiddenFigures?: string[] }[] }) => ({
   ...page,
   blocks: page.blocks.map(({ hiddenFigures, ...block }) => {
-    if (block.kind !== "server") return block;
+    if (block.kind !== "server") return { ...block, isCollapsible: false };
     expect(hiddenFigures).toEqual(["uptime"]);
     const figureChoices = usualFigureChoices.map((choice) => ({
       ...choice,
       isShown: choice.kind !== "uptime",
     }));
-    return { ...block, url: null, figureChoices, layout: "grid", almostFullPercent: 90 };
+    return {
+      ...block,
+      isCollapsible: false,
+      url: null,
+      figureChoices,
+      layout: "grid",
+      almostFullPercent: 90,
+    };
   }),
 });
 

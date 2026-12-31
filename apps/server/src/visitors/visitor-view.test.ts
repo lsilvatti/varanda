@@ -91,6 +91,7 @@ test("a Visitor receives the choices for what is shown, in order, and none of th
     name: "NAS",
     url: "https://nas.local",
     columns: 4,
+    isCollapsible: false,
     surface: {},
     address: "http://nas:61208",
     username: "",

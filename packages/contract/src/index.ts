@@ -93,11 +93,18 @@ export const serviceSchema = z.object({
 export const pageColumns = 12;
 export const minimumBlockColumns = 3;
 
-export const groupSchema = z.object({
-  kind: z.literal("group"),
+/** What every Block has. */
+const blockFields = {
   id: idSchema,
   name: nameSchema,
   columns: z.int().min(minimumBlockColumns).max(pageColumns),
+  /** Whether the Page offers to hide what is below the name. Each browser remembers what is hidden. */
+  isCollapsible: z.boolean(),
+};
+
+export const groupSchema = z.object({
+  kind: z.literal("group"),
+  ...blockFields,
   /** Null for a Group without one, whose Services stand directly on the wallpaper. */
   background: surfaceSchema.nullable(),
   hasNameBackground: z.boolean(),
@@ -227,11 +234,9 @@ const passwordSchema = z.discriminatedUnion("kind", [
 
 export const serverSchema = z.object({
   kind: z.literal("server"),
-  id: idSchema,
-  name: nameSchema,
+  ...blockFields,
   /** Optional web link opened from the heading, such as Proxmox or TrueNAS. */
   url: webAddressSchema.nullable(),
-  columns: z.int().min(minimumBlockColumns).max(pageColumns),
   surface: surfaceSchema,
   /** Of the Glances that runs on it. */
   address: webAddressSchema,
@@ -693,7 +698,7 @@ function upgradeExport(file: unknown, format: number | undefined): unknown {
   if (!isRecord(file) || format === undefined || format < 1 || format >= exportFormat) return file;
   // Format 3 added the overlay of an image, and a Theme without one is complete.
   const themed = format === 1 ? withElementSurfaces(file) : file;
-  return { ...withServerChoices(themed), format: exportFormat };
+  return { ...withFixedBlocks(withServerChoices(themed)), format: exportFormat };
 }
 
 /** Format 2 gave each element of the Page a Surface of its own, and an image a way to fill. */
@@ -753,6 +758,16 @@ function withServerChoices(file: Record<string, unknown>) {
       almostFullPercent: usualAlmostFullPercent,
     };
   });
+  return { ...file, page: { ...page, blocks } };
+}
+
+/** Format 4 also added the choice to collapse a Block, which is off at first. */
+function withFixedBlocks(file: Record<string, unknown>) {
+  const page = isRecord(file.page) ? file.page : null;
+  if (!page || !Array.isArray(page.blocks)) return file;
+  const blocks = page.blocks.map((block) =>
+    isRecord(block) ? { ...block, isCollapsible: false } : block,
+  );
   return { ...file, page: { ...page, blocks } };
 }
 

@@ -34,14 +34,14 @@ test("finds a new Group and a new Service, which have yet to be filled in", () =
   expect(firstIncomplete(withBadLink)).toEqual({ kind: "service", id });
 });
 
-test("a Block of another kind keeps its place, name and width", () => {
-  const media = { ...newGroup(), name: "Media", columns: 6 };
+test("a Block of another kind keeps what both kinds have", () => {
+  const media = { ...newGroup(), name: "Media", columns: 6, isCollapsible: true };
   const other = newGroup();
   const both = withBlockAdded(withBlockAdded(empty, media), other);
 
   const changed = withBlockKindChanged(both, media.id, "server");
   expect(changed.blocks).toEqual([
-    { ...newServer(), id: media.id, name: "Media", columns: 6 },
+    { ...newServer(), id: media.id, name: "Media", columns: 6, isCollapsible: true },
     other,
   ]);
   expect(withBlockKindChanged(changed, media.id, "group")).toEqual(both);

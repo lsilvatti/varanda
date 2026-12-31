@@ -25,6 +25,7 @@ import {
   InputField,
 } from "../components/index.ts";
 import { AddressField, NameField } from "../page/checked-fields.tsx";
+import { CollapsibleField } from "../page/collapsible-field.tsx";
 import { MoveButtons, type Moves } from "../page/move-buttons.tsx";
 import { WidthSlider } from "../page/width-slider.tsx";
 import { ErrorMessage } from "../shell/index.ts";
@@ -185,6 +186,7 @@ export function ServerFields(props: Props) {
       </Disclosure>
       <WidthSlider columns={columns} onChange={(columns) => onChange({ columns }, "columns")} />
       <MoveButtons {...moves} />
+      <CollapsibleField block={server} onChange={onChange} />
       <Disclosure
         label={t("service.surface")}
         mark={Object.keys(surface).length > 0 ? customized : undefined}

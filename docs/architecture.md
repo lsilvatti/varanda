@@ -138,6 +138,12 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Text on a Surface takes whichever color can be read on it, calculated with what shows through. Opacity has no lower limit, because the Administrator sees the result, so with an image or a strong wallpaper this cannot be guaranteed. The panel says so below 50%.
 - Corners range from square to 40 pixels, which rounds the ends of a Banner completely. What stands in a corner, such as the icon of a Service or a button in the Header, follows it. A Header that reaches both edges of the window has no corners to round. Until a radius is chosen, corners come from the variables in [Customization](customization.md).
 - A Service that is offline ignores its own color and opacity, so that a problem still stands out.
+- The Administrator can let a Block be collapsed to its name, for a Page with more than fits in sight. This is off at first, and adds an arrow at the end of the row of the name. The whole row can be pressed, because the arrow alone is a small target, except for the link of a Server.
+  - Whether a Block is collapsed is not part of the Configuration. Each browser remembers its own, so that Visitors can collapse Blocks too, and nobody changes the Page of someone else.
+  - A collapsed Block still says when something in it is offline, or a problem would go unseen.
+  - While something is searched, every Block is open and has no arrow, because what was found must be seen. Afterwards the Blocks are as they were.
+  - A Block slides open and closed, so that it is seen where its content goes and why the Blocks below move. This is instant for whoever asks their system for less motion.
+  - The editor always shows Blocks open, since what is inside has to be reached.
 - The Page can be Normal (1360 pixels), Wide (1760) or Full, for large monitors. The top and the Settings follow it, so that nothing jumps between screens. The browser remembers the width, so that it does not change while a screen opens.
 - On a wider Page the 12 columns grow, so that the order and the lines of Blocks stay the same. Tiles keep their size, and more of them fit on a line.
 

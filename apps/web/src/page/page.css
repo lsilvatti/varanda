@@ -18,9 +18,13 @@
 
   .varanda-block {
     --space-beside: var(--varanda-gap);
+    --collapse-time: 0.2s;
     position: relative;
     min-width: 0;
 
+    @media (prefers-reduced-motion: reduce) {
+      --collapse-time: 0s;
+    }
     @container groups (width >= 35rem) {
       grid-column: span var(--medium-span);
     }
@@ -99,13 +103,132 @@
     margin-bottom: 0.75rem;
   }
 
+  /* The plate of the name, when there is one, is this whole row. */
+  .varanda-block-heading {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: var(--varanda-control-height);
+    transition: margin-bottom var(--collapse-time) ease-out;
+
+    .varanda-group > & {
+      width: auto;
+      margin-bottom: 0.75rem;
+    }
+    .varanda-server > & {
+      margin-bottom: 0.5rem;
+    }
+    [data-layout="compact"] > & {
+      margin-bottom: 0.25rem;
+    }
+    .varanda-block[data-collapsed] > & {
+      margin-bottom: 0;
+    }
+    & > h2 {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    /* Above what the button covers. */
+    & a {
+      position: relative;
+      z-index: 1;
+    }
+  }
+
+  /*
+   * Slides by its height alone. Fading would make it lose the blur of what lies behind its Services.
+   */
+  .varanda-block-content {
+    display: grid;
+    grid-template-rows: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    transition: grid-template-rows var(--collapse-time) ease-out;
+
+    & > * {
+      min-height: 0;
+      /* Cut only until it is open, or the shadows of the Services would be cut too. */
+      transition:
+        overflow 0s var(--collapse-time) allow-discrete,
+        visibility var(--collapse-time);
+    }
+    .varanda-block[data-collapsed] > & {
+      grid-template-rows: 0fr;
+
+      & > * {
+        overflow: clip;
+        visibility: hidden;
+        transition: visibility var(--collapse-time);
+      }
+    }
+  }
+
+  .varanda-collapse {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+
+    /* The whole row is pressed, as a lone arrow is a small target. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: var(--surface-radius, var(--varanda-control-radius));
+    }
+    &:focus-visible {
+      outline: none;
+      box-shadow: none;
+    }
+    &:focus-visible::after {
+      outline: 2px solid currentColor;
+      outline-offset: -2px;
+    }
+    & > svg {
+      rotate: var(--turn, 0deg);
+      transition: rotate var(--collapse-time) ease-out;
+    }
+    &[aria-expanded="true"] {
+      --turn: 180deg;
+    }
+  }
+
+  .varanda-collapse-problem {
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--varanda-control-radius);
+    background-color: var(--varanda-offline);
+    color: var(--varanda-on-offline);
+    font-weight: 600;
+    font-size: 0.875rem;
+    white-space: nowrap;
+
+    /* Already on that color. */
+    .varanda-server & {
+      padding: 0;
+      background-color: transparent;
+      color: inherit;
+    }
+  }
+
   .varanda-server {
     padding: 0.875rem 1.125rem 1.125rem;
+    transition: padding-block var(--collapse-time) ease-out;
 
     &[data-status="offline"] {
       background-color: var(--varanda-offline);
       color: var(--varanda-on-offline);
       backdrop-filter: none;
+    }
+  }
+
+  /* Even above and below, as nothing follows the name. */
+  .varanda-server[data-collapsed] {
+    padding-block: 0.875rem;
+
+    &[data-layout="compact"] {
+      padding-block: 0.5rem;
     }
   }
 
@@ -149,7 +272,7 @@
     .varanda-figures + & {
       margin-top: 1rem;
     }
-    [data-status="offline"] > & {
+    [data-status="offline"] & {
       color: inherit;
     }
   }
@@ -350,6 +473,9 @@
 
     & > .varanda-server-name {
       margin-bottom: 0.25rem;
+      font-size: 1rem;
+    }
+    & > .varanda-block-heading > .varanda-server-name {
       font-size: 1rem;
     }
     & .varanda-figures {
@@ -1201,10 +1327,10 @@
   }
 
   .varanda-group[data-has-bare-name] {
-    & > .varanda-group-name {
+    & > :is(.varanda-group-name, .varanda-block-heading) {
       padding-inline: 0;
     }
-    & > :is(.varanda-group-name, .varanda-group-tools),
+    & > :is(.varanda-group-name, .varanda-group-tools, .varanda-block-heading),
     & > .varanda-group-tools > .varanda-button {
       background-color: transparent;
       color: var(--group-ink);

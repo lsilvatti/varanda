@@ -50,6 +50,7 @@ export const group = sqliteTable("group", {
   id: text().primaryKey(),
   name: text().notNull(),
   columns: integer().notNull().default(4),
+  isCollapsible: integer("is_collapsible", { mode: "boolean" }).notNull().default(false),
   background: surface("background"),
   hasNameBackground: integer("has_name_background", { mode: "boolean" }).notNull().default(true),
   serviceSurface: surface("service_surface").notNull().default({}),
@@ -63,6 +64,7 @@ export const server = sqliteTable("server", {
   /** Optional web link opened from the heading. */
   url: text(),
   columns: integer().notNull(),
+  isCollapsible: integer("is_collapsible", { mode: "boolean" }).notNull().default(false),
   surface: surface("surface").notNull(),
   address: text().notNull(),
   username: text().notNull(),
