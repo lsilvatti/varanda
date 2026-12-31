@@ -1,0 +1,50 @@
+name: Ready-made Integration
+description: Propose a new ready-made Integration or an update to an existing one
+title: "Integration: "
+labels: ["integration"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share an Integration exported from Varanda so it can be reviewed and added as a ready-made Integration.
+        Before submitting, remove all private data (hostnames, IP addresses, API keys, tokens, emails, usernames, or private titles) from the example API answers.
+        A maintainer will review every `GET` route for side effects and verify the fixtures before merging.
+
+  - type: input
+    id: program-version
+    attributes:
+      label: Tested program and version
+      description: Name and exact version of the program whose API answers you tested this Integration against.
+      placeholder: "e.g. Jellyfin 10.10.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: integration-file
+    attributes:
+      label: Exported Integration File JSON
+      description: Paste the full JSON exported from Varanda (Settings -> Integrations -> Export).
+      render: json
+    validations:
+      required: true
+
+  - type: textarea
+    id: example-answers
+    attributes:
+      label: Sanitized example API answer(s)
+      description: |
+        Provide one sanitized JSON response per route defined in the Integration File, labelled with the route name (for example `counts.json`, `sessions.json`).
+        Remove all secrets, tokens, private hostnames, IP addresses, and personal data.
+      render: json
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: review-checklist
+    attributes:
+      label: Submission checks
+      options:
+        - label: I removed all secrets, credentials, private hostnames, and personal data from the example API answers.
+          required: true
+        - label: I verified that every route uses a read-only `GET` endpoint with no side effects.
+          required: true
