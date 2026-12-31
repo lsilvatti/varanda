@@ -123,6 +123,8 @@ test.each([
   [403, "wrong-key"],
   [400, "route-refused"],
   [404, "route-refused"],
+  [408, "busy"],
+  [429, "busy"],
   [499, "route-refused"],
   [500, "unreachable"],
   [503, "unreachable"],

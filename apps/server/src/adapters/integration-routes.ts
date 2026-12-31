@@ -71,6 +71,7 @@ async function readAnswer(response: IncomingMessage) {
   try {
     const { statusCode = 0 } = response;
     if (statusCode === 401 || statusCode === 403) throw new IntegrationError("wrong-key");
+    if (statusCode === 408 || statusCode === 429) throw new IntegrationError("busy");
     // The Service is running, so what was asked is wrong. A 5xx can also be a proxy in front of it.
     if (statusCode >= 400 && statusCode < 500) throw new IntegrationError("route-refused");
     if (statusCode < 200 || statusCode > 299) throw new IntegrationError("unreachable");

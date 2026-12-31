@@ -297,6 +297,8 @@ export const integrationFailures = [
   "unreachable",
   /** It answered that there is nothing it can give there, such as with a 404. */
   "route-refused",
+  /** It cannot answer right now, as a 408 or 429 says. Nothing is set wrongly. */
+  "busy",
   "invalid-certificate",
   /** Often the login page of a proxy. */
   "not-json",

@@ -327,6 +327,14 @@ test("points at the values and the address when the Service answers without the 
   expect(screen.queryByText(/did not answer/)).toBeNull();
 });
 
+test("asks to wait, and to correct nothing, when the Service cannot answer right now", async () => {
+  await edit({ integration: portainer }, { testResult: { isSuccessful: false, reason: "busy" } });
+
+  click("Test");
+  expect(await screen.findByText(/cannot answer right now/)).toBeTruthy();
+  expect(screen.queryByText(/Check (that|the values)/)).toBeNull();
+});
+
 test("keeps everything on a Tile, and says that figures appear on a Banner", async () => {
   await edit({ integration: { ...portainer, extraFields: { environment: "4" } } });
 

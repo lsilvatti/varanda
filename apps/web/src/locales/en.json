@@ -161,6 +161,7 @@
       "wrong-extra-field": "A value above would lead outside this Service. Correct it and test again.",
       "unreachable": "The Service did not answer, or redirected elsewhere. Check that it is running and that the address is the Service itself. Use the Check Address for an internal one.",
       "route-refused": "The Service answered, but not with what was asked. Check the values above, and that the address is the start of the Service, not one of its pages.",
+      "busy": "The Service cannot answer right now, perhaps because it receives too many requests. Wait a moment and test again.",
       "invalid-certificate": "The certificate is not valid. If you trust this Service, accept an invalid certificate and test again.",
       "not-json": "The answer was not data, often the login page of a proxy. Set a Check Address that reaches the Service directly.",
       "answer-too-large": "The answer is larger than Varanda reads. Check that the address is the right one.",
