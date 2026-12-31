@@ -458,6 +458,8 @@
     display: flex;
     flex-direction: column;
     gap: 1rem;
+    /* Runs again each time it stops being hidden. */
+    animation: varanda-fade var(--varanda-motion-quick) ease-out;
 
     &[hidden] {
       display: none;
@@ -574,6 +576,8 @@
     border-radius: var(--varanda-panel-radius);
     background-color: var(--varanda-panel);
     color: var(--varanda-ink);
+    /* Closing takes no time, because it is removed at once. */
+    animation: varanda-enter var(--varanda-motion-normal) ease-out;
 
     &[data-size="small"] {
       max-width: 26rem;
@@ -587,6 +591,7 @@
     }
     &::backdrop {
       background-color: rgb(0 0 0 / 0.5);
+      animation: varanda-fade var(--varanda-motion-normal) ease-out;
     }
     &:has(> .varanda-dialog-footer) {
       max-height: calc(100dvh - 2rem);
@@ -657,6 +662,9 @@
     &::-webkit-details-marker {
       display: none;
     }
+    & .varanda-icon {
+      transition: rotate var(--varanda-motion-quick) ease-out;
+    }
     [open] > & .varanda-icon {
       rotate: 180deg;
     }
@@ -682,11 +690,28 @@
     gap: 1rem;
     min-width: 0;
     padding-block: 0.5rem;
+
+    [open] > & {
+      animation: varanda-fade var(--varanda-motion-quick) ease-out;
+    }
   }
 
   @keyframes varanda-appear {
     from {
       visibility: hidden;
+    }
+  }
+
+  @keyframes varanda-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes varanda-enter {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
     }
   }
 }

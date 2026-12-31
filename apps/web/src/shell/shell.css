@@ -463,6 +463,34 @@
     min-width: 3.25rem;
   }
 
+  /*
+   * What a button in the Header opens. It leaves faster than it comes, and lets a press through as
+   * soon as it is closed.
+   */
+  :is(.varanda-menu, .varanda-weather-details) {
+    opacity: 0;
+    translate: 0 -0.25rem;
+    pointer-events: none;
+    transition:
+      opacity var(--varanda-motion-quick) ease-in,
+      translate var(--varanda-motion-quick) ease-in,
+      overlay var(--varanda-motion-quick) allow-discrete,
+      display var(--varanda-motion-quick) allow-discrete;
+
+    &:popover-open {
+      opacity: 1;
+      translate: none;
+      pointer-events: auto;
+      transition-duration: var(--varanda-motion-normal);
+      transition-timing-function: ease-out;
+
+      @starting-style {
+        opacity: 0;
+        translate: 0 -0.25rem;
+      }
+    }
+  }
+
   .varanda-menu {
     position: fixed;
     inset: 5.5rem 1rem auto auto;

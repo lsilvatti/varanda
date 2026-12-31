@@ -22,6 +22,8 @@ type Props = {
   onComplain: () => void;
   /** For something new, which starts with its name. */
   startsInField: boolean;
+  /** Whether no panel was there before it. Going on to something else must not look like opening. */
+  opens: boolean;
   onSettle: () => void;
   onClose: () => void;
   children: ReactNode;
@@ -29,7 +31,7 @@ type Props = {
 
 /** Beside what is being edited and never over it. Below it on a phone. Give it a key per subject. */
 export function EditorPanel(props: Props) {
-  const { title, subjectId, isIncomplete, complaints, startsInField, children } = props;
+  const { title, subjectId, isIncomplete, complaints, startsInField, opens, children } = props;
   const { onComplain, onSettle, onClose } = props;
   const { t } = useTranslation();
   const form = useRef<HTMLFormElement>(null);
@@ -112,6 +114,7 @@ export function EditorPanel(props: Props) {
       noValidate
       aria-label={title}
       data-side={side}
+      data-opens={opens || undefined}
       className="varanda-editor-panel"
       {...settlingWith(onSettle)}
       onSubmit={(event) => {

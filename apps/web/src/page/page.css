@@ -1112,6 +1112,9 @@
     &:focus:not(:focus-visible) {
       outline: none;
     }
+    &[data-opens] {
+      animation: varanda-enter var(--varanda-motion-normal) ease-out;
+    }
   }
 
   /* So that the last Block can still be scrolled above the panel on a phone. */
@@ -1138,6 +1141,10 @@
     background-color: var(--varanda-panel);
     box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2);
 
+    /* Always on the page, and hidden from sight while it has nothing to say. */
+    &:not(.sr-only) {
+      animation: varanda-enter var(--varanda-motion-normal) ease-out;
+    }
     & p {
       min-width: 0;
       overflow-wrap: anywhere;

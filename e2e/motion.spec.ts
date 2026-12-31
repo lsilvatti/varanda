@@ -82,3 +82,50 @@ test("a button answers to the pointer and to a press", async ({ page }) => {
   await page.mouse.up();
   await restore();
 });
+
+/** The names of what is moving in an element and everything it holds. */
+const movingIn = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .evaluate((element) =>
+      element
+        .getAnimations({ subtree: true })
+        .map((animation) =>
+          animation instanceof CSSAnimation
+            ? animation.animationName
+            : (animation as CSSTransition).transitionProperty,
+        ),
+    );
+
+test("what opens comes in, takes Escape at once, and stays still with less motion", async ({
+  page,
+}) => {
+  const restore = await openPageWith(page, ["Attic", "Cellar"]);
+  // Slow enough to look at on the way.
+  await page.addStyleTag({ content: ":root { --varanda-motion-normal: 5s }" });
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  expect(await movingIn(page, "#main-menu")).toContain("opacity");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#main-menu")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Menu" })).toBeFocused();
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Edit page" }).click();
+  await page.getByRole("button", { name: "Edit Attic", exact: true }).click();
+  expect(await movingIn(page, ".varanda-editor-panel")).toContain("varanda-enter");
+  await page.getByRole("button", { name: "Edit Cellar", exact: true }).click();
+  expect(await movingIn(page, ".varanda-editor-panel")).not.toContain("varanda-enter");
+
+  await page.getByLabel("Group name", { exact: true }).fill("Basement");
+  await page.getByRole("link", { name: "Cancel" }).click();
+  expect(await movingIn(page, "dialog")).toContain("varanda-enter");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog")).toHaveCount(0);
+
+  await page.addStyleTag({ content: ":root { --varanda-motion-normal: 0s }" });
+  await page.getByRole("link", { name: "Cancel" }).click();
+  expect(await movingIn(page, "dialog")).toEqual([]);
+  await page.getByRole("button", { name: "Leave without saving" }).click();
+  await restore();
+});

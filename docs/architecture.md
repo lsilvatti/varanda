@@ -228,6 +228,9 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - There are three durations, from 100 to 300 milliseconds, all of them [variables](customization.md#variables). For whoever asks their system for less motion they are zero, so everything becomes instant. There is no setting for it, because the system already has one.
 - What is pressed only changes color. It never moves or shrinks, because a button that moves while pressed may not be clicked.
 - A Service and a Shortcut rise a little under the pointer, and a Status that changes fades to its color, both only on the Page. In the editor and in the preview of a Theme, colors would lag behind whoever is choosing them.
+- The menu, the weather, the windows, the panel of the editor and "Deleted" come in with a fade and a few pixels of movement. The menu and the weather also fade out. The others leave at once, because React removes them when they close, and keeping them for a fade would delay whatever comes next.
+- The panel of the editor comes in only when none was open. Going from one Block to another repeats nothing, because that is done many times in a row.
+- What takes the place of something else, as a tab or a section of the Settings, only fades, so that the place itself stays still.
 
 ## Themes
 
