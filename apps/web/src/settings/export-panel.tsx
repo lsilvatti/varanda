@@ -29,7 +29,8 @@ export function ExportPanel({ settings, hasUnsavedChanges, ...props }: Props) {
         </Button>
         <FileButton
           accept={jsonFileTypes}
-          disabled={hasUnsavedChanges || reading.isPending}
+          disabled={hasUnsavedChanges}
+          isBusy={reading.isPending}
           onClick={() => download.reset()}
           onFile={(file) => reading.mutate(file)}
         >

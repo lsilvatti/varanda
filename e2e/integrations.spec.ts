@@ -501,3 +501,96 @@ test("Import review dialog keeps a failed import error visible above the fold", 
     await expect(review).toHaveCount(0);
   }
 });
+
+test("keyboard focus returns to the trigger after closing Integration dialogs", async ({
+  page,
+}) => {
+  const createdIds: string[] = [];
+  const validFile = {
+    integrationFormat: 1,
+    name: "Keyboard Focus Check",
+    key: { kind: "none" },
+    extraFields: [],
+    routes: [{ name: "status", path: "/api/status" }],
+    figures: [{ id: "count", description: "Count", expression: "status.count", unit: "number" }],
+  };
+
+  try {
+    await page.goto("/");
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+    await page.goto("/settings");
+    await openSection(page, "Integrations");
+
+    const section = page.getByRole("region", { name: "Integrations" });
+    const importButton = section.getByRole("button", { name: "Import Integration File" });
+    const pickFile = async (name: string) => {
+      const chooser = page.waitForEvent("filechooser");
+      await importButton.focus();
+      await page.keyboard.press("Enter");
+      await (await chooser).setFiles({
+        name: "keyboard-focus.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify({ ...validFile, name })),
+      });
+    };
+    const tabTo = async (target: ReturnType<typeof page.getByRole>) => {
+      for (let step = 0; step < 30; step += 1) {
+        if (await target.evaluate((element) => element === document.activeElement)) return;
+        await page.keyboard.press("Tab");
+      }
+      throw new Error("Could not reach button with Tab");
+    };
+
+    // Review dialog: Cancel with keyboard returns focus to "Import Integration File".
+    await pickFile("Keyboard Focus Cancel");
+    const review = page.getByRole("dialog", { name: "Review Integration File" });
+    await expect(review).toBeVisible();
+    await tabTo(review.getByRole("button", { name: "Cancel" }));
+    await page.keyboard.press("Enter");
+    await expect(review).toHaveCount(0);
+    await expect(importButton).toBeFocused();
+
+    // Review dialog: Import Integration with keyboard returns focus to "Import Integration File".
+    await pickFile("Keyboard Focus Import");
+    await expect(review).toBeVisible();
+    await tabTo(review.getByRole("button", { name: "Import Integration" }));
+    await page.keyboard.press("Enter");
+    await expect(review).toHaveCount(0);
+    await expect(section.getByRole("status")).toHaveText("Keyboard Focus Import was imported.");
+    await expect(importButton).toBeFocused();
+
+    // View dialog: Close with keyboard returns focus to "View Jellyfin".
+    const viewButton = section.getByRole("button", { name: "View Jellyfin" });
+    await viewButton.focus();
+    await page.keyboard.press("Enter");
+    const viewDialog = page.getByRole("dialog", { name: "Jellyfin" });
+    await expect(viewDialog).toBeVisible();
+    await tabTo(viewDialog.getByRole("button", { name: "Close" }));
+    await page.keyboard.press("Enter");
+    await expect(viewDialog).toHaveCount(0);
+    await expect(viewButton).toBeFocused();
+
+    // View dialog: Duplicate with keyboard returns focus to "View Jellyfin".
+    await page.keyboard.press("Enter");
+    await expect(viewDialog).toBeVisible();
+    await tabTo(viewDialog.getByRole("button", { name: "Duplicate" }));
+    await page.keyboard.press("Enter");
+    await expect(viewDialog).toHaveCount(0);
+    await expect(section.getByRole("status")).toHaveText("Jellyfin copy was added.");
+    await expect(viewButton).toBeFocused();
+
+    const list = (await (await page.request.get("/api/integrations")).json()) as {
+      integrations: { id: string; definition: { name: string } }[];
+    };
+    for (const name of ["Keyboard Focus Import", "Jellyfin copy"]) {
+      const created = list.integrations.find((item) => item.definition.name === name);
+      if (created) createdIds.push(created.id);
+    }
+  } finally {
+    for (const id of createdIds) {
+      await page.request.delete(`/api/integrations/${id}`);
+    }
+  }
+});

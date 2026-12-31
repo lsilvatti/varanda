@@ -586,6 +586,7 @@ test("a new Theme is saved and used at once, leaving other changes unsaved", asy
   await dialog.getByRole("button", { name: "Save & use now" }).click();
 
   await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Create a Theme" })).toBeFocused();
   await expect(page.getByRole("radio", { name: "At once" })).toBeChecked();
   await expect(document).toHaveAttribute("data-theme", /^[0-9a-f-]{36}$/);
   await expect(name).toHaveValue("Not saved yet");

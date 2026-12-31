@@ -160,7 +160,7 @@ export function IntegrationFields({
                 <div className="flex flex-wrap items-center gap-2">
                   <FileButton
                     accept={jsonFileTypes}
-                    disabled={isReadingFile}
+                    isBusy={isReadingFile}
                     onFile={onImportIntegrationFile}
                   >
                     {t("integrations.import")}

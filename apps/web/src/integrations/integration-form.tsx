@@ -94,6 +94,7 @@ export function IntegrationForm({ edited, usedBy, onClose, onChangedChange }: Pr
   const send = (definition: CustomIntegration) => save.mutate(definition, { onSuccess: close });
 
   function submit() {
+    if (save.isPending) return;
     const definition = definitionOf(draft, edited?.definition.origin ?? "created");
     if (!definition) {
       // Every field is right, so what is missing is something to show.
@@ -129,7 +130,7 @@ export function IntegrationForm({ edited, usedBy, onClose, onChangedChange }: Pr
             <ErrorMessage error={save.error} />
             <Actions>
               <Button onClick={cancel}>{t("actions.cancel")}</Button>
-              <Button type="submit" form={formId} variant="primary" disabled={save.isPending}>
+              <Button type="submit" form={formId} variant="primary" isBusy={save.isPending}>
                 {t("integrations.editor.save")}
               </Button>
             </Actions>

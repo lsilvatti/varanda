@@ -1,5 +1,6 @@
-import { type ComponentProps, type ReactNode, useEffect, useId, useRef } from "react";
+import { type ComponentProps, type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { classes } from "./classes.ts";
+import { mergeRefs } from "./merge-refs.ts";
 import { Title } from "./title.tsx";
 
 type Props = Omit<ComponentProps<"dialog">, "onClose" | "title"> & {
@@ -29,11 +30,23 @@ export function Dialog({
   onDismiss,
   className,
   children,
+  ref,
   ...props
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const ignoredClose = useRef(0);
   const titleId = useId();
-  useEffect(() => dialog.current?.showModal(), []);
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (!element.open) element.showModal();
+    return () => {
+      // Close before React removes the element, so the browser returns the focus to where it was.
+      if (!element.open || typeof element.close !== "function") return;
+      ignoredClose.current += 1;
+      element.close();
+    };
+  }, []);
   const heading = (
     <div className="varanda-dialog-heading">
       <Title as="h2" id={titleId}>
@@ -46,11 +59,17 @@ export function Dialog({
   return (
     <dialog
       {...props}
-      ref={dialog}
+      ref={mergeRefs(dialog, ref)}
       aria-labelledby={titleId}
       data-size={size}
       className={classes("varanda-dialog", className)}
-      onClose={(event) => onClose(event.currentTarget.returnValue)}
+      onClose={(event) => {
+        if (ignoredClose.current > 0) {
+          ignoredClose.current -= 1;
+          return;
+        }
+        onClose(event.currentTarget.returnValue);
+      }}
       // Stopped at the key, because browsers do not let a second Escape be refused later.
       onKeyDown={(event) => {
         if (!onDismiss || event.key !== "Escape" || event.nativeEvent.isComposing) return;

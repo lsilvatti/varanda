@@ -139,7 +139,11 @@ test("canceling discards the import without calling onAccept", () => {
   expect(screen.getByText("Query parameter apikey")).toBeTruthy();
   expect(screen.getByText("Not included")).toBeTruthy();
 
+  const dialog = screen.getByRole<HTMLDialogElement>("dialog", { name: "Review Integration File" });
+  const closeSpy = vi.spyOn(dialog, "close");
+
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(closeSpy).toHaveBeenCalledOnce();
   expect(onClose).toHaveBeenCalledOnce();
   expect(onAccept).not.toHaveBeenCalled();
 });

@@ -179,6 +179,7 @@ export function ThemeForm({
   const isSaving = save.isPending || choice.isPending;
 
   function submit(isToBeChosen: boolean) {
+    if (isSaving) return;
     choice.reset();
     const finish = (id: ThemeId) =>
       isToBeChosen ? choice.mutate(id, { onSuccess: onClose }) : onClose();
@@ -322,7 +323,7 @@ export function ThemeForm({
             <Actions>
               <Button onClick={cancel}>{t("actions.cancel")}</Button>
               {choose && (
-                <Button disabled={isSaving} onClick={saveAndChoose}>
+                <Button isBusy={isSaving} onClick={saveAndChoose}>
                   {t("theme.saveAndUse")}
                 </Button>
               )}
@@ -330,7 +331,7 @@ export function ThemeForm({
                 type="submit"
                 form={formId}
                 variant="primary"
-                disabled={isSaving}
+                isBusy={isSaving}
                 onClick={(event) => {
                   if (!isMissingImage) return;
                   event.preventDefault();

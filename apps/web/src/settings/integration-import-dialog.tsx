@@ -1,4 +1,5 @@
 import { type IntegrationFile, type Language, textIn } from "@varanda/contract";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Actions, Button, Dialog, Disclosure, HelpText, Title } from "../components/index.ts";
 import { ErrorMessage } from "../shell/index.ts";
@@ -27,6 +28,7 @@ export function IntegrationImportDialog({
   onClose,
 }: Props) {
   const { t, i18n } = useTranslation();
+  const dialog = useRef<HTMLDialogElement>(null);
   const language: Language = i18n.resolvedLanguage === "pt" ? "pt" : "en";
   const savedName = importedIntegrationName(file.name, existingNames);
   const isRenamed = savedName !== file.name;
@@ -53,19 +55,20 @@ export function IntegrationImportDialog({
 
   return (
     <Dialog
+      ref={dialog}
       size="large"
       title={t("integrations.importReview.title")}
       onClose={() => {
         if (!isImporting) onClose();
       }}
-      onDismiss={(dialog) => {
-        if (!isImporting) dialog.close();
+      onDismiss={(element) => {
+        if (!isImporting) element.close();
       }}
       footer={
         <>
           <ErrorMessage error={error} />
           <Actions>
-            <Button disabled={isImporting} onClick={onClose}>
+            <Button disabled={isImporting} onClick={() => dialog.current?.close()}>
               {t("actions.cancel")}
             </Button>
             <Button variant="primary" isBusy={isImporting} onClick={() => onAccept(file)}>

@@ -1,4 +1,5 @@
 import { type Integration, type Language, textIn } from "@varanda/contract";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Actions, Button, Dialog, HelpText, Title } from "../components/index.ts";
 
@@ -17,6 +18,7 @@ export function IntegrationViewDialog({
   onClose,
 }: Props) {
   const { t, i18n } = useTranslation();
+  const dialog = useRef<HTMLDialogElement>(null);
   const language: Language = i18n.resolvedLanguage === "pt" ? "pt" : "en";
   const { definition, testedVersion } = integration;
   const origin = t(`integrations.origins.${definition.origin}`);
@@ -39,6 +41,7 @@ export function IntegrationViewDialog({
 
   return (
     <Dialog
+      ref={dialog}
       size="large"
       title={definition.name}
       onClose={onClose}
@@ -47,7 +50,7 @@ export function IntegrationViewDialog({
           <Button disabled={isDuplicating} onClick={() => onDuplicate(integration)}>
             {t("integrations.duplicate")}
           </Button>
-          <Button variant="primary" onClick={onClose}>
+          <Button variant="primary" onClick={() => dialog.current?.close()}>
             {t("actions.close")}
           </Button>
         </Actions>
