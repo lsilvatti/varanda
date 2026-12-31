@@ -1,0 +1,61 @@
+{
+  "events": {
+    "total": 42,
+    "byType": {
+      "StalledStrike": 12,
+      "FailedImportStrike": 6,
+      "StrikeReset": 5,
+      "QueueItemDeleted": 4,
+      "DownloadCleaned": 15
+    },
+    "bySeverity": {
+      "Information": 20,
+      "Warning": 18,
+      "Important": 4
+    }
+  },
+  "strikes": {
+    "total": 18,
+    "byType": {
+      "Stalled": 12,
+      "FailedImport": 6
+    },
+    "recovered": 5
+  },
+  "removals": {
+    "total": 4,
+    "byReason": {
+      "Stalled": 3,
+      "AllFilesBlocked": 1
+    }
+  },
+  "cleaned": {
+    "total": 15,
+    "byReason": {
+      "MaxRatioReached": 11,
+      "MaxSeedTimeReached": 4
+    }
+  },
+  "searches": {
+    "total": 9,
+    "completed": 8,
+    "failed": 1,
+    "grabbed": 6,
+    "byReason": {
+      "Missing": 6,
+      "QualityCutoffNotMet": 3
+    }
+  },
+  "jobs": {
+    "total": 120,
+    "completed": 119,
+    "failed": 1,
+    "byType": {}
+  },
+  "health": {
+    "downloadClients": [],
+    "arrInstances": []
+  },
+  "timeframeHours": 168,
+  "generatedAt": "2026-01-15T12:00:00Z"
+}

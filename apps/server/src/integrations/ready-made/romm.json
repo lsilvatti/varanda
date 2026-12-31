@@ -1,0 +1,64 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "RomM",
+  "key": {
+    "kind": "header",
+    "name": "Authorization",
+    "pattern": "Bearer {key}"
+  },
+  "extraFields": [],
+  "routes": [
+    {
+      "name": "stats",
+      "path": "/api/stats"
+    },
+    {
+      "name": "platforms",
+      "path": "/api/platforms"
+    }
+  ],
+  "figures": [
+    {
+      "id": "platforms",
+      "description": {
+        "en": "Platforms",
+        "pt": "Plataformas"
+      },
+      "expression": "stats.PLATFORMS",
+      "unit": "number"
+    },
+    {
+      "id": "games",
+      "description": {
+        "en": "Games",
+        "pt": "Jogos"
+      },
+      "expression": "stats.ROMS",
+      "unit": "number"
+    },
+    {
+      "id": "saves",
+      "description": {
+        "en": "Saves",
+        "pt": "Saves"
+      },
+      "expression": "stats.SAVES",
+      "unit": "number"
+    },
+    {
+      "id": "size",
+      "description": {
+        "en": "Library size",
+        "pt": "Tamanho"
+      },
+      "expression": "stats.TOTAL_FILESIZE_BYTES",
+      "unit": "bytes"
+    }
+  ],
+  "list": {
+    "rows": "reverse(sort_by(platforms[?rom_count > `0`], &rom_count))",
+    "title": "display_name || name",
+    "detail": "to_string(rom_count)"
+  }
+}

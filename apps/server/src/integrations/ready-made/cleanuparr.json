@@ -1,0 +1,64 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "Cleanuparr",
+  "key": {
+    "kind": "header",
+    "name": "X-Api-Key",
+    "pattern": "{key}"
+  },
+  "extraFields": [],
+  "routes": [
+    {
+      "name": "stats",
+      "path": "/api/v2/stats"
+    },
+    {
+      "name": "strikes",
+      "path": "/api/strikes?pageSize=5"
+    }
+  ],
+  "figures": [
+    {
+      "id": "strikes",
+      "description": {
+        "en": "Strikes",
+        "pt": "Penalidades"
+      },
+      "expression": "stats.strikes.total",
+      "unit": "number"
+    },
+    {
+      "id": "removed",
+      "description": {
+        "en": "Removed",
+        "pt": "Removidos"
+      },
+      "expression": "stats.removals.total",
+      "unit": "number"
+    },
+    {
+      "id": "cleaned",
+      "description": {
+        "en": "Cleaned",
+        "pt": "Limpos"
+      },
+      "expression": "stats.cleaned.total",
+      "unit": "number"
+    },
+    {
+      "id": "recovered",
+      "description": {
+        "en": "Recovered",
+        "pt": "Recuperados"
+      },
+      "expression": "stats.strikes.recovered",
+      "unit": "number"
+    }
+  ],
+  "list": {
+    "rows": "strikes.items",
+    "title": "title",
+    "detail": "strikes[0].type"
+  }
+}

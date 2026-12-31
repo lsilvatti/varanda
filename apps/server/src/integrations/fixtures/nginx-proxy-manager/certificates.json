@@ -1,0 +1,28 @@
+[
+  {
+    "id": 1,
+    "created_on": "2026-01-01 00:00:00",
+    "modified_on": "2026-01-01 00:00:00",
+    "owner_user_id": 1,
+    "provider": "letsencrypt",
+    "nice_name": "*.example.test",
+    "domain_names": ["*.example.test"],
+    "expires_on": "2026-04-01 00:00:00",
+    "meta": {
+      "dns_challenge": true
+    }
+  },
+  {
+    "id": 2,
+    "created_on": "2026-01-05 00:00:00",
+    "modified_on": "2026-01-05 00:00:00",
+    "owner_user_id": 1,
+    "provider": "letsencrypt",
+    "nice_name": "home.example.test",
+    "domain_names": ["home.example.test", "romm.example.test"],
+    "expires_on": "2026-04-05 00:00:00",
+    "meta": {
+      "dns_challenge": false
+    }
+  }
+]

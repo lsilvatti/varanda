@@ -1,0 +1,19 @@
+{
+  "domains": [
+    {
+      "domain": "telemetry.example.test",
+      "count": 2140
+    },
+    {
+      "domain": "ads.example.test",
+      "count": 1580
+    },
+    {
+      "domain": "metrics.example.test",
+      "count": 910
+    }
+  ],
+  "total_queries": 48250,
+  "blocked_queries": 9650,
+  "took": 0.000084
+}
