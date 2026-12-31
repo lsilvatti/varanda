@@ -144,8 +144,8 @@ test("canceling discards the import without calling onAccept", () => {
   expect(onAccept).not.toHaveBeenCalled();
 });
 
-test("shows server errors when saving the imported Integration fails", () => {
-  render(
+test("shows server errors in the fixed dialog footer when saving the imported Integration fails", () => {
+  const { container } = render(
     <IntegrationImportDialog
       file={{ ...sampleFile, key: { kind: "none" } }}
       existingNames={[]}
@@ -155,5 +155,8 @@ test("shows server errors when saving the imported Integration fails", () => {
     />,
   );
 
-  expect(screen.getByRole("alert").textContent).toContain("This is not a Varanda Integration File");
+  const alert = screen.getByRole("alert");
+  expect(alert.textContent).toContain("This is not a Varanda Integration File");
+  expect(container.querySelector(".varanda-dialog-footer")?.contains(alert)).toBe(true);
+  expect(container.querySelector(".varanda-dialog-body")?.contains(alert)).toBe(false);
 });

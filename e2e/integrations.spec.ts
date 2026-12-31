@@ -394,3 +394,110 @@ test("Integration import refusal, import success and duplicate messages stay in 
     }
   }
 });
+
+test("Import review dialog keeps a failed import error visible above the fold", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+
+  // Matches Jellyfin's Integration File so the review dialog body overflows and scrolls.
+  const jellyfinFile = {
+    integrationFormat: 1,
+    name: "Jellyfin",
+    key: { kind: "header", name: "Authorization", pattern: 'MediaBrowser Token="{key}"' },
+    extraFields: [],
+    routes: [
+      { name: "counts", path: "/Items/Counts" },
+      { name: "sessions", path: "/Sessions" },
+    ],
+    figures: [
+      {
+        id: "movies",
+        description: { en: "Movies", pt: "Filmes" },
+        expression: "counts.MovieCount",
+        unit: "number",
+      },
+      {
+        id: "series",
+        description: { en: "Series", pt: "Séries" },
+        expression: "counts.SeriesCount",
+        unit: "number",
+      },
+      {
+        id: "episodes",
+        description: { en: "Episodes", pt: "Episódios" },
+        expression: "counts.EpisodeCount",
+        unit: "number",
+      },
+      {
+        id: "playing",
+        description: { en: "Playing", pt: "Reproduzindo" },
+        expression: "length(sessions[?NowPlayingItem != null])",
+        unit: "number",
+      },
+    ],
+    list: {
+      rows: "sessions[?NowPlayingItem != null]",
+      title:
+        "NowPlayingItem.SeriesName && join(' — ', [NowPlayingItem.SeriesName, NowPlayingItem.Name]) || NowPlayingItem.Name",
+      detail: "UserName",
+      progress:
+        "(NowPlayingItem.RunTimeTicks > `0` && PlayState.PositionTicks != null) && (PlayState.PositionTicks / NowPlayingItem.RunTimeTicks) || (TranscodingInfo.CompletionPercentage != null && TranscodingInfo.CompletionPercentage / `100`)",
+      progressScale: "fraction",
+    },
+  };
+
+  await page.route("**/api/integrations/import", (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ code: "internal" }),
+    }),
+  );
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 320, height: 640 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/settings");
+    await openSection(page, "Integrations");
+
+    const section = page.getByRole("region", { name: "Integrations" });
+    const fileInput = section.locator('input[type="file"]');
+    await fileInput.setInputFiles({
+      name: "jellyfin.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(jellyfinFile)),
+    });
+
+    const review = page.getByRole("dialog", { name: "Review Integration File" });
+    await expect(review).toBeVisible();
+
+    const body = review.locator(".varanda-dialog-body");
+    expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
+      true,
+    );
+
+    await review.getByRole("button", { name: "Import Integration" }).click();
+
+    const alert = review.getByRole("alert");
+    await expect(alert).toBeVisible();
+
+    const [alertBox, dialogBox] = await Promise.all([alert.boundingBox(), review.boundingBox()]);
+    if (!alertBox || !dialogBox) throw new Error("Expected alert and dialog bounding boxes");
+    expect(alertBox.y).toBeGreaterThanOrEqual(dialogBox.y);
+    expect(alertBox.y + alertBox.height).toBeLessThanOrEqual(
+      Math.min(dialogBox.y + dialogBox.height, viewport.height) + 1,
+    );
+    expect(
+      await review.evaluate((element) => element.scrollWidth - element.clientWidth),
+    ).toBeLessThanOrEqual(0);
+
+    await review.getByRole("button", { name: "Cancel" }).click();
+    await expect(review).toHaveCount(0);
+  }
+});

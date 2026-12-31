@@ -62,16 +62,19 @@ export function IntegrationImportDialog({
         if (!isImporting) dialog.close();
       }}
       footer={
-        <Actions>
-          <Button disabled={isImporting} onClick={onClose}>
-            {t("actions.cancel")}
-          </Button>
-          <Button variant="primary" isBusy={isImporting} onClick={() => onAccept(file)}>
-            {isImporting
-              ? t("integrations.importReview.importing")
-              : t("integrations.importReview.accept")}
-          </Button>
-        </Actions>
+        <>
+          <ErrorMessage error={error} />
+          <Actions>
+            <Button disabled={isImporting} onClick={onClose}>
+              {t("actions.cancel")}
+            </Button>
+            <Button variant="primary" isBusy={isImporting} onClick={() => onAccept(file)}>
+              {isImporting
+                ? t("integrations.importReview.importing")
+                : t("integrations.importReview.accept")}
+            </Button>
+          </Actions>
+        </>
       }
     >
       <div className="flex flex-col gap-5">
@@ -200,8 +203,6 @@ export function IntegrationImportDialog({
             </div>
           )}
         </Disclosure>
-
-        <ErrorMessage error={error} />
       </div>
     </Dialog>
   );
