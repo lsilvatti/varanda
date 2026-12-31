@@ -1,6 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  type IntegrationFailure,
   type IntegrationReport,
+  type IntegrationTest,
+  type IntegrationTestRequest,
   type Service,
   usualIntegrationIntervalInSeconds,
 } from "@varanda/contract";
@@ -58,4 +61,42 @@ export function useIntegrationReport(service: Service, enabled = true): Integrat
   }
   if (isPending || !data) return { state: "loading" };
   return { state: "ready", report: data };
+}
+
+/**
+ * Why the saved Integration failed on its last read, if it did. Reuses the Banner's cached report
+ * without starting a second poll of its own.
+ */
+export function useIntegrationFailure(service: Service, enabled = true): IntegrationFailure | null {
+  const integrationId = service.integration?.integrationId;
+  const shouldRead = enabled && service.shownAs === "banner" && integrationId !== undefined;
+  const { data, isError } = useQuery({
+    queryKey: integrationReportQueryKey(service.id, integrationId ?? ""),
+    queryFn: () => fetchIntegrationReport(service.id),
+    enabled: shouldRead,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+  return shouldRead && !isError ? (data?.failure ?? null) : null;
+}
+
+/** Updates the cached report after testing the saved connection, so the Banner and panel agree. */
+export function useRecordIntegrationTest() {
+  const queryClient = useQueryClient();
+  return (tested: IntegrationTestRequest, result: IntegrationTest) => {
+    const key = integrationReportQueryKey(tested.id, tested.integration.integrationId);
+    if (result.isSuccessful) {
+      queryClient.setQueryData<IntegrationReport>(key, {
+        figures: result.figures,
+        list: result.list,
+        failure: null,
+      });
+    } else {
+      queryClient.setQueryData<IntegrationReport>(
+        key,
+        (previous) => previous && { ...previous, failure: result.reason },
+      );
+    }
+  };
 }

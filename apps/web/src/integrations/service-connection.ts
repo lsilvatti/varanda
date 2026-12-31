@@ -40,8 +40,12 @@ export function chosenIntegration(
   };
 }
 
+type Connection = Pick<Service, "url" | "checkAddress" | "acceptsInvalidCertificate"> & {
+  integration: Pick<ServiceIntegration, "integrationId" | "key" | "extraFields"> | null;
+};
+
 /** What decides which answer comes back. */
-const connectionOf = (service: Service) =>
+const connectionOf = (service: Connection) =>
   service.integration &&
   JSON.stringify([
     service.integration.integrationId,
@@ -52,5 +56,5 @@ const connectionOf = (service: Service) =>
   ]);
 
 /** Whether Varanda has this Service with this connection, and so can ask it for its figures. */
-export const isSavedConnection = (service: Service, saved: Service | undefined) =>
+export const isSavedConnection = (service: Connection, saved: Service | undefined) =>
   saved !== undefined && connectionOf(saved) === connectionOf(service);

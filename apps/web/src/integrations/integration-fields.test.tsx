@@ -3,6 +3,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import {
   defaultHeader,
+  type IntegrationReport,
   type Integrations,
   type IntegrationTest,
   type Page,
@@ -90,7 +91,20 @@ const success: IntegrationTest = {
   },
 };
 
-async function edit(overrides: Partial<Service> = {}, testResult: IntegrationTest = success) {
+const refusedReport: IntegrationReport = {
+  figures: [
+    { id: "running", description: "Running", unit: "number", value: null },
+    { id: "total", description: "Total", unit: "number", value: null },
+  ],
+  list: null,
+  failure: "wrong-key",
+};
+
+async function edit(
+  overrides: Partial<Service> = {},
+  options: { testResult?: IntegrationTest; report?: IntegrationReport } = {},
+) {
+  const { testResult = success, report } = options;
   const service: Service = {
     ...newService(),
     name: "Containers",
@@ -108,6 +122,7 @@ async function edit(overrides: Partial<Service> = {}, testResult: IntegrationTes
     requests.push({ path, body: init?.body && JSON.parse(String(init.body)) });
     if (path === "/api/integrations") return Promise.resolve(Response.json({ integrations }));
     if (path === "/api/integration-tests") return Promise.resolve(Response.json(testResult));
+    if (report && path.endsWith("/figures")) return Promise.resolve(Response.json(report));
     return new Promise<Response>(() => {});
   });
   const element = <EditorScreen page={page} />;
@@ -226,11 +241,75 @@ test("tests what is typed, and lets what is shown be chosen beside its value", a
 });
 
 test("says why a test failed and what to do", async () => {
-  await edit({ integration: portainer }, { isSuccessful: false, reason: "wrong-key" });
+  await edit(
+    { integration: portainer },
+    { testResult: { isSuccessful: false, reason: "wrong-key" } },
+  );
 
   click("Test");
 
   expect(await screen.findByText(/The key was refused/)).toBeTruthy();
+});
+
+test("explains why saved figures failed before Test is pressed, and clears while edited", async () => {
+  const { figurePolls } = await edit({ integration: portainer }, { report: refusedReport });
+
+  expect(await screen.findByText(/The key was refused/)).toBeTruthy();
+  expect(figurePolls()).toBe(1);
+
+  // Hiding a figure does not change the saved connection, so the reason stays.
+  fireEvent.click(box("Total"));
+  expect(screen.getByText(/The key was refused/)).toBeTruthy();
+  undo();
+
+  // Changing the key, the address, or switching to a Tile hides the saved failure until undone.
+  type("Key", "new-secret");
+  expect(screen.queryByText(/The key was refused/)).toBeNull();
+  undo();
+  expect(screen.getByText(/The key was refused/)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("radio", { name: "Tile" }));
+  expect(screen.queryByText(/The key was refused/)).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: "Banner" }));
+  expect(screen.getByText(/The key was refused/)).toBeTruthy();
+});
+
+test("replaces a saved failure and updates the Banner when Test succeeds on the saved connection", async () => {
+  await edit({ integration: portainer }, { report: refusedReport, testResult: success });
+
+  expect(await screen.findByText(/The key was refused/)).toBeTruthy();
+  expect(screen.getAllByText("–")).toHaveLength(2);
+
+  click("Test");
+  expect(await screen.findByText(/It answered/)).toBeTruthy();
+  expect(screen.queryByText(/The key was refused/)).toBeNull();
+  // Both the Banner and the checkbox beside it now show the value, with no dashes left.
+  expect(screen.queryByText("–")).toBeNull();
+  expect(screen.getAllByText("7")).toHaveLength(2);
+
+  // Closing and reopening the panel keeps the cleared failure instead of reviving the old one.
+  click("Close");
+  click("Edit Containers");
+  await screen.findByRole("option", { name: "Portainer" });
+  expect(screen.queryByText(/The key was refused/)).toBeNull();
+});
+
+test("updates the cached failure when Test fails differently on the saved connection", async () => {
+  await edit(
+    { integration: portainer },
+    { report: refusedReport, testResult: { isSuccessful: false, reason: "unreachable" } },
+  );
+
+  expect(await screen.findByText(/The key was refused/)).toBeTruthy();
+
+  click("Test");
+  expect(await screen.findByText(/The Service did not answer/)).toBeTruthy();
+  expect(screen.queryByText(/The key was refused/)).toBeNull();
+
+  click("Close");
+  click("Edit Containers");
+  await screen.findByRole("option", { name: "Portainer" });
+  expect(screen.getByText(/The Service did not answer/)).toBeTruthy();
 });
 
 test("keeps everything on a Tile, and says that figures appear on a Banner", async () => {

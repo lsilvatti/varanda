@@ -22,7 +22,13 @@ import {
 import { ErrorMessage, QueryStatus } from "../shell/index.ts";
 import { formatFigureValue } from "./format-figure.ts";
 import { IntegrationRows } from "./integration-rows.tsx";
-import { askedAddressOf, chosenIntegration, keyToSend } from "./service-connection.ts";
+import {
+  askedAddressOf,
+  chosenIntegration,
+  isSavedConnection,
+  keyToSend,
+} from "./service-connection.ts";
+import { useIntegrationFailure, useRecordIntegrationTest } from "./use-integration-report.ts";
 
 type Props = {
   service: Service;
@@ -119,6 +125,7 @@ export function IntegrationFields({ service, saved, onChange }: Props) {
         // Another Integration has other figures, and its own test.
         key={integration.integrationId}
         service={service}
+        saved={saved}
         integration={{ ...integration, key }}
         definition={definition}
         onChange={change}
@@ -166,6 +173,8 @@ function KeyField({ name, stored, sent, onChange }: KeyProps) {
 
 type TestedProps = {
   service: Service;
+  /** As it is on the server, so the panel knows whether the saved report applies here. */
+  saved: Service | undefined;
   /** With the key as the server would take it. */
   integration: ServiceIntegration;
   definition: IntegrationDefinition;
@@ -173,19 +182,32 @@ type TestedProps = {
 };
 
 /** The test, and what is shown, each beside the value the test found for it. */
-function TestedFigures({ service, integration, definition, onChange }: TestedProps) {
+function TestedFigures({ service, saved, integration, definition, onChange }: TestedProps) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const helpId = `${id}help`;
   const language: Language = i18n.language.startsWith("pt") ? "pt" : "en";
   const request = integrationTestRequestSchema.safeParse({ ...service, integration }).data;
+  const savedFailure = useIntegrationFailure(service, isSavedConnection(service, saved));
+  const recordTest = useRecordIntegrationTest();
   const { mutate, data, variables, isPending, error } = useMutation({
     mutationFn: testIntegration,
+    onSuccess: (testResult, tested) => {
+      if (isSavedConnection(tested, saved)) recordTest(tested, testResult);
+    },
   });
   // What was found is about what was tested, not about what was typed since.
   const isAboutThis = JSON.stringify(variables) === JSON.stringify(request);
   const result: IntegrationTest | undefined = isAboutThis ? data : undefined;
   const found = result?.isSuccessful ? result : undefined;
+  const testError = isAboutThis ? error : null;
+  const failure = result
+    ? result.isSuccessful
+      ? null
+      : result.reason
+    : isPending || testError
+      ? null
+      : savedFailure;
   const { hiddenFigures, hidesList } = integration;
   return (
     <>
@@ -199,10 +221,8 @@ function TestedFigures({ service, integration, definition, onChange }: TestedPro
       </Button>
       {!request && <HelpText id={helpId}>{t("integration.testHelp")}</HelpText>}
       {found && <p role="status">{t("integration.answered")}</p>}
-      {result?.isSuccessful === false && (
-        <ErrorText>{t(`integration.failures.${result.reason}`)}</ErrorText>
-      )}
-      {isAboutThis && <ErrorMessage error={error} />}
+      {failure && <ErrorText>{t(`integration.failures.${failure}`)}</ErrorText>}
+      <ErrorMessage error={testError} />
       <fieldset className="varanda-field varanda-integration-choices">
         <legend className="varanda-label">{t("integration.shown")}</legend>
         {definition.figures.map((figure) => {
