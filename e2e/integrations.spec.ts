@@ -184,7 +184,27 @@ test("an Integration is written from pasted JSON, tried for real and saved witho
     await first.getByLabel("Expression").fill("shelf.count");
     await first.getByLabel("Description").fill("Books");
     await tester.getByRole("button", { name: "Test" }).click();
-    await expect(tester.getByText("12", { exact: true })).toBeVisible();
+    const reading = tester.locator(".varanda-integration-reading");
+    await expect(reading.getByText("12", { exact: true })).toBeVisible();
+
+    // Chosen from the answer with the keyboard, instead of written.
+    const books = form.getByRole("group", { name: "Books" });
+    const fields = tester.getByRole("tree", { name: "Fields in the answer of shelf" });
+    await books.getByLabel("Expression").focus();
+    await fields.getByRole("treeitem", { name: /^shelf/ }).focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(fields.getByRole("treeitem", { name: "late 1" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(books.getByLabel("Expression")).toHaveValue("shelf.late");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    const choice = page.getByRole("dialog", { name: "What to do with shelf.items?" });
+    await choice.getByRole("button", { name: "Count its items" }).press("Enter");
+    await expect(books.getByLabel("Expression")).toHaveValue("length(shelf.items)");
+    await expect(fields.getByRole("treeitem", { name: /^items/ })).toBeFocused();
+    await page.screenshot({ path: "test-results/answer-tree.png" });
+    await books.getByLabel("Expression").fill("shelf.count");
 
     await form.getByRole("button", { name: "Add figure" }).click();
     await page.keyboard.type("Late");
@@ -204,7 +224,7 @@ test("an Integration is written from pasted JSON, tried for real and saved witho
     await expect(tester.getByRole("alert")).toContainText("The key was refused");
     await tester.getByLabel("Test key").fill("typed-to-test");
     await tester.getByRole("button", { name: "Test" }).click();
-    await expect(tester.getByText("1,250", { exact: true })).toBeVisible();
+    await expect(reading.getByText("1,250", { exact: true })).toBeVisible();
     await expect(tester.getByText("Dune", { exact: true })).toBeVisible();
     await expect(tester.getByRole("alert")).toContainText("There is no such value");
 

@@ -38,6 +38,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | Parts of a long form, one at a time         | `Tabs`. All stay on the page, so nothing typed is lost. `openId` lets something else open one                                                                        |
 | One of a few options, all in sight          | `ChoiceField`. With more than four, `SelectField`. A `mark` sets an option apart, also when read                                                                     |
 | A list of networks                          | `NetworkList` in `settings`, with a field that adds only what the server accepts                                                                                     |
+| Nested things to choose from                | `Tree`: one stop for Tab, arrow keys, Home and End. See [Tree](#tree)                                                                                                |
 | Fields most people never need               | `Disclosure`, closed at first. A `mark` says that something is set inside, also when read                                                                            |
 | Whether a Block can be collapsed            | `CollapsibleField` in `page`, for the fields of both kinds                                                                                                           |
 | Fields for a Surface                        | `SurfaceFields` in `surface`, for the editor and the Theme form                                                                                                      |
@@ -84,6 +85,10 @@ A field that adds to a list shows its error only after an attempt to add or to s
 When one message is about several fields, as two Theme changes at the same time, show a single `ErrorText` with an `id` and give each of those controls `aria-invalid` and `aria-describedby`, and the message to `setCustomValidity`. The fields keep what a screen adds to them.
 
 An action that saves several sections, one request after the other, passes `unsaved` to `ErrorMessage`, or to `Screen` for an error at the top. The message then names the sections that failed and those still to be saved. When an action did part of its work before failing, and that part has no section, `done` tells it before the error.
+
+## Tree
+
+`Tree` takes `nodes`, each with a `label`, an optional `value` and `mark`, and `children` as a function, asked only once the branch is open, so that a large answer costs little. The first node starts open. Only one item is in the order of Tab; the arrow keys, Home and End move, open and close, as in any tree. Click, Enter and Space call the `onActivate` of a node, and open or close one that has none. A branch with `onActivate` is opened by the arrow keys and by its arrow. It knows nothing of what it shows: `AnswerTree` in `integrations` builds the nodes from a JSON answer.
 
 ## Parts of a screen
 

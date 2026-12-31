@@ -8,6 +8,7 @@ import { asCode, CheckedInput, CheckedTextArea } from "./checked-text.tsx";
 import { type DefinitionFieldsProps, useWritten, withRow } from "./connection-fields.tsx";
 import { newFigure } from "./definition-draft.ts";
 import { DefinitionRows } from "./definition-rows.tsx";
+import { targetProps } from "./use-answer-picker.tsx";
 
 type Props = DefinitionFieldsProps & {
   /** When there is neither a figure nor a list, beside what adds one. */
@@ -103,6 +104,7 @@ export function FigureDrafts({ draft, onChange, problemAt, missing, addRef }: Pr
               />
               <CheckedTextArea
                 {...asCode}
+                {...targetProps({ figure: figure.id })}
                 label={t("integrations.editor.expression")}
                 help={t("integrations.editor.expressionHelp", { route: routes[0]?.name || "data" })}
                 value={figure.expression}

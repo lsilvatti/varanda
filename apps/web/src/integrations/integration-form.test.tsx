@@ -90,6 +90,13 @@ const choose = (group: string, name: string) =>
   fireEvent.click(within(screen.getByRole("group", { name: group })).getByRole("radio", { name }));
 const row = (name: string) => within(screen.getByRole("group", { name }));
 const save = () => press("Save Integration");
+const item = (name: RegExp) => screen.getByRole("treeitem", { name });
+/** As the keyboard chooses an item of an answer. */
+const chooseItem = (name: RegExp) => {
+  item(name).focus();
+  fireEvent.keyDown(item(name), { key: "Enter" });
+};
+const expand = (name: RegExp) => fireEvent.keyDown(item(name), { key: "ArrowRight" });
 const figureNames = () =>
   within(screen.getByRole("list", { name: "Figures" }))
     .getAllByRole("group")
@@ -372,9 +379,7 @@ test("tests at an address with a key of its own, and shows the answers and what 
   press("Test");
   expect(await screen.findByText("1,250")).toBeTruthy();
   expect(screen.getByRole("alert").textContent).toContain("There is no such value");
-  expect(screen.getByLabelText<HTMLTextAreaElement>("Answer of books").value).toBe(
-    '{\n  "count": 1250\n}',
-  );
+  expect(item(/^count 1250/)).toBeTruthy();
   expect(sent).toMatchObject([
     {
       path: "/api/integration-draft-tests",
@@ -392,7 +397,7 @@ test("tests at an address with a key of its own, and shows the answers and what 
   type("Expression", "books.count", row("Books"));
   expect(screen.queryByText("1,250")).toBeNull();
   expect(screen.getByText(/Something changed since this test/)).toBeTruthy();
-  expect(screen.getByLabelText("Answer of books")).toBeTruthy();
+  expect(screen.getByRole("tree", { name: "Fields in the answer of books" })).toBeTruthy();
 });
 
 test("tests with pasted JSON, before there is a name, an address or a key", async () => {
@@ -430,4 +435,98 @@ test("tests with pasted JSON, before there is a name, an address or a key", asyn
       },
     },
   ]);
+});
+
+const shelf = JSON.stringify({ count: 12, items: [{ name: "Ana", state: "out", done: 40 }] });
+const expressions = () =>
+  screen.getAllByLabelText<HTMLTextAreaElement>("Expression").map((field) => field.value);
+const fieldOfList = (label: string | RegExp) => screen.getByLabelText<HTMLTextAreaElement>(label);
+
+/** A new Integration with a pasted answer, whose fields can be chosen. */
+function showExample() {
+  const shown = showForm();
+  type("Path", "/api/books");
+  choose("Answers come from", "Pasted JSON");
+  type("Answer of data", shelf);
+  return shown;
+}
+
+test("chosen values of an answer fill the blank figure, and then add up to four", () => {
+  showExample();
+  chooseItem(/^count 12/);
+  expect(screen.getByText("Added the figure Count.")).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "Figures" }).getAttribute("aria-selected")).toBe("true");
+  expect(expressions()).toEqual(["data.count"]);
+  expect(screen.getByLabelText<HTMLInputElement>("Description").value).toBe("Count");
+
+  for (const _ of [2, 3, 4, 5]) chooseItem(/^count 12/);
+  expect(expressions()).toHaveLength(4);
+  expect(screen.getByText(/There are already 4 figures/)).toBeTruthy();
+});
+
+test("a chosen value fills the expression field that had the focus, until told otherwise", () => {
+  showExample();
+  openTab("Figures");
+  fireEvent.focus(screen.getByLabelText("Expression"));
+  expect(screen.getByText("Filling the expression of Figure 1.")).toBeTruthy();
+  chooseItem(/^count 12/);
+  chooseItem(/^count 12/);
+  expect(expressions()).toEqual(["data.count"]);
+
+  press("Add new figures instead");
+  chooseItem(/^count 12/);
+  expect(expressions()).toEqual(["data.count", "data.count"]);
+});
+
+test("an array is counted or used as the list, whose rows then give title, detail and progress", () => {
+  showExample();
+  chooseItem(/^items 1 item/);
+  const question = "What to do with data.items?";
+  press("Count its items");
+  expect(screen.queryByRole("dialog", { name: question })).toBeNull();
+  expect(expressions()).toEqual(["length(data.items)"]);
+  expect(document.activeElement).toBe(item(/^items/));
+
+  chooseItem(/^items 1 item/);
+  press("Use it as the list");
+  expect(screen.getByRole("tab", { name: "List" }).getAttribute("aria-selected")).toBe("true");
+  expect(fieldOfList("Rows").value).toBe("data.items");
+
+  expand(/^items/);
+  expand(/^0 /);
+  chooseItem(/^name "Ana"/);
+  fireEvent.click(dialog("Use name in each row as").getByRole("button", { name: "Title" }));
+  expect(fieldOfList("Title").value).toBe("name");
+
+  // With the field selected, there is nothing to ask.
+  fireEvent.focus(fieldOfList(/^Detail/));
+  chooseItem(/^state "out"/);
+  expect(fieldOfList(/^Detail/).value).toBe("state");
+  fireEvent.focus(fieldOfList(/^Progress/));
+  chooseItem(/^done 40/);
+  expect(fieldOfList(/^Progress/).value).toBe("done");
+
+  chooseItem(/^count 12/);
+  expect(screen.getByText(/is read in each row/)).toBeTruthy();
+  expect(fieldOfList(/^Progress/).value).toBe("done");
+});
+
+test("the answers of a test have the same tree as pasted ones", async () => {
+  showForm(
+    { edited },
+    {
+      "/api/integration-draft-tests": {
+        isSuccessful: true,
+        answers: { books: shelf },
+        preview,
+      },
+    },
+  );
+  type("Test address", "http://nas:8080");
+  type("Shelf (test value)", "3");
+  press("Test");
+  await screen.findByRole("tree", { name: "Fields in the answer of books" });
+  chooseItem(/^count 12/);
+  openTab("Figures");
+  expect(screen.getByText("Added the figure Count.")).toBeTruthy();
 });

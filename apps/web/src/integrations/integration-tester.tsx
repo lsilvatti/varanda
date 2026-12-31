@@ -8,7 +8,7 @@ import {
   integrationDraftTestRequestSchema,
   integrationExampleTestRequestSchema,
 } from "@varanda/contract";
-import { useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { testIntegrationDraft, testIntegrationExample } from "../api.ts";
 import {
@@ -24,11 +24,13 @@ import {
 } from "../components/index.ts";
 import { isWebAddress } from "../page/page-changes.ts";
 import { ErrorMessage } from "../shell/index.ts";
+import { AnswerTree, useJson } from "./answer-tree.tsx";
 import { asCode, CheckedInput, CheckedTextArea } from "./checked-text.tsx";
 import { useWritten } from "./connection-fields.tsx";
 import { type DefinitionDraft, testedPartsOf } from "./definition-draft.ts";
 import { formatFigureValue } from "./format-figure.ts";
 import { IntegrationRows } from "./integration-rows.tsx";
+import type { useAnswerPicker } from "./use-answer-picker.tsx";
 
 type Request =
   | { source: "service"; body: IntegrationDraftTestRequest }
@@ -47,11 +49,14 @@ async function send({ source, body }: Request): Promise<IntegrationDraftTest> {
 /** By the key of a row, so that a value follows its route or extra field when that is renamed. */
 type ByRow = Record<string, string>;
 
+type Picker = Pick<ReturnType<typeof useAnswerPicker>, "choose" | "rows" | "status">;
+type Props = { draft: DefinitionDraft; picker: Picker };
+
 /**
  * Tries a definition still being written, at an address or with answers pasted by hand. What is
  * typed here stays here: it is not part of the draft, so it can be neither saved nor undone with it.
  */
-export function IntegrationTester({ draft }: { draft: DefinitionDraft }) {
+export function IntegrationTester({ draft, picker }: Props) {
   const { t } = useTranslation();
   const written = useWritten();
   const titleId = useId();
@@ -173,15 +178,21 @@ export function IntegrationTester({ draft }: { draft: DefinitionDraft }) {
           />
         </>
       ) : (
-        draft.routes.map((route, index) => (
-          <ExampleField
-            key={route.key}
-            label={t("integrations.editor.test.answerOf", { name: route.name || index + 1 })}
-            text={examples[route.key] ?? ""}
-            isNeeded={index === 0 && !hasExample}
-            onChange={(text) => setExamples({ ...examples, [route.key]: text })}
-          />
-        ))
+        <>
+          {/* Above the answers, and there before them, so that typing one moves nothing. */}
+          {picker.status}
+          {draft.routes.map((route, index) => (
+            <ExampleField
+              key={route.key}
+              label={t("integrations.editor.test.answerOf", { name: route.name || index + 1 })}
+              text={examples[route.key] ?? ""}
+              isNeeded={index === 0 && !hasExample}
+              onChange={(text) => setExamples({ ...examples, [route.key]: text })}
+              name={route.name}
+              picker={picker}
+            />
+          ))}
+        </>
       )}
       <Button type="submit" className="self-start" isBusy={isPending}>
         {t(isPending ? "integration.testing" : "integration.test")}
@@ -194,13 +205,13 @@ export function IntegrationTester({ draft }: { draft: DefinitionDraft }) {
         <HelpText role="status">{t("integrations.editor.test.changed")}</HelpText>
       )}
       {data && isAboutThis && !data.isSuccessful && <Failure reason={data.reason} />}
-      {data?.isSuccessful && (
+      {data?.isSuccessful && isAboutThis && <Reading preview={data.preview} />}
+      {source === "service" && data?.isSuccessful && (
         <>
-          {isAboutThis && <Reading preview={data.preview} />}
-          {source === "service" &&
-            Object.entries(data.answers).map(([name, answer]) => (
-              <Answer key={name} name={name} text={answer} />
-            ))}
+          {picker.status}
+          {Object.entries(data.answers).map(([name, answer]) => (
+            <Answer key={name} name={name} text={answer} picker={picker} />
+          ))}
         </>
       )}
     </form>
@@ -213,53 +224,56 @@ type ExampleProps = {
   /** While there is no answer at all, there is nothing to test. */
   isNeeded: boolean;
   onChange: (text: string) => void;
+  /** Of the route. Without one, no expression can start with it. */
+  name: string;
+  picker: Picker;
 };
 
-function ExampleField({ label, text, isNeeded, onChange }: ExampleProps) {
+function ExampleField({ label, text, isNeeded, onChange, name, picker }: ExampleProps) {
   const { t } = useTranslation();
   // An answer can be long, and the rest of the editor changes more often than it does.
-  const isReadable = useMemo(() => text.trim() === "" || jsonIn(text) !== undefined, [text]);
+  const json = useJson(text);
+  const isReadable = text.trim() === "" || json !== undefined;
   const problem = isNeeded ? "exampleNeeded" : isReadable ? undefined : "notJson";
   return (
-    <CheckedTextArea
-      {...asCode}
-      {...ownUndo}
-      label={label}
-      help={t("integrations.editor.test.exampleHelp")}
-      value={text}
-      onChange={({ target }) => onChange(target.value)}
-      problem={problem && t(`integrations.editor.test.${problem}`)}
-      placeholder='{ "count": 3 }'
-      rows={6}
-    />
+    <>
+      <CheckedTextArea
+        {...asCode}
+        {...ownUndo}
+        label={label}
+        help={t("integrations.editor.test.exampleHelp")}
+        value={text}
+        onChange={({ target }) => onChange(target.value)}
+        problem={problem && t(`integrations.editor.test.${problem}`)}
+        placeholder='{ "count": 3 }'
+        rows={6}
+      />
+      {name && json !== undefined && (
+        <AnswerTree name={name} json={json} rows={picker.rows} onChoose={picker.choose} />
+      )}
+    </>
   );
-}
-
-/** Undefined when it is not JSON, which can say everything else. */
-function jsonIn(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
 }
 
 /** Enough to find a value by eye, and little enough for a phone to draw. */
 const maximumShownLength = 20_000;
 
-/** In a field, so that it can be scrolled, selected and copied with the keyboard. */
-function Answer({ name, text }: { name: string; text: string }) {
+/**
+ * As a tree, to choose from. What is not JSON is shown as it came, in a field, so that it can be
+ * scrolled, selected and copied with the keyboard.
+ */
+function Answer({ name, text, picker }: { name: string; text: string; picker: Picker }) {
   const { t } = useTranslation();
-  const shown = useMemo(() => {
-    const json = jsonIn(text);
-    return json === undefined ? text : JSON.stringify(json, null, 2);
-  }, [text]);
+  const json = useJson(text);
+  if (json !== undefined) {
+    return <AnswerTree name={name} json={json} rows={picker.rows} onChoose={picker.choose} />;
+  }
   return (
     <TextAreaField
       {...ownUndo}
       label={t("integrations.editor.test.answerOf", { name })}
-      help={shown.length > maximumShownLength ? t("integrations.editor.test.answerCut") : undefined}
-      value={shown.slice(0, maximumShownLength)}
+      help={text.length > maximumShownLength ? t("integrations.editor.test.answerCut") : undefined}
+      value={text.slice(0, maximumShownLength)}
       readOnly
       wrap="off"
       rows={10}

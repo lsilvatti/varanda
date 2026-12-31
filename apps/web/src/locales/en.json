@@ -796,7 +796,34 @@
           "not-json": "One of the answers is not JSON. It may be the login page of a proxy, or a path that leads to a page.",
           "answer-changed": "There is no such value in the answer, or it is not of the chosen unit.",
           "invalid-expression": "This expression cannot be read. Check its brackets, quotes and functions."
-        }
+        },
+        "fieldsIn": "Fields in the answer of {{name}}"
+      },
+      "picker": {
+        "help": "Choose a value to add it as a figure, or a list to count it or show its items. With an expression field selected first, the value fills it. The arrow keys move, open and close.",
+        "filling": "Filling {{field}}.",
+        "stop": "Add new figures instead",
+        "figureField": "the expression of {{name}}",
+        "listField": "{{part}} of the list",
+        "filled": "Filled {{field}}.",
+        "added": "Added the figure {{name}}.",
+        "listed": "The list now shows {{rows}}. Open one of its items and choose its title.",
+        "full": "There are already {{maximum}} figures. Select an expression field to replace what it reads.",
+        "needsList": "The rows need a list. Choose one.",
+        "notInRow": "{{field}} is read in each row. Choose a value inside an item of {{rows}}.",
+        "noRows": "{{field}} is read in each row. Choose a list first.",
+        "isList": "(the list)",
+        "items_one": "{{count}} item",
+        "items_other": "{{count}} items",
+        "fields_one": "{{count}} field",
+        "fields_other": "{{count}} fields",
+        "more_one": "{{count}} more not shown",
+        "more_other": "{{count}} more not shown",
+        "arrayQuestion": "What to do with {{path}}?",
+        "count": "Count its items",
+        "useAsList": "Use it as the list",
+        "rowQuestion": "Use {{name}} in each row as",
+        "newFigure": "New figure"
       }
     },
     "warning": {

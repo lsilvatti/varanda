@@ -796,7 +796,34 @@
           "not-json": "Uma das respostas não é JSON. Pode ser a tela de login de um proxy, ou um caminho que leva a uma página.",
           "answer-changed": "Não há esse valor na resposta, ou ele não é da unidade escolhida.",
           "invalid-expression": "Não foi possível ler esta expressão. Veja os colchetes, as aspas e as funções."
-        }
+        },
+        "fieldsIn": "Campos da resposta de {{name}}"
+      },
+      "picker": {
+        "help": "Escolha um valor para adicioná-lo como número, ou uma lista para contar ou mostrar seus itens. Com um campo de expressão selecionado antes, o valor o preenche. As setas movem, abrem e fecham.",
+        "filling": "Preenchendo {{field}}.",
+        "stop": "Adicionar novos números",
+        "figureField": "a expressão de {{name}}",
+        "listField": "{{part}} da lista",
+        "filled": "Preenchido: {{field}}.",
+        "added": "Número {{name}} adicionado.",
+        "listed": "A lista agora mostra {{rows}}. Abra um dos itens e escolha o título.",
+        "full": "Já há {{maximum}} números. Selecione um campo de expressão para trocar o que ele lê.",
+        "needsList": "As linhas precisam de uma lista. Escolha uma.",
+        "notInRow": "{{field}} é lido em cada linha. Escolha um valor dentro de um item de {{rows}}.",
+        "noRows": "{{field}} é lido em cada linha. Escolha uma lista primeiro.",
+        "isList": "(a lista)",
+        "items_one": "{{count}} item",
+        "items_other": "{{count}} itens",
+        "fields_one": "{{count}} campo",
+        "fields_other": "{{count}} campos",
+        "more_one": "mais {{count}} não mostrado",
+        "more_other": "mais {{count}} não mostrados",
+        "arrayQuestion": "O que fazer com {{path}}?",
+        "count": "Contar os itens",
+        "useAsList": "Usar como lista",
+        "rowQuestion": "Usar {{name}} em cada linha como",
+        "newFigure": "Novo número"
       }
     },
     "warning": {

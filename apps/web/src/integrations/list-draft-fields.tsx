@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CheckboxField, ChoiceField, HelpText } from "../components/index.ts";
 import { asCode, CheckedTextArea } from "./checked-text.tsx";
 import type { DefinitionFieldsProps } from "./connection-fields.tsx";
+import { targetProps } from "./use-answer-picker.tsx";
 
 /** The one list an Integration can have, below its figures. */
 export function ListDraftFields({ draft, onChange, problemAt }: DefinitionFieldsProps) {
@@ -19,6 +20,7 @@ export function ListDraftFields({ draft, onChange, problemAt }: DefinitionFields
     return (
       <CheckedTextArea
         {...asCode}
+        {...targetProps({ part })}
         label={isRequired ? label : t("fields.optional", { label })}
         help={t(`integrations.editor.listHelp.${part}`, { route })}
         value={list[part]}

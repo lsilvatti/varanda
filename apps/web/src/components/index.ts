@@ -22,3 +22,4 @@ export { SideMenu } from "./side-menu.tsx";
 export { Tabs } from "./tabs.tsx";
 export { ErrorText, HelpText, LoadingText } from "./text.tsx";
 export { Title } from "./title.tsx";
+export { Tree, type TreeNode } from "./tree.tsx";

@@ -20,6 +20,7 @@ import {
 import { FigureDrafts } from "./figure-drafts.tsx";
 import { IntegrationTester } from "./integration-tester.tsx";
 import { ListDraftFields } from "./list-draft-fields.tsx";
+import { useAnswerPicker } from "./use-answer-picker.tsx";
 import { useIntegrationSave } from "./use-integrations.ts";
 
 /** One of the Administrator's own. The ready-made ones cannot be edited. */
@@ -80,6 +81,8 @@ export function IntegrationForm({ edited, usedBy, onClose, onChangedChange }: Pr
     },
   };
 
+  const picker = useAnswerPicker({ draft, onChange: change, onShow: setOpenTab });
+
   const send = (definition: CustomIntegration) => save.mutate(definition, { onSuccess: close });
 
   function submit() {
@@ -132,6 +135,7 @@ export function IntegrationForm({ edited, usedBy, onClose, onChangedChange }: Pr
             id={formId}
             className="min-w-0"
             {...settlingWith(history.settle)}
+            onFocus={picker.onFocus}
             onSubmit={(event) => {
               event.preventDefault();
               submit();
@@ -140,7 +144,10 @@ export function IntegrationForm({ edited, usedBy, onClose, onChangedChange }: Pr
             <Tabs
               label={t("integrations.editor.tabs.label")}
               openId={openTab}
-              onOpenChange={setOpenTab}
+              onOpenChange={(tab) => {
+                setOpenTab(tab);
+                picker.forget();
+              }}
               tabs={[
                 {
                   id: "connection",
@@ -170,10 +177,11 @@ export function IntegrationForm({ edited, usedBy, onClose, onChangedChange }: Pr
               ]}
             />
           </form>
-          <IntegrationTester draft={draft} />
+          <IntegrationTester draft={draft} picker={picker} />
         </div>
       </Dialog>
       {/* Beside the dialog, so that its closing is not taken for the closing of the editor. */}
+      {picker.dialog}
       {isAsking && (
         <ConfirmDialog
           title={t("integrations.editor.confirmDiscard")}
