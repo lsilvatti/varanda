@@ -398,8 +398,18 @@
     @container (width < 38rem) {
       order: 1;
       flex: 1 0 100%;
+      min-width: 0;
       padding-top: 0.25rem;
       border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+
+      /*
+       * Large text (such as 200% on a phone) makes them wider than the row. In pixels, because
+       * this is the least a finger needs, whatever the size of the text.
+       */
+      & > .varanda-button {
+        flex-shrink: 1;
+        min-width: 44px;
+      }
     }
 
     @container (width < 22rem) {

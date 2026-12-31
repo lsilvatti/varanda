@@ -389,3 +389,48 @@ test("in the editor, Banner names stay readable at 200% text on narrow screens",
     await page.request.put("/api/page", { data: { before: current, after: before } });
   }
 });
+
+test("every action of the editor's title bar stays in sight at 200% text on narrow screens", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Edit page" }).click();
+  await expect(page.getByRole("heading", { name: "Editing the page" })).toBeVisible();
+
+  for (const [width, fontSize] of [
+    [320, "32px"],
+    [375, "32px"],
+    [320, "16px"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 720 });
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size;
+    }, fontSize);
+    const { bar, actions } = await page.locator(".varanda-bar").evaluate((element) => ({
+      bar: element.getBoundingClientRect().toJSON() as DOMRect,
+      actions: [...element.querySelectorAll(".varanda-button")].map((button) => ({
+        name: button.getAttribute("aria-label") ?? button.textContent,
+        box: button.getBoundingClientRect().toJSON() as DOMRect,
+      })),
+    }));
+
+    expect(actions.map(({ name }) => name)).toEqual([
+      "Undo",
+      "Redo",
+      "Header",
+      "Page width",
+      "Cancel",
+      "Save",
+    ]);
+    for (const { name, box } of actions) {
+      const label = `${width}px, ${fontSize} text: ${name}`;
+      expect.soft(box.left, `${label}, left`).toBeGreaterThanOrEqual(bar.left);
+      expect.soft(box.right, `${label}, right`).toBeLessThanOrEqual(bar.right);
+      expect.soft(box.width, `${label}, width`).toBeGreaterThanOrEqual(44);
+      expect.soft(box.height, `${label}, height`).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
