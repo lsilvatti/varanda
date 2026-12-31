@@ -293,8 +293,10 @@ export const integrationFailures = [
   "missing-extra-field",
   /** Filled in, it would lead out of the route, such as with "../". */
   "wrong-extra-field",
-  /** It did not answer in time, or answered with a redirect, which is never followed. */
+  /** It did not answer in time, failed on its side, or redirected, which is never followed. */
   "unreachable",
+  /** It answered that there is nothing it can give there, such as with a 404. */
+  "route-refused",
   "invalid-certificate",
   /** Often the login page of a proxy. */
   "not-json",

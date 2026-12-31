@@ -160,6 +160,7 @@
       "missing-extra-field": "Falta preencher algo que esta Integração precisa. Preencha e teste de novo.",
       "wrong-extra-field": "Um valor acima levaria para fora deste Serviço. Corrija e teste de novo.",
       "unreachable": "O Serviço não respondeu, ou redirecionou para outro lugar. Veja se está no ar e se o endereço é o do próprio Serviço. Use o Endereço de verificação para um interno.",
+      "route-refused": "O Serviço respondeu, mas não com o que foi pedido. Veja os valores acima, e se o endereço é o início do Serviço, e não uma de suas páginas.",
       "invalid-certificate": "O certificado não é válido. Se você confia neste Serviço, aceite um certificado inválido e teste de novo.",
       "not-json": "A resposta não eram dados, muitas vezes a tela de login de um proxy. Defina um Endereço de verificação que chegue direto ao Serviço.",
       "answer-too-large": "A resposta é maior do que o Varanda lê. Veja se o endereço é o certo.",

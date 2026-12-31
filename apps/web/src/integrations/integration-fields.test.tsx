@@ -316,6 +316,17 @@ test("updates the cached failure when Test fails differently on the saved connec
   expect(screen.getByText(/The Service did not answer/)).toBeTruthy();
 });
 
+test("points at the values and the address when the Service answers without the route", async () => {
+  await edit(
+    { integration: portainer },
+    { testResult: { isSuccessful: false, reason: "route-refused" } },
+  );
+
+  click("Test");
+  expect(await screen.findByText(/The Service answered.*Check the values above/)).toBeTruthy();
+  expect(screen.queryByText(/did not answer/)).toBeNull();
+});
+
 test("keeps everything on a Tile, and says that figures appear on a Banner", async () => {
   await edit({ integration: { ...portainer, extraFields: { environment: "4" } } });
 

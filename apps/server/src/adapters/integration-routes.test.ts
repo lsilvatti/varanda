@@ -121,7 +121,9 @@ test.each([301, 302, 303, 307, 308])("a redirect with %i is never followed", asy
 test.each([
   [401, "wrong-key"],
   [403, "wrong-key"],
-  [404, "unreachable"],
+  [400, "route-refused"],
+  [404, "route-refused"],
+  [499, "route-refused"],
   [500, "unreachable"],
   [503, "unreachable"],
 ])("an answer with status %i is no answer: %s", async (status, reason) => {
