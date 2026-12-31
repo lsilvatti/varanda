@@ -735,7 +735,22 @@
       "description": "Description",
       "expression": "Expression",
       "expressionHelp": "In JMESPath, starting with the name of a route, such as {{route}}.count or length({{route}}.items).",
+      "result": "Result",
       "unit": "Unit",
+      "syntax": {
+        "title": "Expression syntax",
+        "examples": {
+          "field": "Field access",
+          "count": "Count items",
+          "filter": "Filter items",
+          "sum": "Sum values",
+          "crossRoute": "Combine routes"
+        }
+      },
+      "preview": {
+        "title": "Banner preview",
+        "serviceName": "Example service"
+      },
       "hasList": "Show a list",
       "hasListHelp": "Below the figures, with up to {{maximum}} rows.",
       "listHelp": {

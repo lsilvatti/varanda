@@ -2,6 +2,7 @@ import "../i18n.ts";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { CustomIntegration, IntegrationPreview } from "@varanda/contract";
+import i18next from "i18next";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { createQueryClient } from "../query-client.ts";
 import { type EditedIntegration, IntegrationForm } from "./integration-form.tsx";
@@ -24,9 +25,10 @@ beforeAll(() => {
     }
   });
 });
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   vi.unstubAllGlobals();
+  if (i18next.language !== "en") await i18next.changeLanguage("en");
 });
 
 const edited: EditedIntegration = {
@@ -52,17 +54,21 @@ const edited: EditedIntegration = {
 };
 
 type Sent = { method: string; path: string; body: Record<string, unknown> };
+type Answer = unknown | ((body: Record<string, unknown>) => unknown);
 
 /** Keeps what was sent. A path without an answer never answers. */
 function showForm(
   props: Partial<Parameters<typeof IntegrationForm>[0]> = {},
-  answers: Record<string, unknown> = {},
+  answers: Record<string, Answer> = {},
 ) {
   const sent: Sent[] = [];
   vi.stubGlobal("fetch", (path: string, { method = "GET", body }: RequestInit) => {
     const values = JSON.parse(String(body));
     sent.push({ method, path, body: values });
-    if (path in answers) return Promise.resolve(Response.json(answers[path]));
+    if (path in answers) {
+      const answer = answers[path];
+      return Promise.resolve(Response.json(typeof answer === "function" ? answer(values) : answer));
+    }
     if (path.startsWith("/api/integrations")) {
       const saved = { id: edited.id, testedVersion: null, definition: values };
       return Promise.resolve(Response.json(saved));
@@ -392,9 +398,8 @@ test("tests at an address with a key of its own, and shows the answers and what 
     },
   ]);
 
-  // What was read is about another definition now, but the answers still help to write it.
-  openTab("Figures");
-  type("Expression", "books.count", row("Books"));
+  // Changing the connection invalidates the fetched answers, while keeping the tree to help edit.
+  type("Path", "/api/v2/books");
   expect(screen.queryByText("1,250")).toBeNull();
   expect(screen.getByText(/Something changed since this test/)).toBeTruthy();
   expect(screen.getByRole("tree", { name: "Fields in the answer of books" })).toBeTruthy();
@@ -417,7 +422,7 @@ test("tests with pasted JSON, before there is a name, an address or a key", asyn
   openTab("Figures");
   type("Expression", "data.count");
   press("Test");
-  expect(await screen.findByText(/It answered/)).toBeTruthy();
+  expect(await screen.findByText("Banner preview")).toBeTruthy();
   expect(sent).toEqual([
     {
       method: "POST",
@@ -529,4 +534,151 @@ test("the answers of a test have the same tree as pasted ones", async () => {
   chooseItem(/^count 12/);
   openTab("Figures");
   expect(screen.getByText("Added the figure Count.")).toBeTruthy();
+});
+
+test("evaluates expressions live on edit and unit change, showing inline values, errors and Banner preview", async () => {
+  const { sent } = showForm(
+    {},
+    {
+      "/api/integration-example-tests": (body: Record<string, unknown>): IntegrationPreview => {
+        const figures = (
+          body.figures as Array<{
+            id: string;
+            description: string;
+            expression: string;
+            unit: "number" | "bytes" | "text";
+          }>
+        ).map((figure) => {
+          if (figure.expression === "bad[") {
+            return { ...figure, value: null, failure: "invalid-expression" as const };
+          }
+          if (figure.expression === "slow()") {
+            return { ...figure, value: null, failure: "expression-timeout" as const };
+          }
+          if (figure.expression === "data.missing") {
+            return { ...figure, value: null, failure: "answer-changed" as const };
+          }
+          return {
+            ...figure,
+            value: figure.unit === "text" ? "ok" : 2048,
+            failure: undefined,
+          };
+        });
+        const figureFailures = Object.fromEntries(
+          figures.flatMap((figure) => (figure.failure ? [[figure.id, figure.failure]] : [])),
+        );
+        return {
+          figures: figures.map(
+            ({ failure: _, ...figure }) => figure,
+          ) as IntegrationPreview["figures"],
+          list: body.list
+            ? {
+                rows: [
+                  { title: "Dune", detail: "Reading", progressPercent: 50 },
+                  { title: "Foundation", detail: null, progressPercent: 100 },
+                ],
+                remainingCount: 3,
+              }
+            : null,
+          failure: null,
+          figureFailures,
+          listFailure: null,
+        };
+      },
+    },
+  );
+
+  type("Integration name", "Library");
+  choose("Answers come from", "Pasted JSON");
+  type("Answer of data", '{"size": 2048, "items": [{"name": "Dune"}]}');
+  openTab("Figures");
+  type("Description", "Storage");
+  type("Expression", "data.size");
+
+  // Debounced live evaluation updates both inline feedback and the live Banner preview.
+  await waitFor(() => {
+    const feedback = document.querySelector(".varanda-expression-feedback");
+    expect(feedback?.textContent).toContain("2,048");
+  });
+  const banner = document.querySelector(
+    '.varanda-integration-reading .varanda-service[data-shown-as="banner"]',
+  );
+  expect(banner).toBeTruthy();
+  expect(banner?.querySelector(".varanda-service-name")?.textContent).toBe("Library");
+  expect(banner?.querySelector(".varanda-service-figure-name")?.textContent).toBe("Storage");
+  expect(banner?.querySelector(".varanda-service-figure-value")?.textContent).toBe("2,048");
+
+  // Changing the unit re-evaluates and formats the value according to the new unit.
+  fireEvent.change(screen.getByLabelText("Unit"), { target: { value: "bytes" } });
+  await waitFor(() => {
+    expect(document.querySelector(".varanda-expression-feedback")?.textContent).toContain("2 kB");
+    expect(banner?.querySelector(".varanda-service-figure-value")?.textContent).toBe("2 kB");
+  });
+
+  // Syntax error, missing value, and timeout show plain-language errors inline.
+  type("Expression", "bad[");
+  await waitFor(() => {
+    expect(document.querySelector(".varanda-expression-feedback")?.textContent).toContain(
+      "cannot be read",
+    );
+  });
+
+  type("Expression", "data.missing");
+  await waitFor(() => {
+    expect(document.querySelector(".varanda-expression-feedback")?.textContent).toContain(
+      "no such value",
+    );
+  });
+
+  type("Expression", "slow()");
+  await waitFor(() => {
+    expect(document.querySelector(".varanda-expression-feedback")?.textContent).toContain(
+      "took too long",
+    );
+  });
+
+  // Enabling the list renders real progress rows and "+ N more" inside the live Banner preview.
+  type("Expression", "data.size");
+  openTab("List");
+  fireEvent.click(screen.getByLabelText("Show a list"));
+  type("Rows", "data.items");
+  type("Title", "name");
+  type(/^Detail/, "state");
+  type(/^Progress/, "done");
+
+  await waitFor(() => {
+    expect(banner?.querySelectorAll(".varanda-service-list-row")).toHaveLength(2);
+  });
+  expect(banner?.querySelector(".varanda-service-list-title")?.textContent).toBe("Dune");
+  expect(banner?.querySelector(".varanda-service-progress-bar")?.getAttribute("value")).toBe("50");
+  expect(banner?.querySelector(".varanda-service-list-more")?.textContent).toBe("+ 3 more");
+  expect(sent.every(({ path }) => path === "/api/integration-example-tests")).toBe(true);
+});
+
+test("renders a collapsed syntax reference with localized examples in EN and PT", async () => {
+  showForm();
+  openTab("Figures");
+
+  const details = document.querySelector<HTMLDetailsElement>(".varanda-syntax-help");
+  if (!details) throw new Error("Expected syntax help disclosure");
+  expect(details.open).toBe(false);
+
+  const summary = screen.getByText("Expression syntax");
+  fireEvent.click(summary);
+  expect(details.open).toBe(true);
+  expect(within(details).getByText("Field access")).toBeTruthy();
+  expect(within(details).getByText("Count items")).toBeTruthy();
+  expect(within(details).getByText("Filter items")).toBeTruthy();
+  expect(within(details).getByText("Sum values")).toBeTruthy();
+  expect(within(details).getByText("Combine routes")).toBeTruthy();
+  expect(within(details).getByText("data.stats.count")).toBeTruthy();
+  expect(within(details).getByText("length(data.items)")).toBeTruthy();
+
+  await i18next.changeLanguage("pt");
+  expect(screen.getByText("Sintaxe das expressões")).toBeTruthy();
+  expect(within(details).getByText("Acesso a campo")).toBeTruthy();
+  expect(within(details).getByText("Contar itens")).toBeTruthy();
+  expect(within(details).getByText("Filtrar itens")).toBeTruthy();
+  expect(within(details).getByText("Somar valores")).toBeTruthy();
+  expect(within(details).getByText("Combinar rotas")).toBeTruthy();
 });

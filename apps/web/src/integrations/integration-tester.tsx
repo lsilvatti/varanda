@@ -3,12 +3,11 @@ import {
   type IntegrationDraftTest,
   type IntegrationDraftTestRequest,
   type IntegrationExampleTestRequest,
-  type IntegrationFailure,
   type IntegrationPreview,
   integrationDraftTestRequestSchema,
   integrationExampleTestRequestSchema,
 } from "@varanda/contract";
-import { useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { testIntegrationDraft, testIntegrationExample } from "../api.ts";
 import {
@@ -25,12 +24,13 @@ import {
 import { isWebAddress } from "../page/page-changes.ts";
 import { ErrorMessage } from "../shell/index.ts";
 import { AnswerTree, useJson } from "./answer-tree.tsx";
+import { BannerPreview } from "./banner-preview.tsx";
 import { asCode, CheckedInput, CheckedTextArea } from "./checked-text.tsx";
 import { useWritten } from "./connection-fields.tsx";
 import { type DefinitionDraft, testedPartsOf } from "./definition-draft.ts";
-import { formatFigureValue } from "./format-figure.ts";
-import { IntegrationRows } from "./integration-rows.tsx";
+import { FailureText } from "./expression-feedback.tsx";
 import type { useAnswerPicker } from "./use-answer-picker.tsx";
+import { evaluationRequestOf, type SeededPreview } from "./use-live-evaluation.ts";
 
 type Request =
   | { source: "service"; body: IntegrationDraftTestRequest }
@@ -50,13 +50,54 @@ async function send({ source, body }: Request): Promise<IntegrationDraftTest> {
 type ByRow = Record<string, string>;
 
 type Picker = Pick<ReturnType<typeof useAnswerPicker>, "choose" | "rows" | "status">;
-type Props = { draft: DefinitionDraft; picker: Picker };
+type Props = {
+  draft: DefinitionDraft;
+  picker: Picker;
+  /** Latest live evaluation preview, updated as expressions or units change. */
+  livePreview: IntegrationPreview | undefined;
+  liveError: Error | null;
+  /** Reports the active JSON answers whenever the test result or pasted JSON changes. */
+  onAnswersChange: (answers: Record<string, string> | undefined) => void;
+  /** Seeds live evaluation with the preview from a manual test, avoiding a duplicate request. */
+  onSeeded: (seeded: SeededPreview | undefined) => void;
+};
+
+function connectionKeyOf(body: IntegrationDraftTestRequest | undefined) {
+  if (!body) return undefined;
+  const { address, acceptsInvalidCertificate, key, extraFields, definition } = body;
+  return JSON.stringify({
+    address,
+    acceptsInvalidCertificate,
+    key,
+    extraFields,
+    routes: definition.routes,
+    definitionKey: definition.key,
+    definitionExtraFields: definition.extraFields,
+  });
+}
+
+function parseJsonObject(text: string): boolean {
+  if (!text.trim()) return false;
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Tries a definition still being written, at an address or with answers pasted by hand. What is
  * typed here stays here: it is not part of the draft, so it can be neither saved nor undone with it.
  */
-export function IntegrationTester({ draft, picker }: Props) {
+export function IntegrationTester({
+  draft,
+  picker,
+  livePreview,
+  liveError,
+  onAnswersChange,
+  onSeeded,
+}: Props) {
   const { t } = useTranslation();
   const written = useWritten();
   const titleId = useId();
@@ -70,9 +111,36 @@ export function IntegrationTester({ draft, picker }: Props) {
   const { mutate, data, variables, isPending, error } = useMutation({ mutationFn: send });
 
   const request = requestOf();
-  // What was found is about what was tested, not about what was typed since.
-  const isAboutThis = JSON.stringify(variables) === JSON.stringify(request);
   const hasExample = draft.routes.some(({ key }) => examples[key]?.trim());
+
+  // Valid pasted answers by route name, used for live evaluation in example mode.
+  const pastedAnswers = useMemo(() => {
+    const entries = draft.routes.flatMap(({ key: rowKey, name }) => {
+      const text = examples[rowKey] ?? "";
+      return name && parseJsonObject(text) ? [[name, text]] : [];
+    });
+    return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+  }, [draft.routes, examples]);
+
+  const isServiceCurrent =
+    source === "service" &&
+    variables?.source === "service" &&
+    request?.source === "service" &&
+    connectionKeyOf(variables.body) === connectionKeyOf(request.body);
+
+  const activeAnswers =
+    source === "example"
+      ? pastedAnswers
+      : isServiceCurrent && data?.isSuccessful
+        ? data.answers
+        : undefined;
+
+  const activeAnswersKey = activeAnswers ? JSON.stringify(activeAnswers) : undefined;
+  useEffect(() => {
+    onAnswersChange(
+      activeAnswersKey ? (JSON.parse(activeAnswersKey) as Record<string, string>) : undefined,
+    );
+  }, [activeAnswersKey, onAnswersChange]);
 
   function requestOf(): Request | undefined {
     const { figures, list, ...connection } = testedPartsOf(draft, (index) =>
@@ -99,15 +167,48 @@ export function IntegrationTester({ draft, picker }: Props) {
     return body && { source, body };
   }
 
+  function runTest() {
+    setIsIncomplete(!request);
+    if (!request || isPending) return;
+    mutate(request, {
+      onSuccess: (result) => {
+        if (!result.isSuccessful) {
+          onSeeded(undefined);
+          return;
+        }
+        const evalRequest = evaluationRequestOf(draft, result.answers, (index) =>
+          t("integrations.editor.figure", { number: index + 1 }),
+        );
+        onSeeded(
+          evalRequest ? { key: JSON.stringify(evalRequest), preview: result.preview } : undefined,
+        );
+      },
+    });
+  }
+
+  const shownPreview =
+    source === "service"
+      ? data?.isSuccessful && isServiceCurrent
+        ? (livePreview ?? data.preview)
+        : undefined
+      : (livePreview ??
+        (data?.isSuccessful &&
+        variables?.source === "example" &&
+        JSON.stringify(variables) === JSON.stringify(request)
+          ? data.preview
+          : undefined));
+
+  const showChangedNotice =
+    source === "service" && Boolean(data) && !isServiceCurrent && !isPending;
+
   return (
     // Not in the form of the draft, so that Enter tests, and what is missing here never holds up Save.
     <form
       aria-labelledby={titleId}
-      className="varanda-integration-tester flex min-w-0 flex-col gap-4 self-start max-sm:border-line max-sm:border-t max-sm:pt-5"
+      className="varanda-integration-tester flex min-w-0 flex-col gap-4 self-start max-lg:border-line max-lg:border-t max-lg:pt-5"
       onSubmit={(event) => {
         event.preventDefault();
-        setIsIncomplete(!request);
-        if (request && !isPending) mutate(request);
+        runTest();
       }}
     >
       <div>
@@ -200,12 +301,13 @@ export function IntegrationTester({ draft, picker }: Props) {
       {isIncomplete && !request && (
         <ErrorText>{t("integrations.editor.test.incomplete")}</ErrorText>
       )}
-      {isAboutThis && <ErrorMessage error={error} />}
-      {data && !isAboutThis && !isPending && (
+      {isServiceCurrent && <ErrorMessage error={error} />}
+      {!error && <ErrorMessage error={liveError} />}
+      {showChangedNotice && (
         <HelpText role="status">{t("integrations.editor.test.changed")}</HelpText>
       )}
-      {data && isAboutThis && !data.isSuccessful && <Failure reason={data.reason} />}
-      {data?.isSuccessful && isAboutThis && <Reading preview={data.preview} />}
+      {data && isServiceCurrent && !data.isSuccessful && <FailureText reason={data.reason} />}
+      {shownPreview && <BannerPreview draft={draft} preview={shownPreview} />}
       {source === "service" && data?.isSuccessful && (
         <>
           {picker.status}
@@ -278,69 +380,5 @@ function Answer({ name, text, picker }: { name: string; text: string; picker: Pi
       wrap="off"
       rows={10}
     />
-  );
-}
-
-/** What each expression read from the answers, or why it could not. */
-function Reading({ preview }: { preview: IntegrationPreview }) {
-  const { t, i18n } = useTranslation();
-  const written = useWritten();
-  const { figures, figureFailures, list, listFailure, failure } = preview;
-  if (failure) return <Failure reason={failure} />;
-  return (
-    <>
-      <p role="status">{t("integrations.editor.test.answered")}</p>
-      {figures.length === 0 && !list && !listFailure && (
-        <HelpText>{t("integrations.editor.test.nothingRead")}</HelpText>
-      )}
-      {figures.length > 0 && (
-        <dl className="varanda-integration-reading flex flex-col gap-2">
-          {figures.map((figure) => {
-            const reason = figureFailures[figure.id];
-            return (
-              <div key={figure.id} className="flex flex-wrap items-baseline gap-x-3">
-                <dt className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                  {written(figure.description)}
-                </dt>
-                <dd className={reason ? "basis-full" : "font-medium tabular-nums"}>
-                  {reason ? <Failure reason={reason} /> : formatFigureValue(figure, i18n.language)}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-      )}
-      {(list || listFailure) && (
-        <div className="flex flex-col gap-2">
-          <p className="font-medium">{t("integrations.details.list")}</p>
-          {listFailure && <Failure reason={listFailure} />}
-          {list && <IntegrationRows {...list} />}
-          {list?.rows.length === 0 && (
-            <HelpText>{t("integrations.editor.test.emptyList")}</HelpText>
-          )}
-        </div>
-      )}
-    </>
-  );
-}
-
-/** Said to whoever writes the Integration, and not to whoever only uses it. */
-const failuresOfWriting = [
-  "unreachable",
-  "route-refused",
-  "not-json",
-  "answer-changed",
-  "invalid-expression",
-] as const;
-
-function Failure({ reason }: { reason: IntegrationFailure }) {
-  const { t } = useTranslation();
-  const ofWriting = failuresOfWriting.find((failure) => failure === reason);
-  return (
-    <ErrorText>
-      {ofWriting
-        ? t(`integrations.editor.test.failures.${ofWriting}`)
-        : t(`integration.failures.${reason}`)}
-    </ErrorText>
   );
 }

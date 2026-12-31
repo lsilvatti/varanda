@@ -735,7 +735,22 @@
       "description": "Descrição",
       "expression": "Expressão",
       "expressionHelp": "Em JMESPath, começando pelo nome de uma rota, como {{route}}.count ou length({{route}}.items).",
+      "result": "Resultado",
       "unit": "Unidade",
+      "syntax": {
+        "title": "Sintaxe das expressões",
+        "examples": {
+          "field": "Acesso a campo",
+          "count": "Contar itens",
+          "filter": "Filtrar itens",
+          "sum": "Somar valores",
+          "crossRoute": "Combinar rotas"
+        }
+      },
+      "preview": {
+        "title": "Prévia do banner",
+        "serviceName": "Serviço de exemplo"
+      },
       "hasList": "Mostrar uma lista",
       "hasListHelp": "Abaixo dos números, com até {{maximum}} itens.",
       "listHelp": {

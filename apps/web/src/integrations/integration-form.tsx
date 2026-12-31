@@ -1,5 +1,5 @@
 import type { CustomIntegration, Integration } from "@varanda/contract";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Actions, Button, ConfirmDialog, Dialog, Tabs } from "../components/index.ts";
@@ -22,6 +22,7 @@ import { IntegrationTester } from "./integration-tester.tsx";
 import { ListDraftFields } from "./list-draft-fields.tsx";
 import { useAnswerPicker } from "./use-answer-picker.tsx";
 import { useIntegrationSave } from "./use-integrations.ts";
+import { type SeededPreview, useLiveEvaluation } from "./use-live-evaluation.ts";
 
 /** One of the Administrator's own. The ready-made ones cannot be edited. */
 export type EditedIntegration = Pick<Integration, "id"> & { definition: CustomIntegration };
@@ -55,7 +56,14 @@ export function IntegrationForm({ edited, usedBy, onClose, onChangedChange }: Pr
   const [showsNothing, setShowsNothing] = useState(false);
   /** What saving would do to the Services, until the Administrator accepts it. */
   const [warned, setWarned] = useState<{ definition: CustomIntegration; impact: Impact }>();
+  const [liveAnswers, setLiveAnswers] = useState<Record<string, string>>();
+  const [seeded, setSeeded] = useState<SeededPreview>();
   const save = useIntegrationSave(edited?.id);
+  const evaluation = useLiveEvaluation({ draft, answers: liveAnswers, seeded });
+  const handleAnswersChange = useCallback(
+    (answers: Record<string, string> | undefined) => setLiveAnswers(answers),
+    [],
+  );
 
   useEffect(() => {
     onChangedChange?.(hasChanges);
@@ -128,8 +136,8 @@ export function IntegrationForm({ edited, usedBy, onClose, onChangedChange }: Pr
           </>
         }
       >
-        {/* The test beside the fields, or below them. It follows the window, as the dialog does. */}
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-5 sm:grid-cols-2">
+        {/* The test beside the fields on wide screens, and stacked vertically below them on narrow ones and 200% zoom. */}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-5 lg:grid-cols-2">
           <form
             ref={form}
             id={formId}
@@ -161,6 +169,7 @@ export function IntegrationForm({ edited, usedBy, onClose, onChangedChange }: Pr
                     <FigureDrafts
                       {...fieldProps}
                       addRef={addFigure}
+                      preview={evaluation.preview}
                       missing={
                         showsNothing && draft.figures.length === 0 && !draft.hasList
                           ? t("integrations.editor.nothingShown")
@@ -172,12 +181,19 @@ export function IntegrationForm({ edited, usedBy, onClose, onChangedChange }: Pr
                 {
                   id: "list",
                   label: t("integrations.details.list"),
-                  content: <ListDraftFields {...fieldProps} />,
+                  content: <ListDraftFields {...fieldProps} preview={evaluation.preview} />,
                 },
               ]}
             />
           </form>
-          <IntegrationTester draft={draft} picker={picker} />
+          <IntegrationTester
+            draft={draft}
+            picker={picker}
+            livePreview={evaluation.preview}
+            liveError={evaluation.error}
+            onAnswersChange={handleAnswersChange}
+            onSeeded={setSeeded}
+          />
         </div>
       </Dialog>
       {/* Beside the dialog, so that its closing is not taken for the closing of the editor. */}

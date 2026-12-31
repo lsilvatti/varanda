@@ -1,4 +1,8 @@
-import { integrationUnits, maximumIntegrationFigures } from "@varanda/contract";
+import {
+  type IntegrationPreview,
+  integrationUnits,
+  maximumIntegrationFigures,
+} from "@varanda/contract";
 import { type Ref, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, ErrorText, Icon, SelectField } from "../components/index.ts";
@@ -8,20 +12,25 @@ import { asCode, CheckedInput, CheckedTextArea } from "./checked-text.tsx";
 import { type DefinitionFieldsProps, useWritten, withRow } from "./connection-fields.tsx";
 import { newFigure } from "./definition-draft.ts";
 import { DefinitionRows } from "./definition-rows.tsx";
+import { ExpressionFeedback, figureFeedbackOf } from "./expression-feedback.tsx";
+import { SyntaxHelp } from "./syntax-help.tsx";
 import { targetProps } from "./use-answer-picker.tsx";
 
 type Props = DefinitionFieldsProps & {
   /** When there is neither a figure nor a list, beside what adds one. */
   missing: string | undefined;
   addRef: Ref<HTMLButtonElement>;
+  /** Latest live evaluation preview, used to show inline results and errors beside expressions. */
+  preview?: IntegrationPreview | undefined;
 };
 
 /** What the Integration reads, in the order in which a Banner shows it. */
-export function FigureDrafts({ draft, onChange, problemAt, missing, addRef }: Props) {
-  const { t } = useTranslation();
+export function FigureDrafts({ draft, onChange, problemAt, missing, addRef, preview }: Props) {
+  const { t, i18n } = useTranslation();
   const written = useWritten();
   const helpId = useId();
   const missingId = useId();
+  const feedbackBaseId = useId();
   const [announcement, setAnnouncement] = useState("");
   const { figures, routes } = draft;
   const nameOf = ({ description }: (typeof figures)[number], index: number) =>
@@ -92,6 +101,10 @@ export function FigureDrafts({ draft, onChange, problemAt, missing, addRef }: Pr
               { figures: withRow(figures, figure, values) },
               action && `figure ${action} ${figure.id}`,
             );
+          const feedback = figure.expression.trim()
+            ? figureFeedbackOf(preview, figure.id, i18n.language)
+            : undefined;
+          const feedbackId = feedback ? `${feedbackBaseId}-${figure.id}` : undefined;
           return (
             <>
               <CheckedInput
@@ -102,17 +115,23 @@ export function FigureDrafts({ draft, onChange, problemAt, missing, addRef }: Pr
                 maxLength={100}
                 required
               />
-              <CheckedTextArea
-                {...asCode}
-                {...targetProps({ figure: figure.id })}
-                label={t("integrations.editor.expression")}
-                help={t("integrations.editor.expressionHelp", { route: routes[0]?.name || "data" })}
-                value={figure.expression}
-                onChange={({ target }) => change({ expression: target.value }, "expression")}
-                problem={problemAt(`figures.${index}.expression`)}
-                maxLength={1000}
-                required
-              />
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <CheckedTextArea
+                  {...asCode}
+                  {...targetProps({ figure: figure.id })}
+                  label={t("integrations.editor.expression")}
+                  help={t("integrations.editor.expressionHelp", {
+                    route: routes[0]?.name || "data",
+                  })}
+                  aria-describedby={feedbackId}
+                  value={figure.expression}
+                  onChange={({ target }) => change({ expression: target.value }, "expression")}
+                  problem={problemAt(`figures.${index}.expression`)}
+                  maxLength={1000}
+                  required
+                />
+                <ExpressionFeedback id={feedbackId} feedback={feedback} />
+              </div>
               <SelectField
                 label={t("integrations.editor.unit")}
                 value={figure.unit}
@@ -132,6 +151,7 @@ export function FigureDrafts({ draft, onChange, problemAt, missing, addRef }: Pr
           );
         }}
       </DefinitionRows>
+      <SyntaxHelp routes={routes} />
       {missing && <ErrorText id={missingId}>{missing}</ErrorText>}
       {/* Always there, so that what appears in it is read aloud. */}
       <p role="status" className="sr-only">

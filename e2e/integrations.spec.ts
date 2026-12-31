@@ -229,7 +229,13 @@ test("an Integration is written from pasted JSON, tried for real and saved witho
     await expect(tester.getByRole("alert")).toContainText("There is no such value");
 
     await tab("Figures");
-    await form.getByRole("group", { name: "Late" }).getByLabel("Expression").fill("shelf.late");
+    const late = form.getByRole("group", { name: "Late" });
+    await expect(late.locator(".varanda-expression-feedback")).toContainText(
+      "There is no such value",
+    );
+    await late.getByLabel("Expression").fill("shelf.late");
+    await expect(late.locator(".varanda-expression-feedback")).toContainText("3");
+    await expect(reading.getByText("3", { exact: true })).toBeVisible();
 
     // Dragged by its handle above the first one, which is one step of Undo.
     const names = form.getByRole("list", { name: "Figures" }).locator("legend");
@@ -253,9 +259,10 @@ test("an Integration is written from pasted JSON, tried for real and saved witho
     await form.getByRole("button", { name: "Move Late", exact: true }).press("ArrowDown");
     await expect(names).toHaveText(["Books", "Late"]);
 
-    // Nothing sticks out on the narrowest phones, also with the fields open.
+    // Nothing sticks out on narrow or wide screens, also with the fields and syntax help open.
     await form.getByRole("button", { name: "Fields of Late" }).click();
-    for (const width of [320, 1280]) {
+    await form.locator(".varanda-syntax-help summary").first().click();
+    for (const width of [320, 375, 768, 1440]) {
       await page.setViewportSize({ width, height: 720 });
       for (const name of ["Connection", "Figures", "List"]) {
         await tab(name);
