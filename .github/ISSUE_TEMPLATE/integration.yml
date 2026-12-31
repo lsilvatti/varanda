@@ -1,7 +1,6 @@
 name: Ready-made Integration
 description: Propose a new ready-made Integration or an update to an existing one
 title: "Integration: "
-labels: ["integration"]
 body:
   - type: markdown
     attributes:
