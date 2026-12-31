@@ -7,6 +7,7 @@ test("every section has an address that leads back to it", () => {
     "/settings/page",
     "/settings/access",
     "/settings/themes",
+    "/settings/integrations",
     "/settings/code",
     "/settings/export",
   ]);

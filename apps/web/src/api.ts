@@ -11,7 +11,9 @@ import {
   type IntegrationTestRequest,
   iconSearchSchema,
   imageTypes,
+  importResultSchema,
   integrationReportSchema,
+  integrationSchema,
   integrationsSchema,
   integrationTestSchema,
   type Language,
@@ -40,10 +42,12 @@ import { z } from "zod";
 
 export class ApiError extends Error {
   readonly code: ErrorCode;
+  readonly services: string[] | undefined;
 
-  constructor(code: ErrorCode) {
+  constructor(code: ErrorCode, services?: string[]) {
     super(code);
     this.code = code;
+    this.services = services;
   }
 }
 
@@ -68,7 +72,10 @@ async function request(method: Method, path: string, body?: unknown) {
   });
   if (!response.ok) {
     const failure = errorResponseSchema.safeParse(await response.json().catch(() => undefined));
-    throw new ApiError(failure.success ? failure.data.error : "internal-error");
+    throw new ApiError(
+      failure.success ? failure.data.error : "internal-error",
+      failure.success ? failure.data.services : undefined,
+    );
   }
   return response;
 }
@@ -94,6 +101,10 @@ export const fetchIntegrationReport = (id: string) =>
   send("GET", `/api/services/${id}/figures`, integrationReportSchema);
 
 export const fetchIntegrations = () => send("GET", "/api/integrations", integrationsSchema);
+export const duplicateIntegration = (id: string, name?: string) =>
+  send("POST", `/api/integrations/${id}/duplicate`, integrationSchema, name ? { name } : {});
+export const deleteIntegration = (id: string) =>
+  send("DELETE", `/api/integrations/${id}`, z.object({}));
 export const testIntegration = (body: IntegrationTestRequest) =>
   send("POST", "/api/integration-tests", integrationTestSchema, body);
 
@@ -104,7 +115,7 @@ export const fetchVisit = () => send("GET", "/api/visit", visitSchema);
 
 /** As a file, because it is only saved and never looked into. */
 export const fetchExport = async () => (await request("GET", "/api/export")).blob();
-export const importExport = (body: Export) => send("POST", "/api/import", z.object({}), body);
+export const importExport = (body: Export) => send("POST", "/api/import", importResultSchema, body);
 
 export const fetchAppearance = () => send("GET", "/api/appearance", appearanceSchema);
 export const chooseTheme = (body: ThemeChoice) =>

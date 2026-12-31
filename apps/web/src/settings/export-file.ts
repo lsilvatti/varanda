@@ -23,7 +23,7 @@ export async function readExport(file: File): Promise<Export> {
 }
 
 /** What the Administrator should know before accepting it. */
-export function summaryOf({ page, settings }: Export) {
+export function summaryOf({ page, settings, integrations }: Export) {
   const groups = groupsOf(page);
   const services = groups.flatMap(({ services }) => services);
   const servers = page.blocks.filter((block) => block.kind === "server");
@@ -31,6 +31,7 @@ export function summaryOf({ page, settings }: Export) {
     groups: groups.length,
     services: services.length,
     servers: servers.length,
+    integrations: integrations?.length ?? 0,
     withoutPassword: servers
       .filter(({ password }) => password.kind !== "none")
       .map(({ name }) => name),

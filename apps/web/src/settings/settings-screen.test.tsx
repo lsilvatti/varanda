@@ -6,8 +6,10 @@ import {
   defaultHeader,
   defaultIdentity,
   type ErrorCode,
+  type Integration,
   maximumCodeLength,
   maximumThemeFileBytes,
+  type Page,
   type Settings,
 } from "@varanda/contract";
 import { act } from "react";
@@ -89,10 +91,49 @@ const savedAppearance: Appearance = {
 
 const imageId = "0b6fd4a2-6c1e-4c39-8a53-0f4f4bb3b0aa";
 
+const builtInIntegration: Integration = {
+  id: "jellyfin",
+  testedVersion: "10.10.0",
+  definition: {
+    integrationFormat: 1,
+    origin: "builtin",
+    name: "Jellyfin",
+    key: { kind: "header", name: "X-Emby-Token", pattern: "{key}" },
+    extraFields: [],
+    routes: [{ name: "counts", path: "/Items/Counts" }],
+    figures: [
+      {
+        id: "movies",
+        description: { en: "Movies", pt: "Filmes" },
+        expression: "counts.MovieCount",
+        unit: "number",
+      },
+    ],
+  },
+};
+
+const customIntegration: Integration = {
+  id: "33333333-3333-4333-8333-333333333333",
+  testedVersion: null,
+  definition: {
+    integrationFormat: 1,
+    origin: "created",
+    name: "My Media",
+    key: { kind: "none" },
+    extraFields: [],
+    routes: [{ name: "status", path: "/api/status" }],
+    figures: [{ id: "items", description: "Items", expression: "status.count", unit: "number" }],
+  },
+};
+
 /** Keeps what is saved, as the real one does, except by the paths in `failures`. */
-function createServer(initial = savedAppearance) {
+function createServer(
+  initial = savedAppearance,
+  initialIntegrations: Integration[] = [builtInIntegration],
+) {
   let settings = savedSettings;
   let appearance = initial;
+  let integrations = initialIntegrations;
   const failures = new Map<string, ErrorCode | "unreachable">();
   const requests: string[] = [];
 
@@ -103,7 +144,28 @@ function createServer(initial = savedAppearance) {
       appearance = { ...appearance, themes: appearance.themes.filter((theme) => theme.id !== id) };
       return appearance;
     }
+    if (method === "DELETE" && path.startsWith("/api/integrations/")) {
+      const id = path.slice("/api/integrations/".length);
+      integrations = integrations.filter((item) => item.id !== id);
+      return {};
+    }
     const values = JSON.parse(String(body));
+    if (method === "POST" && path.startsWith("/api/integrations/") && path.endsWith("/duplicate")) {
+      const sourceId = path.slice("/api/integrations/".length, -"/duplicate".length);
+      const source = integrations.find((item) => item.id === sourceId) ?? builtInIntegration;
+      const copy: Integration = {
+        id: "44444444-4444-4444-8444-444444444444",
+        testedVersion: null,
+        definition: {
+          ...source.definition,
+          origin: "created",
+          name: values.name ?? `${source.definition.name} copy`,
+          key: source.definition.key.kind === "session" ? { kind: "none" } : source.definition.key,
+        },
+      };
+      integrations = [...integrations, copy];
+      return copy;
+    }
     if (path === "/api/themes/import") {
       const id = "22222222-2222-4222-8222-222222222222";
       appearance = { ...appearance, themes: [...appearance.themes, { id, ...values.theme }] };
@@ -133,7 +195,14 @@ function createServer(initial = savedAppearance) {
     return Response.json(save(path, method, body));
   }
 
-  return { failures, requests, answer, settings: () => settings, appearance: () => appearance };
+  return {
+    failures,
+    requests,
+    answer,
+    settings: () => settings,
+    appearance: () => appearance,
+    integrations: () => integrations,
+  };
 }
 
 type Server = ReturnType<typeof createServer>;
@@ -143,15 +212,18 @@ async function showSettings(
   server?: Server,
   appearance = savedAppearance,
   initialEntries = ["/settings"],
+  page: Page = { width: "normal", header: defaultHeader, blocks: [] },
 ) {
-  const read: Record<string, unknown> = {
+  const read = (): Record<string, unknown> => ({
     "/api/access": { state: "administrator" },
-    "/api/page": { width: "normal", header: defaultHeader, blocks: [] },
-    "/api/settings": savedSettings,
-    "/api/appearance": appearance,
-  };
+    "/api/page": page,
+    "/api/settings": server ? server.settings() : savedSettings,
+    "/api/appearance": server ? server.appearance() : appearance,
+    "/api/integrations": { integrations: server ? server.integrations() : [builtInIntegration] },
+  });
   vi.stubGlobal("fetch", (path: string, { method, body }: RequestInit) => {
-    if (method === "GET" && path in read) return Promise.resolve(Response.json(read[path]));
+    const current = read();
+    if (method === "GET" && path in current) return Promise.resolve(Response.json(current[path]));
     if (method !== "GET" && server) return server.answer(path, body, method);
     return new Promise<Response>(() => {});
   });
@@ -458,6 +530,7 @@ test("shows one section at a time, each at its own address", async () => {
     "Page",
     "Access without login",
     "Theme",
+    "Integrations",
     "Custom code",
     "Export and Import",
   ]);
@@ -1037,17 +1110,116 @@ test.each([
   expect(server.requests).toEqual([]);
 });
 
-test("chooses how often Integrations are asked, and saves it with the single Save", async () => {
+test("chooses how often Integrations are asked, marks Integrations unsaved and saves it with the single Save", async () => {
   const server = createServer();
-  await showSettings(server);
+  const { address } = await showSettings(server);
 
-  const interval = screen.getByRole("group", { name: "Integration update interval", hidden: true });
-  const chosen = () =>
-    within(interval).getByRole<HTMLInputElement>("radio", { checked: true, hidden: true });
+  const integrationsSection = openSection("Integrations");
+  expect(address()).toBe("/settings/integrations");
+
+  const interval = integrationsSection.getByRole("group", { name: "Integration update interval" });
+  const chosen = () => within(interval).getByRole<HTMLInputElement>("radio", { checked: true });
   expect(chosen().parentElement?.textContent).toBe("30 s");
 
-  fireEvent.click(within(interval).getByRole("radio", { name: "5 min", hidden: true }));
+  fireEvent.click(within(interval).getByRole("radio", { name: "5 min" }));
+  expect(menuLink("Integrations").textContent).toBe("Integrations (not saved)");
+
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
 
   expect(server.settings().integrationIntervalInSeconds).toBe(300);
+  expect(menuLink("Integrations").textContent).toBe("Integrations");
+});
+
+test("views and duplicates a ready-made Integration without losing unsaved Settings", async () => {
+  const server = createServer(savedAppearance, [builtInIntegration]);
+  const { name, type } = await showSettings(server);
+  type("Not saved");
+
+  const integrationsSection = openSection("Integrations");
+  fireEvent.click(await integrationsSection.findByRole("button", { name: "View Jellyfin" }));
+
+  const dialog = screen.getByRole("dialog", { name: "Jellyfin" });
+  expect(within(dialog).getByText(/Varanda · 10\.10\.0/)).toBeTruthy();
+  expect(within(dialog).getByText("/Items/Counts")).toBeTruthy();
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "Duplicate" }));
+
+  expect((await integrationsSection.findByRole("status")).textContent).toBe(
+    "Jellyfin copy was added.",
+  );
+  expect(server.requests).toEqual(["/api/integrations/jellyfin/duplicate"]);
+  expect(name.value).toBe("Not saved");
+});
+
+test("deletes an unused custom Integration after confirmation", async () => {
+  const server = createServer(savedAppearance, [builtInIntegration, customIntegration]);
+  await showSettings(server);
+
+  const integrationsSection = openSection("Integrations");
+  fireEvent.click(await integrationsSection.findByRole("button", { name: "Delete My Media" }));
+
+  const dialog = screen.getByRole<HTMLDialogElement>("dialog", { name: "Delete My Media?" });
+  expect(within(dialog).getByRole("button", { name: "Delete" })).toBeTruthy();
+  // jsdom does not submit `<form method="dialog">`, so close with the confirm button's value.
+  await act(async () => {
+    dialog.close("confirm");
+  });
+
+  expect(server.requests).toEqual([`/api/integrations/${customIntegration.id}`]);
+  expect(server.integrations().map(({ id }) => id)).toEqual(["jellyfin"]);
+});
+
+test("keeps Delete disabled and names the Services using a custom Integration", async () => {
+  const server = createServer(savedAppearance, [builtInIntegration, customIntegration]);
+  const pageWithUsage: Page = {
+    width: "normal",
+    header: defaultHeader,
+    blocks: [
+      {
+        kind: "group",
+        id: "00000000-0000-4000-8000-000000000001",
+        name: "Media",
+        columns: 6,
+        isCollapsible: false,
+        background: null,
+        hasNameBackground: true,
+        serviceSurface: {},
+        services: [
+          {
+            id: "00000000-0000-4000-8000-000000000002",
+            name: "Cinema",
+            url: "https://cinema.local",
+            icon: null,
+            hasIconBackground: false,
+            isShortcut: false,
+            shownAs: "banner",
+            surface: {},
+            isChecked: false,
+            checkAddress: null,
+            acceptsInvalidCertificate: false,
+            integration: {
+              integrationId: customIntegration.id,
+              key: { kind: "none" },
+              credentials: {},
+              extraFields: {},
+              hiddenFigures: [],
+              hidesList: false,
+            },
+          },
+        ],
+      },
+    ],
+  };
+  await showSettings(server, savedAppearance, ["/settings/integrations"], pageWithUsage);
+
+  const integrationsSection = section("Integrations");
+  const deleteButton = await integrationsSection.findByRole<HTMLButtonElement>("button", {
+    name: "Delete My Media",
+  });
+  expect(deleteButton.disabled).toBe(true);
+  const explanationId = deleteButton.getAttribute("aria-describedby");
+  expect(explanationId).toBeTruthy();
+  expect(document.getElementById(explanationId ?? "")?.textContent).toBe(
+    "Cannot be deleted while used by Cinema.",
+  );
 });

@@ -23,10 +23,14 @@ export function ErrorMessage({ error, done, unsaved, ...props }: Props) {
   const { t } = useTranslation();
   if (!error) return null;
   const { failed = [], waiting = [] } = unsaved ?? {};
+  const problem =
+    error instanceof ApiError && error.code === "integration-in-use" && error.services?.length
+      ? t("errors.integration-in-use-named", { services: error.services })
+      : t(`errors.${error instanceof ApiError ? error.code : "unreachable"}`);
   const sentences = [
     done,
     failed.length > 0 && t("notSaved.failed", { sections: failed }),
-    t(`errors.${error instanceof ApiError ? error.code : "unreachable"}`),
+    problem,
     waiting.length > 0 && t("notSaved.waiting", { sections: waiting }),
   ];
   return <ErrorText {...props}>{sentences.filter(Boolean).join(" ")}</ErrorText>;

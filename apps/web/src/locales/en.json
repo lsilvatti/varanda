@@ -654,6 +654,39 @@
       "belowAa": "Below AA"
     }
   },
+  "integrations": {
+    "title": "Integrations",
+    "ownHelp": "Integrations you create, edit, duplicate or delete here are saved immediately.",
+    "readyMade": "Ready-made",
+    "own": "Your Integrations",
+    "ownEmpty": "No custom Integrations yet. Duplicate a ready-made one to customize it.",
+    "origins": {
+      "builtin": "Varanda",
+      "created": "Created here",
+      "imported": "Imported"
+    },
+    "view": "View",
+    "viewNamed": "View {{name}}",
+    "duplicate": "Duplicate",
+    "duplicateNamed": "Duplicate {{name}}",
+    "copyName": "{{name}} copy",
+    "duplicated": "{{name}} was added.",
+    "inUseBy": "Cannot be deleted while used by {{services, list}}.",
+    "readOnlyHelp": "This Integration comes with Varanda and cannot be edited. Duplicate it to change a copy.",
+    "details": {
+      "key": "Authentication",
+      "keyNone": "None",
+      "keyHeader": "Header {{name}}: {{pattern}}",
+      "keyQuery": "Query parameter {{name}}",
+      "keySession": "Session login",
+      "extraFields": "Extra fields",
+      "routes": "Routes",
+      "figures": "Figures",
+      "list": "List",
+      "rows": "Rows",
+      "title": "Title"
+    }
+  },
   "customCode": {
     "title": "Custom code",
     "css": "CSS",
@@ -682,7 +715,7 @@
   "import": {
     "title": "Replace everything with this file?",
     "exportedAt": "Exported on {{exportedAt}}.",
-    "content": "Groups: {{groups}}. Services: {{services}}. Servers: {{servers}}.",
+    "content": "Groups: {{groups}}. Services: {{services}}. Servers: {{servers}}. Integrations: {{integrations}}.",
     "replaces": "The page, settings, themes, custom code and images you have now are replaced. The password you log in with stays the same.",
     "withoutPassword": "The Glances password has to be typed again for: {{servers}}.",
     "withoutKey": "The Integration key or login has to be typed again for: {{services}}.",
@@ -704,6 +737,7 @@
     "icons-unreachable": "The collection of icons could not be reached. Check that the server has internet access, or use your own image.",
     "image-not-accepted": "This image was not accepted. Use a PNG, JPEG, WebP or SVG file of up to 10 MB.",
     "integration-in-use": "A service uses this Integration, so it cannot be deleted. Choose another one for it first.",
+    "integration-in-use-named": "Cannot be deleted while used by {{services, list}}. Choose another Integration for it first.",
     "integration-ready-made": "This Integration comes with Varanda and cannot be changed. Duplicate it and change the copy.",
     "integration-not-accepted": "This is not a complete Varanda Integration, or it asks for something that is not allowed. Nothing was saved.",
     "integration-too-new": "This Integration comes from a newer version of Varanda. Update this one first. Nothing was saved.",

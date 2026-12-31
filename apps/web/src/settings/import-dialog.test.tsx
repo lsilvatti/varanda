@@ -39,6 +39,7 @@ function makeExport(overrides?: {
   hasServerPassword?: boolean;
   integrationKey?: "none" | "missing";
   integrationPassword?: "none" | "missing";
+  integrationsCount?: number;
 }): Export {
   return {
     format: 1,
@@ -100,6 +101,10 @@ function makeExport(overrides?: {
         ? [{ name: "Script", content: "console.log(1);" }]
         : [],
     },
+    integrations: Array.from({ length: overrides?.integrationsCount ?? 0 }, (_, index) => ({
+      id: `00000000-0000-4000-8000-00000000000${index + 1}`,
+      definition: {},
+    })),
     images: [],
   } as unknown as Export;
 }
@@ -116,12 +121,12 @@ function renderDialog(file: Export) {
 }
 
 test("groups export date and counts in a summary block and omits warnings when none apply", () => {
-  const { container } = renderDialog(makeExport());
+  const { container } = renderDialog(makeExport({ integrationsCount: 2 }));
 
   const summary = container.querySelector(".varanda-import-summary");
   expect(summary).not.toBeNull();
   expect(summary?.textContent).toMatch(/Exported on/);
-  expect(summary?.textContent).toContain("Groups: 1. Services: 1. Servers: 1.");
+  expect(summary?.textContent).toContain("Groups: 1. Services: 1. Servers: 1. Integrations: 2.");
   expect(container.querySelector(".varanda-import-warnings")).toBeNull();
 });
 

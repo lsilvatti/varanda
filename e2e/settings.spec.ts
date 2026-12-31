@@ -496,7 +496,14 @@ for (const width of [320, 390, 768, 1024, 1440]) {
       );
     await name.fill("   ");
 
-    for (const section of ["Page", "Access without login", "Theme", "Custom code", "Export"]) {
+    for (const section of [
+      "Page",
+      "Access without login",
+      "Theme",
+      "Integrations",
+      "Custom code",
+      "Export",
+    ]) {
       await openSection(page, section);
       await expect(name).toBeHidden();
       expect(await isWithinTheWindow(), section).toBe(true);

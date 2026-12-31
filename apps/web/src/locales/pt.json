@@ -654,6 +654,39 @@
       "belowAa": "Abaixo de AA"
     }
   },
+  "integrations": {
+    "title": "Integrações",
+    "ownHelp": "As integrações que você criar, editar, duplicar ou excluir aqui são salvas na hora.",
+    "readyMade": "Prontas",
+    "own": "Suas integrações",
+    "ownEmpty": "Ainda não há integrações próprias. Duplique uma pronta para personalizá-la.",
+    "origins": {
+      "builtin": "Varanda",
+      "created": "Criada aqui",
+      "imported": "Importada"
+    },
+    "view": "Ver",
+    "viewNamed": "Ver {{name}}",
+    "duplicate": "Duplicar",
+    "duplicateNamed": "Duplicar {{name}}",
+    "copyName": "Cópia de {{name}}",
+    "duplicated": "{{name}} foi adicionada.",
+    "inUseBy": "Não pode ser excluída enquanto usada por {{services, list}}.",
+    "readOnlyHelp": "Esta integração vem com a Varanda e não pode ser editada. Duplique-a para alterar uma cópia.",
+    "details": {
+      "key": "Autenticação",
+      "keyNone": "Nenhuma",
+      "keyHeader": "Cabeçalho {{name}}: {{pattern}}",
+      "keyQuery": "Parâmetro de consulta {{name}}",
+      "keySession": "Login com sessão",
+      "extraFields": "Campos extras",
+      "routes": "Rotas",
+      "figures": "Números",
+      "list": "Lista",
+      "rows": "Itens",
+      "title": "Título"
+    }
+  },
   "customCode": {
     "title": "Código personalizado",
     "css": "CSS",
@@ -682,7 +715,7 @@
   "import": {
     "title": "Substituir tudo por este arquivo?",
     "exportedAt": "Exportado em {{exportedAt}}.",
-    "content": "Grupos: {{groups}}. Serviços: {{services}}. Servidores: {{servers}}.",
+    "content": "Grupos: {{groups}}. Serviços: {{services}}. Servidores: {{servers}}. Integrações: {{integrations}}.",
     "replaces": "A página, as configurações, os temas, o código personalizado e as imagens atuais serão substituídos. A sua senha de acesso continua a mesma.",
     "withoutPassword": "Será preciso digitar de novo a senha do Glances de: {{servers}}.",
     "withoutKey": "Será preciso digitar de novo a chave ou o login da integração de: {{services}}.",
@@ -704,6 +737,7 @@
     "icons-unreachable": "Não foi possível acessar a coleção de ícones. Verifique se o servidor tem acesso à internet, ou use uma imagem sua.",
     "image-not-accepted": "Esta imagem não foi aceita. Use um arquivo PNG, JPEG, WebP ou SVG de até 10 MB.",
     "integration-in-use": "Um serviço usa esta integração, por isso ela não pode ser excluída. Escolha outra para ele primeiro.",
+    "integration-in-use-named": "Não pode ser excluída enquanto usada por {{services, list}}. Escolha outra integração primeiro.",
     "integration-ready-made": "Esta integração vem com a Varanda e não pode ser alterada. Duplique-a e altere a cópia.",
     "integration-not-accepted": "Esta não é uma integração completa da Varanda, ou ela pede algo que não é permitido. Nada foi salvo.",
     "integration-too-new": "Esta integração é de uma versão mais nova da Varanda. Atualize esta primeiro. Nada foi salvo.",
