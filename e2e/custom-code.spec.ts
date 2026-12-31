@@ -55,6 +55,7 @@ test("custom code changes the Page and stays out of where it could do harm", asy
     hasIconBackground: false,
     checkAddress: null,
     acceptsInvalidCertificate: false,
+    integration: null,
   };
   const group = {
     id: crypto.randomUUID(),

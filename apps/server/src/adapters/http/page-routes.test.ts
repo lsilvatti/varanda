@@ -26,6 +26,7 @@ const service = (name: string, values: Partial<Service> = {}): Service => ({
   hasIconBackground: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
+  integration: null,
   ...values,
 });
 const group = (name: string, services: Service[] = [], columns = 4): Group => ({

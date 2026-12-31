@@ -1,0 +1,86 @@
+[
+  {
+    "Id": "session-idle",
+    "UserName": "alice",
+    "Client": "Jellyfin Web",
+    "DeviceName": "Firefox",
+    "PlayState": {
+      "CanSeek": false,
+      "IsPaused": false,
+      "IsMuted": false
+    }
+  },
+  {
+    "Id": "session-episode",
+    "UserName": "alice",
+    "Client": "Jellyfin Web",
+    "DeviceName": "Living Room TV",
+    "NowPlayingItem": {
+      "Name": "One Way Out",
+      "SeriesName": "Andor",
+      "Type": "Episode",
+      "RunTimeTicks": 30000000000
+    },
+    "PlayState": {
+      "PositionTicks": 15000000000,
+      "CanSeek": true,
+      "IsPaused": false,
+      "PlayMethod": "DirectPlay"
+    }
+  },
+  {
+    "Id": "session-movie-start",
+    "UserName": "bob",
+    "Client": "Jellyfin Mobile",
+    "DeviceName": "Phone",
+    "NowPlayingItem": {
+      "Name": "Big Buck Bunny",
+      "Type": "Movie",
+      "RunTimeTicks": 5960000000
+    },
+    "PlayState": {
+      "PositionTicks": 0,
+      "CanSeek": true,
+      "IsPaused": false,
+      "PlayMethod": "DirectStream"
+    }
+  },
+  {
+    "Id": "session-transcode",
+    "UserName": "carol",
+    "Client": "Jellyfin Android TV",
+    "DeviceName": "Bedroom TV",
+    "NowPlayingItem": {
+      "Name": "Local News",
+      "Type": "TvChannel"
+    },
+    "PlayState": {
+      "CanSeek": false,
+      "IsPaused": false,
+      "PlayMethod": "Transcode"
+    },
+    "TranscodingInfo": {
+      "AudioCodec": "aac",
+      "VideoCodec": "h264",
+      "Container": "ts",
+      "IsVideoDirect": false,
+      "IsAudioDirect": false,
+      "CompletionPercentage": 64.5
+    }
+  },
+  {
+    "Id": "session-live-no-progress",
+    "UserName": "dave",
+    "Client": "Jellyfin Web",
+    "DeviceName": "Laptop",
+    "NowPlayingItem": {
+      "Name": "Weather Channel",
+      "Type": "TvChannel"
+    },
+    "PlayState": {
+      "CanSeek": false,
+      "IsPaused": false,
+      "PlayMethod": "DirectPlay"
+    }
+  }
+]

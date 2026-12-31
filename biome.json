@@ -24,6 +24,7 @@
         "apps/server/src/auth/**",
         "apps/server/src/configuration/**",
         "apps/server/src/icons/**",
+        "apps/server/src/integrations/**",
         "apps/server/src/network/**",
         "apps/server/src/page/**",
         "apps/server/src/servers/**",
@@ -46,6 +47,7 @@
                       "drizzle-orm",
                       "drizzle-orm/**",
                       "better-sqlite3",
+                      "@jmespath-community/jmespath",
                       "pino",
                       "pino-http"
                     ],

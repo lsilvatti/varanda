@@ -1,0 +1,79 @@
+[
+  {
+    "hash": "0000000000000000000000000000000000000001",
+    "name": "debian-12.8.0-amd64-netinst.iso",
+    "state": "downloading",
+    "category": "",
+    "progress": 0.25,
+    "dlspeed": 4194304,
+    "upspeed": 0,
+    "size": 660602880,
+    "eta": 118
+  },
+  {
+    "hash": "0000000000000000000000000000000000000002",
+    "name": "ubuntu-24.04-desktop-amd64.iso",
+    "state": "downloading",
+    "category": "linux",
+    "progress": 0.74,
+    "dlspeed": 8388608,
+    "upspeed": 131072,
+    "size": 6123683840,
+    "eta": 190
+  },
+  {
+    "hash": "0000000000000000000000000000000000000003",
+    "name": "fedora-workstation-41.iso",
+    "state": "stalledDL",
+    "category": "linux",
+    "progress": 0,
+    "dlspeed": 0,
+    "upspeed": 0,
+    "size": 2450000000,
+    "eta": 8640000
+  },
+  {
+    "hash": "0000000000000000000000000000000000000004",
+    "name": "archlinux-2025.01.01-x86_64.iso",
+    "state": "uploading",
+    "category": "linux",
+    "progress": 1,
+    "dlspeed": 0,
+    "upspeed": 917504,
+    "size": 1200000000,
+    "eta": 8640000
+  },
+  {
+    "hash": "0000000000000000000000000000000000000005",
+    "name": "alpine-standard-3.21.0-x86_64.iso",
+    "state": "stalledUP",
+    "category": "linux",
+    "progress": 1,
+    "dlspeed": 0,
+    "upspeed": 0,
+    "size": 210000000,
+    "eta": 8640000
+  },
+  {
+    "hash": "0000000000000000000000000000000000000006",
+    "name": "freebsd-14.2-release.iso",
+    "state": "stoppedDL",
+    "category": "bsd",
+    "progress": 0.5,
+    "dlspeed": 0,
+    "upspeed": 0,
+    "size": 1100000000,
+    "eta": 8640000
+  },
+  {
+    "hash": "0000000000000000000000000000000000000007",
+    "name": "opensuse-leap-15.6-x86_64.iso",
+    "state": "forcedMetaDL",
+    "category": "linux",
+    "progress": 0,
+    "dlspeed": 5,
+    "upspeed": 0,
+    "size": -1,
+    "eta": 8640000
+  }
+]

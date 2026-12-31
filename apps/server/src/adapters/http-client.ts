@@ -24,3 +24,9 @@ export function request(address: string, options: Options) {
     (url.protocol === "https:" ? https : http).get(url, settings, resolve).on("error", reject);
   });
 }
+
+/** Such as "ECONNREFUSED". Unlike the message, it never has the address in it. */
+export const codeOf = (error: unknown) =>
+  error instanceof Error && "code" in error ? String(error.code) : undefined;
+
+export const isCertificateError = (error: unknown) => /CERT|SIGNATURE/.test(codeOf(error) ?? "");

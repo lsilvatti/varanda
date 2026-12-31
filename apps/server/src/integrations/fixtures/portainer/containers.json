@@ -1,0 +1,51 @@
+[
+  {
+    "Id": "0000000000000000000000000000000000000000000000000000000000000001",
+    "Names": ["/portainer"],
+    "Image": "portainer/portainer-ce:2.21.0",
+    "State": "running",
+    "Status": "Up 14 days"
+  },
+  {
+    "Id": "0000000000000000000000000000000000000000000000000000000000000002",
+    "Names": ["/jellyfin"],
+    "Image": "jellyfin/jellyfin:10.10.0",
+    "State": "running",
+    "Status": "Up 6 days (healthy)"
+  },
+  {
+    "Id": "0000000000000000000000000000000000000000000000000000000000000003",
+    "Names": ["/qbittorrent"],
+    "Image": "lscr.io/linuxserver/qbittorrent:5.2.0",
+    "State": "running",
+    "Status": "Up 3 days"
+  },
+  {
+    "Id": "0000000000000000000000000000000000000000000000000000000000000004",
+    "Names": ["/caddy"],
+    "Image": "caddy:2.8",
+    "State": "running",
+    "Status": "Up 14 days"
+  },
+  {
+    "Id": "0000000000000000000000000000000000000000000000000000000000000005",
+    "Names": ["/pihole"],
+    "Image": "pihole/pihole:2025.01",
+    "State": "running",
+    "Status": "Up 14 days (healthy)"
+  },
+  {
+    "Id": "0000000000000000000000000000000000000000000000000000000000000006",
+    "Names": ["/backup-runner"],
+    "Image": "restic/restic:0.17",
+    "State": "exited",
+    "Status": "Exited (0) 2 hours ago"
+  },
+  {
+    "Id": "0000000000000000000000000000000000000000000000000000000000000007",
+    "Names": ["/watchtower"],
+    "Image": "containrrr/watchtower:1.7",
+    "State": "created",
+    "Status": "Created"
+  }
+]

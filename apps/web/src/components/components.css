@@ -22,12 +22,12 @@
 
     /* Not on touch, where it would stay after the finger is gone. */
     @media (hover: hover) {
-      &:hover:not(:disabled) {
+      &:hover:not(:disabled, [aria-disabled="true"]) {
         --tint-share: 8%;
         --tint: color-mix(in srgb, var(--tint-of) var(--tint-share), transparent);
       }
     }
-    &:active:not(:disabled) {
+    &:active:not(:disabled, [aria-disabled="true"]) {
       --tint-share: 14%;
       --tint: color-mix(in srgb, var(--tint-of) var(--tint-share), transparent);
     }
@@ -80,7 +80,7 @@
     &[data-shape="round"] {
       border-radius: 50%;
     }
-    &:disabled {
+    &:is(:disabled, [aria-disabled="true"]) {
       cursor: default;
       opacity: 0.5;
     }

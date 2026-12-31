@@ -131,6 +131,45 @@
     "delete": "Delete Service",
     "surface": "Look"
   },
+  "integration": {
+    "waiting": "Waiting for the figures…",
+    "more": "+ {{count}} more",
+    "label": "Integration",
+    "none": "None",
+    "asks": "Asks {{address}}",
+    "onlyBanner": "Figures appear only on a Banner.",
+    "afterSaving": "Figures are asked again once saved.",
+    "key": "Key",
+    "keyHelp": {
+      "none": "The key {{name}} gives to other programs.",
+      "stored": "One is stored. Type to replace it.",
+      "missing": "There is no stored key, and it has to be typed again: it is forgotten when the address or the Integration changes, and an Export leaves it out.",
+      "moved": "The stored key is not sent to another address or Integration. Type it, or undo the change."
+    },
+    "removeKey": "Remove key",
+    "noKey": "Continue without a key",
+    "test": "Test",
+    "testing": "Testing…",
+    "testHelp": "Fill in the addresses correctly to test.",
+    "answered": "It answered. Each value is beside what shows it.",
+    "shown": "Shown on the Banner",
+    "list": "List",
+    "failures": {
+      "missing-key": "A key is needed. Type it and test again.",
+      "wrong-key": "The key was refused. Check that it is complete and still valid, then test again.",
+      "missing-extra-field": "Something this Integration needs is empty. Fill it in and test again.",
+      "wrong-extra-field": "A value above would lead outside this Service. Correct it and test again.",
+      "unreachable": "The Service did not answer, or redirected elsewhere. Check that it is running and that the address is the Service itself. Use the Check Address for an internal one.",
+      "route-refused": "The Service answered, but not with what was asked. Check the values above, and that the address is the start of the Service, not one of its pages.",
+      "busy": "The Service cannot answer right now, perhaps because it receives too many requests. Wait a moment and test again.",
+      "invalid-certificate": "The certificate is not valid. If you trust this Service, accept an invalid certificate and test again.",
+      "not-json": "The answer was not data, often the login page of a proxy. Set a Check Address that reaches the Service directly.",
+      "answer-too-large": "The answer is larger than Varanda reads. Check that the address is the right one.",
+      "answer-changed": "The answer lacks what was expected. Check the version of the Service and the values above.",
+      "invalid-expression": "This Integration could not read the answer. Please report it.",
+      "expression-timeout": "Reading the answer took too long. Try again in a moment."
+    }
+  },
   "server": {
     "name": "Name",
     "link": "Link",
@@ -381,7 +420,11 @@
     "temperatureUnits": {
       "celsius": "Celsius",
       "fahrenheit": "Fahrenheit"
-    }
+    },
+    "integrationInterval": "Integration update interval",
+    "integrationIntervalHelp": "How often a Service is asked for its figures, while they are in sight.",
+    "seconds": "{{seconds}} s",
+    "minutes": "{{minutes}} min"
   },
   "fields": {
     "onlySpaces": "Write more than spaces.",
@@ -622,6 +665,7 @@
     "content": "Groups: {{groups}}. Services: {{services}}. Servers: {{servers}}.",
     "replaces": "The page, settings, themes, custom code and images you have now are replaced. The password you log in with stays the same.",
     "withoutPassword": "The Glances password has to be typed again for: {{servers}}.",
+    "withoutKey": "The Integration key has to be typed again for: {{services}}.",
     "javaScript": "This file has JavaScript that runs while you are logged in. Import it only if you trust where it came from.",
     "takesNetworks": "Use the networks in the file",
     "networksHelp": "Unchecked, access without login stays as it is now.",
@@ -639,6 +683,8 @@
     "export-too-new": "This file comes from a newer version of Varanda. Update this one first. Nothing was changed.",
     "icons-unreachable": "The collection of icons could not be reached. Check that the server has internet access, or use your own image.",
     "image-not-accepted": "This image was not accepted. Use a PNG, JPEG, WebP or SVG file of up to 10 MB.",
+    "integration-not-accepted": "This is not a complete Varanda Integration, or it asks for something that is not allowed. Nothing was added.",
+    "integration-too-new": "This Integration comes from a newer version of Varanda. Update this one first. Nothing was added.",
     "internal-error": "The server failed to answer. Check its log for details.",
     "invalid-request": "Some of the information is not valid. Check the fields and try again.",
     "network-not-private": "Only private networks can be opened, such as 192.168.1.0/24.",

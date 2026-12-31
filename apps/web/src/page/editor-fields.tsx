@@ -9,6 +9,7 @@ import {
   SelectField,
 } from "../components/index.ts";
 import { IconField } from "../icons/icon-field.tsx";
+import { IntegrationFields, IntegrationPicker } from "../integrations/integration-fields.tsx";
 import { initialBackground } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
@@ -113,6 +114,8 @@ const exampleAddress = "http://192.168.1.20:8096";
 
 type ServiceProps = {
   service: Service;
+  /** As it is on the server, which has its stored key. */
+  saved: Service | undefined;
   groups: Group[];
   group: Group;
   onChange: (values: Partial<Service>, action: string) => void;
@@ -122,7 +125,7 @@ type ServiceProps = {
 };
 
 export function ServiceFields(props: ServiceProps) {
-  const { service, groups, group, onChange, moves, onChooseGroup, onDelete } = props;
+  const { service, saved, groups, group, onChange, moves, onChooseGroup, onDelete } = props;
   const { t } = useTranslation();
   const { look, palette } = useCurrentTheme();
   return (
@@ -165,7 +168,8 @@ export function ServiceFields(props: ServiceProps) {
         checked={service.isChecked}
         onChange={(event) => onChange({ isChecked: event.target.checked }, "isChecked")}
       />
-      {service.isChecked && (
+      <IntegrationPicker service={service} saved={saved} onChange={onChange} />
+      {(service.isChecked || service.integration) && (
         <>
           <AddressField
             label={t("service.checkAddress")}
@@ -188,6 +192,7 @@ export function ServiceFields(props: ServiceProps) {
           />
         </>
       )}
+      <IntegrationFields service={service} saved={saved} onChange={onChange} />
       <IconField service={service} onChange={onChange} />
       <Disclosure label={t("service.surface")}>
         <SurfaceFields

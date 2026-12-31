@@ -21,6 +21,7 @@ export type Draft = {
   searchEngine: Settings["searchEngine"];
   /** Text, because a number being typed can be empty for a moment. */
   checkInterval: string;
+  integrationInterval: number;
   opensInNewTab: boolean;
   temperatureUnit: Settings["temperatureUnit"];
   openNetworks: NetworkList;
@@ -46,6 +47,7 @@ export function draftOf({ identity, customCss, choice }: Appearance, settings: S
     favicon: { id: identity.faviconId },
     searchEngine: settings.searchEngine,
     checkInterval: String(settings.checkIntervalInSeconds),
+    integrationInterval: settings.integrationIntervalInSeconds,
     opensInNewTab: settings.opensInNewTab,
     temperatureUnit: settings.temperatureUnit,
     openNetworks: savedNetworks(settings.openNetworks),
@@ -72,6 +74,7 @@ export function valuesOf(draft: Draft) {
       trustedProxies: networksOf(draft.trustedProxies),
       customJavaScript: draft.customJavaScript.map(savedCode),
       checkIntervalInSeconds: Number(draft.checkInterval),
+      integrationIntervalInSeconds: draft.integrationInterval,
     },
     identity: {
       language: draft.language,
@@ -103,6 +106,7 @@ const sectionOf: { [Name in Part]: Record<keyof Values[Name], Section> } = {
     opensInNewTab: "page",
     temperatureUnit: "page",
     checkIntervalInSeconds: "page",
+    integrationIntervalInSeconds: "page",
     openNetworks: "networks",
     trustedProxies: "networks",
     customJavaScript: "customCode",

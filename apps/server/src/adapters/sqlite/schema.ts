@@ -5,6 +5,7 @@ import type {
   PageWidth,
   SearchEngine,
   Server,
+  ServiceIntegration,
   Surface,
   TemperatureUnit,
   ThemeId,
@@ -113,6 +114,25 @@ export const service = sqliteTable("service", {
   position: integer().notNull(),
 });
 
+/**
+ * Only for a Service that has one. Which one it is has no foreign key, because the ready-made ones
+ * are not in the database.
+ */
+export const serviceIntegration = sqliteTable("service_integration", {
+  serviceId: text("service_id")
+    .primaryKey()
+    .references(() => service.id, { onDelete: "cascade" }),
+  integrationId: text("integration_id").notNull(),
+  key: text(),
+  /** After an Import, or a change of address or Integration, until another one is typed. */
+  isKeyMissing: integer("is_key_missing", { mode: "boolean" }).notNull().default(false),
+  extraFields: text("extra_fields", { mode: "json" })
+    .$type<ServiceIntegration["extraFields"]>()
+    .notNull(),
+  hiddenFigures: text("hidden_figures", { mode: "json" }).$type<string[]>().notNull(),
+  hidesList: integer("hides_list", { mode: "boolean" }).notNull(),
+});
+
 /** Has no foreign key: a Check may finish just after its Service was deleted. */
 export const serviceStatus = sqliteTable("service_status", {
   serviceId: text("service_id").primaryKey(),
@@ -126,6 +146,7 @@ export const settings = sqliteTable(
   {
     id: integer().primaryKey().default(1),
     checkIntervalInSeconds: integer("check_interval_in_seconds").notNull(),
+    integrationIntervalInSeconds: integer("integration_interval_in_seconds").notNull().default(30),
     searchEngine: text("search_engine").$type<SearchEngine>().notNull().default("google"),
     temperatureUnit: text("temperature_unit").$type<TemperatureUnit>().notNull().default("celsius"),
     openNetworks: text("open_networks", { mode: "json" }).$type<string[]>().notNull().default([]),

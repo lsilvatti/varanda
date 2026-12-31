@@ -24,13 +24,17 @@ export async function readExport(file: File): Promise<Export> {
 /** What the Administrator should know before accepting it. */
 export function summaryOf({ page, settings }: Export) {
   const groups = groupsOf(page);
+  const services = groups.flatMap(({ services }) => services);
   const servers = page.blocks.filter((block) => block.kind === "server");
   return {
     groups: groups.length,
-    services: groups.reduce((sum, { services }) => sum + services.length, 0),
+    services: services.length,
     servers: servers.length,
     withoutPassword: servers
       .filter(({ password }) => password.kind !== "none")
+      .map(({ name }) => name),
+    withoutKey: services
+      .filter(({ integration }) => integration && integration.key.kind !== "none")
       .map(({ name }) => name),
     hasJavaScript: settings.customJavaScript.length > 0,
     openNetworks: settings.openNetworks,

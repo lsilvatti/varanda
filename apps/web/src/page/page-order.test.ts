@@ -20,6 +20,7 @@ const service = (id: string) => ({
   hasIconBackground: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
+  integration: null,
 });
 const group = (id: string, ...services: string[]) => ({
   id,

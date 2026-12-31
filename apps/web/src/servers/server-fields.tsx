@@ -223,7 +223,8 @@ function ConnectionTest({ server }: { server: Server }) {
     <>
       <Button
         className="self-start"
-        disabled={!request || isPending}
+        disabled={!request}
+        isBusy={isPending}
         aria-describedby={request ? undefined : helpId}
         onClick={() => request && mutate(request)}
       >

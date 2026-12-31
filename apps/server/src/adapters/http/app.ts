@@ -6,6 +6,7 @@ import type { Auth } from "../../auth/auth.ts";
 import type { Configurations } from "../../configuration/configuration.ts";
 import { RefusedError } from "../../errors.ts";
 import type { Icons } from "../../icons/icons.ts";
+import type { Integrations } from "../../integrations/integrations.ts";
 import type { Visits } from "../../network/visits.ts";
 import type { PageStore } from "../../page/ports.ts";
 import type { Servers } from "../../servers/servers.ts";
@@ -21,6 +22,7 @@ import { createAuthRoutes, requireAdministrator } from "./auth-routes.ts";
 import { createConfigurationRoutes, importPath } from "./configuration-routes.ts";
 import { handleError } from "./errors.ts";
 import { createIconRoutes } from "./icon-routes.ts";
+import { createIntegrationRoutes } from "./integration-routes.ts";
 import { createPageRoutes } from "./page-routes.ts";
 import { createServerRoutes } from "./server-routes.ts";
 import { createSettingsRoutes } from "./settings-routes.ts";
@@ -39,6 +41,7 @@ type Dependencies = {
   icons: Icons;
   monitor: Pick<Monitor, "getStatuses">;
   servers: Servers;
+  integrations: Integrations;
   weather: Weather;
   /** Rejects when the application cannot do its work. */
   checkHealth: () => Promise<void>;
@@ -49,7 +52,7 @@ type Dependencies = {
 export function createApp(dependencies: Dependencies) {
   const { auth, visits, pages, settingsStore, appearances, images, icons, monitor, servers } =
     dependencies;
-  const { configurations, weather, checkHealth, webDirectory, logger } = dependencies;
+  const { configurations, integrations, weather, checkHealth, webDirectory, logger } = dependencies;
   const app = express();
   app.disable("x-powered-by");
   app.use(
@@ -82,10 +85,7 @@ export function createApp(dependencies: Dependencies) {
   app.use("/api", createPublicAppearanceRoutes(appearances, images));
 
   // Public only on the Open Networks. From anywhere else, login is required below.
-  app.use(
-    "/api",
-    createVisitorRoutes({ auth, visits, pages, settingsStore, monitor, servers, weather }),
-  );
+  app.use("/api", createVisitorRoutes(dependencies));
 
   // Every API route registered below this line requires login.
   app.use("/api", requireAdministrator(auth));
@@ -96,6 +96,7 @@ export function createApp(dependencies: Dependencies) {
   app.use("/api", createIconRoutes(icons));
   app.use("/api", createStatusRoutes(monitor));
   app.use("/api", createServerRoutes(servers));
+  app.use("/api", createIntegrationRoutes(integrations));
   app.use("/api", createWeatherRoutes(weather));
   app.use("/api", () => {
     throw new RefusedError("not-found");

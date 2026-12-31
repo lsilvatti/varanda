@@ -12,6 +12,7 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@jmespath-community/jmespath": "^1.6.0",
     "@varanda/contract": "workspace:*",
     "better-sqlite3": "^13.2.0",
     "cookie": "^2.0.2",

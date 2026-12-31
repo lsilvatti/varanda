@@ -30,6 +30,7 @@ test("reports the status of a Service, and remembers it", async () => {
     hasIconBackground: false,
     checkAddress: null,
     acceptsInvalidCertificate: false,
+    integration: null,
   };
   const media = {
     id: randomUUID(),
@@ -72,10 +73,12 @@ test("settings have defaults, can be changed, and have limits", async () => {
     openNetworks: [],
     trustedProxies: [],
     customJavaScript: [],
+    integrationIntervalInSeconds: 30,
   });
 
   const changed = {
     checkIntervalInSeconds: 30,
+    integrationIntervalInSeconds: 300,
     searchEngine: "duckduckgo",
     opensInNewTab: true,
     temperatureUnit: "celsius",
@@ -86,6 +89,7 @@ test("settings have defaults, can be changed, and have limits", async () => {
   await send("put", "/settings", { ...changed, checkIntervalInSeconds: 120 }).expect(200);
   await send("put", "/settings", changed).expect(200);
   await send("put", "/settings", { ...changed, checkIntervalInSeconds: 1 }).expect(400);
+  await send("put", "/settings", { ...changed, integrationIntervalInSeconds: 9 }).expect(400);
   await send("put", "/settings", {
     ...changed,
     searchEngine: "unknown",

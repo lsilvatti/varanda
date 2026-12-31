@@ -203,6 +203,9 @@ importers:
 
   apps/server:
     dependencies:
+      '@jmespath-community/jmespath':
+        specifier: ^1.6.0
+        version: 1.6.0
       '@varanda/contract':
         specifier: workspace:*
         version: link:../../packages/contract
@@ -857,6 +860,11 @@ packages:
 
   '@fontsource-variable/gabarito@6.0.0':
     resolution: {integrity: sha512-IN/BAAkPkBMyVUvlE+abc/rVHFctQQgOViJtjvDubX369nPmrybDFkXvW9r64W+aVgm+E8Xwr6l3HLo9U6+auA==}
+
+  '@jmespath-community/jmespath@1.6.0':
+    resolution: {integrity: sha512-SJr6Iy2nErKvR5s8evC9APNU0fjaMvBHZubRVjHka29fdxW+9L+mPdWWW2jQTWxF6Yd/hJPYFtt/EsjWobdS9g==}
+    engines: {node: '>=20.19.0'}
+    hasBin: true
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -2637,6 +2645,8 @@ snapshots:
       '@noble/hashes': 1.8.2
 
   '@fontsource-variable/gabarito@6.0.0': {}
+
+  '@jmespath-community/jmespath@1.6.0': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

@@ -1,10 +1,12 @@
 import { join } from "node:path";
 import { pino } from "pino";
 import { createDashboardIcons } from "./adapters/dashboard-icons.ts";
+import { createExpressions } from "./adapters/expressions.ts";
 import { readGateways } from "./adapters/gateways.ts";
 import { createGlances } from "./adapters/glances.ts";
 import { createApp } from "./adapters/http/app.ts";
 import { createHttpCheck } from "./adapters/http-check.ts";
+import { createIntegrationRoutes } from "./adapters/integration-routes.ts";
 import { createOpenMeteo } from "./adapters/open-meteo.ts";
 import { repeat } from "./adapters/repeat.ts";
 import { scryptPasswords } from "./adapters/scrypt-passwords.ts";
@@ -15,6 +17,7 @@ import { readConfig } from "./config.ts";
 import { createConfigurations } from "./configuration/configuration.ts";
 import type { ConfigurationStore } from "./configuration/ports.ts";
 import { createIcons } from "./icons/icons.ts";
+import { createIntegrations } from "./integrations/integrations.ts";
 import { createVisits } from "./network/visits.ts";
 import type { PageStore } from "./page/ports.ts";
 import { createServers } from "./servers/servers.ts";
@@ -85,6 +88,12 @@ export async function startServer({ host, adaptAuth = (auth) => auth }: Options 
     icons: createIcons({ ...storage, iconSource: createDashboardIcons(), clock }),
     monitor,
     servers: createServers({ ...storage, readFigures: createGlances(), clock }),
+    integrations: createIntegrations({
+      ...storage,
+      fetchAnswers: createIntegrationRoutes({ logger }),
+      readAnswers: createExpressions(),
+      clock,
+    }),
     weather: createWeather({ weatherSource: createOpenMeteo(), clock }),
     webDirectory: join(import.meta.dirname, "../../web/dist"),
     logger,

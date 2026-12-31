@@ -124,3 +124,29 @@ test("a hidden Check Address that is valid is kept when saving, and an invalid v
   const visible = withServiceChanged(page, id, { checkAddress: "plex" });
   expect(firstIncomplete(visible)).toEqual({ kind: "service", id });
 });
+
+test("an invalid Check Address of a Service with an Integration still blocks Save, as it stays in sight", () => {
+  const service = {
+    ...newService(),
+    name: "Plex",
+    url: "http://nas",
+    isChecked: false,
+    checkAddress: "plex",
+    integration: {
+      integrationId: "jellyfin",
+      key: { kind: "none" as const },
+      extraFields: {},
+      hiddenFigures: [],
+      hidesList: false,
+    },
+  };
+  const group = newGroup();
+  const page = withServiceAdded(
+    { width: "normal", header: defaultHeader, blocks: [{ ...group, name: "A" }] },
+    group.id,
+    service,
+  );
+
+  expect(firstIncomplete(page)).toEqual({ kind: "service", id: service.id });
+  expect(pageForSaving(page)).toEqual(page);
+});

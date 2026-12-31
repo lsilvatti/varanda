@@ -1,7 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Export, type Page, usualFigureChoices } from "@varanda/contract";
+import {
+  type Export,
+  exportFormat,
+  groupsOf,
+  type Page,
+  usualFigureChoices,
+} from "@varanda/contract";
 import request from "supertest";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createTestApp } from "../../test-app.ts";
@@ -12,7 +18,30 @@ const readFormat = (format: number) =>
 const format1 = readFormat(1);
 const format2 = readFormat(2);
 const format3 = readFormat(3);
-const example: Export = readFormat(4);
+const format4 = readFormat(4);
+const example: Export = readFormat(5);
+
+type OlderFile = Omit<Export, "page" | "settings"> & {
+  page: { blocks: { services?: object[] }[] };
+  settings: object;
+};
+
+/** What an Import fills in, for a file that did not have it yet. */
+const withIntegrations = <File extends OlderFile>(file: File) => ({
+  ...file,
+  page: {
+    ...file.page,
+    blocks: file.page.blocks.map((block) =>
+      block.services
+        ? {
+            ...block,
+            services: block.services.map((service) => ({ ...service, integration: null })),
+          }
+        : block,
+    ),
+  },
+  settings: { ...file.settings, integrationIntervalInSeconds: 30 },
+});
 
 let context: ReturnType<typeof createTestApp>;
 let cookie: string;
@@ -74,7 +103,7 @@ test("an Export of format 1 still imports and fills in new fields", async () => 
   await importFile(format1).expect(200);
 
   const exported = await readExport();
-  expect(exported.format).toBe(4);
+  expect(exported.format).toBe(exportFormat);
   expect(exported.appearance.themes[0]?.background).toEqual({
     kind: "image",
     imageId: "3f2b8c1e-5d4a-4f6b-8a7c-000000000014",
@@ -92,20 +121,29 @@ test("an Export of format 2 still imports, and its Themes stay without an overla
   await importFile(format2).expect(200);
 
   const exported = await readExport();
-  expect(exported.format).toBe(4);
+  expect(exported.format).toBe(exportFormat);
   expect(exported.appearance).toEqual(format2.appearance);
-  expect(exported.page).toEqual(withServerChoices(format2.page));
-  expect(exported.settings).toEqual(format2.settings);
+  expect(exported.page).toEqual(withServerChoices(withIntegrations(format2).page));
+  expect(exported.settings).toEqual(withIntegrations(format2).settings);
 });
 
 test("an Export of format 3 still imports, and its server shows what it did", async () => {
   await importFile(format3).expect(200);
 
   const exported = await readExport();
-  expect(exported.format).toBe(4);
-  expect(exported.page).toEqual(withServerChoices(format3.page));
+  expect(exported.format).toBe(exportFormat);
+  expect(exported.page).toEqual(withServerChoices(withIntegrations(format3).page));
   expect(exported.appearance).toEqual(format3.appearance);
-  expect(exported.settings).toEqual(format3.settings);
+  expect(exported.settings).toEqual(withIntegrations(format3).settings);
+});
+
+test("an Export of format 4 still imports, and its Services have no Integration", async () => {
+  await importFile(format4).expect(200);
+
+  const exported = await readExport();
+  expect(exported.format).toBe(exportFormat);
+  expect(exported.page).toEqual(withIntegrations(format4).page);
+  expect(exported.settings).toEqual(withIntegrations(format4).settings);
 });
 
 test("an installation that nobody changed can be exported and imported", async () => {
@@ -136,6 +174,49 @@ test("no password leaves in an Export, nor survives an Import", async () => {
   expect((await send("get", "/page")).body).toEqual(example.page);
 });
 
+test("no key of an Integration leaves in an Export, nor survives an Import", async () => {
+  await importFile(example).expect(200);
+  const [media] = groupsOf(example.page);
+  const portainer = media?.services.find(({ name }) => name === "Portainer");
+  const after = {
+    ...example.page,
+    blocks: example.page.blocks.map((block) =>
+      block.kind === "group"
+        ? {
+            ...block,
+            services: block.services.map((service) =>
+              service.integration
+                ? {
+                    ...service,
+                    integration: {
+                      ...service.integration,
+                      key: { kind: "typed", text: "secret" },
+                    },
+                  }
+                : service,
+            ),
+          }
+        : block,
+    ),
+  };
+  await send("put", "/page", { before: example.page, after }).expect(200);
+  const failure = async () =>
+    (await send("get", `/services/${portainer?.id}/figures`).expect(200)).body.failure;
+  expect(await failure()).toBeNull();
+
+  const exported = await readExport();
+  expect(JSON.stringify(exported)).not.toMatch(/secret|"stored"/);
+  expect(exported.page).toEqual(example.page);
+
+  await importFile(exported).expect(200);
+  expect(await failure()).toBe("missing-key");
+  expect((await send("get", "/page")).body).toEqual(example.page);
+
+  // A key written into the file by hand is not taken either.
+  await importFile({ ...exported, page: after }).expect(200);
+  expect(await failure()).toBe("missing-key");
+});
+
 test("a Server without its password says so until it is saved without one", async () => {
   await importFile(example).expect(200);
   const rename = (page: Page, values: object): Page => ({
@@ -157,10 +238,12 @@ test("a file with any mistake changes nothing", async () => {
   const { appearance, settings } = example;
 
   const refused: [object, string][] = [
-    [{ ...example, format: 5, page: "unknown" }, "export-too-new"],
+    [{ ...example, format: exportFormat + 1, page: "unknown" }, "export-too-new"],
     [{ name: "another program" }, "export-not-accepted"],
     [{ ...example, page: { ...example.page, width: "huge" } }, "export-not-accepted"],
     [{ ...example, images: [first] }, "export-not-accepted"],
+    // Only an older file may lack what did not exist yet.
+    [{ ...format4, format: exportFormat }, "export-not-accepted"],
     [{ ...example, images: [...example.images, first] }, "export-not-accepted"],
     [
       {

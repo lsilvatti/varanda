@@ -67,6 +67,7 @@ export const newService = (): Service => ({
   hasIconBackground: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
+  integration: null,
 });
 
 export const withBlockAdded = (page: Page, block: Block): Page => ({
@@ -159,9 +160,13 @@ export const isWebAddress = (address: string) => serviceSchema.shape.url.safePar
 /**
  * A hidden Check Address that the server would refuse is cleared when saving, so that it cannot block
  * Save without a visible field. The draft keeps it, and checking the Service again brings it back.
+ * With an Integration the field stays in sight, as it is where the figures are asked for.
  */
 const withoutHiddenCheck = (service: Service): Service =>
-  !service.isChecked && service.checkAddress !== null && !isWebAddress(service.checkAddress)
+  !service.isChecked &&
+  !service.integration &&
+  service.checkAddress !== null &&
+  !isWebAddress(service.checkAddress)
     ? { ...service, checkAddress: null }
     : service;
 

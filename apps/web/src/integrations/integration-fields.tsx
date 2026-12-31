@@ -1,0 +1,267 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  type IntegrationDefinition,
+  type IntegrationTest,
+  integrationTestRequestSchema,
+  type Language,
+  type Service,
+  type ServiceIntegration,
+  textIn,
+} from "@varanda/contract";
+import { useId } from "react";
+import { useTranslation } from "react-i18next";
+import { fetchIntegrations, testIntegration } from "../api.ts";
+import {
+  Button,
+  CheckboxField,
+  ErrorText,
+  HelpText,
+  InputField,
+  SelectField,
+} from "../components/index.ts";
+import { ErrorMessage, QueryStatus } from "../shell/index.ts";
+import { formatFigureValue } from "./format-figure.ts";
+import { IntegrationRows } from "./integration-rows.tsx";
+import {
+  askedAddressOf,
+  chosenIntegration,
+  isSavedConnection,
+  keyToSend,
+} from "./service-connection.ts";
+import { useIntegrationFailure, useRecordIntegrationTest } from "./use-integration-report.ts";
+
+type Props = {
+  service: Service;
+  /** As it is on the server, which has its stored key. */
+  saved: Service | undefined;
+  /** The action tells which changes are undone together. */
+  onChange: (values: Partial<Service>, action: string) => void;
+};
+
+/** They come with Varanda, so they do not change while it runs. */
+const useIntegrations = () =>
+  useQuery({ queryKey: ["integrations"], queryFn: fetchIntegrations, staleTime: Infinity });
+
+/** Which Integration the Service has, and where it is asked. */
+export function IntegrationPicker({ service, saved, onChange }: Props) {
+  const { t } = useTranslation();
+  const query = useIntegrations();
+  const integrations = query.data?.integrations ?? [];
+  const chosenId = service.integration?.integrationId ?? "";
+  const isListed = integrations.some(({ id }) => id === chosenId);
+  const address = askedAddressOf(service);
+  return (
+    <>
+      <SelectField
+        label={t("integration.label")}
+        help={service.integration && address ? t("integration.asks", { address }) : undefined}
+        value={chosenId}
+        onChange={({ target }) => {
+          const chosen = integrations.find(({ id }) => id === target.value);
+          const integration = chosen
+            ? chosenIntegration(service, saved, chosen.id, chosen.definition)
+            : null;
+          onChange({ integration }, "integration");
+        }}
+      >
+        <option value="">{t("integration.none")}</option>
+        {/* Until the list arrives, or when this Varanda no longer has it. */}
+        {chosenId && !isListed && <option value={chosenId}>{chosenId}</option>}
+        {integrations.map(({ id, definition }) => (
+          <option key={id} value={id}>
+            {definition.name}
+          </option>
+        ))}
+      </SelectField>
+      {!query.data && <QueryStatus query={query} />}
+    </>
+  );
+}
+
+/** What the chosen Integration needs, what it shows, and a way to try it before saving. */
+export function IntegrationFields({ service, saved, onChange }: Props) {
+  const { t, i18n } = useTranslation();
+  const { integration } = service;
+  const definition = useIntegrations().data?.integrations.find(
+    ({ id }) => id === integration?.integrationId,
+  )?.definition;
+  if (!integration) return null;
+  const note = service.shownAs === "tile" && <HelpText>{t("integration.onlyBanner")}</HelpText>;
+  if (!definition) return note;
+  const language: Language = i18n.language.startsWith("pt") ? "pt" : "en";
+  const change = (values: Partial<ServiceIntegration>, action: string) =>
+    onChange({ integration: { ...integration, ...values } }, action);
+  const key = keyToSend(service, integration, saved);
+  return (
+    <>
+      {note}
+      {definition.key.kind !== "none" && (
+        <KeyField
+          name={definition.name}
+          stored={integration.key}
+          sent={key}
+          onChange={(key, action) => change({ key }, action)}
+        />
+      )}
+      {definition.extraFields.map((field) => (
+        <InputField
+          key={field.name}
+          label={textIn(field.label, language)}
+          help={field.help && textIn(field.help, language)}
+          placeholder={field.default}
+          maxLength={200}
+          autoComplete="off"
+          value={integration.extraFields[field.name] ?? ""}
+          onChange={({ target: { value } }) => {
+            const { [field.name]: _previous, ...others } = integration.extraFields;
+            change(
+              { extraFields: value ? { ...others, [field.name]: value } : others },
+              `integration ${field.name}`,
+            );
+          }}
+        />
+      ))}
+      <TestedFigures
+        // Another Integration has other figures, and its own test.
+        key={integration.integrationId}
+        service={service}
+        saved={saved}
+        integration={{ ...integration, key }}
+        definition={definition}
+        onChange={change}
+      />
+    </>
+  );
+}
+
+type KeyProps = {
+  /** Of the Integration, for its help. */
+  name: string;
+  /** As the draft has it. */
+  stored: ServiceIntegration["key"];
+  /** As the server would take it, which differs once the stored one no longer applies. */
+  sent: ServiceIntegration["key"];
+  onChange: (key: ServiceIntegration["key"], action: string) => void;
+};
+
+function KeyField({ name, stored, sent, onChange }: KeyProps) {
+  const { t } = useTranslation();
+  const isMoved = stored.kind === "stored" && sent.kind === "missing";
+  const help = isMoved ? "moved" : sent.kind === "typed" ? "none" : sent.kind;
+  return (
+    <>
+      <InputField
+        label={t("integration.key")}
+        help={t(`integration.keyHelp.${help}`, { name })}
+        type="password"
+        value={stored.kind === "typed" ? stored.text : ""}
+        placeholder={sent.kind === "stored" ? "••••••••" : undefined}
+        maxLength={200}
+        autoComplete="new-password"
+        onChange={({ target: { value: text } }) =>
+          onChange(text ? { kind: "typed", text } : { kind: "none" }, "integrationKey")
+        }
+      />
+      {(stored.kind === "stored" || stored.kind === "missing") && (
+        <Button className="self-start" onClick={() => onChange({ kind: "none" }, "noKey")}>
+          {t(sent.kind === "stored" ? "integration.removeKey" : "integration.noKey")}
+        </Button>
+      )}
+    </>
+  );
+}
+
+type TestedProps = {
+  service: Service;
+  /** As it is on the server, so the panel knows whether the saved report applies here. */
+  saved: Service | undefined;
+  /** With the key as the server would take it. */
+  integration: ServiceIntegration;
+  definition: IntegrationDefinition;
+  onChange: (values: Partial<ServiceIntegration>, action: string) => void;
+};
+
+/** The test, and what is shown, each beside the value the test found for it. */
+function TestedFigures({ service, saved, integration, definition, onChange }: TestedProps) {
+  const { t, i18n } = useTranslation();
+  const id = useId();
+  const helpId = `${id}help`;
+  const language: Language = i18n.language.startsWith("pt") ? "pt" : "en";
+  const request = integrationTestRequestSchema.safeParse({ ...service, integration }).data;
+  const savedFailure = useIntegrationFailure(service, isSavedConnection(service, saved));
+  const recordTest = useRecordIntegrationTest();
+  const { mutate, data, variables, isPending, error } = useMutation({
+    mutationFn: testIntegration,
+    onSuccess: (testResult, tested) => {
+      if (isSavedConnection(tested, saved)) recordTest(tested, testResult);
+    },
+  });
+  // What was found is about what was tested, not about what was typed since.
+  const isAboutThis = JSON.stringify(variables) === JSON.stringify(request);
+  const result: IntegrationTest | undefined = isAboutThis ? data : undefined;
+  const found = result?.isSuccessful ? result : undefined;
+  const testError = isAboutThis ? error : null;
+  const failure = result
+    ? result.isSuccessful
+      ? null
+      : result.reason
+    : isPending || testError
+      ? null
+      : savedFailure;
+  const { hiddenFigures, hidesList } = integration;
+  return (
+    <>
+      <Button
+        className="self-start"
+        disabled={!request}
+        isBusy={isPending}
+        aria-describedby={request ? undefined : helpId}
+        onClick={() => request && mutate(request)}
+      >
+        {t(isPending ? "integration.testing" : "integration.test")}
+      </Button>
+      {!request && <HelpText id={helpId}>{t("integration.testHelp")}</HelpText>}
+      {found && <p role="status">{t("integration.answered")}</p>}
+      {failure && <ErrorText>{t(`integration.failures.${failure}`)}</ErrorText>}
+      <ErrorMessage error={testError} />
+      <fieldset className="varanda-field varanda-integration-choices">
+        <legend className="varanda-label">{t("integration.shown")}</legend>
+        {definition.figures.map((figure) => {
+          const value = found?.figures.find(({ id }) => id === figure.id);
+          const valueId = `${id}${figure.id}`;
+          return (
+            <div key={figure.id} className="flex items-center justify-between gap-3">
+              <CheckboxField
+                label={textIn(figure.description, language)}
+                checked={!hiddenFigures.includes(figure.id)}
+                aria-describedby={value && valueId}
+                onChange={({ target }) =>
+                  onChange(
+                    {
+                      // In the order of the definition, so the same choice is saved the same way.
+                      hiddenFigures: definition.figures
+                        .map((other) => other.id)
+                        .filter((other) =>
+                          other === figure.id ? !target.checked : hiddenFigures.includes(other),
+                        ),
+                    },
+                    `integration figure ${figure.id}`,
+                  )
+                }
+              />
+              {value && <span id={valueId}>{formatFigureValue(value, i18n.language)}</span>}
+            </div>
+          );
+        })}
+        {definition.list && (
+          <CheckboxField
+            label={t("integration.list")}
+            checked={!hidesList}
+            onChange={({ target }) => onChange({ hidesList: !target.checked }, "integration list")}
+          />
+        )}
+        {found?.list && <IntegrationRows {...found.list} />}
+      </fieldset>
+    </>
+  );
+}

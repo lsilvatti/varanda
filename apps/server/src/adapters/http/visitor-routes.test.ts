@@ -52,6 +52,7 @@ const service = (name: string): Service => ({
   hasIconBackground: false,
   checkAddress: "http://private-check",
   acceptsInvalidCertificate: true,
+  integration: null,
 });
 const group = (name: string): Group => ({
   kind: "group",
@@ -192,6 +193,69 @@ test("tells the Administrator how it sees them, and refuses networks of the inte
     openNetworks: ["0.0.0.0/0"],
   });
   expect(refused.body).toEqual({ error: "network-not-private" });
+});
+
+test("a Visitor sees the figures of an Integration, and neither how nor why not", async () => {
+  await setNetworks([home]);
+  const integrated = (name: string, values: Partial<Service> = {}): Service => ({
+    ...service(name),
+    checkAddress: null,
+    integration: {
+      integrationId: "portainer",
+      key: { kind: "typed", text: "secret" },
+      extraFields: { environment: "private-environment" },
+      hiddenFigures: ["stopped"],
+      hidesList: false,
+    },
+    ...values,
+  });
+  const shown = integrated("shown");
+  const failing = integrated("failing", {
+    integration: {
+      integrationId: "portainer",
+      key: { kind: "typed", text: "private-wrong-key" },
+      extraFields: {},
+      hiddenFigures: ["stopped", "total"],
+      hidesList: true,
+    },
+  });
+  // A Tile has no room for figures, so nobody sees them on the Page.
+  const tile = integrated("tile", { shownAs: "tile" });
+  const { body: before } = await asAdministrator("get", "/page");
+  const [first, ...others] = before.blocks;
+  const services = [...first.services, shown, failing, tile];
+  const after = { ...before, blocks: [{ ...first, services }, ...others] };
+  await asAdministrator("put", "/page", { before, after }).expect(200);
+  const figuresOf = ({ id }: Service) => asVisitor(`/services/${id}/figures`);
+
+  const seenPage = (await asVisitor("/page").expect(200)).body;
+  const seen = (await figuresOf(shown).expect(200)).body;
+  const unseen = (await figuresOf(failing).expect(200)).body;
+
+  expect(visitorPageSchema.parse(seenPage)).toEqual(seenPage);
+  expect(
+    seenPage.blocks[0].services.map((one: Service) => one.integration?.integrationId ?? null),
+  ).toEqual([null, "portainer", "portainer", null]);
+  expect(seen.figures.map(({ id, value }: { id: string; value: number }) => [id, value])).toEqual([
+    ["running", 1],
+    ["total", 2],
+  ]);
+  expect(seen.list.rows).toHaveLength(2);
+  expect(unseen).toMatchObject({ figures: [{ id: "running", value: null }], list: null });
+  expect([seen.failure, unseen.failure]).toEqual([null, null]);
+  expect(JSON.stringify([seenPage, seen, unseen])).not.toMatch(/private|secret|stored|api|X-API/);
+  const own = await asAdministrator("get", `/services/${failing.id}/figures`).expect(200);
+  expect(own.body.failure).toBe("wrong-key");
+
+  await figuresOf(tile).expect(404);
+  await asAdministrator("get", `/services/${tile.id}/figures`).expect(200);
+  await asVisitor(`/services/${media.services[0]?.id}/figures`).expect(404);
+  await asVisitor(`/services/${randomUUID()}/figures`).expect(404);
+  await asVisitor("/integrations").expect(401);
+  await request(context.app).post("/api/integration-tests").send({}).expect(401);
+
+  await setNetworks([]);
+  await figuresOf(shown).expect(401);
 });
 
 test("a Visitor can only look", async () => {

@@ -88,6 +88,7 @@ test("opens a section of the Settings by its address", async () => {
       if (path === "/api/settings") {
         return Response.json({
           checkIntervalInSeconds: 60,
+          integrationIntervalInSeconds: 30,
           searchEngine: "google",
           opensInNewTab: false,
           temperatureUnit: "celsius",
@@ -129,6 +130,7 @@ test("returns to login when the session ends while the page is open", async () =
     if (path === "/api/settings") {
       return Response.json({
         checkIntervalInSeconds: 60,
+        integrationIntervalInSeconds: 30,
         searchEngine: "google",
         opensInNewTab: false,
         temperatureUnit: "celsius",

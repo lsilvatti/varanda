@@ -61,6 +61,7 @@ afterEach(() => {
 
 const savedSettings: Settings = {
   checkIntervalInSeconds: 60,
+  integrationIntervalInSeconds: 30,
   searchEngine: "google",
   opensInNewTab: false,
   temperatureUnit: "celsius",
@@ -1034,4 +1035,19 @@ test.each([
 
   expect((await section("Theme").findByRole("alert")).textContent).toMatch(message);
   expect(server.requests).toEqual([]);
+});
+
+test("chooses how often Integrations are asked, and saves it with the single Save", async () => {
+  const server = createServer();
+  await showSettings(server);
+
+  const interval = screen.getByRole("group", { name: "Integration update interval", hidden: true });
+  const chosen = () =>
+    within(interval).getByRole<HTMLInputElement>("radio", { checked: true, hidden: true });
+  expect(chosen().parentElement?.textContent).toBe("30 s");
+
+  fireEvent.click(within(interval).getByRole("radio", { name: "5 min", hidden: true }));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
+
+  expect(server.settings().integrationIntervalInSeconds).toBe(300);
 });

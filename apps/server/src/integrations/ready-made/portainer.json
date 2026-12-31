@@ -1,0 +1,64 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "Portainer",
+  "key": {
+    "kind": "header",
+    "name": "X-API-Key",
+    "pattern": "{key}"
+  },
+  "extraFields": [
+    {
+      "name": "environment",
+      "label": {
+        "en": "Environment",
+        "pt": "Ambiente"
+      },
+      "help": {
+        "en": "Numeric ID of the Portainer environment (usually 1).",
+        "pt": "ID numérico do ambiente no Portainer (geralmente 1)."
+      },
+      "default": "1"
+    }
+  ],
+  "routes": [
+    {
+      "name": "containers",
+      "path": "/api/endpoints/{environment}/docker/containers/json?all=true"
+    }
+  ],
+  "figures": [
+    {
+      "id": "running",
+      "description": {
+        "en": "Running",
+        "pt": "Em execução"
+      },
+      "expression": "length(containers[?State == 'running'])",
+      "unit": "number"
+    },
+    {
+      "id": "stopped",
+      "description": {
+        "en": "Stopped",
+        "pt": "Parados"
+      },
+      "expression": "length(containers[?State != 'running'])",
+      "unit": "number"
+    },
+    {
+      "id": "total",
+      "description": {
+        "en": "Total",
+        "pt": "Total"
+      },
+      "expression": "length(containers)",
+      "unit": "number"
+    }
+  ],
+  "list": {
+    "rows": "sort_by(containers, &Names[0])",
+    "title": "trim_left(Names[0], '/')",
+    "detail": "Status"
+  }
+}

@@ -13,6 +13,7 @@ import {
   failedSections,
   savesTheSame,
   unsavedSections,
+  valuesOf,
 } from "./draft.ts";
 
 const appearance: Appearance = {
@@ -31,6 +32,7 @@ const appearance: Appearance = {
 
 const settings: Settings = {
   checkIntervalInSeconds: 60,
+  integrationIntervalInSeconds: 30,
   searchEngine: "google",
   opensInNewTab: false,
   temperatureUnit: "celsius",
@@ -59,6 +61,11 @@ test("what would be saved the same is not a change", () => {
   expect(isSaved({ customCss: [{ key: 7, name: "Corners ", content: "a {}" }] })).toBe(true);
   // Until its time field loses the focus, a change stands where it was typed.
   expect(isSaved({ changes: saved.changes.toReversed() })).toBe(true);
+});
+
+test("what no field shows yet is saved as it was", () => {
+  const values = { ...settings, integrationIntervalInSeconds: 300 };
+  expect(valuesOf(draftOf(appearance, values)).settings).toEqual(values);
 });
 
 test("a network saved twice is listed once, which is not a change", () => {

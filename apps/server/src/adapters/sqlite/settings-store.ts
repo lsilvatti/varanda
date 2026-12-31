@@ -22,6 +22,7 @@ export function readSettings(transaction: Transaction): Settings | undefined {
   const saved = transaction
     .select({
       checkIntervalInSeconds: settings.checkIntervalInSeconds,
+      integrationIntervalInSeconds: settings.integrationIntervalInSeconds,
       searchEngine: settings.searchEngine,
       opensInNewTab: settings.opensInNewTab,
       temperatureUnit: settings.temperatureUnit,
@@ -30,7 +31,12 @@ export function readSettings(transaction: Transaction): Settings | undefined {
     })
     .from(settings)
     .get();
-  return saved && { ...saved, customJavaScript: readCustomCode(transaction, "javascript") };
+  return (
+    saved && {
+      ...saved,
+      customJavaScript: readCustomCode(transaction, "javascript"),
+    }
+  );
 }
 
 export function writeSettings(transaction: Transaction, changed: Settings) {

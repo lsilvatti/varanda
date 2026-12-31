@@ -2,10 +2,13 @@ import type {
   FigureDetail,
   FigureKind,
   Figures,
+  IntegrationReport,
   Page,
   Server,
   ServerReport,
+  Service,
   Settings,
+  VisitorIntegration,
   VisitorPage,
 } from "@varanda/contract";
 
@@ -27,6 +30,7 @@ export function pageForVisitors({ width, header, blocks }: Page): VisitorPage {
                 ...service,
                 checkAddress: null,
                 acceptsInvalidCertificate: false,
+                integration: integrationForVisitors(service),
               })),
             }
           : {
@@ -45,6 +49,30 @@ export function pageForVisitors({ width, header, blocks }: Page): VisitorPage {
     ),
   };
 }
+
+/**
+ * Which one it is only tells the browser that there are figures to ask for. A Tile shows none, so a
+ * Visitor does not learn that it keeps an Integration.
+ */
+export const integrationForVisitors = ({
+  integration,
+  shownAs,
+}: Pick<Service, "integration" | "shownAs">): VisitorIntegration | null =>
+  integration && shownAs === "banner"
+    ? {
+        integrationId: integration.integrationId,
+        key: { kind: "none" },
+        extraFields: {},
+        hiddenFigures: [],
+        hidesList: false,
+      }
+    : null;
+
+/** What is hidden is not in the report. Why something failed is for the Administrator to know. */
+export const integrationReportForVisitors = (report: IntegrationReport): IntegrationReport => ({
+  ...report,
+  failure: null,
+});
 
 /** The custom JavaScript may hold keys to other services. */
 export const settingsForVisitors = (settings: Settings): Settings => ({

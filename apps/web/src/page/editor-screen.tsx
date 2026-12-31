@@ -409,6 +409,9 @@ function SelectionPanel(props: PanelProps) {
     <EditorPanel {...panel} subjectId={id} isIncomplete={isIncomplete(service)} title={name}>
       <ServiceFields
         service={service}
+        saved={groupsOf(draft.before)
+          .flatMap(({ services }) => services)
+          .find((service) => service.id === id)}
         groups={groupsOf(page)}
         group={group}
         onChange={(values, action) =>

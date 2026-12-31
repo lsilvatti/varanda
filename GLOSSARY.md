@@ -57,7 +57,7 @@ What a Group, a Server, a Service or a part of the Header stands on: its color, 
 _Avoid_: Style, card, skin
 
 **Banner**:
-The larger of the two ways a Service can appear on the Page: its icon, name and Status, plus the figures from its Integration when it has one.
+The larger of the two ways a Service can appear on the Page: its icon, name and Status, plus the figures, and the list, from its Integration when it has one.
 _Avoid_: Widget, card
 
 **Tile**:
@@ -65,7 +65,7 @@ The smaller of the two ways a Service can appear on the Page: a square with its 
 _Avoid_: Cube, bookmark
 
 **Integration**:
-Varanda's knowledge of how to read figures from one kind of Service, such as the number of films in Jellyfin.
+Varanda's knowledge of how to read figures, and optionally one list, from one kind of Service, such as the number of films in Jellyfin. It is data, not code, and has no address or key of its own: those belong to each Service that uses it.
 _Avoid_: Plugin, widget, connector
 
 **Status**:
@@ -77,7 +77,7 @@ One attempt by Varanda to reach a Service. Checks determine its Status.
 _Avoid_: Ping, probe, health check
 
 **Check Address**:
-Where Varanda sends Checks when that differs from the link people open, such as an internal address behind a public one.
+Where Varanda sends Checks, and asks for the figures of an Integration, when that differs from the link people open, such as an internal address behind a public one.
 _Avoid_: Internal URL, ping URL
 
 **Configuration**:

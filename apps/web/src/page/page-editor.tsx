@@ -1,7 +1,8 @@
-import type { Block, Page, Server } from "@varanda/contract";
+import { type Block, groupsOf, type Page, type Server } from "@varanda/contract";
 import { type CSSProperties, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, classes, Disclosure, Icon, Plate } from "../components/index.ts";
+import { isSavedConnection } from "../integrations/service-connection.ts";
 import { ServerBlock } from "../servers/server-block.tsx";
 import { isSameConnection } from "../servers/server-changes.ts";
 import { useSurfaces } from "../surface/use-surfaces.ts";
@@ -46,6 +47,9 @@ export function PageEditor(props: Props) {
   const movedId = useRef<string>(undefined);
   const statusOf = useStatusOf();
   const surfaces = useSurfaces();
+  const savedServices = new Map(
+    groupsOf(before).flatMap(({ services }) => services.map((service) => [service.id, service])),
+  );
 
   // Drawing something in another place loses the focus. Returned once, or it would be taken from
   // whatever is used next.
@@ -161,6 +165,7 @@ export function PageEditor(props: Props) {
                       key={id}
                       service={service}
                       status={statusOf(id)}
+                      isSaved={isSavedConnection(service, savedServices.get(id))}
                       surface={surfaces.ofService(group, service)}
                       {...stateOf(id)}
                       data-incomplete={isIncomplete(service) || undefined}

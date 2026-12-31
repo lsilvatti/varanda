@@ -1,6 +1,14 @@
 import { z } from "zod";
+import { areUnique, nameSchema, secretSchema } from "./basics.ts";
+import {
+  minimumIntegrationIntervalInSeconds,
+  serviceIntegrationSchema,
+  usualIntegrationIntervalInSeconds,
+  visitorIntegrationSchema,
+} from "./integrations.ts";
 
 export { insideContainer, nameOfDisk } from "./disks.ts";
+export * from "./integrations.ts";
 export { isPrivate, isSameNetwork, tailscaleNetworks } from "./networks.ts";
 
 export const minimumPasswordLength = 12;
@@ -25,7 +33,6 @@ export const loginRequestSchema = z.object({
 });
 
 const idSchema = z.uuid();
-const nameSchema = z.string().trim().min(1).max(100);
 
 /** Limited to web addresses, because a "javascript:" link would run code when clicked. */
 const webAddressSchema = z.url({ protocol: /^https?$/ }).max(2048);
@@ -87,6 +94,8 @@ export const serviceSchema = z.object({
   icon: iconSchema.nullable(),
   /** The colored square a letter always has. */
   hasIconBackground: z.boolean(),
+  /** What it shows on its Banner. A Tile keeps it, for when it is a Banner again. */
+  integration: serviceIntegrationSchema.nullable(),
 });
 
 /** The Page is divided into this many columns, on screens wide enough for them. */
@@ -223,15 +232,6 @@ const figureChoiceSchema = z
     );
   });
 
-/** Never sent back once stored. The browser only learns that there is one. */
-const passwordSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("none") }),
-  z.object({ kind: z.literal("stored") }),
-  /** There was one, which an Export leaves out. It has to be typed again. */
-  z.object({ kind: z.literal("missing") }),
-  z.object({ kind: z.literal("typed"), text: z.string().min(1).max(200) }),
-]);
-
 export const serverSchema = z.object({
   kind: z.literal("server"),
   ...blockFields,
@@ -242,7 +242,7 @@ export const serverSchema = z.object({
   address: webAddressSchema,
   /** Empty for the one Glances uses unless told otherwise. */
   username: z.string().trim().max(100),
-  password: passwordSchema,
+  password: secretSchema,
   acceptsInvalidCertificate: z.boolean(),
   figuresShownAs: z.enum(figureStyles),
   layout: z.enum(serverLayouts),
@@ -312,6 +312,7 @@ export const visitorPageSchema = z.object({
           serviceSchema.extend({
             checkAddress: z.null(),
             acceptsInvalidCertificate: z.literal(false),
+            integration: visitorIntegrationSchema.nullable(),
           }),
         ),
       }),
@@ -427,6 +428,17 @@ export const serverTestSchema = z.discriminatedUnion("isReachable", [
   }),
 ]);
 
+/** Before saving, so the key may be typed or already stored for the same address and Integration. */
+export const integrationTestRequestSchema = serviceSchema
+  .pick({ id: true, url: true, checkAddress: true, acceptsInvalidCertificate: true })
+  .extend({
+    integration: serviceIntegrationSchema.pick({
+      integrationId: true,
+      key: true,
+      extraFields: true,
+    }),
+  });
+
 export const searchEngineSchema = z.enum(["google", "duckduckgo", "bing", "brave", "startpage"]);
 
 /** Room for whole stylesheets, while staying within what the server accepts in one request. */
@@ -506,6 +518,8 @@ export const settingsSchema = z.object({
   /** Runs on the Page alone. Not public, unlike the custom CSS, because it may hold secrets. */
   customJavaScript: customCodeSchema,
   checkIntervalInSeconds: z.int().min(10).max(3600),
+  /** Between two questions to the same Service about its figures, while someone is looking. */
+  integrationIntervalInSeconds: z.int().min(minimumIntegrationIntervalInSeconds).max(3600),
   /** Where the search box goes when no Service matches. */
   searchEngine: searchEngineSchema,
   /** Whether a Service opens in a new tab or takes the place of the Page. */
@@ -648,10 +662,10 @@ export const iconRequestSchema = z.object({ name: z.string().min(1).max(200) });
 export const storedIconSchema = z.object({ imageIds: z.array(idSchema).min(1).max(2) });
 
 /** Raise it whenever the Configuration changes. See docs/development.md. */
-export const exportFormat = 4;
+export const exportFormat = 5;
 export const maximumExportBytes = 200 * 1024 * 1024;
 
-/** The whole Configuration in one file, without any password. */
+/** The whole Configuration in one file, without any password or key. */
 export const exportSchema = z
   .object({
     format: z.literal(exportFormat),
@@ -681,8 +695,6 @@ export const exportSchema = z
     );
   });
 
-const areUnique = (ids: string[]) => new Set(ids).size === ids.length;
-
 /** Tells a file from a later version of Varanda from one that is not an Export at all. */
 export function parseExport(
   file: unknown,
@@ -698,7 +710,8 @@ function upgradeExport(file: unknown, format: number | undefined): unknown {
   if (!isRecord(file) || format === undefined || format < 1 || format >= exportFormat) return file;
   // Format 3 added the overlay of an image, and a Theme without one is complete.
   const themed = format === 1 ? withElementSurfaces(file) : file;
-  return { ...withFixedBlocks(withServerChoices(themed)), format: exportFormat };
+  const chosen = format < 4 ? withFixedBlocks(withServerChoices(themed)) : themed;
+  return { ...withoutIntegrations(chosen), format: exportFormat };
 }
 
 /** Format 2 gave each element of the Page a Surface of its own, and an image a way to fill. */
@@ -771,6 +784,28 @@ function withFixedBlocks(file: Record<string, unknown>) {
   return { ...file, page: { ...page, blocks } };
 }
 
+/** Format 5 added the Integration of a Service, and the time between two questions to it. */
+function withoutIntegrations(file: Record<string, unknown>) {
+  const page = isRecord(file.page) ? file.page : null;
+  const settings = isRecord(file.settings) ? file.settings : null;
+  if (!page || !settings || !Array.isArray(page.blocks)) return file;
+  const blocks = page.blocks.map((block) =>
+    isRecord(block) && Array.isArray(block.services)
+      ? {
+          ...block,
+          services: block.services.map((service) =>
+            isRecord(service) ? { ...service, integration: null } : service,
+          ),
+        }
+      : block,
+  );
+  return {
+    ...file,
+    page: { ...page, blocks },
+    settings: { ...settings, integrationIntervalInSeconds: usualIntegrationIntervalInSeconds },
+  };
+}
+
 /** Raise it whenever a Theme changes. See docs/development.md. */
 export const themeFileFormat = 1;
 /** Room for the largest image, which base64 makes a third longer, and for the rest of the Theme. */
@@ -839,6 +874,8 @@ export const errorResponseSchema = z.object({
     "export-too-new",
     "icons-unreachable",
     "image-not-accepted",
+    "integration-not-accepted",
+    "integration-too-new",
     "internal-error",
     "invalid-request",
     "network-not-private",
@@ -875,6 +912,7 @@ export type UsageMoment = z.infer<typeof usageMomentSchema>;
 export type ServerReport = z.infer<typeof serverReportSchema>;
 export type ServerTestRequest = z.infer<typeof serverTestRequestSchema>;
 export type ServerTest = z.infer<typeof serverTestSchema>;
+export type IntegrationTestRequest = z.infer<typeof integrationTestRequestSchema>;
 export type Block = z.infer<typeof blockSchema>;
 export type Page = z.infer<typeof pageSchema>;
 export type Surface = z.infer<typeof surfaceSchema>;

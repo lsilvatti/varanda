@@ -59,17 +59,20 @@ function Editor({ start }: { start: Server }) {
 
 function renderFields(
   overrides: Partial<Server> = {},
-  testResponse?: ServerTest,
+  testResponse?: ServerTest | Promise<ServerTest>,
   report?: ServerReport,
 ) {
+  const testRequests: string[] = [];
   vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
     const url = String(input);
     if (testResponse && url.includes("/api/server-tests")) {
-      return Promise.resolve(
-        new Response(JSON.stringify(testResponse), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }),
+      testRequests.push(url);
+      return Promise.resolve(testResponse).then(
+        (result) =>
+          new Response(JSON.stringify(result), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
       );
     }
     return new Promise<Response>(() => {});
@@ -77,11 +80,14 @@ function renderFields(
   const queryClient = createQueryClient();
   const initial = { ...baseServer, ...overrides };
   if (report) queryClient.setQueryData(reportQueryKey(initial), report);
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <Editor start={initial} />
-    </QueryClientProvider>,
-  );
+  return {
+    testRequests,
+    ...render(
+      <QueryClientProvider client={queryClient}>
+        <Editor start={initial} />
+      </QueryClientProvider>,
+    ),
+  };
 }
 
 const online: ServerReport = {
@@ -449,4 +455,32 @@ test("changes from which use on the memory and the disks are marked, or never ma
   expect([isMarked.checked, slider()]).toEqual([false, null]);
   fireEvent.click(isMarked);
   expect(slider()?.value).toBe("90");
+});
+
+test("keeps the Test button focusable and ignores extra clicks while the connection test runs", async () => {
+  let resolveTest!: (result: ServerTest) => void;
+  const pending = new Promise<ServerTest>((resolve) => {
+    resolveTest = resolve;
+  });
+  const { testRequests } = renderFields({}, pending);
+
+  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Test the connection" });
+  button.focus();
+  fireEvent.click(button);
+
+  await screen.findByRole("button", { name: "Testing…" });
+  expect(button.disabled).toBe(false);
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  expect(document.activeElement).toBe(button);
+
+  fireEvent.click(button);
+  expect(testRequests).toHaveLength(1);
+
+  resolveTest({
+    isReachable: true,
+    figures: { processor: null, memory: null, gpus: [], disks: [], uptimeInSeconds: null },
+  });
+  expect(await screen.findByRole("status")).toBeTruthy();
+  expect(button.getAttribute("aria-disabled")).toBeNull();
+  expect(document.activeElement).toBe(button);
 });

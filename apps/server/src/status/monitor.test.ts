@@ -29,6 +29,7 @@ const service = (values: Partial<Service> = {}): Service => ({
   hasIconBackground: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
+  integration: null,
   ...values,
 });
 

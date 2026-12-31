@@ -131,6 +131,45 @@
     "delete": "Excluir serviço",
     "surface": "Aparência"
   },
+  "integration": {
+    "waiting": "Aguardando os números…",
+    "more": "+ {{count}} mais",
+    "label": "Integração",
+    "none": "Nenhuma",
+    "asks": "Consulta {{address}}",
+    "onlyBanner": "Os números aparecem só em um Banner.",
+    "afterSaving": "Os números voltam a ser consultados depois de salvar.",
+    "key": "Chave",
+    "keyHelp": {
+      "none": "A chave que o {{name}} dá a outros programas.",
+      "stored": "Há uma guardada. Digite para substituir.",
+      "missing": "Não há chave guardada, e é preciso digitá-la de novo: ela é esquecida quando o endereço ou a Integração mudam, e uma Exportação não a inclui.",
+      "moved": "A chave guardada não é enviada a outro endereço ou Integração. Digite-a, ou desfaça a mudança."
+    },
+    "removeKey": "Remover chave",
+    "noKey": "Continuar sem chave",
+    "test": "Testar",
+    "testing": "Testando…",
+    "testHelp": "Preencha os endereços corretamente para testar.",
+    "answered": "Respondeu. Cada valor está ao lado do que o mostra.",
+    "shown": "Mostrado no Banner",
+    "list": "Lista",
+    "failures": {
+      "missing-key": "É preciso uma chave. Digite-a e teste de novo.",
+      "wrong-key": "A chave foi recusada. Veja se está completa e ainda vale, e teste de novo.",
+      "missing-extra-field": "Falta preencher algo que esta Integração precisa. Preencha e teste de novo.",
+      "wrong-extra-field": "Um valor acima levaria para fora deste Serviço. Corrija e teste de novo.",
+      "unreachable": "O Serviço não respondeu, ou redirecionou para outro lugar. Veja se está no ar e se o endereço é o do próprio Serviço. Use o Endereço de verificação para um interno.",
+      "route-refused": "O Serviço respondeu, mas não com o que foi pedido. Veja os valores acima, e se o endereço é o início do Serviço, e não uma de suas páginas.",
+      "busy": "O Serviço não consegue responder agora, talvez por receber pedidos demais. Espere um pouco e teste de novo.",
+      "invalid-certificate": "O certificado não é válido. Se você confia neste Serviço, aceite um certificado inválido e teste de novo.",
+      "not-json": "A resposta não eram dados, muitas vezes a tela de login de um proxy. Defina um Endereço de verificação que chegue direto ao Serviço.",
+      "answer-too-large": "A resposta é maior do que o Varanda lê. Veja se o endereço é o certo.",
+      "answer-changed": "A resposta não traz o que era esperado. Veja a versão do Serviço e os valores acima.",
+      "invalid-expression": "Esta Integração não conseguiu ler a resposta. Por favor, avise o problema.",
+      "expression-timeout": "Ler a resposta demorou demais. Tente de novo daqui a pouco."
+    }
+  },
   "server": {
     "name": "Nome",
     "link": "Link",
@@ -381,7 +420,11 @@
     "temperatureUnits": {
       "celsius": "Celsius",
       "fahrenheit": "Fahrenheit"
-    }
+    },
+    "integrationInterval": "Intervalo de atualização das Integrações",
+    "integrationIntervalHelp": "De quanto em quanto tempo um Serviço é consultado, enquanto os números estão à vista.",
+    "seconds": "{{seconds}} s",
+    "minutes": "{{minutes}} min"
   },
   "fields": {
     "onlySpaces": "Escreva algo além de espaços.",
@@ -622,6 +665,7 @@
     "content": "Grupos: {{groups}}. Serviços: {{services}}. Servidores: {{servers}}.",
     "replaces": "A página, as configurações, os temas, o código personalizado e as imagens atuais serão substituídos. A sua senha de acesso continua a mesma.",
     "withoutPassword": "Será preciso digitar de novo a senha do Glances de: {{servers}}.",
+    "withoutKey": "Será preciso digitar de novo a chave da integração de: {{services}}.",
     "javaScript": "Este arquivo tem JavaScript, que roda com o seu login. Importe só se confiar na origem dele.",
     "takesNetworks": "Usar as redes do arquivo",
     "networksHelp": "Desmarcado, o acesso sem login fica como está agora.",
@@ -639,6 +683,8 @@
     "export-too-new": "Este arquivo é de uma versão mais nova da Varanda. Atualize esta primeiro. Nada foi alterado.",
     "icons-unreachable": "Não foi possível acessar a coleção de ícones. Verifique se o servidor tem acesso à internet, ou use uma imagem sua.",
     "image-not-accepted": "Esta imagem não foi aceita. Use um arquivo PNG, JPEG, WebP ou SVG de até 10 MB.",
+    "integration-not-accepted": "Esta não é uma integração completa da Varanda, ou ela pede algo que não é permitido. Nada foi adicionado.",
+    "integration-too-new": "Esta integração é de uma versão mais nova da Varanda. Atualize esta primeiro. Nada foi adicionado.",
     "internal-error": "O servidor não conseguiu responder. Consulte o log para ver os detalhes.",
     "invalid-request": "Alguma informação não é válida. Confira os campos e tente novamente.",
     "network-not-private": "Só redes privadas podem ser liberadas, como 192.168.1.0/24.",

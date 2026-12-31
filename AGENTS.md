@@ -12,7 +12,7 @@ Varanda is a self-hosted homepage for homelabs. Login, Groups, Services, their i
 - `docs/components.md`: the interface components, when to use each and the rules for new ones. Read it before writing or changing anything in `apps/web`.
 - `docs/testing.md`: what to test at which level, and the shared test setup. Read it before writing or reviewing a test.
 - `docs/documentation.md`: where each fact belongs, when to write an ADR and how to write. Read it before creating or editing any document.
-- `docs/adr/`: decisions and their reasons. Read the relevant ones before changing configuration storage, access control, the server's structure, the public names, the license or anything touching Docker.
+- `docs/adr/`: decisions and their reasons. Read the relevant ones before changing configuration storage, access control, the server's structure, Integrations, the public names, the license or anything touching Docker.
 
 ## Conventions
 
