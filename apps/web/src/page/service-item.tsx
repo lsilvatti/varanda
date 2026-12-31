@@ -1,6 +1,7 @@
 import type { Service, Status } from "@varanda/contract";
 import type { ComponentProps } from "react";
 import { ServiceIcon } from "../icons/service-icon.tsx";
+import { ServiceIntegration } from "../integrations/service-integration.tsx";
 import type { ServiceSurface } from "../surface/use-surfaces.ts";
 import { StatusText } from "./status-text.tsx";
 
@@ -34,5 +35,8 @@ export const ServiceItem = ({ service, status, surface, children, ...props }: Pr
         </p>
       )}
     </div>
+    {service.shownAs === "banner" && service.integration && (
+      <ServiceIntegration service={service} />
+    )}
   </li>
 );

@@ -10,6 +10,7 @@ import {
   type Identity,
   iconSearchSchema,
   imageTypes,
+  integrationReportSchema,
   type Language,
   type LoginRequest,
   maximumImageBytes,
@@ -85,6 +86,9 @@ export const fetchServerReport = (id: string) =>
   send("GET", `/api/servers/${id}/figures`, serverReportSchema);
 export const testServer = (body: ServerTestRequest) =>
   send("POST", "/api/server-tests", serverTestSchema, body);
+
+export const fetchIntegrationReport = (id: string) =>
+  send("GET", `/api/services/${id}/figures`, integrationReportSchema);
 
 export const fetchSettings = () => send("GET", "/api/settings", settingsSchema);
 export const saveSettings = (body: Settings) => send("PUT", "/api/settings", settingsSchema, body);

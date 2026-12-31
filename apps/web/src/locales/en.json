@@ -131,6 +131,10 @@
     "delete": "Delete Service",
     "surface": "Look"
   },
+  "integration": {
+    "waiting": "Waiting for the figures…",
+    "more": "+ {{count}} more"
+  },
   "server": {
     "name": "Name",
     "link": "Link",

@@ -131,6 +131,10 @@
     "delete": "Excluir serviço",
     "surface": "Aparência"
   },
+  "integration": {
+    "waiting": "Aguardando os números…",
+    "more": "+ {{count}} mais"
+  },
   "server": {
     "name": "Nome",
     "link": "Link",
