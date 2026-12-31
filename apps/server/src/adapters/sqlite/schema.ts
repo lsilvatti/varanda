@@ -1,4 +1,5 @@
 import type {
+  CredentialName,
   Header,
   ImageType,
   Language,
@@ -126,6 +127,11 @@ export const serviceIntegration = sqliteTable("service_integration", {
   key: text(),
   /** After an Import, or a change of address or Integration, until another one is typed. */
   isKeyMissing: integer("is_key_missing", { mode: "boolean" }).notNull().default(false),
+  /** Null when it is missing, for the same reasons. */
+  credentials: text({ mode: "json" })
+    .$type<Partial<Record<CredentialName, string | null>>>()
+    .notNull()
+    .default({}),
   extraFields: text("extra_fields", { mode: "json" })
     .$type<ServiceIntegration["extraFields"]>()
     .notNull(),

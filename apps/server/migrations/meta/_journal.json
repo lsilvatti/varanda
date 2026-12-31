@@ -211,6 +211,13 @@
       "when": 1798683867035,
       "tag": "0029_service_integrations",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1798742494404,
+      "tag": "0030_integration_logins",
+      "breakpoints": true
     }
   ]
 }

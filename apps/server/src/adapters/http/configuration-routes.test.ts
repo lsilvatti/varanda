@@ -5,6 +5,7 @@ import {
   type Export,
   exportFormat,
   groupsOf,
+  mapSecrets,
   type Page,
   usualFigureChoices,
 } from "@varanda/contract";
@@ -19,7 +20,8 @@ const format1 = readFormat(1);
 const format2 = readFormat(2);
 const format3 = readFormat(3);
 const format4 = readFormat(4);
-const example: Export = readFormat(5);
+const format5 = readFormat(5);
+const example: Export = readFormat(6);
 
 type OlderFile = Omit<Export, "page" | "settings"> & {
   page: { blocks: { services?: object[] }[] };
@@ -146,6 +148,21 @@ test("an Export of format 4 still imports, and its Services have no Integration"
   expect(exported.settings).toEqual(withIntegrations(format4).settings);
 });
 
+test("an Export of format 5 still imports, and its Integrations have no login", async () => {
+  await importFile(format5).expect(200);
+
+  const exported = await readExport();
+  expect(exported.format).toBe(exportFormat);
+  const integrationsIn = (page: Page) =>
+    groupsOf(page).flatMap(({ services }) => services.map(({ integration }) => integration));
+  expect(integrationsIn(exported.page)).toEqual(
+    integrationsIn(format5.page).map(
+      (integration) => integration && { ...integration, credentials: {} },
+    ),
+  );
+  expect(exported.settings).toEqual(format5.settings);
+});
+
 test("an installation that nobody changed can be exported and imported", async () => {
   const untouched = await readExport();
   expect(untouched.images).toEqual([]);
@@ -174,7 +191,7 @@ test("no password leaves in an Export, nor survives an Import", async () => {
   expect((await send("get", "/page")).body).toEqual(example.page);
 });
 
-test("no key of an Integration leaves in an Export, nor survives an Import", async () => {
+test("no key or login of an Integration leaves in an Export, nor survives an Import", async () => {
   await importFile(example).expect(200);
   const [media] = groupsOf(example.page);
   const portainer = media?.services.find(({ name }) => name === "Portainer");
@@ -188,10 +205,9 @@ test("no key of an Integration leaves in an Export, nor survives an Import", asy
               service.integration
                 ? {
                     ...service,
-                    integration: {
-                      ...service.integration,
-                      key: { kind: "typed", text: "secret" },
-                    },
+                    integration: mapSecrets(service.integration, ({ kind }) =>
+                      kind === "none" ? { kind } : { kind: "typed", text: "secret" },
+                    ),
                   }
                 : service,
             ),
@@ -203,6 +219,8 @@ test("no key of an Integration leaves in an Export, nor survives an Import", asy
   const failure = async () =>
     (await send("get", `/services/${portainer?.id}/figures`).expect(200)).body.failure;
   expect(await failure()).toBeNull();
+  const kinds = JSON.stringify((await send("get", "/page")).body).match(/"stored"/g);
+  expect(kinds).toHaveLength(4);
 
   const exported = await readExport();
   expect(JSON.stringify(exported)).not.toMatch(/secret|"stored"/);

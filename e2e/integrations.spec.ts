@@ -80,6 +80,7 @@ test("Service panel explains a refused Integration key before Test is pressed", 
           integration: {
             integrationId: "jellyfin",
             key: { kind: "typed", text: "wrong" },
+            credentials: {},
             extraFields: {},
             hiddenFigures: [],
             hidesList: false,

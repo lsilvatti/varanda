@@ -1,11 +1,13 @@
 import { expect, test } from "vitest";
 import {
   defaultHeader,
+  hasSecret,
   integrationFailures,
   integrationIntervalChoices,
   integrationReportSchema,
   integrationTestRequestSchema,
   integrationTestSchema,
+  mapSecrets,
   maximumResultTextLength,
   type Service,
   type ServiceIntegration,
@@ -18,6 +20,10 @@ import {
 const integration: ServiceIntegration = {
   integrationId: "portainer",
   key: { kind: "typed", text: "private-key" },
+  credentials: {
+    email: { kind: "typed", text: "private@example.test" },
+    password: { kind: "typed", text: "private-password" },
+  },
   extraFields: { environment: "private-environment" },
   hiddenFigures: ["private-figure"],
   hidesList: true,
@@ -54,6 +60,36 @@ test("the key has the same states as the password of a Server", () => {
   expect(isAcceptedWith({ key: { kind: "typed", text: "" } })).toBe(false);
   expect(isAcceptedWith({ key: { kind: "typed" } })).toBe(false);
   expect(isAcceptedWith({ key: "secret" })).toBe(false);
+});
+
+test("each credential of a login has those states too, and only known ones are accepted", () => {
+  for (const kind of ["none", "stored", "missing"])
+    expect(isAcceptedWith({ credentials: { password: { kind } } })).toBe(true);
+  expect(isAcceptedWith({ credentials: {} })).toBe(true);
+  expect(isAcceptedWith({ credentials: undefined })).toBe(false);
+  expect(isAcceptedWith({ credentials: { password: "secret" } })).toBe(false);
+  expect(isAcceptedWith({ credentials: { password: { kind: "typed", text: "" } } })).toBe(false);
+  expect(isAcceptedWith({ credentials: { token: { kind: "none" } } })).toBe(false);
+});
+
+test("whoever handles the secrets of an Integration reaches every one of them", () => {
+  const names: string[] = [];
+  const changed = mapSecrets(integration, (_secret, name) => {
+    names.push(name);
+    return { kind: "missing" };
+  });
+  expect(names).toEqual(["key", "email", "password"]);
+  expect(changed).toEqual({
+    ...integration,
+    key: { kind: "missing" },
+    credentials: { email: { kind: "missing" }, password: { kind: "missing" } },
+  });
+
+  const without = { ...integration, key: { kind: "none" as const }, credentials: {} };
+  expect(hasSecret(integration)).toBe(true);
+  expect(hasSecret({ ...without, credentials: { password: { kind: "missing" } } })).toBe(true);
+  expect(hasSecret({ ...without, credentials: { password: { kind: "none" } } })).toBe(false);
+  expect(hasSecret(without)).toBe(false);
 });
 
 test.each<[string, object, boolean]>([
@@ -101,6 +137,7 @@ test("a Visitor learns which Integration a Service has, and nothing private abou
   expect(seen).toEqual({
     integrationId: "portainer",
     key: { kind: "none" },
+    credentials: {},
     extraFields: {},
     hiddenFigures: [],
     hidesList: false,
@@ -179,6 +216,7 @@ test("a test needs only what it takes to ask, and an Integration", () => {
     integration: {
       integrationId: "portainer",
       key: integration.key,
+      credentials: integration.credentials,
       extraFields: integration.extraFields,
     },
   });

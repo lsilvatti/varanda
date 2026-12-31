@@ -1,0 +1,1 @@
+ALTER TABLE `service_integration` ADD `credentials` text DEFAULT '{}' NOT NULL;

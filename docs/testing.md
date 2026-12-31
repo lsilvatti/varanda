@@ -19,7 +19,7 @@ Tests exist to catch broken behavior. Each one should fail for a reason a user o
 
 ## Shared setup
 
-- `createTestApp` in `apps/server/src/test-app.ts` builds the whole server on a temporary database, with a clock the test moves Checks that always succeed, and a Glances and a Portainer that answer only to the password or key "secret". Its `logIn` returns the Administrator's cookie.
+- `createTestApp` in `apps/server/src/test-app.ts` builds the whole server on a temporary database, with a clock the test moves Checks that always succeed, and a Glances and a Portainer that answer only to the password or key "secret". Every login with a session is refused. Its `logIn` returns the Administrator's cookie.
 - `createSelfSignedCertificate` in `apps/server/src/adapters/test-certificate.ts` is for a stand-in that answers over HTTPS. It needs `openssl`.
 - End-to-end tests import `test` from `e2e/test.ts`, which answers in place of the collection of icons and of the weather, so that none depends on the internet. `serveIcons` puts icons in it, and `serveWeather` changes the forecast.
 - End-to-end tests ask for reduced motion in `playwright.config.ts`, so that positions and colors can be measured at once. `e2e/motion.spec.ts` is the exception, and tests the motion itself.

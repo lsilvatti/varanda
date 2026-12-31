@@ -56,6 +56,19 @@ const integrations: Integrations["integrations"] = [
       list: { rows: "containers", title: "name" },
     },
   },
+  ...(["pi-hole", "nginx-proxy-manager"] as const).map((login) => ({
+    id: login,
+    testedVersion: "1",
+    definition: {
+      integrationFormat: 1 as const,
+      origin: "builtin" as const,
+      name: login === "pi-hole" ? "Pi-hole" : "Nginx Proxy Manager",
+      key: { kind: "session" as const, login },
+      extraFields: [],
+      routes: [{ name: "info", path: "/info" }],
+      figures: [figure("count", "Count", "Total")],
+    },
+  })),
   {
     id: "open",
     testedVersion: "1",
@@ -74,9 +87,17 @@ const integrations: Integrations["integrations"] = [
 const portainer: NonNullable<Service["integration"]> = {
   integrationId: "portainer",
   key: { kind: "stored" },
+  credentials: {},
   extraFields: {},
   hiddenFigures: [],
   hidesList: false,
+};
+
+const proxy: NonNullable<Service["integration"]> = {
+  ...portainer,
+  integrationId: "nginx-proxy-manager",
+  key: { kind: "none" },
+  credentials: { email: { kind: "stored" }, password: { kind: "stored" } },
 };
 
 const success: IntegrationTest = {
@@ -226,6 +247,7 @@ test("tests what is typed, and lets what is shown be chosen beside its value", a
     integration: {
       integrationId: "portainer",
       key: { kind: "typed", text: "secret" },
+      credentials: {},
       extraFields: { environment: "2" },
     },
   });
@@ -379,4 +401,108 @@ test("keeps the Test button focusable and ignores extra clicks while the test is
   expect(await screen.findByText(/It answered/)).toBeTruthy();
   expect(button.getAttribute("aria-disabled")).toBeNull();
   expect(document.activeElement).toBe(button);
+});
+
+test("asks for what each login needs, in place of a key", async () => {
+  await edit();
+
+  choose("pi-hole");
+  expect(screen.getByLabelText("Password").getAttribute("type")).toBe("password");
+  expect(screen.queryByLabelText("Email")).toBeNull();
+  expect(screen.queryByLabelText("Key")).toBeNull();
+
+  choose("nginx-proxy-manager");
+  expect(screen.getByLabelText("Email").getAttribute("type")).toBe("text");
+  expect(screen.getByLabelText("Password")).toBeTruthy();
+
+  choose("portainer");
+  expect(screen.getByLabelText("Key")).toBeTruthy();
+  expect(screen.queryByLabelText("Password")).toBeNull();
+});
+
+test("tests a login that is typed, and says what to do when it is refused", async () => {
+  const { requests } = await edit({}, { testResult: { isSuccessful: false, reason: "wrong-key" } });
+  choose("nginx-proxy-manager");
+  type("Email", "me@example.test");
+  type("Password", "secret");
+
+  click("Test");
+
+  expect(await screen.findByText(/The login was refused/)).toBeTruthy();
+  expect(screen.queryByText(/The key was refused/)).toBeNull();
+  expect(requests.find(({ path }) => path === "/api/integration-tests")?.body).toMatchObject({
+    integration: {
+      integrationId: "nginx-proxy-manager",
+      key: { kind: "none" },
+      credentials: {
+        email: { kind: "typed", text: "me@example.test" },
+        password: { kind: "typed", text: "secret" },
+      },
+    },
+  });
+});
+
+test("one stored credential can be replaced without the other, until the login is removed", async () => {
+  const { requests } = await edit({ integration: proxy });
+  expect(screen.getAllByText("One is stored. Type to replace it.")).toHaveLength(2);
+  expect(fieldValue("Email")).toBe("");
+
+  type("Password", "secret");
+  expect(screen.getAllByText("One is stored. Type to replace it.")).toHaveLength(1);
+  click("Test");
+  await screen.findByText(/It answered/);
+  expect(requests.find(({ path }) => path === "/api/integration-tests")?.body).toMatchObject({
+    integration: {
+      credentials: { email: { kind: "stored" }, password: { kind: "typed", text: "secret" } },
+    },
+  });
+
+  undo();
+  click("Remove login");
+  expect(screen.queryByText("One is stored. Type to replace it.")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Remove login" })).toBeNull();
+  undo();
+  expect(screen.getAllByText("One is stored. Type to replace it.")).toHaveLength(2);
+});
+
+test("a login that is missing says so, and can be given up", async () => {
+  await edit({
+    integration: {
+      ...proxy,
+      credentials: { email: { kind: "missing" }, password: { kind: "missing" } },
+    },
+  });
+  expect(screen.getAllByText(/has to be typed again/)).toHaveLength(2);
+  click("Continue without a login");
+  expect(screen.queryByText(/has to be typed again/)).toBeNull();
+});
+
+test("a stored login does not follow to another address or Integration, until it is taken back", async () => {
+  const { requests } = await edit({ integration: proxy });
+  type("Link", "http://other:9000");
+  expect(screen.getAllByText(movedKey)).toHaveLength(2);
+
+  click("Test");
+  await screen.findByText(/It answered/);
+  expect(requests.find(({ path }) => path === "/api/integration-tests")?.body).toMatchObject({
+    integration: { credentials: { email: { kind: "missing" }, password: { kind: "missing" } } },
+  });
+  undo();
+  expect(screen.queryByText(movedKey)).toBeNull();
+
+  choose("pi-hole");
+  expect(screen.getAllByText(movedKey)).toHaveLength(1);
+  choose("nginx-proxy-manager");
+  expect(screen.getAllByText("One is stored. Type to replace it.")).toHaveLength(2);
+});
+
+test("the login is in Portuguese too", async () => {
+  await edit({ integration: proxy }, { testResult: { isSuccessful: false, reason: "wrong-key" } });
+  await act(async () => {
+    await i18next.changeLanguage("pt");
+  });
+  expect(screen.getByLabelText("E-mail")).toBeTruthy();
+  expect(screen.getByLabelText("Senha")).toBeTruthy();
+  click("Testar");
+  expect(await screen.findByText(/O login foi recusado/)).toBeTruthy();
 });

@@ -177,6 +177,7 @@ test("Banners with an Integration keep icon, name and figures at the top beside 
           integration: {
             integrationId: "qbittorrent",
             key: { kind: "typed", text: "secret" },
+            credentials: {},
             extraFields: {},
             hiddenFigures: [],
             hidesList: false,
@@ -189,6 +190,7 @@ test("Banners with an Integration keep icon, name and figures at the top beside 
           integration: {
             integrationId: "jellyfin",
             key: { kind: "typed", text: "secret" },
+            credentials: {},
             extraFields: {},
             hiddenFigures: [],
             hidesList: false,
@@ -201,6 +203,7 @@ test("Banners with an Integration keep icon, name and figures at the top beside 
           integration: {
             integrationId: "jellyfin",
             key: { kind: "typed", text: "wrong" },
+            credentials: {},
             extraFields: {},
             hiddenFigures: [],
             hidesList: false,

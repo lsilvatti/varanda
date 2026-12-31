@@ -58,6 +58,7 @@ beforeEach(() => {
       address: "http://nas:8989/films",
       acceptsInvalidCertificate: false,
       key: "stored-key",
+      credentials: {},
       extraFields: {},
     },
     hiddenFigures: [],
@@ -88,6 +89,8 @@ beforeEach(() => {
         ? { isSuccessful: false, reason: readFailure }
         : resultsWith(Number(films));
     },
+    logIn: async () => ({ isSuccessful: false, reason: "unreachable" }),
+    logOut: async () => {},
     clock: () => new Date(Date.parse("2030-01-01T00:00:00Z") + seconds * 1000),
   });
 });
@@ -120,6 +123,7 @@ const testWith = ({ integration, ...changes }: TestChanges = {}) =>
     integration: {
       integrationId: "films",
       key: { kind: "stored" },
+      credentials: {},
       extraFields: {},
       ...integration,
     },

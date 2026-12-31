@@ -38,6 +38,7 @@ function makeExport(overrides?: {
   hasJavaScript?: boolean;
   hasServerPassword?: boolean;
   integrationKey?: "none" | "missing";
+  integrationPassword?: "none" | "missing";
 }): Export {
   return {
     format: 1,
@@ -69,7 +70,11 @@ function makeExport(overrides?: {
               look: { kind: "theme" },
               check: { kind: "none" },
               integration: overrides?.integrationKey
-                ? { integrationId: "jellyfin", key: { kind: overrides.integrationKey } }
+                ? {
+                    integrationId: "jellyfin",
+                    key: { kind: overrides.integrationKey },
+                    credentials: { password: { kind: overrides.integrationPassword ?? "none" } },
+                  }
                 : null,
             },
           ],
@@ -131,13 +136,18 @@ test("places JavaScript and missing Glances password warnings inside a warnings 
   );
 });
 
-test("names the Services whose Integration needs its key again", () => {
-  const { container } = renderDialog(makeExport({ integrationKey: "missing" }));
-  expect(container.querySelector(".varanda-import-warnings")?.textContent).toBe(
-    "The Integration key has to be typed again for: Jellyfin.",
-  );
+test("names the Services whose Integration needs its key or login again", () => {
+  for (const missing of [
+    { integrationKey: "missing" },
+    { integrationKey: "none", integrationPassword: "missing" },
+  ] as const) {
+    const { container } = renderDialog(makeExport(missing));
+    expect(container.querySelector(".varanda-import-warnings")?.textContent).toBe(
+      "The Integration key or login has to be typed again for: Jellyfin.",
+    );
+    cleanup();
+  }
 
-  cleanup();
   const { container: withoutKey } = renderDialog(makeExport({ integrationKey: "none" }));
   expect(withoutKey.querySelector(".varanda-import-warnings")).toBeNull();
 });

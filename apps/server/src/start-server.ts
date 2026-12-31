@@ -10,6 +10,7 @@ import { createIntegrationRoutes } from "./adapters/integration-routes.ts";
 import { createOpenMeteo } from "./adapters/open-meteo.ts";
 import { repeat } from "./adapters/repeat.ts";
 import { scryptPasswords } from "./adapters/scrypt-passwords.ts";
+import { createSessionLogins } from "./adapters/session-logins.ts";
 import { openSqliteStorage } from "./adapters/sqlite/storage.ts";
 import { type Auth, createAuth } from "./auth/auth.ts";
 import { createSetupCode } from "./auth/setup-code.ts";
@@ -90,6 +91,7 @@ export async function startServer({ host, adaptAuth = (auth) => auth }: Options 
     servers: createServers({ ...storage, readFigures: createGlances(), clock }),
     integrations: createIntegrations({
       ...storage,
+      ...createSessionLogins({ logger }),
       fetchAnswers: createIntegrationRoutes({ logger }),
       readAnswers: createExpressions(),
       clock,

@@ -1,9 +1,11 @@
 import type {
+  CredentialName,
   IntegrationDefinition,
   IntegrationFailure,
   Integrations,
   IntegrationTest,
   ServiceIntegration,
+  SessionLogin,
 } from "@varanda/contract";
 import type { Expressions } from "./results.ts";
 
@@ -19,7 +21,9 @@ type KeyPlacement<Kind> = Extract<IntegrationDefinition["key"], { kind: Kind }>;
 export type SentKey =
   | (KeyPlacement<"header"> & { text: string })
   | (KeyPlacement<"query"> & { text: string })
-  | KeyPlacement<"none">;
+  | KeyPlacement<"none">
+  /** The token is null when the program let anybody in, as one without a password does. */
+  | (KeyPlacement<"session"> & { token: string | null });
 
 export type Question = {
   /** Of the Service. Nothing outside of it is asked. */
@@ -39,6 +43,27 @@ export type FetchResult =
  */
 export type FetchAnswers = (question: Question) => Promise<FetchResult>;
 
+export type LogInRequest = {
+  login: SessionLogin;
+  /** Of the Service. The credentials go nowhere else. */
+  address: string;
+  acceptsInvalidCertificate: boolean;
+  /** All that the login asks for, and nothing else. */
+  credentials: Partial<Record<CredentialName, string>>;
+};
+
+export type LogInResult =
+  | { isSuccessful: true; token: string | null }
+  | { isSuccessful: false; reason: IntegrationFailure };
+
+/** Never rejects, as with the answers. A refused login is "wrong-key". */
+export type LogIn = (request: LogInRequest) => Promise<LogInResult>;
+
+/** Ends a session where the program keeps one open. Never rejects: it ends by itself later. */
+export type LogOut = (
+  session: Omit<LogInRequest, "credentials"> & { token: string | null },
+) => Promise<void>;
+
 /**
  * Never gets the key or the extra fields, so that no expression can show them. Whatever is wrong
  * with the answers or with an expression is one of the reasons, and it rejects only when it could
@@ -54,6 +79,8 @@ export type IntegrationTarget = {
   acceptsInvalidCertificate: boolean;
   /** Null when there is none, and also when it has to be typed again. */
   key: string | null;
+  /** Without those there are none of, or that have to be typed again. */
+  credentials: Partial<Record<CredentialName, string>>;
   extraFields: Record<string, string>;
 };
 

@@ -27,6 +27,7 @@ const send = (method: "get" | "put" | "post", path: string, body?: object) =>
 const integration: ServiceIntegration = {
   integrationId: "portainer",
   key: { kind: "typed", text: "secret" },
+  credentials: {},
   extraFields: { environment: "2" },
   hiddenFigures: ["stopped"],
   hidesList: false,
@@ -80,13 +81,13 @@ const readReport = async () => {
 };
 const testRequest = (service: Service) => {
   const { id, url, checkAddress, acceptsInvalidCertificate } = service;
-  const { integrationId, key, extraFields } = service.integration ?? integration;
+  const { integrationId, key, credentials, extraFields } = service.integration ?? integration;
   return {
     id,
     url,
     checkAddress,
     acceptsInvalidCertificate,
-    integration: { integrationId, key, extraFields },
+    integration: { integrationId, key, credentials, extraFields },
   };
 };
 
@@ -130,6 +131,7 @@ test("the stored key outlives other changes, until it is removed", async () => {
     integration: {
       ...integration,
       key: { kind: "stored" },
+      credentials: {},
       extraFields: {},
       hiddenFigures: [],
       hidesList: true,
@@ -201,6 +203,59 @@ test("a new key can come together with a new address", async () => {
   await save(pageWith(withKey("stored")), pageWith(moved)).expect(200);
 
   expect((await readReport()).failure).toBeNull();
+});
+
+const typed = (text: string) => ({ kind: "typed" as const, text });
+const stored = { kind: "stored" as const };
+const missing = { kind: "missing" as const };
+/** The Service with a login in place of its key. */
+const withLogin = (
+  credentials: ServiceIntegration["credentials"],
+  values: Partial<Service> = {},
+): Service => ({
+  ...portainer,
+  ...values,
+  integration: { ...integration, key: { kind: "none" }, credentials },
+});
+
+test("each credential of a login is kept to itself, and one can change without the other", async () => {
+  const login = { email: typed("secret@example.test"), password: typed("secret") };
+  const saved = await saveFirst(withLogin(login));
+  expect(saved.body).toEqual(pageWith(withLogin({ email: stored, password: stored })));
+
+  const changed = withLogin({ email: stored, password: typed("other-secret") });
+  const again = await save(saved.body, pageWith(changed)).expect(200);
+  expect(again.body).toEqual(saved.body);
+  const { target } = (await context.storage.integrationStore.findService(portainer.id)) ?? {};
+  expect(target?.credentials).toEqual({ email: "secret@example.test", password: "other-secret" });
+
+  const cleared = pageWith(withLogin({ email: stored }));
+  await save(saved.body, cleared).expect(200, cleared);
+  await save(cleared, pageWith(withLogin({ email: stored, password: stored }))).expect(400);
+  expect(context.logs()).not.toContain("secret");
+});
+
+test("a login is forgotten with another address or Integration, except what is typed again", async () => {
+  const login = { email: typed("secret@example.test"), password: typed("secret") };
+  const both = { email: stored, password: stored };
+  const url = "https://elsewhere.example.com";
+
+  const { body: known } = await saveFirst(withLogin(login));
+  const moved = pageWith(withLogin({ email: stored, password: typed("secret") }, { url }));
+  const saved = await save(known, moved).expect(200);
+  expect(saved.body).toEqual(pageWith(withLogin({ email: missing, password: stored }, { url })));
+  const { target } = (await context.storage.integrationStore.findService(portainer.id)) ?? {};
+  expect(target?.credentials).toEqual({ password: "secret" });
+
+  const { body: here } = await saveFirst(withLogin(login));
+  const switched = (credentials: ServiceIntegration["credentials"]): Service => ({
+    ...portainer,
+    integration: { ...integration, integrationId: "jellyfin", key: { kind: "none" }, credentials },
+  });
+  await save(here, pageWith(switched(both))).expect(
+    200,
+    pageWith(switched({ email: missing, password: missing })),
+  );
 });
 
 test("an Integration can be tested before it is saved", async () => {

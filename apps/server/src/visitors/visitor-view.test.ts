@@ -146,6 +146,7 @@ test("a Visitor learns that a Service has an Integration, and nothing private ab
         integration: {
           integrationId: "portainer",
           key: { kind: "stored" },
+          credentials: { password: { kind: "stored" } },
           extraFields: { environment: "private-environment" },
           hiddenFigures: ["private-figure"],
           hidesList: true,

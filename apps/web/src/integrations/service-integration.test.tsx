@@ -30,6 +30,7 @@ const baseService = (overrides: Partial<Service> = {}): Service => ({
   integration: {
     integrationId: "qbittorrent",
     key: { kind: "stored" },
+    credentials: {},
     extraFields: {},
     hiddenFigures: [],
     hidesList: false,

@@ -5,6 +5,9 @@ type Options = {
   acceptsInvalidCertificate: boolean;
   timeoutInMilliseconds: number;
   headers?: http.OutgoingHttpHeaders;
+  /** GET when left out. */
+  method?: "POST" | "DELETE";
+  body?: string;
 };
 
 /**
@@ -12,16 +15,20 @@ type Options = {
  * invalid certificate for a single request, unlike this API.
  */
 export function request(address: string, options: Options) {
-  const { acceptsInvalidCertificate, timeoutInMilliseconds, headers } = options;
+  const { acceptsInvalidCertificate, timeoutInMilliseconds, headers, method, body } = options;
   return new Promise<http.IncomingMessage>((resolve, reject) => {
     const url = new URL(address);
     const settings = {
+      method,
       agent: false,
       headers: { "User-Agent": "Varanda", ...headers },
       rejectUnauthorized: !acceptsInvalidCertificate,
       signal: AbortSignal.timeout(timeoutInMilliseconds),
     };
-    (url.protocol === "https:" ? https : http).get(url, settings, resolve).on("error", reject);
+    (url.protocol === "https:" ? https : http)
+      .request(url, settings, resolve)
+      .on("error", reject)
+      .end(body);
   });
 }
 

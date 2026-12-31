@@ -81,13 +81,24 @@ const customKeySchemas = [
   z.strictObject({ kind: z.literal("none") }),
 ] as const;
 
+/** Everything that a login with a session can ask for. */
+export const credentialNames = ["email", "password"] as const;
+const credentialNameSchema = z.enum(credentialNames);
+const sessionLoginSchema = z.enum(["pi-hole", "nginx-proxy-manager"]);
+
+export type CredentialName = z.infer<typeof credentialNameSchema>;
+export type SessionLogin = z.infer<typeof sessionLoginSchema>;
+
+/** What each login asks the Administrator for, in this order. All of it is needed. */
+export const sessionLogins: Record<SessionLogin, readonly CredentialName[]> = {
+  "pi-hole": ["password"],
+  "nginx-proxy-manager": ["email", "password"],
+};
+
 /** Names code of Varanda that exchanges a login for a token, so only Varanda's own can use it. */
 const sessionKeySchema = z.strictObject({
   kind: z.literal("session"),
-  login: z
-    .string()
-    .max(64)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  login: sessionLoginSchema,
 });
 
 const extraFieldSchema = z.strictObject({
@@ -259,7 +270,9 @@ export function parseCustomIntegration(
 /** What a Service adds to the definition, which has no address, key or value of its own. */
 export const serviceIntegrationSchema = z.object({
   integrationId: integrationIdSchema,
+  /** Only for an Integration that asks for one. A login with a session has credentials instead. */
   key: secretSchema,
+  credentials: z.partialRecord(credentialNameSchema, secretSchema),
   extraFields: z
     .record(extraFieldNameSchema, z.string().trim().max(200))
     .refine((values) => Object.keys(values).length <= maximumExtraFields),
@@ -267,12 +280,42 @@ export const serviceIntegrationSchema = z.object({
   hidesList: z.boolean(),
 });
 
+type Secret = z.infer<typeof secretSchema>;
+
+/** Goes through the key and every credential, so that no place that handles them forgets one. */
+export function mapSecrets(
+  integration: ServiceIntegration,
+  change: (secret: Secret, name: "key" | CredentialName) => Secret,
+): ServiceIntegration {
+  const key = change(integration.key, "key");
+  const credentials: ServiceIntegration["credentials"] = {};
+  for (const name of credentialNames) {
+    const secret = integration.credentials[name];
+    if (secret) credentials[name] = change(secret, name);
+  }
+  return { ...integration, key, credentials };
+}
+
+/** Also when it is missing. */
+export const hasSecret = ({
+  key,
+  credentials,
+}: Pick<ServiceIntegration, "key" | "credentials">): boolean =>
+  [key, ...Object.values(credentials)].some(({ kind }) => kind !== "none");
+
 const nothingPrivate: {
   key: { kind: "none" };
+  credentials: Record<string, never>;
   extraFields: Record<string, never>;
   hiddenFigures: [];
   hidesList: false;
-} = { key: { kind: "none" }, extraFields: {}, hiddenFigures: [], hidesList: false };
+} = {
+  key: { kind: "none" },
+  credentials: {},
+  extraFields: {},
+  hiddenFigures: [],
+  hidesList: false,
+};
 
 /** Which one it is tells the browser that there is something to ask for. The rest is left out. */
 export const visitorIntegrationSchema = serviceIntegrationSchema

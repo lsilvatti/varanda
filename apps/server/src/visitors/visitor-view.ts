@@ -62,6 +62,7 @@ export const integrationForVisitors = ({
     ? {
         integrationId: integration.integrationId,
         key: { kind: "none" },
+        credentials: {},
         extraFields: {},
         hiddenFigures: [],
         hidesList: false,

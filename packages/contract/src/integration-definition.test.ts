@@ -7,6 +7,7 @@ import {
   isSafeRoute,
   maximumExpressionLength,
   parseCustomIntegration,
+  sessionLogins,
   textIn,
 } from "./index.ts";
 
@@ -201,6 +202,17 @@ test("only a ready-made definition can name a login with a session", () => {
   expect(isAcceptedWith({ origin: "builtin", key: { kind: "session" } })).toBe(false);
   expect(isAcceptedWith({ origin: "created", key })).toBe(false);
   expect(isAcceptedWith({ origin: "imported", key })).toBe(false);
+});
+
+test("a login with a session is one that Varanda has code for, and says what it asks for", () => {
+  expect(sessionLogins).toEqual({
+    "pi-hole": ["password"],
+    "nginx-proxy-manager": ["email", "password"],
+  });
+  for (const login of Object.keys(sessionLogins))
+    expect(isAcceptedWith({ origin: "builtin", key: { kind: "session", login } })).toBe(true);
+  for (const login of ["other", "constructor", ""])
+    expect(isAcceptedWith({ origin: "builtin", key: { kind: "session", login } })).toBe(false);
 });
 
 test("what comes from outside cannot call itself ready-made", () => {

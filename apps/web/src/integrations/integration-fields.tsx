@@ -6,6 +6,8 @@ import {
   type Language,
   type Service,
   type ServiceIntegration,
+  type SessionLogin,
+  sessionLogins,
   textIn,
 } from "@varanda/contract";
 import { useId } from "react";
@@ -25,8 +27,8 @@ import { IntegrationRows } from "./integration-rows.tsx";
 import {
   askedAddressOf,
   chosenIntegration,
+  integrationToSend,
   isSavedConnection,
-  keyToSend,
 } from "./service-connection.ts";
 import { useIntegrationFailure, useRecordIntegrationTest } from "./use-integration-report.ts";
 
@@ -91,17 +93,27 @@ export function IntegrationFields({ service, saved, onChange }: Props) {
   const language: Language = i18n.language.startsWith("pt") ? "pt" : "en";
   const change = (values: Partial<ServiceIntegration>, action: string) =>
     onChange({ integration: { ...integration, ...values } }, action);
-  const key = keyToSend(service, integration, saved);
+  const sent = integrationToSend(service, integration, saved);
+  const { key } = definition;
   return (
     <>
       {note}
-      {definition.key.kind !== "none" && (
-        <KeyField
-          name={definition.name}
-          stored={integration.key}
-          sent={key}
-          onChange={(key, action) => change({ key }, action)}
+      {key.kind === "session" ? (
+        <LoginFields
+          login={key.login}
+          stored={integration.credentials}
+          sent={sent.credentials}
+          onChange={(credentials, action) => change({ credentials }, action)}
         />
+      ) : (
+        key.kind !== "none" && (
+          <KeyField
+            name={definition.name}
+            stored={integration.key}
+            sent={sent.key}
+            onChange={(key, action) => change({ key }, action)}
+          />
+        )
       )}
       {definition.extraFields.map((field) => (
         <InputField
@@ -126,7 +138,7 @@ export function IntegrationFields({ service, saved, onChange }: Props) {
         key={integration.integrationId}
         service={service}
         saved={saved}
-        integration={{ ...integration, key }}
+        integration={sent}
         definition={definition}
         onChange={change}
       />
@@ -134,33 +146,61 @@ export function IntegrationFields({ service, saved, onChange }: Props) {
   );
 }
 
+type Secret = ServiceIntegration["key"];
+
+type SecretProps = {
+  label: string;
+  help: string;
+  /** Anything but a password can be read while it is typed. */
+  type: "password" | "text";
+  /** As the draft has it. */
+  stored: Secret;
+  /** As the server would take it, which differs once the stored one no longer applies. */
+  sent: Secret;
+  onChange: (secret: Secret) => void;
+};
+
+function SecretField({ stored, sent, type, onChange, ...field }: SecretProps) {
+  return (
+    <InputField
+      {...field}
+      type={type}
+      value={stored.kind === "typed" ? stored.text : ""}
+      placeholder={sent.kind === "stored" ? "••••••••" : undefined}
+      maxLength={200}
+      autoComplete={type === "password" ? "new-password" : "off"}
+      onChange={({ target: { value: text } }) =>
+        onChange(text ? { kind: "typed", text } : { kind: "none" })
+      }
+    />
+  );
+}
+
+/** What its help says of it. */
+function stateOf(stored: Secret, sent: Secret) {
+  if (stored.kind === "stored" && sent.kind === "missing") return "moved";
+  return sent.kind === "typed" ? "none" : sent.kind;
+}
+
 type KeyProps = {
   /** Of the Integration, for its help. */
   name: string;
-  /** As the draft has it. */
-  stored: ServiceIntegration["key"];
-  /** As the server would take it, which differs once the stored one no longer applies. */
-  sent: ServiceIntegration["key"];
-  onChange: (key: ServiceIntegration["key"], action: string) => void;
+  stored: Secret;
+  sent: Secret;
+  onChange: (key: Secret, action: string) => void;
 };
 
 function KeyField({ name, stored, sent, onChange }: KeyProps) {
   const { t } = useTranslation();
-  const isMoved = stored.kind === "stored" && sent.kind === "missing";
-  const help = isMoved ? "moved" : sent.kind === "typed" ? "none" : sent.kind;
   return (
     <>
-      <InputField
+      <SecretField
         label={t("integration.key")}
-        help={t(`integration.keyHelp.${help}`, { name })}
+        help={t(`integration.keyHelp.${stateOf(stored, sent)}`, { name })}
         type="password"
-        value={stored.kind === "typed" ? stored.text : ""}
-        placeholder={sent.kind === "stored" ? "••••••••" : undefined}
-        maxLength={200}
-        autoComplete="new-password"
-        onChange={({ target: { value: text } }) =>
-          onChange(text ? { kind: "typed", text } : { kind: "none" }, "integrationKey")
-        }
+        stored={stored}
+        sent={sent}
+        onChange={(key) => onChange(key, "integrationKey")}
       />
       {(stored.kind === "stored" || stored.kind === "missing") && (
         <Button className="self-start" onClick={() => onChange({ kind: "none" }, "noKey")}>
@@ -171,11 +211,66 @@ function KeyField({ name, stored, sent, onChange }: KeyProps) {
   );
 }
 
+type Credentials = ServiceIntegration["credentials"];
+
+type LoginProps = {
+  login: SessionLogin;
+  stored: Credentials;
+  sent: Credentials;
+  onChange: (credentials: Credentials, action: string) => void;
+};
+
+/** What a login with a session asks for. Each part is stored, or typed again, by itself. */
+function LoginFields({ login, stored, sent, onChange }: LoginProps) {
+  const { t } = useTranslation();
+  const isAny = (credentials: Credentials, kinds: Secret["kind"][]) =>
+    Object.values(credentials).some(({ kind }) => kinds.includes(kind));
+  return (
+    <>
+      {sessionLogins[login].map((name) => {
+        const secret = stored[name] ?? { kind: "none" };
+        const sentSecret = sent[name] ?? { kind: "none" };
+        const state = stateOf(secret, sentSecret);
+        return (
+          <SecretField
+            key={name}
+            label={t(`integration.credentials.${name}`)}
+            help={
+              state === "none"
+                ? t(
+                    name === "email"
+                      ? "integration.emailHelp"
+                      : `integration.passwordHelp.${login}`,
+                  )
+                : t(`integration.credentialHelp.${state}`)
+            }
+            type={name === "password" ? "password" : "text"}
+            stored={secret}
+            sent={sentSecret}
+            onChange={(changed) => {
+              const { [name]: _previous, ...others } = stored;
+              onChange(
+                changed.kind === "none" ? others : { ...others, [name]: changed },
+                `integration ${name}`,
+              );
+            }}
+          />
+        );
+      })}
+      {isAny(stored, ["stored", "missing"]) && (
+        <Button className="self-start" onClick={() => onChange({}, "noLogin")}>
+          {t(isAny(sent, ["stored"]) ? "integration.removeLogin" : "integration.noLogin")}
+        </Button>
+      )}
+    </>
+  );
+}
+
 type TestedProps = {
   service: Service;
   /** As it is on the server, so the panel knows whether the saved report applies here. */
   saved: Service | undefined;
-  /** With the key as the server would take it. */
+  /** With the key and login as the server would take them. */
   integration: ServiceIntegration;
   definition: IntegrationDefinition;
   onChange: (values: Partial<ServiceIntegration>, action: string) => void;
@@ -222,7 +317,14 @@ function TestedFigures({ service, saved, integration, definition, onChange }: Te
       </Button>
       {!request && <HelpText id={helpId}>{t("integration.testHelp")}</HelpText>}
       {found && <p role="status">{t("integration.answered")}</p>}
-      {failure && <ErrorText>{t(`integration.failures.${failure}`)}</ErrorText>}
+      {failure && (
+        <ErrorText>
+          {definition.key.kind === "session" &&
+          (failure === "missing-key" || failure === "wrong-key")
+            ? t(`integration.loginFailures.${failure}`)
+            : t(`integration.failures.${failure}`)}
+        </ErrorText>
+      )}
       <ErrorMessage error={testError} />
       <fieldset className="varanda-field varanda-integration-choices">
         <legend className="varanda-label">{t("integration.shown")}</legend>
