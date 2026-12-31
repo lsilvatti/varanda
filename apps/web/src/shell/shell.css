@@ -230,20 +230,22 @@
   }
 
   /*
-   * Large text (such as 200% on a tablet) leaves the title bar no room beside the name, so it takes
-   * a line of its own, as on a phone. A container, unlike the window, is measured in the size of
-   * the text. At 100%, everything from 40rem up is wider than this, with or without a scrollbar.
+   * Large text (such as 200% on a tablet) leaves the title bar or the search no room beside the
+   * name, and pushes the menu out of the screen. So they take a line of their own, and the name
+   * gets shorter, as on a phone. A container, unlike the window, is measured in the size of the
+   * text. At 100%, everything from 40rem up is wider than this, with or without a scrollbar.
    */
   @container varanda-header (width < 33rem) {
-    .varanda-header-row:has([data-part="title"]) {
+    /* As specific as the rule that keeps the row on one line from 40rem up. */
+    .varanda-header-inner > .varanda-header-row {
       flex-wrap: wrap;
     }
-    .varanda-header-part[data-part="title"] {
+    .varanda-header-part:is([data-part="title"], [data-part="search"]) {
       flex: none;
       order: 1;
       width: 100%;
     }
-    .varanda-header-row:has([data-part="title"]) > [data-part="brand"] {
+    .varanda-header-part[data-part="brand"] {
       flex: 1 1 0;
       max-width: max-content;
     }

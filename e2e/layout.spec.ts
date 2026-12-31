@@ -524,3 +524,65 @@ test("the editor's tools stay inside the screen at 200% text on tablets", async 
     }
   }
 });
+
+test("the Header of the Page stays inside the screen at 200% text on tablets", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+
+  const before = await (await page.request.get("/api/page")).json();
+  const partKinds = ["brand", "search", "clock", "menu"];
+  const withClock = structuredClone(before);
+  for (const part of withClock.header.parts) part.isShown = partKinds.includes(part.kind);
+
+  const expectInside = async (kinds: string[], header: string) => {
+    for (const [width, fontSize, searchHasOwnLine] of [
+      [640, "32px", true],
+      [660, "32px", true],
+      [768, "32px", true],
+      [1024, "32px", true],
+      [640, "16px", false],
+    ] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      const { room, parts } = await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size;
+        return {
+          room: document.documentElement.clientWidth,
+          parts: [...document.querySelectorAll("[data-part]")].map((part) => ({
+            kind: part.getAttribute("data-part"),
+            box: part.getBoundingClientRect().toJSON() as DOMRect,
+          })),
+        };
+      }, fontSize);
+
+      const label = `${header}, ${width}px, ${fontSize} text`;
+      expect(parts.map(({ kind }) => kind).sort(), label).toEqual([...kinds].sort());
+      for (const { kind, box } of parts) {
+        expect.soft(box.left, `${label}: ${kind}, left`).toBeGreaterThanOrEqual(0);
+        expect.soft(box.right, `${label}: ${kind}, right`).toBeLessThanOrEqual(room);
+        expect.soft(box.width, `${label}: ${kind}, width`).toBeGreaterThanOrEqual(44);
+      }
+      const top = (wanted: string) => parts.find(({ kind }) => kind === wanted)?.box.top ?? 0;
+      expect.soft(top("search") > top("brand"), `${label}: search below`).toBe(searchHasOwnLine);
+    }
+  };
+
+  await expectInside(["brand", "search", "menu"], "usual Header");
+  await page.evaluate(() => {
+    const name = document.querySelector(".varanda-brand-name");
+    if (name) name.textContent = "The home lab of the whole family";
+  });
+  await expectInside(["brand", "search", "menu"], "long name");
+
+  const saved = await page.request.put("/api/page", { data: { before, after: withClock } });
+  expect(saved.ok()).toBe(true);
+  try {
+    await page.reload();
+    await expect(page.locator(".varanda-clock")).toBeVisible();
+    await expectInside(partKinds, "with the clock");
+  } finally {
+    const current = await (await page.request.get("/api/page")).json();
+    await page.request.put("/api/page", { data: { before: current, after: before } });
+  }
+});
