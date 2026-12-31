@@ -30,6 +30,7 @@ flowchart LR
 | Contract        | Zod schemas shared by both sides                    | API and UI cannot drift apart                                                                           |
 | Storage         | SQLite                                              | No extra service to run; backup is simple                                                               |
 | Database access | Drizzle with `better-sqlite3`                       | Node's built-in SQLite is a release candidate in Node 26, and stable Drizzle (0.45) does not support it |
+| Expressions     | `@jmespath-community/jmespath`                      | See [ADR 0009](adr/0009-integrations-are-data-not-code.md)                                              |
 | Tests           | Vitest and Playwright                               | See [Testing](testing.md)                                                                               |
 | Lint and format | Biome                                               | One tool for both                                                                                       |
 | Runtime         | Node 26, pinned                                     | Runs the server's TypeScript directly, so the server has no build step                                  |
@@ -61,7 +62,8 @@ flowchart LR
     I[Icon adapter: Dashboard Icons] -->|implements ports| C
     G[Server adapter: Glances] -->|implements ports| C
     W[Weather adapter: Open-Meteo] -->|implements ports| C
-    C[Core: appearance, auth, configuration, icons, network, page, servers, settings, status, visitors and weather]
+    X[Expression adapter: JMESPath in a worker thread] -->|implements ports| C
+    C[Core: appearance, auth, configuration, icons, integrations, network, page, servers, settings, status, visitors and weather]
 ```
 
 Arrows show who knows whom: the core knows none of its adapters. See [ADR 0004](adr/0004-core-logic-owns-its-interfaces.md).
@@ -314,7 +316,10 @@ Still to build: the richer Page below.
 
 Planned for the Page:
 
-- An Integration is a definition in JSON, never code, so that one from a stranger can be read before it receives a key. See [ADR 0009](adr/0009-integrations-are-data-not-code.md). The format and its rules are in `packages/contract/src/integrations.ts`, but nothing reads a Service yet: the server neither stores the Integration of a Service nor the time between two questions, and no screen offers them.
+- An Integration is a definition in JSON, never code, so that one from a stranger can be read before it receives a key. See [ADR 0009](adr/0009-integrations-are-data-not-code.md). The format and its rules are in `packages/contract/src/integrations.ts`, but nothing asks a Service yet: the server can turn answers into figures and a list, but neither fetches them nor stores the Integration of a Service nor the time between two questions, and no screen offers them.
+- Each reading of the answers runs in a worker thread of its own, which starts in about a tenth of a second and leaves nothing behind for the next one. It gets the text of the answers, up to 10 MB each, and the expressions, but never the key, the extra fields or the environment. It reads the JSON too, because 10 MB of it would hold up the server. The expressions have one second, counted from when the JSON was read, and the thread has 256 MB, enough for five answers of the largest size.
+- A figure that is missing or has the wrong type fails the whole reading as "the answer changed", so that it never looks like a zero. A number in quotes is text: an expression converts it with `to_number`. An expression that cannot be read is told apart, because then the definition is what has to change.
+- Rows can differ from each other, so the list is less strict: a row without a title is left out, and a detail or progress that does not fit is only missing. The rows that remain are counted among those with a title.
 - A Visitor learns which Integration a Service has, because the browser needs to know that there is something to ask for. The key, the extra fields, what is hidden and why something failed stay with the Administrator.
 - The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
 - Keys used by Integrations are stored in the database, never sent back to the browser and left out of an Export, like the passwords for Glances.

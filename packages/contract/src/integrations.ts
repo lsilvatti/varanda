@@ -287,6 +287,8 @@ export const integrationFailures = [
   "answer-too-large",
   /** A value is missing or has the wrong type. It is never shown as zero. */
   "answer-changed",
+  /** An expression that is not JMESPath, or uses a function wrongly. */
+  "invalid-expression",
   /** It took too long, or more memory than it may. */
   "expression-timeout",
 ] as const;
