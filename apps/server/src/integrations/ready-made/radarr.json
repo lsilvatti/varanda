@@ -1,0 +1,70 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "Radarr",
+  "key": {
+    "kind": "header",
+    "name": "X-Api-Key",
+    "pattern": "{key}"
+  },
+  "extraFields": [],
+  "routes": [
+    {
+      "name": "movies",
+      "path": "/api/v3/movie?excludeLocalCovers=true"
+    },
+    {
+      "name": "missing",
+      "path": "/api/v3/wanted/missing?page=1&pageSize=1"
+    },
+    {
+      "name": "queue",
+      "path": "/api/v3/queue?page=1&pageSize=20&includeMovie=true"
+    }
+  ],
+  "figures": [
+    {
+      "id": "movies",
+      "description": {
+        "en": "Movies",
+        "pt": "Filmes"
+      },
+      "expression": "length(movies)",
+      "unit": "number"
+    },
+    {
+      "id": "downloaded",
+      "description": {
+        "en": "Downloaded",
+        "pt": "Baixados"
+      },
+      "expression": "length(movies[?hasFile == `true`])",
+      "unit": "number"
+    },
+    {
+      "id": "missing",
+      "description": {
+        "en": "Missing",
+        "pt": "Faltando"
+      },
+      "expression": "missing.totalRecords",
+      "unit": "number"
+    },
+    {
+      "id": "queued",
+      "description": {
+        "en": "Queued",
+        "pt": "Na fila"
+      },
+      "expression": "queue.totalRecords",
+      "unit": "number"
+    }
+  ],
+  "list": {
+    "rows": "queue.records",
+    "title": "movie.title || title",
+    "detail": "status",
+    "progress": "size > `0` && sizeleft != null && (size - sizeleft) / size",
+    "progressScale": "fraction"
+  }
+}

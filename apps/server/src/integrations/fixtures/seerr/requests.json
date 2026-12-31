@@ -1,0 +1,11 @@
+{
+  "total": 42,
+  "movie": 28,
+  "tv": 14,
+  "pending": 3,
+  "approved": 34,
+  "declined": 5,
+  "processing": 4,
+  "available": 30,
+  "completed": 30
+}

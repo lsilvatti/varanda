@@ -18,7 +18,18 @@ test("registers every ready-made JSON definition file with unique ids", () => {
   const ids = readyMadeIntegrations.map(({ id }) => id);
   expect(new Set(ids).size).toBe(ids.length);
   expect([...ids].sort()).toEqual(files);
-  expect(ids).toEqual(expect.arrayContaining(["jellyfin", "portainer", "qbittorrent"]));
+  expect(ids).toEqual(
+    expect.arrayContaining([
+      "bazarr",
+      "jellyfin",
+      "portainer",
+      "prowlarr",
+      "qbittorrent",
+      "radarr",
+      "seerr",
+      "sonarr",
+    ]),
+  );
 });
 
 test.each(readyMadeIntegrations)(

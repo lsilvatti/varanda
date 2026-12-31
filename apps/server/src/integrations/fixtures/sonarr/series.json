@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1,
+    "title": "Andor",
+    "status": "continuing",
+    "monitored": true,
+    "year": 2022,
+    "statistics": {
+      "seasonCount": 2,
+      "episodeFileCount": 24,
+      "episodeCount": 24,
+      "totalEpisodeCount": 24,
+      "sizeOnDisk": 48318382080
+    }
+  },
+  {
+    "id": 2,
+    "title": "Severance",
+    "status": "continuing",
+    "monitored": true,
+    "year": 2022,
+    "statistics": {
+      "seasonCount": 2,
+      "episodeFileCount": 18,
+      "episodeCount": 19,
+      "totalEpisodeCount": 19,
+      "sizeOnDisk": 36507222016
+    }
+  },
+  {
+    "id": 3,
+    "title": "Chernobyl",
+    "status": "ended",
+    "monitored": false,
+    "year": 2019,
+    "statistics": {
+      "seasonCount": 1,
+      "episodeFileCount": 5,
+      "episodeCount": 5,
+      "totalEpisodeCount": 5,
+      "sizeOnDisk": 15032385536
+    }
+  }
+]

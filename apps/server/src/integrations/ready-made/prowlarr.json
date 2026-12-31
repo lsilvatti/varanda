@@ -1,0 +1,64 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "Prowlarr",
+  "key": {
+    "kind": "header",
+    "name": "X-Api-Key",
+    "pattern": "{key}"
+  },
+  "extraFields": [],
+  "routes": [
+    {
+      "name": "indexers",
+      "path": "/api/v1/indexer"
+    },
+    {
+      "name": "stats",
+      "path": "/api/v1/indexerstats"
+    }
+  ],
+  "figures": [
+    {
+      "id": "indexers",
+      "description": {
+        "en": "Indexers",
+        "pt": "Indexadores"
+      },
+      "expression": "length(indexers[?enable == `true`])",
+      "unit": "number"
+    },
+    {
+      "id": "queries",
+      "description": {
+        "en": "Queries",
+        "pt": "Consultas"
+      },
+      "expression": "sum(stats.indexers[*].numberOfQueries)",
+      "unit": "number"
+    },
+    {
+      "id": "grabs",
+      "description": {
+        "en": "Grabs",
+        "pt": "Capturas"
+      },
+      "expression": "sum(stats.indexers[*].numberOfGrabs)",
+      "unit": "number"
+    },
+    {
+      "id": "failed",
+      "description": {
+        "en": "Failed",
+        "pt": "Falhas"
+      },
+      "expression": "sum(stats.indexers[*].numberOfFailedQueries) + sum(stats.indexers[*].numberOfFailedGrabs)",
+      "unit": "number"
+    }
+  ],
+  "list": {
+    "rows": "sort_by(indexers[?enable == `true`], &name)",
+    "title": "name",
+    "detail": "protocol"
+  }
+}

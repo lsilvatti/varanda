@@ -1,0 +1,33 @@
+{
+  "id": 1,
+  "indexers": [
+    {
+      "indexerId": 1,
+      "indexerName": "AlphaTracker",
+      "averageResponseTime": 420,
+      "numberOfQueries": 120,
+      "numberOfGrabs": 14,
+      "numberOfRssQueries": 80,
+      "numberOfAuthQueries": 0,
+      "numberOfFailedQueries": 2,
+      "numberOfFailedGrabs": 0,
+      "numberOfFailedRssQueries": 0,
+      "numberOfFailedAuthQueries": 0
+    },
+    {
+      "indexerId": 2,
+      "indexerName": "BetaUsenet",
+      "averageResponseTime": 310,
+      "numberOfQueries": 230,
+      "numberOfGrabs": 26,
+      "numberOfRssQueries": 140,
+      "numberOfAuthQueries": 0,
+      "numberOfFailedQueries": 1,
+      "numberOfFailedGrabs": 3,
+      "numberOfFailedRssQueries": 0,
+      "numberOfFailedAuthQueries": 0
+    }
+  ],
+  "userAgents": [],
+  "hosts": []
+}

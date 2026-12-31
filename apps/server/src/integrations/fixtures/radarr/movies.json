@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1,
+    "title": "The Matrix",
+    "year": 1999,
+    "hasFile": true,
+    "monitored": true,
+    "isAvailable": true,
+    "status": "released",
+    "sizeOnDisk": 12884901888
+  },
+  {
+    "id": 2,
+    "title": "Arrival",
+    "year": 2016,
+    "hasFile": true,
+    "monitored": true,
+    "isAvailable": true,
+    "status": "released",
+    "sizeOnDisk": 10737418240
+  },
+  {
+    "id": 3,
+    "title": "Dune",
+    "year": 2021,
+    "hasFile": true,
+    "monitored": true,
+    "isAvailable": true,
+    "status": "released",
+    "sizeOnDisk": 21474836480
+  },
+  {
+    "id": 4,
+    "title": "Blade Runner 2049",
+    "year": 2017,
+    "hasFile": false,
+    "monitored": true,
+    "isAvailable": true,
+    "status": "released",
+    "sizeOnDisk": 0
+  }
+]

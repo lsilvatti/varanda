@@ -1,0 +1,73 @@
+{
+  "page": 1,
+  "pageSize": 20,
+  "sortKey": "timeleft",
+  "sortDirection": "ascending",
+  "totalRecords": 4,
+  "records": [
+    {
+      "id": 101,
+      "seriesId": 1,
+      "episodeId": 210,
+      "seasonNumber": 2,
+      "size": 2000000000,
+      "sizeleft": 1000000000,
+      "title": "Andor.S02E10.1080p.WEB-DL",
+      "status": "downloading",
+      "protocol": "torrent",
+      "series": {
+        "id": 1,
+        "title": "Andor"
+      },
+      "episode": {
+        "id": 210,
+        "seasonNumber": 2,
+        "episodeNumber": 10,
+        "title": "Make It Stop"
+      }
+    },
+    {
+      "id": 102,
+      "seriesId": 2,
+      "episodeId": 401,
+      "seasonNumber": 2,
+      "size": 1000000000,
+      "sizeleft": 1000000000,
+      "title": "Severance.S02E10.1080p.WEB-DL",
+      "status": "queued",
+      "protocol": "torrent",
+      "episode": {
+        "id": 401,
+        "seasonNumber": 2,
+        "episodeNumber": 10,
+        "title": "Cold Harbor"
+      }
+    },
+    {
+      "id": 103,
+      "seriesId": 99,
+      "episodeId": 999,
+      "seasonNumber": 1,
+      "size": 0,
+      "sizeleft": 0,
+      "title": "Unmatched.Release.S01E01.1080p",
+      "status": "warning",
+      "protocol": "usenet"
+    },
+    {
+      "id": 104,
+      "seriesId": 3,
+      "episodeId": 305,
+      "seasonNumber": 1,
+      "size": 1500000000,
+      "sizeleft": 0,
+      "title": "Chernobyl.S01E05.1080p.BluRay",
+      "status": "completed",
+      "protocol": "torrent",
+      "series": {
+        "id": 3,
+        "title": "Chernobyl"
+      }
+    }
+  ]
+}

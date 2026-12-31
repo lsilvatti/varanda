@@ -21,9 +21,14 @@ function loadBuiltIn(id: string, testedVersion: string): ReadyMadeIntegration {
 
 /** Definitions that come with Varanda, in the order they appear in the picker. */
 export const readyMadeIntegrations: readonly ReadyMadeIntegration[] = [
+  loadBuiltIn("bazarr", "1.6.3"),
   loadBuiltIn("jellyfin", "10.10.0"),
   loadBuiltIn("portainer", "2.21.0"),
+  loadBuiltIn("prowlarr", "3.2.1"),
   loadBuiltIn("qbittorrent", "5.2.0"),
+  loadBuiltIn("radarr", "7.1.2"),
+  loadBuiltIn("seerr", "3.5.2"),
+  loadBuiltIn("sonarr", "4.0.20"),
 ];
 
 const byId = new Map(readyMadeIntegrations.map((entry) => [entry.id, entry]));

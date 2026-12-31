@@ -1,0 +1,40 @@
+{
+  "page": 1,
+  "pageSize": 20,
+  "sortKey": "timeleft",
+  "sortDirection": "ascending",
+  "totalRecords": 3,
+  "records": [
+    {
+      "id": 201,
+      "movieId": 4,
+      "size": 10000000000,
+      "sizeleft": 4000000000,
+      "title": "Blade.Runner.2049.2017.2160p.UHD",
+      "status": "downloading",
+      "protocol": "torrent",
+      "movie": {
+        "id": 4,
+        "title": "Blade Runner 2049"
+      }
+    },
+    {
+      "id": 202,
+      "movieId": 5,
+      "size": 5000000000,
+      "sizeleft": 5000000000,
+      "title": "Interstellar.2014.1080p.BluRay",
+      "status": "queued",
+      "protocol": "torrent"
+    },
+    {
+      "id": 203,
+      "movieId": 6,
+      "size": 0,
+      "sizeleft": 0,
+      "title": "Metadata.Pending.2025.1080p",
+      "status": "delay",
+      "protocol": "usenet"
+    }
+  ]
+}

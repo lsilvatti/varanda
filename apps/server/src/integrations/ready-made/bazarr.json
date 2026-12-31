@@ -1,0 +1,68 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "Bazarr",
+  "key": {
+    "kind": "header",
+    "name": "X-API-KEY",
+    "pattern": "{key}"
+  },
+  "extraFields": [],
+  "routes": [
+    {
+      "name": "badges",
+      "path": "/api/badges"
+    },
+    {
+      "name": "episodes",
+      "path": "/api/episodes/wanted?length=5"
+    },
+    {
+      "name": "movies",
+      "path": "/api/movies/wanted?length=5"
+    }
+  ],
+  "figures": [
+    {
+      "id": "missing-episodes",
+      "description": {
+        "en": "Missing episodes",
+        "pt": "Episódios sem legenda"
+      },
+      "expression": "episodes.total",
+      "unit": "number"
+    },
+    {
+      "id": "missing-movies",
+      "description": {
+        "en": "Missing movies",
+        "pt": "Filmes sem legenda"
+      },
+      "expression": "movies.total",
+      "unit": "number"
+    },
+    {
+      "id": "throttled-providers",
+      "description": {
+        "en": "Throttled providers",
+        "pt": "Provedores limitados"
+      },
+      "expression": "badges.providers",
+      "unit": "number"
+    },
+    {
+      "id": "health-issues",
+      "description": {
+        "en": "Health issues",
+        "pt": "Alertas"
+      },
+      "expression": "badges.status",
+      "unit": "number"
+    }
+  ],
+  "list": {
+    "rows": "[episodes.data[*].{title: join(' — ', [seriesTitle, episode_number]), detail: join(', ', missing_subtitles[*].name)}, movies.data[*].{title: title, detail: join(', ', missing_subtitles[*].name)}][]",
+    "title": "title",
+    "detail": "detail"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "page": 1,
+  "pageSize": 1,
+  "sortKey": "movieMetadata.sortTitle",
+  "sortDirection": "descending",
+  "totalRecords": 1,
+  "records": [
+    {
+      "id": 4,
+      "title": "Blade Runner 2049",
+      "year": 2017,
+      "hasFile": false,
+      "monitored": true
+    }
+  ]
+}

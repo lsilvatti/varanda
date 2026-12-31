@@ -1,0 +1,70 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "Sonarr",
+  "key": {
+    "kind": "header",
+    "name": "X-Api-Key",
+    "pattern": "{key}"
+  },
+  "extraFields": [],
+  "routes": [
+    {
+      "name": "series",
+      "path": "/api/v3/series"
+    },
+    {
+      "name": "missing",
+      "path": "/api/v3/wanted/missing?page=1&pageSize=1"
+    },
+    {
+      "name": "queue",
+      "path": "/api/v3/queue?page=1&pageSize=20&includeSeries=true&includeEpisode=true"
+    }
+  ],
+  "figures": [
+    {
+      "id": "series",
+      "description": {
+        "en": "Series",
+        "pt": "Séries"
+      },
+      "expression": "length(series)",
+      "unit": "number"
+    },
+    {
+      "id": "episodes",
+      "description": {
+        "en": "Episodes",
+        "pt": "Episódios"
+      },
+      "expression": "sum(series[*].statistics.episodeFileCount)",
+      "unit": "number"
+    },
+    {
+      "id": "missing",
+      "description": {
+        "en": "Missing",
+        "pt": "Faltando"
+      },
+      "expression": "missing.totalRecords",
+      "unit": "number"
+    },
+    {
+      "id": "queued",
+      "description": {
+        "en": "Queued",
+        "pt": "Na fila"
+      },
+      "expression": "queue.totalRecords",
+      "unit": "number"
+    }
+  ],
+  "list": {
+    "rows": "let $series = series in queue.records[*].{seriesTitle: series.title || (let $id = seriesId in $series[?id == $id].title | [0]), episodeTitle: episode.title, releaseTitle: title, status: status, size: size, sizeleft: sizeleft}",
+    "title": "(seriesTitle && episodeTitle && join(' — ', [seriesTitle, episodeTitle])) || seriesTitle || releaseTitle",
+    "detail": "status",
+    "progress": "size > `0` && sizeleft != null && (size - sizeleft) / size",
+    "progressScale": "fraction"
+  }
+}

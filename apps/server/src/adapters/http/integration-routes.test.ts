@@ -96,11 +96,16 @@ test("lists the ready-made Integrations, with everything there is to read before
 
   expect(integrationsSchema.parse(body)).toEqual(body);
   expect(body.integrations.map(({ id }: { id: string }) => id)).toEqual([
+    "bazarr",
     "jellyfin",
     "portainer",
+    "prowlarr",
     "qbittorrent",
+    "radarr",
+    "seerr",
+    "sonarr",
   ]);
-  expect(body.integrations[1]).toMatchObject({
+  expect(body.integrations.find(({ id }: { id: string }) => id === "portainer")).toMatchObject({
     testedVersion: expect.any(String),
     definition: { origin: "builtin", name: "Portainer", routes: [{ name: "containers" }] },
   });
