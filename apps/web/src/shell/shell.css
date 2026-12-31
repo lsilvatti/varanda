@@ -403,12 +403,16 @@
       border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
 
       /*
-       * Large text (such as 200% on a phone) makes them wider than the row. In pixels, because
-       * this is the least a finger needs, whatever the size of the text.
+       * Large text (such as 200% on a phone) makes them wider than the row, so they get narrower,
+       * and wrap only where not even that fits. In pixels, because this is the least a finger
+       * needs, whatever the size of the text.
        */
+      flex-wrap: wrap;
+
       & > .varanda-button {
-        flex-shrink: 1;
+        flex: 1 1 44px;
         min-width: 44px;
+        max-width: var(--varanda-control-height);
       }
     }
 

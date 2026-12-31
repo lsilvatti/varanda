@@ -434,3 +434,38 @@ test("every action of the editor's title bar stays in sight at 200% text on narr
     }
   }
 });
+
+test("the editor's tools stay inside the screen at 200% text on tablets", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Edit page" }).click();
+  await expect(page.getByRole("heading", { name: "Editing the page" })).toBeVisible();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "32px";
+  });
+
+  // The name and the menu share the row with the title bar here, and leave it little room.
+  for (const width of [640, 700, 768, 900]) {
+    await page.setViewportSize({ width, height: 800 });
+    const { brand, menu, tools } = await page.locator(".varanda-header").evaluate((element) => {
+      const box = (part: Element | null) => part?.getBoundingClientRect().toJSON() as DOMRect;
+      return {
+        brand: box(element.querySelector('[data-part="brand"]')),
+        menu: box(element.querySelector('[data-part="menu"]')),
+        tools: [...element.querySelectorAll(".varanda-bar-tools > .varanda-button")].map(
+          (button) => ({ name: button.getAttribute("aria-label"), box: box(button) }),
+        ),
+      };
+    });
+
+    expect(tools.map(({ name }) => name)).toEqual(["Undo", "Redo", "Header", "Page width"]);
+    for (const { name, box } of tools) {
+      expect.soft(box.left, `${width}px: ${name}, left`).toBeGreaterThanOrEqual(brand.right);
+      expect.soft(box.right, `${width}px: ${name}, right`).toBeLessThanOrEqual(menu.left);
+      expect.soft(box.width, `${width}px: ${name}, width`).toBeGreaterThanOrEqual(44);
+      expect.soft(box.height, `${width}px: ${name}, height`).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
