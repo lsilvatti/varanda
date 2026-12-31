@@ -20,7 +20,10 @@ const service = (name: string) => ({
   acceptsInvalidCertificate: false,
 });
 
-/** A Page of its own, with a Group for each name, and a Service in each. */
+/**
+ * Puts a Group for each name before what is on the Page, with a Service in each. Nothing is taken
+ * from the Page, because an image that no Service uses is deleted and could not come back.
+ */
 async function openPageWith(page: Page, names: string[]) {
   await page.goto("/");
   await page.getByLabel("Password").fill(password);
@@ -39,20 +42,23 @@ async function openPageWith(page: Page, names: string[]) {
     services: [service(`${name} service`)],
   }));
   const saved = await page.request.put("/api/page", {
-    data: { before, after: { ...before, blocks } },
+    data: { before, after: { ...before, blocks: [...blocks, ...before.blocks] } },
   });
   expect(saved.ok()).toBe(true);
   await page.reload();
   await expect(page.getByRole("region", { name: names[0] })).toBeVisible();
   return async () => {
     const current = await (await page.request.get("/api/page")).json();
-    await page.request.put("/api/page", { data: { before: current, after: before } });
+    const restored = await page.request.put("/api/page", {
+      data: { before: current, after: before },
+    });
+    expect(restored.ok(), await restored.text()).toBe(true);
   };
 }
 
 test("a Service rises under the pointer without slipping away from it", async ({ page }) => {
   const restore = await openPageWith(page, ["Attic"]);
-  const item = page.locator(".varanda-service");
+  const item = page.locator('.varanda-service[data-name="Attic service"]');
   const translate = () => item.evaluate((element) => getComputedStyle(element).translate);
   const box = await item.boundingBox();
   if (!box) throw new Error("The Service is not in sight.");
@@ -209,6 +215,7 @@ test("one screen fades into the next, and one Theme into another", async ({ page
   await page.getByRole("link", { name: "Back to the page" }).click();
   await expect(page.locator('[data-screen="page"]')).toBeVisible();
   expect(await crossfades()).toBe(3);
-  await page.request.put("/api/theme-choice", { data: choice });
+  const restored = await page.request.put("/api/theme-choice", { data: choice });
+  expect(restored.ok()).toBe(true);
   await restore();
 });
