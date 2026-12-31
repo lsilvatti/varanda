@@ -1,0 +1,255 @@
+import "../i18n.ts";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  defaultHeader,
+  type Integrations,
+  type IntegrationTest,
+  type Page,
+  type Service,
+} from "@varanda/contract";
+import i18next from "i18next";
+import { createMemoryRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
+import { afterEach, expect, test, vi } from "vitest";
+import { EditorScreen } from "../page/editor-screen.tsx";
+import { newGroup, newService } from "../page/page-changes.ts";
+import { createQueryClient } from "../query-client.ts";
+
+window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
+// Not in the simulated browser, which has no layout.
+Element.prototype.scrollIntoView ??= () => {};
+
+afterEach(async () => {
+  cleanup();
+  vi.unstubAllGlobals();
+  if (i18next.language !== "en") await i18next.changeLanguage("en");
+});
+
+const figure = (id: string, en: string, pt: string) => ({
+  id,
+  description: { en, pt },
+  expression: id,
+  unit: "number" as const,
+});
+
+const integrations: Integrations["integrations"] = [
+  {
+    id: "portainer",
+    testedVersion: "2",
+    definition: {
+      integrationFormat: 1,
+      origin: "builtin",
+      name: "Portainer",
+      key: { kind: "header", name: "X-API-Key", pattern: "{key}" },
+      extraFields: [
+        {
+          name: "environment",
+          label: { en: "Environment", pt: "Ambiente" },
+          help: { en: "Usually 1.", pt: "Geralmente 1." },
+          default: "1",
+        },
+      ],
+      routes: [{ name: "containers", path: "/api/{environment}" }],
+      figures: [figure("running", "Running", "Em execução"), figure("total", "Total", "Total")],
+      list: { rows: "containers", title: "name" },
+    },
+  },
+  {
+    id: "open",
+    testedVersion: "1",
+    definition: {
+      integrationFormat: 1,
+      origin: "builtin",
+      name: "Open",
+      key: { kind: "none" },
+      extraFields: [],
+      routes: [{ name: "info", path: "/info" }],
+      figures: [figure("count", "Count", "Total")],
+    },
+  },
+];
+
+const portainer: NonNullable<Service["integration"]> = {
+  integrationId: "portainer",
+  key: { kind: "stored" },
+  extraFields: {},
+  hiddenFigures: [],
+  hidesList: false,
+};
+
+const success: IntegrationTest = {
+  isSuccessful: true,
+  figures: [
+    { id: "running", description: "Running", unit: "number", value: 7 },
+    { id: "total", description: "Total", unit: "number", value: 9 },
+  ],
+  list: {
+    rows: [{ title: "nginx", detail: "Up 2 days", progressPercent: null }],
+    remainingCount: 0,
+  },
+};
+
+async function edit(overrides: Partial<Service> = {}, testResult: IntegrationTest = success) {
+  const service: Service = {
+    ...newService(),
+    name: "Containers",
+    url: "http://nas:9000",
+    ...overrides,
+  };
+  const page: Page = {
+    width: "normal",
+    header: defaultHeader,
+    blocks: [{ ...newGroup(), name: "Apps", services: [service] }],
+  };
+  const requests: { path: string; body: unknown }[] = [];
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = String(input);
+    requests.push({ path, body: init?.body && JSON.parse(String(init.body)) });
+    if (path === "/api/integrations") return Promise.resolve(Response.json({ integrations }));
+    if (path === "/api/integration-tests") return Promise.resolve(Response.json(testResult));
+    return new Promise<Response>(() => {});
+  });
+  const element = <EditorScreen page={page} />;
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <RouterProvider router={createMemoryRouter([{ path: "*", element }])} />
+    </QueryClientProvider>,
+  );
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Edit Containers" }));
+  });
+  await screen.findByRole("option", { name: "Portainer" });
+  const figurePolls = () => requests.filter(({ path }) => path.endsWith("/figures")).length;
+  return { requests, figurePolls, service };
+}
+
+const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const choose = (id: string) => type("Integration", id);
+const undo = () => fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+const redo = () => fireEvent.keyDown(window, { key: "z", ctrlKey: true, shiftKey: true });
+const fieldValue = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value;
+const box = (name: string) => screen.getByRole<HTMLInputElement>("checkbox", { name });
+const movedKey = /is not sent to another address or Integration/;
+
+test("attaches an Integration, says where it asks, and Undo and Redo follow", async () => {
+  await edit();
+  expect(screen.queryByLabelText("Key")).toBeNull();
+
+  choose("portainer");
+
+  expect(screen.getByText("Asks http://nas:9000")).toBeTruthy();
+  expect(screen.getByLabelText("Key")).toBeTruthy();
+  expect(screen.getByLabelText("Environment").getAttribute("placeholder")).toBe("1");
+  expect(screen.getByText("Usually 1.")).toBeTruthy();
+
+  type("Check Address", "http://10.0.0.2:9000");
+  expect(screen.getByText("Asks http://10.0.0.2:9000")).toBeTruthy();
+
+  undo();
+  undo();
+  expect(screen.queryByLabelText("Key")).toBeNull();
+  redo();
+  expect(screen.getByLabelText("Key")).toBeTruthy();
+});
+
+test("keeps the Check Address and the certificate choice while Checks are off", async () => {
+  await edit({ isChecked: false });
+  expect(screen.queryByLabelText("Check Address")).toBeNull();
+
+  choose("open");
+
+  expect(screen.getByLabelText("Check Address")).toBeTruthy();
+  expect(box("Accept an invalid certificate, such as a self-signed one")).toBeTruthy();
+  expect(screen.queryByLabelText("Key")).toBeNull();
+});
+
+test("explains that a stored key does not follow to another address, until it is taken back", async () => {
+  await edit({ integration: portainer });
+  expect(screen.getByText("One is stored. Type to replace it.")).toBeTruthy();
+
+  type("Link", "http://other:9000");
+  expect(screen.getByText(movedKey)).toBeTruthy();
+
+  undo();
+  expect(screen.queryByText(movedKey)).toBeNull();
+
+  choose("open");
+  choose("portainer");
+  expect(screen.getByText("One is stored. Type to replace it.")).toBeTruthy();
+});
+
+test("removes a stored key, and explains one that is missing", async () => {
+  await edit({ integration: portainer });
+  click("Remove key");
+  expect(screen.queryByText("One is stored. Type to replace it.")).toBeNull();
+  cleanup();
+
+  await edit({ integration: { ...portainer, key: { kind: "missing" } } });
+  expect(screen.getByText(/has to be typed again/)).toBeTruthy();
+  click("Continue without a key");
+  expect(screen.queryByText(/has to be typed again/)).toBeNull();
+});
+
+test("tests what is typed, and lets what is shown be chosen beside its value", async () => {
+  const { requests, service } = await edit({ integration: portainer });
+  type("Key", "secret");
+  type("Environment", "2");
+
+  click("Test");
+  expect(await screen.findByText("7")).toBeTruthy();
+
+  expect(requests.find(({ path }) => path === "/api/integration-tests")?.body).toMatchObject({
+    id: service.id,
+    url: "http://nas:9000",
+    integration: {
+      integrationId: "portainer",
+      key: { kind: "typed", text: "secret" },
+      extraFields: { environment: "2" },
+    },
+  });
+  expect(screen.getByText("nginx")).toBeTruthy();
+
+  fireEvent.click(box("Total"));
+  fireEvent.click(box("List"));
+  expect(box("Total").checked).toBe(false);
+  expect(box("List").checked).toBe(false);
+  // Hiding changes nothing about what was tested.
+  expect(screen.getByText("9")).toBeTruthy();
+  undo();
+  expect(box("List").checked).toBe(true);
+
+  type("Environment", "3");
+  expect(screen.queryByText("7")).toBeNull();
+});
+
+test("says why a test failed and what to do", async () => {
+  await edit({ integration: portainer }, { isSuccessful: false, reason: "wrong-key" });
+
+  click("Test");
+
+  expect(await screen.findByText(/The key was refused/)).toBeTruthy();
+});
+
+test("keeps everything on a Tile, and says that figures appear on a Banner", async () => {
+  await edit({ integration: { ...portainer, extraFields: { environment: "4" } } });
+
+  fireEvent.click(screen.getByRole("radio", { name: "Tile" }));
+  expect(screen.getByText("Figures appear only on a Banner.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "Banner" }));
+
+  expect(fieldValue("Environment")).toBe("4");
+});
+
+test("stops asking for figures while what reaches the Service is not saved", async () => {
+  const { figurePolls } = await edit({ integration: portainer });
+  expect(figurePolls()).toBe(1);
+
+  type("Key", "secret");
+  expect(screen.getByText("Figures are asked again once saved.")).toBeTruthy();
+
+  undo();
+  expect(screen.queryByText("Figures are asked again once saved.")).toBeNull();
+});

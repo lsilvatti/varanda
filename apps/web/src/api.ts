@@ -8,9 +8,12 @@ import {
   type Export,
   errorResponseSchema,
   type Identity,
+  type IntegrationTestRequest,
   iconSearchSchema,
   imageTypes,
   integrationReportSchema,
+  integrationsSchema,
+  integrationTestSchema,
   type Language,
   type LoginRequest,
   maximumImageBytes,
@@ -89,6 +92,10 @@ export const testServer = (body: ServerTestRequest) =>
 
 export const fetchIntegrationReport = (id: string) =>
   send("GET", `/api/services/${id}/figures`, integrationReportSchema);
+
+export const fetchIntegrations = () => send("GET", "/api/integrations", integrationsSchema);
+export const testIntegration = (body: IntegrationTestRequest) =>
+  send("POST", "/api/integration-tests", integrationTestSchema, body);
 
 export const fetchSettings = () => send("GET", "/api/settings", settingsSchema);
 export const saveSettings = (body: Settings) => send("PUT", "/api/settings", settingsSchema, body);

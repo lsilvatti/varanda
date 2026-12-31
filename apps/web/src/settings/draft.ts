@@ -21,7 +21,6 @@ export type Draft = {
   searchEngine: Settings["searchEngine"];
   /** Text, because a number being typed can be empty for a moment. */
   checkInterval: string;
-  /** Planned: no field changes it yet. */
   integrationInterval: number;
   opensInNewTab: boolean;
   temperatureUnit: Settings["temperatureUnit"];

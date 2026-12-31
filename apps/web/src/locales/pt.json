@@ -133,7 +133,40 @@
   },
   "integration": {
     "waiting": "Aguardando os números…",
-    "more": "+ {{count}} mais"
+    "more": "+ {{count}} mais",
+    "label": "Integração",
+    "none": "Nenhuma",
+    "asks": "Consulta {{address}}",
+    "onlyBanner": "Os números aparecem só em um Banner.",
+    "afterSaving": "Os números voltam a ser consultados depois de salvar.",
+    "key": "Chave",
+    "keyHelp": {
+      "none": "A chave que o {{name}} dá a outros programas.",
+      "stored": "Há uma guardada. Digite para substituir.",
+      "missing": "Não há chave guardada, e é preciso digitá-la de novo: ela é esquecida quando o endereço ou a Integração mudam, e uma Exportação não a inclui.",
+      "moved": "A chave guardada não é enviada a outro endereço ou Integração. Digite-a, ou desfaça a mudança."
+    },
+    "removeKey": "Remover chave",
+    "noKey": "Continuar sem chave",
+    "test": "Testar",
+    "testing": "Testando…",
+    "testHelp": "Preencha os endereços corretamente para testar.",
+    "answered": "Respondeu. Cada valor está ao lado do que o mostra.",
+    "shown": "Mostrado no Banner",
+    "list": "Lista",
+    "failures": {
+      "missing-key": "É preciso uma chave. Digite-a e teste de novo.",
+      "wrong-key": "A chave foi recusada. Veja se está completa e ainda vale, e teste de novo.",
+      "missing-extra-field": "Falta preencher algo que esta Integração precisa. Preencha e teste de novo.",
+      "wrong-extra-field": "Um valor acima levaria para fora deste Serviço. Corrija e teste de novo.",
+      "unreachable": "O Serviço não respondeu, ou redirecionou para outro lugar. Veja se está no ar e se o endereço é o do próprio Serviço. Use o Endereço de verificação para um interno.",
+      "invalid-certificate": "O certificado não é válido. Se você confia neste Serviço, aceite um certificado inválido e teste de novo.",
+      "not-json": "A resposta não eram dados, muitas vezes a tela de login de um proxy. Defina um Endereço de verificação que chegue direto ao Serviço.",
+      "answer-too-large": "A resposta é maior do que o Varanda lê. Veja se o endereço é o certo.",
+      "answer-changed": "A resposta não traz o que era esperado. Veja a versão do Serviço e os valores acima.",
+      "invalid-expression": "Esta Integração não conseguiu ler a resposta. Por favor, avise o problema.",
+      "expression-timeout": "Ler a resposta demorou demais. Tente de novo daqui a pouco."
+    }
   },
   "server": {
     "name": "Nome",
@@ -385,7 +418,11 @@
     "temperatureUnits": {
       "celsius": "Celsius",
       "fahrenheit": "Fahrenheit"
-    }
+    },
+    "integrationInterval": "Intervalo de atualização das Integrações",
+    "integrationIntervalHelp": "De quanto em quanto tempo um Serviço é consultado, enquanto os números estão à vista.",
+    "seconds": "{{seconds}} s",
+    "minutes": "{{minutes}} min"
   },
   "fields": {
     "onlySpaces": "Escreva algo além de espaços.",

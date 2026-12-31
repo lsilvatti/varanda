@@ -57,7 +57,7 @@ What a Group, a Server, a Service or a part of the Header stands on: its color, 
 _Avoid_: Style, card, skin
 
 **Banner**:
-The larger of the two ways a Service can appear on the Page: its icon, name and Status, plus the figures from its Integration when it has one.
+The larger of the two ways a Service can appear on the Page: its icon, name and Status, plus the figures, and the list, from its Integration when it has one.
 _Avoid_: Widget, card
 
 **Tile**:

@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import {
   type Appearance,
   codeLength,
+  integrationIntervalChoices,
   type Language,
   languageSchema,
   maximumCodeLength,
@@ -79,6 +80,10 @@ const engineNames: Record<Settings["searchEngine"], string> = {
   brave: "Brave Search",
   startpage: "Startpage",
 };
+
+/** Those offered, and the saved one when an Import brought another. */
+const intervalOptions = (chosen: number) =>
+  [...new Set([...integrationIntervalChoices, chosen])].sort((one, other) => one - other);
 
 export function SettingsScreen() {
   const { t } = useTranslation();
@@ -403,6 +408,20 @@ function SettingsForm({ settings, appearance }: FormProps) {
                   value={draft.checkInterval}
                   onChange={(event) => update({ checkInterval: event.target.value })}
                   required
+                />
+                <ChoiceField
+                  className="max-w-xs"
+                  label={t("settings.integrationInterval")}
+                  help={t("settings.integrationIntervalHelp")}
+                  options={intervalOptions(draft.integrationInterval).map((seconds) => ({
+                    value: String(seconds),
+                    label:
+                      seconds < 60 || seconds % 60 !== 0
+                        ? t("settings.seconds", { seconds })
+                        : t("settings.minutes", { minutes: seconds / 60 }),
+                  }))}
+                  value={String(draft.integrationInterval)}
+                  onChange={(seconds) => update({ integrationInterval: Number(seconds) })}
                 />
                 <ChoiceField
                   className="max-w-xs"

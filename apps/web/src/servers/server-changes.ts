@@ -64,4 +64,5 @@ export const connectionOf = (server: Connection) => ({
 export const isSameConnection = (one: Connection, other: Connection) =>
   JSON.stringify(connectionOf(one)) === JSON.stringify(connectionOf(other));
 
-const originOf = (address: string) => (URL.canParse(address) ? new URL(address).origin : null);
+export const originOf = (address: string) =>
+  URL.canParse(address) ? new URL(address).origin : null;
