@@ -239,6 +239,10 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-button`              | Button, or a link that looks like one                                        | `data-variant`, `data-shape`, `aria-disabled` |
 | `varanda-field`               | A label, control, help and error                                             |                                               |
 | `varanda-integration-choices` | What an Integration shows, in the editor, each beside the value a test found |                                               |
+| `varanda-integration-form`    | Window that creates or edits an Integration                                  |                                               |
+| `varanda-definition-row`      | One route, extra field or figure in it                                       | `data-dragged`                                |
+| `varanda-integration-tester`  | Fields in it that try the Integration, which are never saved                 |                                               |
+| `varanda-integration-reading` | The figures that a test read                                                 |                                               |
 | `varanda-label`               | The label                                                                    |                                               |
 | `varanda-input`               | The control: text, list, color, file and so on                               | `aria-invalid`                                |
 | `varanda-color`               | Picker of a color, its `#RRGGBB` text and the swatches                       |                                               |

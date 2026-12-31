@@ -659,7 +659,7 @@
     "ownHelp": "Integrations you create, edit, duplicate or delete here are saved immediately.",
     "readyMade": "Ready-made",
     "own": "Your Integrations",
-    "ownEmpty": "No custom Integrations yet. Duplicate a ready-made one to customize it.",
+    "ownEmpty": "No custom Integrations yet. Create one, or duplicate a ready-made one to customize it.",
     "origins": {
       "builtin": "Varanda",
       "created": "Created here",
@@ -684,7 +684,138 @@
       "figures": "Figures",
       "list": "List",
       "rows": "Rows",
-      "title": "Title"
+      "title": "Title",
+      "detail": "Detail",
+      "progress": "Progress",
+      "default": "Default: {{value}}"
+    },
+    "create": "Create an Integration",
+    "units": {
+      "number": "Number",
+      "percentage": "Percentage, from 0 to 100",
+      "fraction": "Percentage, from 0 to 1",
+      "bytes": "Bytes",
+      "bytes-per-second": "Bytes per second",
+      "duration": "Duration, in seconds",
+      "text": "Text"
+    },
+    "editor": {
+      "tabs": {
+        "label": "Parts of the Integration",
+        "connection": "Connection"
+      },
+      "name": "Integration name",
+      "key": "How the key is sent",
+      "keyHelp": "The key itself belongs to each Service, and is typed there.",
+      "keyKinds": {
+        "header": "Header",
+        "query": "In the address",
+        "none": "No key"
+      },
+      "headerName": "Header name",
+      "pattern": "Header value",
+      "patternHelp": "{key} stands for the key, as in Bearer {key}.",
+      "parameterName": "Parameter name",
+      "routesHelp": "Each one is asked with GET, below the address of the Service, and must answer in JSON. Expressions find its answer by its name.",
+      "route": "Route {{number}}",
+      "addRoute": "Add route",
+      "routeName": "Route name",
+      "path": "Path",
+      "extraFieldsHelp": "For what differs from one Service to another, such as the number of an environment. Each Service fills in its own.",
+      "extraField": "Extra field {{number}}",
+      "addExtraField": "Add extra field",
+      "fieldName": "Field name",
+      "fieldNameHelp": "Write {{placeholder}} in a path, where the value goes.",
+      "fieldLabel": "Label",
+      "fieldHelp": "Help",
+      "fieldDefault": "Default value",
+      "figuresHelp": "The Banner shows them in this order. To move one, drag it by its dots, press the arrow keys on them, or use its two arrow buttons.",
+      "figure": "Figure {{number}}",
+      "addFigure": "Add figure",
+      "description": "Description",
+      "expression": "Expression",
+      "expressionHelp": "In JMESPath, starting with the name of a route, such as {{route}}.count or length({{route}}.items).",
+      "unit": "Unit",
+      "hasList": "Show a list",
+      "hasListHelp": "Below the figures, with up to {{maximum}} rows.",
+      "listHelp": {
+        "rows": "An expression that finds all of them, such as {{route}}.items.",
+        "title": "Read in each row, such as name.",
+        "detail": "Read in each row, such as status.",
+        "progress": "Read in each row, for a bar beside the title."
+      },
+      "progressScale": "Progress of a finished one",
+      "progressScales": {
+        "fraction": "1",
+        "percentage": "100"
+      },
+      "fieldsOf": "Fields of {{name}}",
+      "remove": "Remove {{name}}",
+      "upTo": "Up to {{maximum}}.",
+      "save": "Save Integration",
+      "confirmDiscard": "Discard the changes to this Integration?",
+      "nothingShown": "Add a figure, or turn on the list, so that there is something to show.",
+      "problems": {
+        "name": "Enter a name.",
+        "headerName": "Enter the name of a header, such as X-Api-Key. Some, such as Host and Cookie, are not allowed.",
+        "pattern": "Write {key} once, where the key goes, and only plain characters around it.",
+        "parameterName": "Enter the name of a parameter, such as apikey, with letters, digits, dots, dashes or underscores.",
+        "identifier": "Start with a letter, and use only letters without accents, digits and underscores. A few names, such as key and constructor, are reserved.",
+        "repeatedName": "Another one already has this name.",
+        "label": "Enter a label.",
+        "path": "Enter a path that starts with a single /, such as /api/status, without spaces, .. or another address.",
+        "unknownField": "There is no extra field with the name between { and }. Add it below, or correct the name.",
+        "description": "Enter a description.",
+        "expression": "Enter an expression."
+      },
+      "test": {
+        "title": "Test",
+        "help": "Only for trying the Integration out. Nothing typed here is saved with it, and the keys of your Services are never used.",
+        "source": "Answers come from",
+        "sources": {
+          "service": "A Service",
+          "example": "Pasted JSON"
+        },
+        "address": "Test address",
+        "addressHelp": "Where the Service is, as Varanda reaches it.",
+        "key": "Test key",
+        "extraField": "{{name}} (test value)",
+        "answerOf": "Answer of {{name}}",
+        "exampleHelp": "Paste what this route answers with. No address or key is needed.",
+        "exampleNeeded": "Paste the answer of at least one route.",
+        "notJson": "This is not complete JSON.",
+        "incomplete": "The key, the routes or the extra fields are not complete. Correct them in Connection and test again.",
+        "changed": "Something changed since this test. Test again to see the values.",
+        "answerCut": "Only the beginning is shown.",
+        "answered": "It answered. This is what was read:",
+        "nothingRead": "Nothing yet. Write the expression of a figure or of the list, and test again.",
+        "emptyList": "The list has no rows now, so the Banner leaves it out.",
+        "failures": {
+          "unreachable": "The Service did not answer, or redirected elsewhere. Check that it is running and that the address is the Service itself.",
+          "route-refused": "The Service answered, but has nothing at one of the routes. Check the paths, and that the address is the start of the Service.",
+          "not-json": "One of the answers is not JSON. It may be the login page of a proxy, or a path that leads to a page.",
+          "answer-changed": "There is no such value in the answer, or it is not of the chosen unit.",
+          "invalid-expression": "This expression cannot be read. Check its brackets, quotes and functions."
+        }
+      }
+    },
+    "warning": {
+      "title": "Save the changes to {{name}}?",
+      "usedBy": "Used by {{services, list}}.",
+      "maybeUsed": "Services may be using it.",
+      "changed": "You changed {{parts, list}}.",
+      "parts": {
+        "routes": "the routes",
+        "key": "how the key is sent",
+        "extraFields": "the extra fields"
+      },
+      "keys": {
+        "forgotten": "The key stored on each of these Services will be forgotten, because it was given for the routes and the place it had before. It has to be typed again on each one, and until then there are no figures.",
+        "needed": "Each of these Services will need a key, and until then there are no figures.",
+        "unused": "The key stored on each of these Services will be forgotten, because it is no longer needed."
+      },
+      "extraFields": "Check the extra fields of each Service: a value for a field that no longer exists is lost, and a new field without a default has to be filled in.",
+      "confirm": "Save changes"
     }
   },
   "customCode": {

@@ -77,7 +77,7 @@ function CheckedField({ problem, ...props }: CheckedProps) {
 }
 
 /** Waits for a press to end. An error pushes what is below it, and a button that moves is missed. */
-function afterPress(run: () => void) {
+export function afterPress(run: () => void) {
   if (!document.querySelector(":active")) return run();
   const waiting = new AbortController();
   // On touch the field is left only after "pointerup", during the mouse events that follow it.

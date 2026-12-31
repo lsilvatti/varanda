@@ -166,6 +166,12 @@ function createServer(
       integrations = [...integrations, copy];
       return copy;
     }
+    if (method === "PUT" && path.startsWith("/api/integrations/")) {
+      const id = path.slice("/api/integrations/".length);
+      const edited = { id, testedVersion: null, definition: values };
+      integrations = integrations.map((item) => (item.id === id ? edited : item));
+      return edited;
+    }
     if (path === "/api/themes/import") {
       const id = "22222222-2222-4222-8222-222222222222";
       appearance = { ...appearance, themes: [...appearance.themes, { id, ...values.theme }] };
@@ -1149,6 +1155,26 @@ test("views and duplicates a ready-made Integration without losing unsaved Setti
   );
   expect(server.requests).toEqual(["/api/integrations/jellyfin/duplicate"]);
   expect(name.value).toBe("Not saved");
+});
+
+test("edits a custom Integration in a form of its own, which guards what was not saved", async () => {
+  const server = createServer(savedAppearance, [builtInIntegration, customIntegration]);
+  const { router } = await showSettings(server, savedAppearance, ["/", "/settings/integrations"]);
+  const integrationsSection = section("Integrations");
+  fireEvent.click(await integrationsSection.findByRole("button", { name: "Edit My Media" }));
+  const form = within(screen.getByRole("dialog", { name: "Edit My Media" }));
+  expect(menuLink("Integrations").textContent).toBe("Integrations");
+
+  fireEvent.change(form.getByLabelText("Integration name"), { target: { value: "Our Media" } });
+  expect(menuLink("Integrations").textContent).toBe("Integrations (not saved)");
+  await act(() => router.navigate("/"));
+  expect(screen.getByRole("dialog", { name: "Leave without saving the changes?" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+
+  await act(async () => fireEvent.click(form.getByRole("button", { name: "Save Integration" })));
+  expect(await integrationsSection.findByText("Our Media")).toBeTruthy();
+  expect(screen.queryByRole("dialog", { name: "Edit My Media" })).toBeNull();
+  expect(server.requests).toEqual([`/api/integrations/${customIntegration.id}`]);
 });
 
 test("deletes an unused custom Integration after confirmation", async () => {

@@ -78,6 +78,12 @@ export function IntegrationViewDialog({
                 <li key={field.name} className="break-words">
                   <span className="font-medium">{textIn(field.label, language)}</span>{" "}
                   <code className="break-all text-muted">{`{${field.name}}`}</code>
+                  {field.help && <HelpText>{textIn(field.help, language)}</HelpText>}
+                  {field.default && (
+                    <HelpText>
+                      {t("integrations.details.default", { value: field.default })}
+                    </HelpText>
+                  )}
                 </li>
               ))}
             </ul>
@@ -107,7 +113,7 @@ export function IntegrationViewDialog({
               {definition.figures.map((figure) => (
                 <li key={figure.id} className="break-words">
                   <span className="font-medium">{textIn(figure.description, language)}</span>{" "}
-                  <span className="text-muted">({figure.unit})</span>{" "}
+                  <span className="text-muted">({t(`integrations.units.${figure.unit}`)})</span>{" "}
                   <code className="break-all text-muted">{figure.expression}</code>
                 </li>
               ))}
@@ -120,14 +126,15 @@ export function IntegrationViewDialog({
             <Title as="h4" size="small">
               {t("integrations.details.list")}
             </Title>
-            <p className="break-words text-sm">
-              <span className="font-medium">{t("integrations.details.rows")}:</span>{" "}
-              <code className="break-all text-muted">{definition.list.rows}</code>
-            </p>
-            <p className="break-words text-sm">
-              <span className="font-medium">{t("integrations.details.title")}:</span>{" "}
-              <code className="break-all text-muted">{definition.list.title}</code>
-            </p>
+            {(["rows", "title", "detail", "progress"] as const).map(
+              (part) =>
+                definition.list?.[part] && (
+                  <p key={part} className="break-words text-sm">
+                    <span className="font-medium">{t(`integrations.details.${part}`)}:</span>{" "}
+                    <code className="break-all text-muted">{definition.list[part]}</code>
+                  </p>
+                ),
+            )}
           </section>
         )}
       </div>

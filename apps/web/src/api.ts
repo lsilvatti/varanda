@@ -3,15 +3,20 @@ import {
   appearanceSchema,
   type City,
   type CustomCode,
+  type CustomIntegration,
   citiesSchema,
   type ErrorCode,
   type Export,
   errorResponseSchema,
   type Identity,
+  type IntegrationDraftTestRequest,
+  type IntegrationExampleTestRequest,
   type IntegrationTestRequest,
   iconSearchSchema,
   imageTypes,
   importResultSchema,
+  integrationDraftTestSchema,
+  integrationPreviewSchema,
   integrationReportSchema,
   integrationSchema,
   integrationsSchema,
@@ -101,12 +106,21 @@ export const fetchIntegrationReport = (id: string) =>
   send("GET", `/api/services/${id}/figures`, integrationReportSchema);
 
 export const fetchIntegrations = () => send("GET", "/api/integrations", integrationsSchema);
+export const addIntegration = (body: CustomIntegration) =>
+  send("POST", "/api/integrations", integrationSchema, body);
+export const updateIntegration = (id: string, body: CustomIntegration) =>
+  send("PUT", `/api/integrations/${id}`, integrationSchema, body);
 export const duplicateIntegration = (id: string, name?: string) =>
   send("POST", `/api/integrations/${id}/duplicate`, integrationSchema, name ? { name } : {});
 export const deleteIntegration = (id: string) =>
   send("DELETE", `/api/integrations/${id}`, z.object({}));
 export const testIntegration = (body: IntegrationTestRequest) =>
   send("POST", "/api/integration-tests", integrationTestSchema, body);
+/** Of a definition still being written. The server keeps nothing of either. */
+export const testIntegrationDraft = (body: IntegrationDraftTestRequest) =>
+  send("POST", "/api/integration-draft-tests", integrationDraftTestSchema, body);
+export const testIntegrationExample = (body: IntegrationExampleTestRequest) =>
+  send("POST", "/api/integration-example-tests", integrationPreviewSchema, body);
 
 export const fetchSettings = () => send("GET", "/api/settings", settingsSchema);
 export const saveSettings = (body: Settings) => send("PUT", "/api/settings", settingsSchema, body);

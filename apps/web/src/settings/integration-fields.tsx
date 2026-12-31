@@ -43,6 +43,7 @@ type Props = {
   isDuplicating?: boolean;
   isDeleting?: boolean;
   onChange: (values: Partial<Draft>) => void;
+  onCreateIntegration: () => void;
   onViewIntegration: (integration: Integration) => void;
   onEditIntegration: (integration: Integration) => void;
   onDuplicateIntegration: (integration: Integration) => void;
@@ -59,6 +60,7 @@ export function IntegrationFields({
   isDuplicating = false,
   isDeleting = false,
   onChange,
+  onCreateIntegration,
   onViewIntegration,
   onEditIntegration,
   onDuplicateIntegration,
@@ -129,9 +131,12 @@ export function IntegrationFields({
               </ItemList>
             </div>
             <div className="flex flex-col gap-3">
-              <Title as="h4" size="small">
-                {t("integrations.own")}
-              </Title>
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                <Title as="h4" size="small">
+                  {t("integrations.own")}
+                </Title>
+                <Button onClick={onCreateIntegration}>{t("integrations.create")}</Button>
+              </div>
               {own.length === 0 ? (
                 <HelpText>{t("integrations.ownEmpty")}</HelpText>
               ) : (

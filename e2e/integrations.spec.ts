@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
 
 async function startJellyfin() {
@@ -135,5 +136,136 @@ test("Service panel explains a refused Integration key before Test is pressed", 
       await page.request.put("/api/page", { data: { before: current, after: before } });
     }
     standIn.stop();
+  }
+});
+
+test("an Integration is written from pasted JSON, tried for real and saved without what was typed to test", async ({
+  page,
+}) => {
+  const service = createServer((request, response) => {
+    const isAllowed = request.headers["x-api-key"] === "typed-to-test";
+    const isKnown = request.url === "/api/shelves/7";
+    response
+      .writeHead(isAllowed && isKnown ? 200 : 401, { "Content-Type": "application/json" })
+      .end(JSON.stringify({ count: 1250, late: 3, items: [{ name: "Dune", read: 0.5 }] }));
+  });
+  await new Promise<void>((resolve) => service.listen(0, "127.0.0.1", resolve));
+  const { port } = service.address() as AddressInfo;
+  let savedId = "";
+  try {
+    await page.goto("/");
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+    await page.goto("/settings");
+    await openSection(page, "Integrations");
+    await page.getByRole("button", { name: "Create an Integration" }).click();
+
+    const form = page.getByRole("dialog", { name: "Create an Integration" });
+    const tester = form.getByRole("form", { name: "Test" });
+    const tab = (name: string) => form.getByRole("tab", { name }).click();
+    await expect(form.getByLabel("Integration name")).toBeFocused();
+    await page.keyboard.type("Library");
+    await form.getByText("Header", { exact: true }).click();
+    await form.getByLabel("Header name").fill("X-Api-Key");
+    await form.getByLabel("Header value").fill("{key}");
+    await form.getByLabel("Route name").fill("shelf");
+    await form.getByLabel("Path").fill("/api/shelves/{number}");
+    await form.getByRole("button", { name: "Add extra field" }).click();
+    await expect(form.getByLabel("Field name")).toBeFocused();
+    await page.keyboard.type("number");
+    await form.getByLabel("Label", { exact: true }).fill("Shelf number");
+
+    // Without an address or a key.
+    await tester.getByText("Pasted JSON").click();
+    await tester.getByLabel("Answer of shelf").fill('{"count": 12, "late": 1, "items": []}');
+    await tab("Figures");
+    const first = form.getByRole("group", { name: "Figure 1" });
+    await first.getByLabel("Expression").fill("shelf.count");
+    await first.getByLabel("Description").fill("Books");
+    await tester.getByRole("button", { name: "Test" }).click();
+    await expect(tester.getByText("12", { exact: true })).toBeVisible();
+
+    await form.getByRole("button", { name: "Add figure" }).click();
+    await page.keyboard.type("Late");
+    await form.getByRole("group", { name: "Late" }).getByLabel("Expression").fill("shelf.missing");
+    await tab("List");
+    await form.getByLabel("Show a list").check();
+    await form.getByLabel("Rows").fill("shelf.items");
+    await form.getByLabel("Title").fill("name");
+    await form.getByLabel("Progress (optional)").fill("read");
+
+    // With a real Service.
+    await tester.getByText("A Service").click();
+    await tester.getByLabel("Test address").fill(`http://127.0.0.1:${port}`);
+    await tester.getByLabel("Shelf number (test value)").fill("7");
+    await tester.getByLabel("Test key").fill("wrong");
+    await tester.getByLabel("Test key").press("Enter");
+    await expect(tester.getByRole("alert")).toContainText("The key was refused");
+    await tester.getByLabel("Test key").fill("typed-to-test");
+    await tester.getByRole("button", { name: "Test" }).click();
+    await expect(tester.getByText("1,250", { exact: true })).toBeVisible();
+    await expect(tester.getByText("Dune", { exact: true })).toBeVisible();
+    await expect(tester.getByRole("alert")).toContainText("There is no such value");
+
+    await tab("Figures");
+    await form.getByRole("group", { name: "Late" }).getByLabel("Expression").fill("shelf.late");
+
+    // Dragged by its handle above the first one, which is one step of Undo.
+    const names = form.getByRole("list", { name: "Figures" }).locator("legend");
+    const grip = form.getByRole("button", { name: "Move Late", exact: true });
+    for (const name of ["Books", "Late"])
+      await form.getByRole("button", { name: `Fields of ${name}` }).click();
+    const target = form.getByRole("button", { name: "Move Books", exact: true });
+    await grip.scrollIntoViewIfNeeded();
+    const from = await grip.boundingBox();
+    const to = await target.boundingBox();
+    if (!from || !to) throw new Error("Both are in sight");
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 });
+    await page.mouse.up();
+    await expect(names).toHaveText(["Late", "Books"]);
+    await page.keyboard.press("Control+z");
+    await expect(names).toHaveText(["Books", "Late"]);
+    await page.keyboard.press("Control+y");
+    await expect(names).toHaveText(["Late", "Books"]);
+    await form.getByRole("button", { name: "Move Late", exact: true }).press("ArrowDown");
+    await expect(names).toHaveText(["Books", "Late"]);
+
+    // Nothing sticks out on the narrowest phones, also with the fields open.
+    await form.getByRole("button", { name: "Fields of Late" }).click();
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 720 });
+      for (const name of ["Connection", "Figures", "List"]) {
+        await tab(name);
+        const body = form.locator(".varanda-dialog-body");
+        expect(await body.evaluate((it) => it.scrollWidth - it.clientWidth)).toBeLessThanOrEqual(0);
+      }
+    }
+
+    await page.keyboard.press("Escape");
+    const question = page.getByRole("dialog", { name: "Discard the changes to this Integration?" });
+    await question.getByRole("button", { name: "Keep editing" }).click();
+    await form.getByRole("button", { name: "Save Integration" }).click();
+    await expect(form).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Edit Library" })).toBeVisible();
+
+    const answer = await (await page.request.get("/api/integrations")).text();
+    expect(answer).not.toContain("typed-to-test");
+    expect(answer).not.toContain(String(port));
+    savedId = JSON.parse(answer).integrations.at(-1).id;
+
+    await page.getByRole("button", { name: "Edit Library" }).click();
+    const again = page.getByRole("dialog", { name: "Edit Library" });
+    await expect(again.getByLabel("Path")).toHaveValue("/api/shelves/{number}");
+    await expect(again.getByLabel("Test address")).toHaveValue("");
+    await expect(again.getByLabel("Test key")).toHaveValue("");
+    await page.keyboard.press("Escape");
+    await expect(again).toHaveCount(0);
+  } finally {
+    if (savedId) await page.request.delete(`/api/integrations/${savedId}`);
+    service.closeAllConnections();
+    service.close();
   }
 });

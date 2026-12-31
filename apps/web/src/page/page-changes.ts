@@ -211,7 +211,7 @@ const withServices = (
 });
 
 /** By hand, because browsers offer `crypto.randomUUID` only over HTTPS, which many homelabs lack. */
-function newId() {
+export function newId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   // The version and variant that mark an identifier as random.

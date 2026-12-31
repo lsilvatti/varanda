@@ -83,6 +83,7 @@ const imported: Integration = {
 function renderFields(overrides?: Partial<Parameters<typeof IntegrationFields>[0]>) {
   const handlers = {
     onChange: vi.fn(),
+    onCreateIntegration: vi.fn(),
     onViewIntegration: vi.fn(),
     onEditIntegration: vi.fn(),
     onDuplicateIntegration: vi.fn(),
@@ -147,12 +148,16 @@ test("disables Delete and names the Services using an Integration in use", () =>
 });
 
 test("shows an empty state when the Administrator has no custom Integrations yet", () => {
-  renderFields({ integrations: [builtIn] });
+  const handlers = renderFields({ integrations: [builtIn] });
 
   expect(screen.queryByRole("list", { name: "Your Integrations" })).toBeNull();
   expect(
-    screen.getByText("No custom Integrations yet. Duplicate a ready-made one to customize it."),
+    screen.getByText(
+      "No custom Integrations yet. Create one, or duplicate a ready-made one to customize it.",
+    ),
   ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Create an Integration" }));
+  expect(handlers.onCreateIntegration).toHaveBeenCalledOnce();
 });
 
 test("changes the global Integration update interval and notes immediate saving for Integrations", () => {

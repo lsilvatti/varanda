@@ -120,6 +120,10 @@ export const isSafeRoute = (path: string) =>
 
 const placeholders = /\{([^{}]*)\}/g;
 
+/** The names of the extra fields that a route has "{name}" for. */
+export const fieldsInRoute = (path: string): string[] =>
+  [...path.matchAll(placeholders)].map(([, name = ""]) => name);
+
 const routeSchema = z.strictObject({
   /** Expressions find the answer by it. */
   name: identifierSchema,
@@ -205,9 +209,7 @@ const asksForItsOwnFields = ({
   routes,
 }: Pick<DefinitionParts, "extraFields" | "routes">) =>
   routes.every(({ path }) =>
-    [...path.matchAll(placeholders)].every(([, name]) =>
-      extraFields.some((field) => field.name === name),
-    ),
+    fieldsInRoute(path).every((name) => extraFields.some((field) => field.name === name)),
   );
 
 /** What no part can tell by itself: that it shows something, and asks only for its own fields. */

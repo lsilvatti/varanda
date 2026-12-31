@@ -36,6 +36,7 @@ import {
   SelectField,
   SideMenu,
 } from "../components/index.ts";
+import { type EditedIntegration, IntegrationForm } from "../integrations/integration-form.tsx";
 import { useIntegrationChange, useIntegrations } from "../integrations/use-integrations.ts";
 import { usePage } from "../page/use-page.ts";
 import {
@@ -131,11 +132,14 @@ function SettingsForm({ settings, appearance }: FormProps) {
   // Held by the code dialog, outside the draft, until it is applied.
   const [hasTypedCode, setHasTypedCode] = useState(false);
   const [hasThemeChanges, setHasThemeChanges] = useState(false);
+  const [hasIntegrationChanges, setHasIntegrationChanges] = useState(false);
   // A new Theme has a source to start from. One being edited has its own identifier.
   const [openThemeForm, setOpenThemeForm] = useState<
     { editedId: ThemeId } | { sourceId: ThemeId; name: string }
   >();
   const [deletingTheme, setDeletingTheme] = useState<Theme>();
+  // Empty for a new one. As it was when opened, because it is what the changes are told against.
+  const [openIntegrationForm, setOpenIntegrationForm] = useState<{ edited?: EditedIntegration }>();
   const [viewedIntegration, setViewedIntegration] = useState<Integration>();
   const [deletingIntegration, setDeletingIntegration] = useState<Integration>();
   const integrationsQuery = useIntegrations();
@@ -206,7 +210,8 @@ function SettingsForm({ settings, appearance }: FormProps) {
   const isMarked = (section: Section) =>
     changed.includes(section) ||
     (section === "customCode" && hasTypedCode) ||
-    (section === "theme" && hasThemeChanges);
+    (section === "theme" && hasThemeChanges) ||
+    (section === "integrations" && hasIntegrationChanges);
 
   function update(values: Partial<Draft>) {
     setDraft((current) => ({ ...current, ...values }));
@@ -322,7 +327,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
       }}
     >
       <LeaveGuard
-        isChanged={isChanged || hasTypedCode || hasThemeChanges}
+        isChanged={isChanged || hasTypedCode || hasThemeChanges || hasIntegrationChanges}
         staysAt={isSettingsAddress}
       />
       {!isKnown && <Navigate to="/settings" replace />}
@@ -517,13 +522,19 @@ function SettingsForm({ settings, appearance }: FormProps) {
                 isDuplicating={copyIntegration.isPending}
                 isDeleting={removeIntegration.isPending}
                 onChange={update}
+                onCreateIntegration={() => {
+                  clearIntegrationResults();
+                  setOpenIntegrationForm({});
+                }}
                 onViewIntegration={(integration) => {
                   clearIntegrationResults();
                   setViewedIntegration(integration);
                 }}
-                onEditIntegration={(integration) => {
+                onEditIntegration={({ id, definition }) => {
+                  // The ready-made ones have no way to be edited.
+                  if (definition.origin === "builtin") return;
                   clearIntegrationResults();
-                  setViewedIntegration(integration);
+                  setOpenIntegrationForm({ edited: { id, definition } });
                 }}
                 onDuplicateIntegration={handleDuplicateIntegration}
                 onDeleteIntegration={(integration) => {
@@ -603,6 +614,18 @@ function SettingsForm({ settings, appearance }: FormProps) {
           isDuplicating={copyIntegration.isPending}
           onDuplicate={handleDuplicateIntegration}
           onClose={() => setViewedIntegration(undefined)}
+        />
+      )}
+      {openIntegrationForm && (
+        <IntegrationForm
+          edited={openIntegrationForm.edited}
+          usedBy={
+            page && openIntegrationForm.edited
+              ? (servicesByIntegration.get(openIntegrationForm.edited.id) ?? [])
+              : undefined
+          }
+          onClose={() => setOpenIntegrationForm(undefined)}
+          onChangedChange={setHasIntegrationChanges}
         />
       )}
       {deletingIntegration && (

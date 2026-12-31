@@ -1,0 +1,433 @@
+import "../i18n.ts";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { CustomIntegration, IntegrationPreview } from "@varanda/contract";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { createQueryClient } from "../query-client.ts";
+import { type EditedIntegration, IntegrationForm } from "./integration-form.tsx";
+
+// jsdom has no dialogs.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function (value = "") {
+    this.open = false;
+    this.returnValue = value;
+    this.dispatchEvent(new Event("close"));
+  };
+  // Nor the forms that close them.
+  document.addEventListener("submit", ({ target, submitter }) => {
+    const form = target as HTMLFormElement;
+    if (form.getAttribute("method") === "dialog") {
+      form.closest("dialog")?.close((submitter as HTMLButtonElement).value);
+    }
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const edited: EditedIntegration = {
+  id: "11111111-1111-4111-8111-111111111111",
+  definition: {
+    integrationFormat: 1,
+    origin: "imported",
+    name: "Library",
+    key: { kind: "header", name: "X-Api-Key", pattern: "{key}" },
+    extraFields: [{ name: "shelf", label: "Shelf" }],
+    routes: [{ name: "books", path: "/api/books" }],
+    figures: [
+      {
+        id: "total",
+        description: { en: "Books", pt: "Livros" },
+        expression: "length(books)",
+        unit: "number",
+      },
+      { id: "late", description: "Late", expression: "books.late", unit: "number" },
+      { id: "size", description: "Size", expression: "books.size", unit: "bytes" },
+    ],
+  },
+};
+
+type Sent = { method: string; path: string; body: Record<string, unknown> };
+
+/** Keeps what was sent. A path without an answer never answers. */
+function showForm(
+  props: Partial<Parameters<typeof IntegrationForm>[0]> = {},
+  answers: Record<string, unknown> = {},
+) {
+  const sent: Sent[] = [];
+  vi.stubGlobal("fetch", (path: string, { method = "GET", body }: RequestInit) => {
+    const values = JSON.parse(String(body));
+    sent.push({ method, path, body: values });
+    if (path in answers) return Promise.resolve(Response.json(answers[path]));
+    if (path.startsWith("/api/integrations")) {
+      const saved = { id: edited.id, testedVersion: null, definition: values };
+      return Promise.resolve(Response.json(saved));
+    }
+    return new Promise<Response>(() => {});
+  });
+  const onClose = vi.fn();
+  const onChangedChange = vi.fn();
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <IntegrationForm onClose={onClose} onChangedChange={onChangedChange} {...props} />
+    </QueryClientProvider>,
+  );
+  return { sent, onClose, onChangedChange };
+}
+
+const type = (
+  label: string | RegExp,
+  value: string,
+  from: Pick<typeof screen, "getByLabelText"> = screen,
+) => fireEvent.change(from.getByLabelText(label), { target: { value } });
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const openTab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
+const choose = (group: string, name: string) =>
+  fireEvent.click(within(screen.getByRole("group", { name: group })).getByRole("radio", { name }));
+const row = (name: string) => within(screen.getByRole("group", { name }));
+const save = () => press("Save Integration");
+const figureNames = () =>
+  within(screen.getByRole("list", { name: "Figures" }))
+    .getAllByRole("group")
+    .map((group) => group.querySelector("legend")?.textContent);
+const dialog = (name: string) => within(screen.getByRole("dialog", { name }));
+
+test("creates an Integration from scratch and sends only its definition", async () => {
+  const { sent, onClose } = showForm();
+  expect(document.activeElement).toBe(screen.getByLabelText("Integration name"));
+
+  type("Integration name", "Library");
+  choose("How the key is sent", "Header");
+  type("Path", "/api/books/{shelf}");
+  press("Add extra field");
+  expect(document.activeElement).toBe(screen.getByLabelText("Field name"));
+  type("Field name", "shelf");
+  type("Label", "Shelf");
+
+  // Typed only to try it.
+  type("Test address", "http://nas:8080");
+  type("Test key", "a-secret");
+  type("Shelf (test value)", "private-shelf");
+
+  openTab("Figures");
+  type("Description", "Books");
+  type("Expression", "data.count");
+  openTab("List");
+  fireEvent.click(screen.getByLabelText("Show a list"));
+  type("Rows", "data.items");
+  type("Title", "name");
+  save();
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  const definition: CustomIntegration = {
+    integrationFormat: 1,
+    origin: "created",
+    name: "Library",
+    key: { kind: "header", name: "Authorization", pattern: "Bearer {key}" },
+    extraFields: [{ name: "shelf", label: "Shelf" }],
+    routes: [{ name: "data", path: "/api/books/{shelf}" }],
+    figures: [
+      { id: expect.any(String), description: "Books", expression: "data.count", unit: "number" },
+    ],
+    list: { rows: "data.items", title: "name" },
+  };
+  expect(sent).toEqual([{ method: "POST", path: "/api/integrations", body: definition }]);
+});
+
+test("never offers a login with a session", () => {
+  showForm();
+  const kinds = within(screen.getByRole("group", { name: "How the key is sent" }));
+  expect(kinds.getAllByRole("radio").map((radio) => radio.parentElement?.textContent)).toEqual([
+    "Header",
+    "In the address",
+    "No key",
+  ]);
+});
+
+test("Save opens the tab of what is missing, also when no field is wrong", () => {
+  const { sent } = showForm();
+  const isOpen = (name: string) =>
+    screen.getByRole("tab", { name }).getAttribute("aria-selected") === "true";
+  type("Integration name", "Library");
+  type("Path", "api");
+  openTab("Figures");
+  save();
+  expect(isOpen("Connection")).toBe(true);
+  expect(screen.getByRole("alert").textContent).toContain("starts with a single /");
+
+  type("Path", "/api");
+  save();
+  expect(isOpen("Figures")).toBe(true);
+
+  press("Remove Figure 1");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add figure" }));
+  openTab("Connection");
+  save();
+  expect(isOpen("Figures")).toBe(true);
+  expect(screen.getByRole("alert").textContent).toContain("Add a figure");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add figure" }));
+  expect(sent).toEqual([]);
+});
+
+test("reorders the figures with the keys and the buttons, saying where each one went", () => {
+  showForm({ edited });
+  openTab("Figures");
+  expect(figureNames()).toEqual(["Books", "Late", "Size"]);
+
+  const grip = screen.getByRole("button", { name: "Move Books" });
+  grip.focus();
+  fireEvent.keyDown(grip, { key: "ArrowDown" });
+  expect(figureNames()).toEqual(["Late", "Books", "Size"]);
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Move Books" }));
+  expect(screen.getByText("Books is now at position 2.").getAttribute("role")).toBe("status");
+
+  press("Move Size earlier");
+  expect(figureNames()).toEqual(["Late", "Size", "Books"]);
+  expect(screen.getByText("Size is now at position 2.")).toBeTruthy();
+
+  // Each move is a step of its own.
+  press("Undo");
+  expect(figureNames()).toEqual(["Late", "Books", "Size"]);
+  press("Undo");
+  expect(figureNames()).toEqual(["Books", "Late", "Size"]);
+  press("Redo");
+  expect(figureNames()).toEqual(["Late", "Books", "Size"]);
+});
+
+test("shows only the names of the figures already written, until one is opened or is wrong", () => {
+  showForm({ edited });
+  openTab("Figures");
+  const toggle = (name: string) => screen.getByRole("button", { name: `Fields of ${name}` });
+  const isOpen = (name: string) => toggle(name).getAttribute("aria-expanded") === "true";
+  expect([isOpen("Books"), isOpen("Late")]).toEqual([false, false]);
+  fireEvent.click(toggle("Late"));
+  type("Expression", "", row("Late"));
+  fireEvent.click(toggle("Late"));
+  save();
+  expect([isOpen("Books"), isOpen("Late")]).toEqual([false, true]);
+
+  press("Add figure");
+  expect(isOpen("Figure 4")).toBe(true);
+});
+
+test("a whole drag is one step of Undo", () => {
+  showForm({ edited });
+  openTab("Figures");
+  const place = (index: number) =>
+    document.querySelectorAll('ol[aria-label="Figures"] [data-place]')[index] ?? null;
+  let under = 0;
+  document.elementFromPoint = () => place(under);
+  fireEvent.pointerDown(screen.getByRole("button", { name: "Move Books" }), { button: 0 });
+  for (under of [1, 2]) {
+    fireEvent.pointerMove(window);
+  }
+  fireEvent.pointerUp(window);
+  expect(figureNames()).toEqual(["Late", "Size", "Books"]);
+
+  press("Undo");
+  expect(figureNames()).toEqual(["Books", "Late", "Size"]);
+});
+
+test("undoes and redoes every kind of change with the keyboard, but not what is typed to test", () => {
+  const { onChangedChange } = showForm({ edited });
+  const name = screen.getByLabelText<HTMLInputElement>("Integration name");
+  const undo = (target: Element = name) => fireEvent.keyDown(target, { key: "z", ctrlKey: true });
+  type("Integration name", "Books");
+  fireEvent.blur(name);
+  choose("How the key is sent", "No key");
+  press("Add route");
+  expect(onChangedChange).toHaveBeenLastCalledWith(true);
+
+  // The browser undoes that one, and the draft stays.
+  type("Test address", "http://nas");
+  undo(screen.getByLabelText("Test address"));
+  expect(screen.getAllByLabelText("Route name")).toHaveLength(2);
+
+  undo();
+  expect(screen.getAllByLabelText("Route name")).toHaveLength(1);
+  undo();
+  expect(screen.getByLabelText<HTMLInputElement>("Header name").value).toBe("X-Api-Key");
+  undo();
+  expect(name.value).toBe("Library");
+  expect(onChangedChange).toHaveBeenLastCalledWith(false);
+  expect(screen.getByLabelText<HTMLInputElement>("Test address").value).toBe("http://nas");
+
+  fireEvent.keyDown(name, { key: "y", ctrlKey: true });
+  expect(name.value).toBe("Books");
+});
+
+test("Cancel and Escape ask before discarding changes, and close at once without any", () => {
+  const { onClose } = showForm({ edited });
+  const editor = screen.getByRole("dialog", { name: "Edit Library" });
+  const question = "Discard the changes to this Integration?";
+  type("Integration name", "Books");
+
+  fireEvent.keyDown(editor, { key: "Escape" });
+  fireEvent.click(dialog(question).getByRole("button", { name: "Keep editing" }));
+  expect(screen.queryByRole("dialog", { name: question })).toBeNull();
+  expect(onClose).not.toHaveBeenCalled();
+
+  press("Cancel");
+  fireEvent.click(dialog(question).getByRole("button", { name: "Discard" }));
+  expect(onClose).toHaveBeenCalledOnce();
+
+  cleanup();
+  const untouched = showForm({ edited });
+  press("Cancel");
+  expect(untouched.onClose).toHaveBeenCalledOnce();
+});
+
+test("warns before saving what the Services using it would notice", async () => {
+  const { sent, onClose } = showForm({ edited, usedBy: ["Shelves", "Attic"] });
+  const question = "Save the changes to Library?";
+  type("Path", "/api/v2/books");
+  save();
+  const warning = dialog(question);
+  expect(warning.getByText(/Used by Shelves and Attic\. You changed the routes\./)).toBeTruthy();
+  expect(warning.getByText(/It has to be typed again on each one/)).toBeTruthy();
+  fireEvent.click(warning.getByRole("button", { name: "Keep editing" }));
+  expect(sent).toEqual([]);
+
+  press("Remove Extra field 1");
+  save();
+  expect(dialog(question).getByText(/You changed the routes and the extra fields\./)).toBeTruthy();
+  expect(dialog(question).getByText(/Check the extra fields of each Service/)).toBeTruthy();
+  fireEvent.click(dialog(question).getByRole("button", { name: "Save changes" }));
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(sent).toMatchObject([
+    {
+      method: "PUT",
+      path: `/api/integrations/${edited.id}`,
+      body: { origin: "imported", extraFields: [], routes: [{ path: "/api/v2/books" }] },
+    },
+  ]);
+});
+
+test.each([
+  ["nobody uses it", [], () => type("Path", "/api/v2/books")],
+  ["the Services keep their keys", ["Shelves"], () => type("Integration name", "Books")],
+])("saves without a warning when %s", async (_reason, usedBy, change) => {
+  const { sent, onClose } = showForm({ edited, usedBy });
+  change();
+  save();
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(sent).toHaveLength(1);
+});
+
+test("warns also while it is not known which Services use it", () => {
+  showForm({ edited });
+  choose("How the key is sent", "In the address");
+  type("Parameter name", "apikey");
+  save();
+  expect(
+    dialog("Save the changes to Library?").getByText(/Services may be using it\./),
+  ).toBeTruthy();
+});
+
+test("a translated description stays so until it is changed", async () => {
+  const { sent } = showForm({ edited, usedBy: [] });
+  openTab("Figures");
+  type("Description", "Late ones", row("Late"));
+  save();
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toMatchObject({
+    figures: [{ description: { en: "Books", pt: "Livros" } }, { description: "Late ones" }, {}],
+  });
+});
+
+const preview: IntegrationPreview = {
+  figures: [
+    { id: "total", description: "Books", unit: "number", value: 1250 },
+    { id: "late", description: "Late", unit: "number", value: null },
+  ],
+  list: null,
+  failure: null,
+  figureFailures: { late: "answer-changed" },
+  listFailure: null,
+};
+
+test("tests at an address with a key of its own, and shows the answers and what was read", async () => {
+  const { sent } = showForm(
+    { edited },
+    {
+      "/api/integration-draft-tests": {
+        isSuccessful: true,
+        answers: { books: '{"count":1250}' },
+        preview,
+      },
+    },
+  );
+  press("Test");
+  expect(screen.getByRole("alert").textContent).toContain("Enter an address");
+  expect(sent).toEqual([]);
+
+  type("Test address", "http://nas:8080");
+  type("Test key", "a-secret");
+  type("Shelf (test value)", "3");
+  fireEvent.click(screen.getByLabelText(/^Accept an invalid certificate/));
+  press("Test");
+  expect(await screen.findByText("1,250")).toBeTruthy();
+  expect(screen.getByRole("alert").textContent).toContain("There is no such value");
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Answer of books").value).toBe(
+    '{\n  "count": 1250\n}',
+  );
+  expect(sent).toMatchObject([
+    {
+      path: "/api/integration-draft-tests",
+      body: {
+        address: "http://nas:8080",
+        acceptsInvalidCertificate: true,
+        key: { kind: "typed", text: "a-secret" },
+        extraFields: { shelf: "3" },
+      },
+    },
+  ]);
+
+  // What was read is about another definition now, but the answers still help to write it.
+  openTab("Figures");
+  type("Expression", "books.count", row("Books"));
+  expect(screen.queryByText("1,250")).toBeNull();
+  expect(screen.getByText(/Something changed since this test/)).toBeTruthy();
+  expect(screen.getByLabelText("Answer of books")).toBeTruthy();
+});
+
+test("tests with pasted JSON, before there is a name, an address or a key", async () => {
+  const { sent } = showForm({}, { "/api/integration-example-tests": { ...preview, figures: [] } });
+  type("Path", "/api/books");
+  choose("Answers come from", "Pasted JSON");
+  expect(screen.queryByLabelText("Test address")).toBeNull();
+
+  press("Test");
+  expect(screen.getByRole("alert").textContent).toContain("Paste the answer");
+  type("Answer of data", '{ "count": ');
+  expect(screen.getByRole("alert").textContent).toContain("not complete JSON");
+  press("Test");
+  expect(sent).toEqual([]);
+
+  type("Answer of data", '{ "count": 3 }');
+  openTab("Figures");
+  type("Expression", "data.count");
+  press("Test");
+  expect(await screen.findByText(/It answered/)).toBeTruthy();
+  expect(sent).toEqual([
+    {
+      method: "POST",
+      path: "/api/integration-example-tests",
+      body: {
+        answers: { data: '{ "count": 3 }' },
+        figures: [
+          {
+            id: expect.any(String),
+            description: "Figure 1",
+            expression: "data.count",
+            unit: "number",
+          },
+        ],
+      },
+    },
+  ]);
+});
