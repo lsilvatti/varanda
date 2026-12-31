@@ -1412,6 +1412,20 @@
     padding-right: 3.25rem;
   }
 
+  /* With little room for its text (such as 200% text on a phone), the name goes under icon and grip. */
+  @container groups (width < 16rem) {
+    [data-screen="editor"] .varanda-service[data-shown-as="banner"] {
+      padding-right: 1.125rem;
+
+      & > .varanda-service-icon + div {
+        grid-column: 1 / -1;
+      }
+      & .varanda-grip {
+        inset-block: 1.125rem auto;
+      }
+    }
+  }
+
   [data-screen="editor"] .varanda-service[data-shown-as="tile"] {
     padding-top: 2.25rem;
 

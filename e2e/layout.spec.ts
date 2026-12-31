@@ -290,3 +290,102 @@ test("Banners with an Integration keep icon, name and figures at the top beside 
     standIn.stop();
   }
 });
+
+test("in the editor, Banner names stay readable at 200% text on narrow screens", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+
+  const before = await (await page.request.get("/api/page")).json();
+  const group = {
+    kind: "group",
+    id: randomUUID(),
+    name: "Narrow Banners",
+    columns: 12,
+    isCollapsible: false,
+    background: null,
+    hasNameBackground: true,
+    serviceSurface: {},
+    services: [
+      {
+        id: randomUUID(),
+        name: "Vaultwarden",
+        url: "http://vaultwarden.home.arpa",
+        shownAs: "banner",
+        surface: {},
+        isChecked: false,
+        isShortcut: false,
+        icon: null,
+        hasIconBackground: true,
+        checkAddress: null,
+        acceptsInvalidCertificate: false,
+        integration: null,
+      },
+    ],
+  };
+  const saved = await page.request.put("/api/page", {
+    data: { before, after: { ...before, blocks: [...before.blocks, group] } },
+  });
+  expect(saved.ok()).toBe(true);
+  try {
+    await page.reload();
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("link", { name: "Edit page" }).click();
+    const banner = page.locator('.varanda-service[data-name="Vaultwarden"]');
+    await expect(banner.locator(".varanda-grip")).toBeVisible();
+
+    const measure = () =>
+      banner.evaluate((element) => {
+        const rectOf = (selector: string) => {
+          const { left, right, top, bottom, height } =
+            element.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+          return { left, right, top, bottom, height };
+        };
+        const name = element.querySelector(".varanda-service-name") ?? element;
+        return {
+          banner: element.getBoundingClientRect().toJSON() as DOMRect,
+          icon: rectOf(".varanda-service-icon"),
+          name: rectOf(".varanda-service-name"),
+          grip: rectOf(".varanda-grip"),
+          lines: Math.round(
+            name.getBoundingClientRect().height /
+              Number.parseFloat(getComputedStyle(name).lineHeight),
+          ),
+        };
+      });
+
+    for (const [width, fontSize, isNarrow] of [
+      [320, "32px", true],
+      [375, "32px", true],
+      [640, "32px", true],
+      [800, "32px", false],
+      [320, "16px", false],
+    ] as const) {
+      const label = `${width}px, ${fontSize} text`;
+      await page.setViewportSize({ width, height: 720 });
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size;
+      }, fontSize);
+      const { banner: box, icon, name, grip, lines } = await measure();
+
+      expect(lines, `${label}: lines of the name`).toBeLessThanOrEqual(2);
+      expect(name.right, `${label}: name inside the Banner`).toBeLessThanOrEqual(box.right);
+      expect(icon.right, `${label}: icon clear of the grip`).toBeLessThanOrEqual(grip.left);
+      expect(grip.right, `${label}: grip inside the Banner`).toBeLessThanOrEqual(box.right);
+      expect(grip.height, `${label}: grip height`).toBeGreaterThanOrEqual(44);
+      if (isNarrow) {
+        // The name has a line of its own, under the icon and the grip.
+        expect(name.top, label).toBeGreaterThanOrEqual(Math.max(icon.bottom, grip.bottom));
+      } else {
+        expect(name.left, label).toBeGreaterThanOrEqual(icon.right);
+        expect(name.right, label).toBeLessThanOrEqual(grip.left);
+      }
+    }
+  } finally {
+    const current = await (await page.request.get("/api/page")).json();
+    await page.request.put("/api/page", { data: { before: current, after: before } });
+  }
+});
