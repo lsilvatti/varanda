@@ -12,15 +12,30 @@
        * On a phone, the name and the menu scroll away while the title bar stays at the top,
        * leaving more of the screen for what is below. Focusing or opening the menu brings it back.
        */
-      @media (width < 40rem) {
-        &:has([data-part="title"]):not(:has([data-part="menu"]:focus-within)) {
-          top: calc((var(--varanda-bar-height) + 1rem) * -1);
+      &:has([data-part="title"]):not(:has([data-part="menu"]:focus-within)) {
+        --tucked: calc((var(--varanda-bar-height) + 1.5rem) * -1);
+        /*
+         * Also on a tablet with large text, where the title bar has a line of its own. No query can
+         * tell here, so this compares the widths: 33rem, as below, and the space at both sides.
+         */
+        top: clamp(var(--tucked), (100vw - 38rem) * 1000, 0px);
+
+        &:has(> [data-background="band"]) {
+          --tucked: calc((var(--varanda-bar-height) + 1rem) * -1);
+        }
+        &:has(> [data-background="panel"]) {
+          --tucked: calc((var(--varanda-bar-height) + 2.25rem) * -1);
+        }
+
+        @media (width < 40rem) {
+          --tucked: calc((var(--varanda-bar-height) + 1rem) * -1);
+          top: var(--tucked);
 
           &:has(> [data-background="band"]) {
-            top: calc((var(--varanda-bar-height) + 0.75rem) * -1);
+            --tucked: calc((var(--varanda-bar-height) + 0.75rem) * -1);
           }
           &:has(> [data-background="panel"]) {
-            top: calc((var(--varanda-bar-height) + 1.75rem) * -1);
+            --tucked: calc((var(--varanda-bar-height) + 1.75rem) * -1);
           }
         }
       }
@@ -37,6 +52,10 @@
     @media (width >= 40rem) {
       padding-inline: 2.5rem;
     }
+  }
+
+  .varanda-header-inner {
+    container: varanda-header / inline-size;
   }
 
   /*
@@ -207,6 +226,26 @@
   @media (width >= 64rem) {
     .varanda-header-row {
       flex-wrap: nowrap;
+    }
+  }
+
+  /*
+   * Large text (such as 200% on a tablet) leaves the title bar no room beside the name, so it takes
+   * a line of its own, as on a phone. A container, unlike the window, is measured in the size of
+   * the text. At 100%, everything from 40rem up is wider than this, with or without a scrollbar.
+   */
+  @container varanda-header (width < 33rem) {
+    .varanda-header-row:has([data-part="title"]) {
+      flex-wrap: wrap;
+    }
+    .varanda-header-part[data-part="title"] {
+      flex: none;
+      order: 1;
+      width: 100%;
+    }
+    .varanda-header-row:has([data-part="title"]) > [data-part="brand"] {
+      flex: 1 1 0;
+      max-width: max-content;
     }
   }
 

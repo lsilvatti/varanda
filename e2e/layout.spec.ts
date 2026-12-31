@@ -390,9 +390,7 @@ test("in the editor, Banner names stay readable at 200% text on narrow screens",
   }
 });
 
-test("every action of the editor's title bar stays in sight at 200% text on narrow screens", async ({
-  page,
-}) => {
+test("the editor's title bar stays readable and in sight at 200% text", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
@@ -403,19 +401,40 @@ test("every action of the editor's title bar stays in sight at 200% text on narr
   for (const [width, fontSize] of [
     [320, "32px"],
     [375, "32px"],
+    [640, "32px"],
+    [768, "32px"],
+    [1024, "32px"],
     [320, "16px"],
+    [640, "16px"],
   ] as const) {
     await page.setViewportSize({ width, height: 720 });
     await page.evaluate((size) => {
       document.documentElement.style.fontSize = size;
     }, fontSize);
-    const { bar, actions } = await page.locator(".varanda-bar").evaluate((element) => ({
-      bar: element.getBoundingClientRect().toJSON() as DOMRect,
-      actions: [...element.querySelectorAll(".varanda-button")].map((button) => ({
-        name: button.getAttribute("aria-label") ?? button.textContent,
-        box: button.getBoundingClientRect().toJSON() as DOMRect,
-      })),
-    }));
+    const { bar, texts, actions } = await page.locator(".varanda-bar").evaluate((element) => {
+      const linesOf = (text: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+      };
+      return {
+        bar: element.getBoundingClientRect().toJSON() as DOMRect,
+        // The title, Cancel and Save. The tools show only their icons here.
+        texts: [
+          ...element.querySelectorAll(":scope > .varanda-title, :scope > .varanda-button"),
+        ].map((text) => ({ name: text.textContent, lines: linesOf(text) })),
+        actions: [...element.querySelectorAll(".varanda-button")].map((button) => ({
+          name: button.getAttribute("aria-label") ?? button.textContent,
+          box: button.getBoundingClientRect().toJSON() as DOMRect,
+        })),
+      };
+    });
+
+    expect.soft(texts, `${width}px, ${fontSize} text: lines`).toEqual([
+      { name: "Editing the page", lines: 1 },
+      { name: "Cancel", lines: 1 },
+      { name: "Save", lines: 1 },
+    ]);
 
     expect(actions.map(({ name }) => name)).toEqual([
       "Undo",
@@ -435,6 +454,39 @@ test("every action of the editor's title bar stays in sight at 200% text on narr
   }
 });
 
+test("the name and the menu scroll away where large text gives the title bar its own line", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Edit page" }).click();
+  await expect(page.getByRole("heading", { name: "Editing the page" })).toBeVisible();
+
+  for (const [width, fontSize, scrollsAway] of [
+    [640, "32px", true],
+    [1024, "32px", true],
+    [640, "16px", false],
+    [1440, "32px", false],
+  ] as const) {
+    const label = `${width}px, ${fontSize} text`;
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size;
+      // Enough to scroll, whatever the Page holds.
+      document
+        .querySelector<HTMLElement>(".varanda-screen")
+        ?.style.setProperty("min-height", "300vh");
+      window.scrollTo(0, 600);
+    }, fontSize);
+    const brand = page.locator(".varanda-brand");
+    if (scrollsAway) await expect(brand, label).not.toBeInViewport();
+    else await expect(brand, label).toBeInViewport();
+    await expect(page.locator(".varanda-bar"), label).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("the editor's tools stay inside the screen at 200% text on tablets", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Password").fill(password);
@@ -444,26 +496,29 @@ test("the editor's tools stay inside the screen at 200% text on tablets", async 
   await expect(page.getByRole("heading", { name: "Editing the page" })).toBeVisible();
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "32px";
+    // As long as a name gets, which leaves the title bar the least room beside it.
+    const name = document.querySelector(".varanda-brand-name");
+    if (name) name.textContent = "The home lab of the whole family";
   });
 
-  // The name and the menu share the row with the title bar here, and leave it little room.
-  for (const width of [640, 700, 768, 900]) {
+  // The title bar has a line of its own up to 900px, and shares one with the name at 1240px.
+  for (const width of [640, 700, 768, 900, 1240]) {
     await page.setViewportSize({ width, height: 800 });
-    const { brand, menu, tools } = await page.locator(".varanda-header").evaluate((element) => {
+    const { bar, tools } = await page.locator(".varanda-header").evaluate((element) => {
       const box = (part: Element | null) => part?.getBoundingClientRect().toJSON() as DOMRect;
       return {
-        brand: box(element.querySelector('[data-part="brand"]')),
-        menu: box(element.querySelector('[data-part="menu"]')),
+        bar: box(element.querySelector(".varanda-bar")),
         tools: [...element.querySelectorAll(".varanda-bar-tools > .varanda-button")].map(
           (button) => ({ name: button.getAttribute("aria-label"), box: box(button) }),
         ),
       };
     });
 
+    expect.soft(bar.right, `${width}px: bar, right`).toBeLessThanOrEqual(width);
     expect(tools.map(({ name }) => name)).toEqual(["Undo", "Redo", "Header", "Page width"]);
     for (const { name, box } of tools) {
-      expect.soft(box.left, `${width}px: ${name}, left`).toBeGreaterThanOrEqual(brand.right);
-      expect.soft(box.right, `${width}px: ${name}, right`).toBeLessThanOrEqual(menu.left);
+      expect.soft(box.left, `${width}px: ${name}, left`).toBeGreaterThanOrEqual(bar.left);
+      expect.soft(box.right, `${width}px: ${name}, right`).toBeLessThanOrEqual(bar.right);
       expect.soft(box.width, `${width}px: ${name}, width`).toBeGreaterThanOrEqual(44);
       expect.soft(box.height, `${width}px: ${name}, height`).toBeGreaterThanOrEqual(44);
     }
