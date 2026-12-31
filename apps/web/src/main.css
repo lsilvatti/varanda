@@ -99,6 +99,13 @@
     filter: blur(var(--varanda-wallpaper-blur));
   }
 
+  /* From one screen, or one Theme, to another. */
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--varanda-motion-normal);
+  }
+
   :focus-visible {
     outline: 2px solid var(--varanda-ink);
     outline-offset: 2px;

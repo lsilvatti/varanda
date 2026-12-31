@@ -187,7 +187,9 @@ export function HeaderPartFields(props: PartProps) {
         <HelpText>
           <Trans
             i18nKey="header.brandHelp"
-            components={{ settings: <Link to={addressOf("general")} className="underline" /> }}
+            components={{
+              settings: <Link to={addressOf("general")} viewTransition className="underline" />,
+            }}
           />
         </HelpText>
       )}

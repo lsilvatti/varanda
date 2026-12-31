@@ -76,7 +76,7 @@ export function EditorScreen({ page: saved, adding }: Props) {
   const { isSuccess } = save;
   // Afterwards, when the changes no longer count as unsaved.
   useEffect(() => {
-    if (isSuccess) navigate("/", { replace: true });
+    if (isSuccess) navigate("/", { replace: true, viewTransition: true });
   }, [isSuccess, navigate]);
 
   // Drawn again means taken back. After any other change there is nothing to find.
@@ -169,7 +169,7 @@ export function EditorScreen({ page: saved, adding }: Props) {
               </>
             }
           >
-            <LinkButton to="/" replace>
+            <LinkButton to="/" replace viewTransition>
               {t("actions.cancel")}
             </LinkButton>
             <Button

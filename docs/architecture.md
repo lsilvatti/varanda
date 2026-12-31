@@ -231,6 +231,7 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - The menu, the weather, the windows, the panel of the editor and "Deleted" come in with a fade and a few pixels of movement. The menu and the weather also fade out. The others leave at once, because React removes them when they close, and keeping them for a fade would delay whatever comes next.
 - The panel of the editor comes in only when none was open. Going from one Block to another repeats nothing, because that is done many times in a row.
 - What takes the place of something else, as a tab or a section of the Settings, only fades, so that the place itself stays still.
+- Going between the Page, the editor and the Settings, and from one Theme to another, also when the time changes it, is a short crossfade. The frame is the same on every screen, so only what differs is seen changing. It uses the View Transitions of the browser, which can hold a click for as long as the fade lasts. A browser without them changes at once.
 - In the editor, what changes place slides there, and so do the Blocks and Services around it, also after Undo and after a deletion. This shows where each one went, which matters because nothing moves while dragging. What is added appears in its place. Pulling an edge slides nothing, because the edge follows the pointer. The lists in the panel do not slide either: they change under the pointer, and an item on its way would be taken for the one to change places with.
 
 ## Themes

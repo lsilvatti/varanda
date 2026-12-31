@@ -95,7 +95,8 @@ function Invitation({ page }: { page: Page }) {
   const isVisitor = useIsVisitor();
   if (isVisitor) return <Panel>{t("page.empty")}</Panel>;
 
-  const add = (adding: FirstStep) => navigate("/", { state: { isEditing: true, adding } });
+  const add = (adding: FirstStep) =>
+    navigate("/", { state: { isEditing: true, adding }, viewTransition: true });
   // Empty Groups are not shown, so a Page without anything to show can still have Blocks.
   const hasNoBlocks = page.blocks.length === 0;
   return (

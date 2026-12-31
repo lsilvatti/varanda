@@ -36,6 +36,7 @@ export function TitleBar({
         <LinkButton
           to={parent?.to ?? "/"}
           replace
+          viewTransition
           variant="quiet"
           shape="square"
           aria-label={parent?.label ?? t("page.back")}

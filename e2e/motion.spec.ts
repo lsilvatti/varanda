@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
+import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
 
 test.use({ contextOptions: { reducedMotion: "no-preference" } });
@@ -134,6 +135,7 @@ test("a moved Block and a moved Service slide from where they were", async ({ pa
   const restore = await openPageWith(page, ["Attic", "Cellar", "Garage"]);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Edit page" }).click();
+  await expect(page.getByRole("button", { name: "Move Garage", exact: true })).toBeVisible();
   await page.addStyleTag({ content: ":root { --varanda-motion-normal: 60s }" });
   const left = async (name: string) =>
     Math.round((await page.locator(`.varanda-block[data-name="${name}"]`).boundingBox())?.x ?? 0);
@@ -172,5 +174,41 @@ test("a moved Block and a moved Service slide from where they were", async ({ pa
   await page.addStyleTag({ content: ":root { --varanda-motion-normal: 0s }" });
   await page.getByRole("link", { name: "Cancel" }).click();
   await page.getByRole("button", { name: "Leave without saving" }).click();
+  await restore();
+});
+
+test("one screen fades into the next, and one Theme into another", async ({ page }) => {
+  const restore = await openPageWith(page, ["Attic"]);
+  await page.evaluate(() => {
+    const original = document.startViewTransition.bind(document);
+    Object.assign(window, { crossfades: 0 });
+    document.startViewTransition = (update) => {
+      (window as unknown as { crossfades: number }).crossfades += 1;
+      return original(update);
+    };
+  });
+  const crossfades = () =>
+    page.evaluate(() => (window as unknown as { crossfades: number }).crossfades);
+  const themeOf = () => page.locator("html").getAttribute("data-theme");
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.locator('[data-screen="settings"]')).toBeVisible();
+  expect(await crossfades()).toBe(1);
+
+  const { choice } = await (await page.request.get("/api/appearance")).json();
+  const before = await themeOf();
+  await openSection(page, "Theme");
+  const next = before === "night" ? "Morning" : "Night";
+  await page.getByRole("radio", { name: next }).check();
+  expect(await crossfades()).toBe(1);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.poll(themeOf).toBe(next.toLowerCase());
+  expect(await crossfades()).toBe(2);
+
+  await page.getByRole("link", { name: "Back to the page" }).click();
+  await expect(page.locator('[data-screen="page"]')).toBeVisible();
+  expect(await crossfades()).toBe(3);
+  await page.request.put("/api/theme-choice", { data: choice });
   await restore();
 });

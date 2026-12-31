@@ -74,7 +74,9 @@ export function WeatherFields({ weather: { city, showsCityName }, onChange }: Pr
       <HelpText>
         <Trans
           i18nKey="weather.unitHelp"
-          components={{ settings: <Link to={addressOf("page")} className="underline" /> }}
+          components={{
+            settings: <Link to={addressOf("page")} viewTransition className="underline" />,
+          }}
         />
       </HelpText>
     </>
