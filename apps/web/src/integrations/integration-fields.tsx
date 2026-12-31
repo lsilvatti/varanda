@@ -10,7 +10,7 @@ import {
   sessionLogins,
   textIn,
 } from "@varanda/contract";
-import { useId } from "react";
+import { type Ref, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { fetchIntegrations, testIntegration } from "../api.ts";
 import {
@@ -149,6 +149,7 @@ export function IntegrationFields({ service, saved, onChange }: Props) {
 type Secret = ServiceIntegration["key"];
 
 type SecretProps = {
+  ref?: Ref<HTMLInputElement> | undefined;
   label: string;
   help: string;
   /** Anything but a password can be read while it is typed. */
@@ -192,9 +193,18 @@ type KeyProps = {
 
 function KeyField({ name, stored, sent, onChange }: KeyProps) {
   const { t } = useTranslation();
+  const field = useRef<HTMLInputElement>(null);
+
+  function remove() {
+    // The button goes away with the key, and would take the focus with it.
+    field.current?.focus();
+    onChange({ kind: "none" }, "noKey");
+  }
+
   return (
     <>
       <SecretField
+        ref={field}
         label={t("integration.key")}
         help={t(`integration.keyHelp.${stateOf(stored, sent)}`, { name })}
         type="password"
@@ -203,7 +213,7 @@ function KeyField({ name, stored, sent, onChange }: KeyProps) {
         onChange={(key) => onChange(key, "integrationKey")}
       />
       {(stored.kind === "stored" || stored.kind === "missing") && (
-        <Button className="self-start" onClick={() => onChange({ kind: "none" }, "noKey")}>
+        <Button className="self-start" onClick={remove}>
           {t(sent.kind === "stored" ? "integration.removeKey" : "integration.noKey")}
         </Button>
       )}
@@ -225,15 +235,24 @@ function LoginFields({ login, stored, sent, onChange }: LoginProps) {
   const { t } = useTranslation();
   const isAny = (credentials: Credentials, kinds: Secret["kind"][]) =>
     Object.values(credentials).some(({ kind }) => kinds.includes(kind));
+  const firstField = useRef<HTMLInputElement>(null);
+
+  function remove() {
+    // The button goes away with the login, and would take the focus with it.
+    firstField.current?.focus();
+    onChange({}, "noLogin");
+  }
+
   return (
     <>
-      {sessionLogins[login].map((name) => {
+      {sessionLogins[login].map((name, index) => {
         const secret = stored[name] ?? { kind: "none" };
         const sentSecret = sent[name] ?? { kind: "none" };
         const state = stateOf(secret, sentSecret);
         return (
           <SecretField
             key={name}
+            ref={index === 0 ? firstField : undefined}
             label={t(`integration.credentials.${name}`)}
             help={
               state === "none"
@@ -258,7 +277,7 @@ function LoginFields({ login, stored, sent, onChange }: LoginProps) {
         );
       })}
       {isAny(stored, ["stored", "missing"]) && (
-        <Button className="self-start" onClick={() => onChange({}, "noLogin")}>
+        <Button className="self-start" onClick={remove}>
           {t(isAny(sent, ["stored"]) ? "integration.removeLogin" : "integration.noLogin")}
         </Button>
       )}

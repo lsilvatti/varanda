@@ -496,6 +496,34 @@ test("a stored login does not follow to another address or Integration, until it
   expect(screen.getAllByText("One is stored. Type to replace it.")).toHaveLength(2);
 });
 
+test.each([
+  { name: "Remove key", integration: portainer, field: "Key" },
+  {
+    name: "Continue without a key",
+    integration: { ...portainer, key: { kind: "missing" as const } },
+    field: "Key",
+  },
+  { name: "Remove login", integration: proxy, field: "Email" },
+  {
+    name: "Remove login",
+    integration: {
+      ...proxy,
+      integrationId: "pi-hole",
+      credentials: { password: { kind: "stored" as const } },
+    },
+    field: "Password",
+  },
+])("$name leads the focus to $field, as the button goes away", async (example) => {
+  await edit({ integration: example.integration });
+  const button = screen.getByRole("button", { name: example.name });
+  button.focus();
+
+  fireEvent.click(button);
+
+  expect(button.isConnected).toBe(false);
+  expect(document.activeElement).toBe(screen.getByLabelText(example.field));
+});
+
 test("the login is in Portuguese too", async () => {
   await edit({ integration: proxy }, { testResult: { isSuccessful: false, reason: "wrong-key" } });
   await act(async () => {
