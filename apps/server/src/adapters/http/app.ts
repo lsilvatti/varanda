@@ -6,6 +6,8 @@ import type { Auth } from "../../auth/auth.ts";
 import type { Configurations } from "../../configuration/configuration.ts";
 import { RefusedError } from "../../errors.ts";
 import type { Icons } from "../../icons/icons.ts";
+import type { CustomIntegrations } from "../../integrations/custom-integrations.ts";
+import type { IntegrationDrafts } from "../../integrations/drafts.ts";
 import type { Integrations } from "../../integrations/integrations.ts";
 import type { Visits } from "../../network/visits.ts";
 import type { PageStore } from "../../page/ports.ts";
@@ -22,7 +24,7 @@ import { createAuthRoutes, requireAdministrator } from "./auth-routes.ts";
 import { createConfigurationRoutes, importPath } from "./configuration-routes.ts";
 import { handleError } from "./errors.ts";
 import { createIconRoutes } from "./icon-routes.ts";
-import { createIntegrationRoutes } from "./integration-routes.ts";
+import { createIntegrationRoutes, exampleTestPath } from "./integration-routes.ts";
 import { createPageRoutes } from "./page-routes.ts";
 import { createServerRoutes } from "./server-routes.ts";
 import { createSettingsRoutes } from "./settings-routes.ts";
@@ -42,6 +44,8 @@ type Dependencies = {
   monitor: Pick<Monitor, "getStatuses">;
   servers: Servers;
   integrations: Integrations;
+  customIntegrations: CustomIntegrations;
+  integrationDrafts: IntegrationDrafts;
   weather: Weather;
   /** Rejects when the application cannot do its work. */
   checkHealth: () => Promise<void>;
@@ -52,7 +56,7 @@ type Dependencies = {
 export function createApp(dependencies: Dependencies) {
   const { auth, visits, pages, settingsStore, appearances, images, icons, monitor, servers } =
     dependencies;
-  const { configurations, integrations, weather, checkHealth, webDirectory, logger } = dependencies;
+  const { configurations, weather, checkHealth, webDirectory, logger } = dependencies;
   const app = express();
   app.disable("x-powered-by");
   app.use(
@@ -96,7 +100,7 @@ export function createApp(dependencies: Dependencies) {
   app.use("/api", createIconRoutes(icons));
   app.use("/api", createStatusRoutes(monitor));
   app.use("/api", createServerRoutes(servers));
-  app.use("/api", createIntegrationRoutes(integrations));
+  app.use("/api", createIntegrationRoutes(dependencies));
   app.use("/api", createWeatherRoutes(weather));
   app.use("/api", () => {
     throw new RefusedError("not-found");
@@ -129,7 +133,7 @@ const requireSafeBody: RequestHandler = (request, _response, next) => {
 
 const readJson = express.json({ limit: "1mb" });
 
-const pathsWithOwnBody = [importPath, themeImportPath];
+const pathsWithOwnBody = [importPath, themeImportPath, exampleTestPath];
 
 const readBody: RequestHandler = (request, response, next) =>
   pathsWithOwnBody.includes(request.path) ? next() : readJson(request, response, next);

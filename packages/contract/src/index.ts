@@ -1,8 +1,11 @@
 import { z } from "zod";
-import { areUnique, nameSchema, secretSchema } from "./basics.ts";
+import { areUnique, nameSchema, secretSchema, transientSecretSchema } from "./basics.ts";
 import {
+  extraFieldValuesSchema,
+  integrationDraftSchema,
   minimumIntegrationIntervalInSeconds,
   serviceIntegrationSchema,
+  storedIntegrationSchema,
   usualIntegrationIntervalInSeconds,
   visitorIntegrationSchema,
 } from "./integrations.ts";
@@ -440,6 +443,18 @@ export const integrationTestRequestSchema = serviceSchema
     }),
   });
 
+/**
+ * For a definition that is still being written. What it is tried with is never saved, and a key of
+ * a Service can never be used, because it was not given for this.
+ */
+export const integrationDraftTestRequestSchema = z.object({
+  definition: integrationDraftSchema,
+  address: webAddressSchema,
+  acceptsInvalidCertificate: z.boolean(),
+  key: transientSecretSchema,
+  extraFields: extraFieldValuesSchema,
+});
+
 export const searchEngineSchema = z.enum(["google", "duckduckgo", "bing", "brave", "startpage"]);
 
 /** Room for whole stylesheets, while staying within what the server accepts in one request. */
@@ -663,7 +678,7 @@ export const iconRequestSchema = z.object({ name: z.string().min(1).max(200) });
 export const storedIconSchema = z.object({ imageIds: z.array(idSchema).min(1).max(2) });
 
 /** Raise it whenever the Configuration changes. See docs/development.md. */
-export const exportFormat = 6;
+export const exportFormat = 7;
 export const maximumExportBytes = 200 * 1024 * 1024;
 
 /** The whole Configuration in one file, without any password or key. */
@@ -674,10 +689,12 @@ export const exportSchema = z
     page: pageSchema,
     settings: settingsSchema,
     appearance: appearanceSchema,
+    /** The Administrator's own, also those that no Service uses. */
+    integrations: z.array(storedIntegrationSchema),
     /** Those in use. */
     images: z.array(embeddedImageSchema.extend({ id: idSchema })),
   })
-  .refine(({ page, appearance: { identity, choice, themes }, images }) => {
+  .refine(({ page, appearance: { identity, choice, themes }, integrations, images }) => {
     const imageIds = images.map(({ id }) => id);
     const themeIds = [...builtInThemeIds, ...themes.map(({ id }) => id)];
     const icons = groupsOf(page).flatMap(({ services }) => services.map(({ icon }) => icon));
@@ -691,6 +708,7 @@ export const exportSchema = z
     return (
       areUnique(imageIds) &&
       areUnique(themeIds) &&
+      areUnique(integrations.map(({ id }) => id)) &&
       usedImageIds.every((id) => !id || imageIds.includes(id)) &&
       usedThemeIds.every((id) => themeIds.includes(id))
     );
@@ -706,14 +724,22 @@ export function parseExport(
   return parsed.success ? { content: parsed.data } : { refusal: "export-not-accepted" };
 }
 
+/** What came with an Import, once it is done. */
+export const importResultSchema = z.object({
+  /** How many Integrations of the Administrator's own. */
+  integrations: z.int().min(0),
+});
+
 /** Fills in what did not exist yet. What was already wrong stays so, and is then refused. */
 function upgradeExport(file: unknown, format: number | undefined): unknown {
   if (!isRecord(file) || format === undefined || format < 1 || format >= exportFormat) return file;
   // Format 3 added the overlay of an image, and a Theme without one is complete.
   const themed = format === 1 ? withElementSurfaces(file) : file;
   const chosen = format < 4 ? withFixedBlocks(withServerChoices(themed)) : themed;
-  const integrated = format < 5 ? withoutIntegrations(chosen) : withoutCredentials(chosen);
-  return { ...integrated, format: exportFormat };
+  const integrated = format < 5 ? withoutIntegrations(chosen) : chosen;
+  const loggedIn = format === 5 ? withoutCredentials(integrated) : integrated;
+  // Format 7 added the Integrations of the Administrator.
+  return { ...loggedIn, integrations: [], format: exportFormat };
 }
 
 /** Format 2 gave each element of the Page a Surface of its own, and an image a way to fill. */
@@ -892,7 +918,9 @@ export const errorResponseSchema = z.object({
     "export-too-new",
     "icons-unreachable",
     "image-not-accepted",
+    "integration-in-use",
     "integration-not-accepted",
+    "integration-ready-made",
     "integration-too-new",
     "internal-error",
     "invalid-request",
@@ -909,6 +937,8 @@ export const errorResponseSchema = z.object({
     "wrong-password",
     "wrong-setup-code",
   ]),
+  /** Names of those that use an Integration, when that is why it cannot be deleted. */
+  services: z.array(z.string()).optional(),
 });
 
 export type Visit = z.infer<typeof visitSchema>;
@@ -931,6 +961,7 @@ export type ServerReport = z.infer<typeof serverReportSchema>;
 export type ServerTestRequest = z.infer<typeof serverTestRequestSchema>;
 export type ServerTest = z.infer<typeof serverTestSchema>;
 export type IntegrationTestRequest = z.infer<typeof integrationTestRequestSchema>;
+export type IntegrationDraftTestRequest = z.infer<typeof integrationDraftTestRequestSchema>;
 export type Block = z.infer<typeof blockSchema>;
 export type Page = z.infer<typeof pageSchema>;
 export type Surface = z.infer<typeof surfaceSchema>;
@@ -962,6 +993,7 @@ export type CustomCode = z.infer<typeof customCodeSchema>[number];
 export type Language = z.infer<typeof languageSchema>;
 export type Identity = z.infer<typeof identitySchema>;
 export type Appearance = z.infer<typeof appearanceSchema>;
+export type ImportResult = z.infer<typeof importResultSchema>;
 export type Export = z.infer<typeof exportSchema>;
 export type ThemeFile = z.infer<typeof themeFileSchema>;
 export type ImageType = (typeof imageTypes)[number];

@@ -3,11 +3,18 @@ import { eq } from "drizzle-orm";
 import { addressOf } from "../../integrations/address.ts";
 import type { IntegrationStore, IntegrationTarget } from "../../integrations/ports.ts";
 import { findReadyMadeIntegration, readyMadeIntegrations } from "../../integrations/ready-made.ts";
+import { findCustomIntegration, readCustomIntegrations } from "./custom-integration-store.ts";
 import type { AppDatabase } from "./open-database.ts";
 import { service, serviceIntegration } from "./schema.ts";
 
-/** What a Service chose is in the database, and the ready-made definitions come with Varanda. */
+/**
+ * What a Service chose and the Administrator's own definitions are in the database, and the
+ * ready-made ones come with Varanda.
+ */
 export function createIntegrationStore(database: AppDatabase): IntegrationStore {
+  const definitionOf = (id: string) =>
+    findReadyMadeIntegration(id)?.definition ?? findCustomIntegration(database, id);
+
   return {
     async findService(serviceId) {
       const row = database
@@ -19,7 +26,7 @@ export function createIntegrationStore(database: AppDatabase): IntegrationStore 
       if (!row) return undefined;
       const { integrationId, key, credentials, extraFields, hiddenFigures, hidesList } =
         row.service_integration;
-      const definition = findReadyMadeIntegration(integrationId)?.definition;
+      const definition = definitionOf(integrationId);
       if (!definition) return undefined;
       const { url, checkAddress, acceptsInvalidCertificate } = row.service;
       return {
@@ -37,10 +44,14 @@ export function createIntegrationStore(database: AppDatabase): IntegrationStore 
       };
     },
     async findDefinition(integrationId) {
-      return findReadyMadeIntegration(integrationId)?.definition;
+      return definitionOf(integrationId);
     },
     async list() {
-      return [...readyMadeIntegrations];
+      const own = database.transaction(readCustomIntegrations);
+      return [
+        ...readyMadeIntegrations,
+        ...own.map((integration) => ({ ...integration, testedVersion: null })),
+      ];
     },
   };
 }

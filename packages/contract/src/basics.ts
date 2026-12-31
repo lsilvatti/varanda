@@ -11,4 +11,10 @@ export const secretSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("typed"), text: z.string().min(1).max(200) }),
 ]);
 
+/** For what is only tried, and never looked up in what is stored. */
+export const transientSecretSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("none") }),
+  z.object({ kind: z.literal("typed"), text: z.string().min(1).max(200) }),
+]);
+
 export const areUnique = (values: string[]) => new Set(values).size === values.length;

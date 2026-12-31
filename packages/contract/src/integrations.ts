@@ -200,14 +200,20 @@ type DefinitionParts = {
   list?: unknown;
 };
 
-/** What no part can tell by itself: that it shows something, and asks only for its own fields. */
-const isConsistent = ({ extraFields, routes, figures, list }: DefinitionParts) =>
-  (figures.length > 0 || list !== undefined) &&
+const asksForItsOwnFields = ({
+  extraFields,
+  routes,
+}: Pick<DefinitionParts, "extraFields" | "routes">) =>
   routes.every(({ path }) =>
     [...path.matchAll(placeholders)].every(([, name]) =>
       extraFields.some((field) => field.name === name),
     ),
   );
+
+/** What no part can tell by itself: that it shows something, and asks only for its own fields. */
+const isConsistent = (definition: DefinitionParts) =>
+  (definition.figures.length > 0 || definition.list !== undefined) &&
+  asksForItsOwnFields(definition);
 
 const builtInIntegrationSchema = z
   .strictObject({
@@ -240,17 +246,28 @@ const integrationIdSchema = z
   .max(64)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
-/** All there are to choose from. The definitions are whole, so that their routes can be read first. */
-export const integrationsSchema = z.object({
-  integrations: z.array(
-    z.object({
-      id: integrationIdSchema,
-      /** The version of the program it was tried with. */
-      testedVersion: z.string(),
-      definition: integrationDefinitionSchema,
-    }),
-  ),
+export const integrationSchema = z.object({
+  id: integrationIdSchema,
+  /** The version of the program it was tried with. Null for the Administrator's own. */
+  testedVersion: z.string().nullable(),
+  definition: integrationDefinitionSchema,
 });
+
+/**
+ * All there are to choose from, the ready-made ones first. The definitions are whole, so that their
+ * routes can be read first.
+ */
+export const integrationsSchema = z.object({ integrations: z.array(integrationSchema) });
+
+/** One of the Administrator's own, as it is stored and exported. */
+export const storedIntegrationSchema = z.object({
+  // Never the name of a ready-made one, which it would then stand for.
+  id: z.uuid().lowercase(),
+  definition: customIntegrationSchema,
+});
+
+/** The name is the one wanted. A number is added when another Integration has it. */
+export const integrationCopyRequestSchema = z.object({ name: nameSchema.optional() });
 
 /**
  * For every definition that does not come with Varanda. Being ready-made is what allows a login
@@ -267,15 +284,44 @@ export function parseCustomIntegration(
   return parsed.success ? { content: parsed.data } : { refusal: "integration-not-accepted" };
 }
 
+/**
+ * The parts of a definition that a test needs. It may still show nothing, because the answers are
+ * where the figures are chosen from. The rest of it does not matter here, such as a name still to
+ * be written, but what decides where a key goes follows the same rules as always.
+ */
+export const integrationDraftSchema = z
+  .object({
+    key: z.discriminatedUnion("kind", customKeySchemas),
+    extraFields: definitionFields.extraFields,
+    routes: definitionFields.routes,
+    figures: definitionFields.figures,
+    list: definitionFields.list,
+  })
+  .refine(asksForItsOwnFields);
+
+export const extraFieldValuesSchema = z
+  .record(extraFieldNameSchema, z.string().trim().max(200))
+  .refine((values) => Object.keys(values).length <= maximumExtraFields);
+
+/** What each route answered, by its name and still as text, because reading JSON takes time. */
+const answersSchema = z
+  .record(identifierSchema, z.string())
+  .refine((answers) => Object.keys(answers).length <= maximumRoutes);
+
+/** Answers pasted by hand, and what to read from them. Nothing is asked. */
+export const integrationExampleTestRequestSchema = z.object({
+  answers: answersSchema,
+  figures: definitionFields.figures,
+  list: definitionFields.list,
+});
+
 /** What a Service adds to the definition, which has no address, key or value of its own. */
 export const serviceIntegrationSchema = z.object({
   integrationId: integrationIdSchema,
   /** Only for an Integration that asks for one. A login with a session has credentials instead. */
   key: secretSchema,
   credentials: z.partialRecord(credentialNameSchema, secretSchema),
-  extraFields: z
-    .record(extraFieldNameSchema, z.string().trim().max(200))
-    .refine((values) => Object.keys(values).length <= maximumExtraFields),
+  extraFields: extraFieldValuesSchema,
   hiddenFigures: z.array(figureIdSchema).max(maximumIntegrationFigures).refine(areUnique),
   hidesList: z.boolean(),
 });
@@ -411,7 +457,34 @@ export const integrationTestSchema = z.discriminatedUnion("isSuccessful", [
   z.object({ isSuccessful: z.literal(false), reason: failureSchema }),
 ]);
 
+/**
+ * What a Banner would show of a definition that is still being written. It is a report, so it can be
+ * shown as one, that also names each part that could not be read.
+ */
+export const integrationPreviewSchema = integrationReportSchema.extend({
+  /** Of the answers as a whole, such as one that is not JSON. Then no part was read. */
+  failure: failureSchema.nullable(),
+  /** By the identifier of the figure. */
+  figureFailures: z.record(figureIdSchema, failureSchema),
+  listFailure: failureSchema.nullable(),
+});
+
+export const integrationDraftTestSchema = z.discriminatedUnion("isSuccessful", [
+  /** The Service answered, which does not mean that everything could be read. */
+  z.object({
+    isSuccessful: z.literal(true),
+    answers: answersSchema,
+    preview: integrationPreviewSchema,
+  }),
+  z.object({ isSuccessful: z.literal(false), reason: failureSchema }),
+]);
+
 export type IntegrationDefinition = z.infer<typeof integrationDefinitionSchema>;
+export type Integration = z.infer<typeof integrationSchema>;
+export type StoredIntegration = z.infer<typeof storedIntegrationSchema>;
+export type IntegrationExampleTestRequest = z.infer<typeof integrationExampleTestRequestSchema>;
+export type IntegrationPreview = z.infer<typeof integrationPreviewSchema>;
+export type IntegrationDraftTest = z.infer<typeof integrationDraftTestSchema>;
 export type Integrations = z.infer<typeof integrationsSchema>;
 export type CustomIntegration = z.infer<typeof customIntegrationSchema>;
 export type IntegrationUnit = (typeof integrationUnits)[number];

@@ -4,8 +4,10 @@ import type {
   IntegrationFailure,
   Integrations,
   IntegrationTest,
+  Page,
   ServiceIntegration,
   SessionLogin,
+  StoredIntegration,
 } from "@varanda/contract";
 import type { Expressions } from "./results.ts";
 
@@ -97,7 +99,24 @@ export type IntegratedService = Pick<ServiceIntegration, "hiddenFigures" | "hide
 export interface IntegrationStore {
   /** Undefined also when the Service has no Integration. */
   findService(serviceId: string): Promise<IntegratedService | undefined>;
-  /** In the order in which they are offered. */
+  /** In the order in which they are offered: the ready-made ones, and then the others. */
   list(): Promise<Integrations["integrations"]>;
   findDefinition(integrationId: string): Promise<IntegrationDefinition | undefined>;
+}
+
+/** The Page goes along, because what a Service has depends on the definition it uses. */
+export type CustomIntegrationsState = {
+  /** In the order in which they were added. */
+  integrations: StoredIntegration[];
+  page: Page;
+};
+
+export type CustomIntegrationsChange = (state: CustomIntegrationsState) => CustomIntegrationsState;
+
+export interface CustomIntegrationStore {
+  /**
+   * Applies a change and saves the result. Must be atomic: neither the Integrations nor the Page
+   * may change in between, and nothing is saved when the change throws.
+   */
+  update(change: CustomIntegrationsChange): Promise<void>;
 }
