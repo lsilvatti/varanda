@@ -3,15 +3,22 @@ import {
   appearanceSchema,
   type City,
   type CustomCode,
+  type CustomIntegration,
   citiesSchema,
   type ErrorCode,
   type Export,
   errorResponseSchema,
   type Identity,
+  type IntegrationDraftTestRequest,
+  type IntegrationExampleTestRequest,
   type IntegrationTestRequest,
   iconSearchSchema,
   imageTypes,
+  importResultSchema,
+  integrationDraftTestSchema,
+  integrationPreviewSchema,
   integrationReportSchema,
+  integrationSchema,
   integrationsSchema,
   integrationTestSchema,
   type Language,
@@ -40,10 +47,12 @@ import { z } from "zod";
 
 export class ApiError extends Error {
   readonly code: ErrorCode;
+  readonly services: string[] | undefined;
 
-  constructor(code: ErrorCode) {
+  constructor(code: ErrorCode, services?: string[]) {
     super(code);
     this.code = code;
+    this.services = services;
   }
 }
 
@@ -68,7 +77,10 @@ async function request(method: Method, path: string, body?: unknown) {
   });
   if (!response.ok) {
     const failure = errorResponseSchema.safeParse(await response.json().catch(() => undefined));
-    throw new ApiError(failure.success ? failure.data.error : "internal-error");
+    throw new ApiError(
+      failure.success ? failure.data.error : "internal-error",
+      failure.success ? failure.data.services : undefined,
+    );
   }
   return response;
 }
@@ -94,8 +106,21 @@ export const fetchIntegrationReport = (id: string) =>
   send("GET", `/api/services/${id}/figures`, integrationReportSchema);
 
 export const fetchIntegrations = () => send("GET", "/api/integrations", integrationsSchema);
+export const addIntegration = (body: CustomIntegration) =>
+  send("POST", "/api/integrations", integrationSchema, body);
+export const updateIntegration = (id: string, body: CustomIntegration) =>
+  send("PUT", `/api/integrations/${id}`, integrationSchema, body);
+export const duplicateIntegration = (id: string, name?: string) =>
+  send("POST", `/api/integrations/${id}/duplicate`, integrationSchema, name ? { name } : {});
+export const deleteIntegration = (id: string) =>
+  send("DELETE", `/api/integrations/${id}`, z.object({}));
 export const testIntegration = (body: IntegrationTestRequest) =>
   send("POST", "/api/integration-tests", integrationTestSchema, body);
+/** Of a definition still being written. The server keeps nothing of either. */
+export const testIntegrationDraft = (body: IntegrationDraftTestRequest) =>
+  send("POST", "/api/integration-draft-tests", integrationDraftTestSchema, body);
+export const testIntegrationExample = (body: IntegrationExampleTestRequest) =>
+  send("POST", "/api/integration-example-tests", integrationPreviewSchema, body);
 
 export const fetchSettings = () => send("GET", "/api/settings", settingsSchema);
 export const saveSettings = (body: Settings) => send("PUT", "/api/settings", settingsSchema, body);
@@ -104,7 +129,7 @@ export const fetchVisit = () => send("GET", "/api/visit", visitSchema);
 
 /** As a file, because it is only saved and never looked into. */
 export const fetchExport = async () => (await request("GET", "/api/export")).blob();
-export const importExport = (body: Export) => send("POST", "/api/import", z.object({}), body);
+export const importExport = (body: Export) => send("POST", "/api/import", importResultSchema, body);
 
 export const fetchAppearance = () => send("GET", "/api/appearance", appearanceSchema);
 export const chooseTheme = (body: ThemeChoice) =>

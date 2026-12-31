@@ -4,16 +4,17 @@ import { integrationReportsQueryKey } from "../integrations/use-integration-repo
 import { serversQueryKey } from "../servers/use-server-report.ts";
 import { statusesQueryKey } from "./use-statuses.ts";
 
-const queryKey = ["page"];
+export const pageQueryKey = ["page"];
 
-export const usePage = (enabled = true) => useQuery({ queryKey, queryFn: fetchPage, enabled });
+export const usePage = (enabled = true) =>
+  useQuery({ queryKey: pageQueryKey, queryFn: fetchPage, enabled });
 
 export function usePageSave() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: savePage,
     onSuccess: (page) => {
-      queryClient.setQueryData(queryKey, page);
+      queryClient.setQueryData(pageQueryKey, page);
       queryClient.invalidateQueries({ queryKey: statusesQueryKey });
       queryClient.invalidateQueries({ queryKey: serversQueryKey });
       queryClient.invalidateQueries({ queryKey: integrationReportsQueryKey });

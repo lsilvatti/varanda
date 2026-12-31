@@ -19,7 +19,8 @@ export function ImportDialog({ file, settings, onClose }: Props) {
     // A new document, because everything on the screen came from the previous Configuration.
     onSuccess: () => window.location.assign("/"),
   });
-  const { groups, services, servers, withoutPassword, withoutKey, ...rest } = summaryOf(file);
+  const { groups, services, servers, integrations, withoutPassword, withoutKey, ...rest } =
+    summaryOf(file);
   const { hasJavaScript, openNetworks, trustedProxies } = rest;
   const exportedAt = new Date(file.exportedAt).toLocaleString(i18n.language, {
     dateStyle: "long",
@@ -32,7 +33,7 @@ export function ImportDialog({ file, settings, onClose }: Props) {
       <form method="dialog" className="flex flex-col gap-4">
         <div className="varanda-import-summary">
           <p>{t("import.exportedAt", { exportedAt })}</p>
-          <p>{t("import.content", { groups, services, servers })}</p>
+          <p>{t("import.content", { groups, services, servers, integrations })}</p>
         </div>
         <p>{t("import.replaces")}</p>
         {hasWarnings && (

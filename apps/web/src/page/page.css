@@ -1581,4 +1581,45 @@
     inset: auto 0 -0.5rem;
     height: 0.375rem;
   }
+
+  /* Live Banner preview, inline expression feedback and syntax help inside the Integration editor. */
+  .varanda-integration-reading {
+    min-width: 0;
+    max-width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--varanda-line);
+    border-radius: var(--varanda-panel-radius);
+    background-color: var(--varanda-background);
+
+    & .varanda-service-name {
+      cursor: default;
+
+      &::after {
+        display: none;
+      }
+      &:hover {
+        text-decoration: none;
+      }
+    }
+  }
+
+  .varanda-expression-feedback {
+    min-width: 0;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  .varanda-syntax-help {
+    & code {
+      display: inline-block;
+      max-width: 100%;
+      padding: 0.125rem 0.375rem;
+      border: 1px solid var(--varanda-line);
+      border-radius: 0.375rem;
+      background-color: var(--varanda-field);
+      font-family: ui-monospace, monospace;
+      font-size: 0.8125rem;
+      overflow-wrap: anywhere;
+    }
+  }
 }

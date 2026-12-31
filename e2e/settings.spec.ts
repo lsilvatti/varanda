@@ -427,7 +427,7 @@ for (const [width, height] of [
     await expect(title).toHaveText("Settings");
 
     const links = nav.getByRole("link");
-    await expect(links).toHaveCount(6);
+    await expect(links).toHaveCount(7);
     for (const link of await links.all()) {
       expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
@@ -496,7 +496,14 @@ for (const width of [320, 390, 768, 1024, 1440]) {
       );
     await name.fill("   ");
 
-    for (const section of ["Page", "Access without login", "Theme", "Custom code", "Export"]) {
+    for (const section of [
+      "Page",
+      "Access without login",
+      "Theme",
+      "Integrations",
+      "Custom code",
+      "Export",
+    ]) {
       await openSection(page, section);
       await expect(name).toBeHidden();
       expect(await isWithinTheWindow(), section).toBe(true);
@@ -594,8 +601,9 @@ test("keeps heading hierarchy, choice option height and Create a Theme layout ac
   }
 
   await openSection(page, "Page");
+  // Those of the other sections are hidden, and have no height.
   const choiceHeights = await page
-    .locator(".varanda-choice-option")
+    .locator(".varanda-choice-option:visible")
     .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
   expect(choiceHeights.length).toBeGreaterThan(0);
   for (const height of choiceHeights) {

@@ -65,7 +65,7 @@ The smaller of the two ways a Service can appear on the Page: a square with its 
 _Avoid_: Cube, bookmark
 
 **Integration**:
-Varanda's knowledge of how to read figures, and optionally one list, from one kind of Service, such as the number of films in Jellyfin. It is data, not code, and has no address or key of its own: those belong to each Service that uses it.
+Varanda's knowledge of how to read figures, and optionally one list, from one kind of Service, such as the number of films in Jellyfin. It is data, not code, and has no address or key of its own: those belong to each Service that uses it. Ready-made ones come with Varanda, and the Administrator can add others.
 _Avoid_: Plugin, widget, connector
 
 **Status**:

@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import {
   type IntegrationDefinition,
   type IntegrationTest,
@@ -12,7 +12,7 @@ import {
 } from "@varanda/contract";
 import { type Ref, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { fetchIntegrations, testIntegration } from "../api.ts";
+import { testIntegration } from "../api.ts";
 import {
   Button,
   CheckboxField,
@@ -31,6 +31,7 @@ import {
   isSavedConnection,
 } from "./service-connection.ts";
 import { useIntegrationFailure, useRecordIntegrationTest } from "./use-integration-report.ts";
+import { useIntegrations } from "./use-integrations.ts";
 
 type Props = {
   service: Service;
@@ -39,10 +40,6 @@ type Props = {
   /** The action tells which changes are undone together. */
   onChange: (values: Partial<Service>, action: string) => void;
 };
-
-/** They come with Varanda, so they do not change while it runs. */
-const useIntegrations = () =>
-  useQuery({ queryKey: ["integrations"], queryFn: fetchIntegrations, staleTime: Infinity });
 
 /** Which Integration the Service has, and where it is asked. */
 export function IntegrationPicker({ service, saved, onChange }: Props) {

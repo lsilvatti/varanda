@@ -238,7 +238,14 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | ----------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------- |
 | `varanda-button`              | Button, or a link that looks like one                                        | `data-variant`, `data-shape`, `aria-disabled` |
 | `varanda-field`               | A label, control, help and error                                             |                                               |
+| `varanda-answer-picker`       | What a value chosen in an answer will fill, above the answers of a test      |                                               |
 | `varanda-integration-choices` | What an Integration shows, in the editor, each beside the value a test found |                                               |
+| `varanda-integration-form`    | Window that creates or edits an Integration                                  |                                               |
+| `varanda-definition-row`      | One route, extra field or figure in it                                       | `data-dragged`                                |
+| `varanda-integration-tester`  | Fields in it that try the Integration, which are never saved                 |                                               |
+| `varanda-integration-reading` | Live Banner preview of what a test read                                      |                                               |
+| `varanda-expression-feedback` | Live formatted result or error beside an expression field                    | `data-state`                                  |
+| `varanda-syntax-help`         | Collapsed JMESPath syntax reference inside the Integration editor            | `open`                                        |
 | `varanda-label`               | The label                                                                    |                                               |
 | `varanda-input`               | The control: text, list, color, file and so on                               | `aria-invalid`                                |
 | `varanda-color`               | Picker of a color, its `#RRGGBB` text and the swatches                       |                                               |
@@ -257,6 +264,14 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-disclosure-label`    | What opens them                                                              |                                               |
 | `varanda-disclosure-content`  | The fields                                                                   |                                               |
 | `varanda-disclosure-mark`     | Dot on a closed one that has something set inside                            |                                               |
+| `varanda-tree`                | Nested items to choose from, as the fields of an answer                      |                                               |
+| `varanda-tree-item`           | One of them, with what is below it                                           | `aria-expanded`                               |
+| `varanda-tree-row`            | Its own line                                                                 |                                               |
+| `varanda-tree-toggle`         | Arrow that opens and closes it                                               |                                               |
+| `varanda-tree-name`           | Name, value and mark, together                                               |                                               |
+| `varanda-tree-label`          | The name                                                                     |                                               |
+| `varanda-tree-value`          | The value                                                                    |                                               |
+| `varanda-tree-mark`           | What else is known of it, as the array that is the list                      |                                               |
 | `varanda-panel`               | Surface around related things                                                | `hidden`                                      |
 | `varanda-plate`               | Small surface behind a short text, as a Group's name                         |                                               |
 | `varanda-bar`                 | Strip at the top, with the search or a screen's title                        |                                               |

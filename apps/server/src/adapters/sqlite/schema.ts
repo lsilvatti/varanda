@@ -1,5 +1,6 @@
 import type {
   CredentialName,
+  CustomIntegration,
   Header,
   ImageType,
   Language,
@@ -137,6 +138,12 @@ export const serviceIntegration = sqliteTable("service_integration", {
     .notNull(),
   hiddenFigures: text("hidden_figures", { mode: "json" }).$type<string[]>().notNull(),
   hidesList: integer("hides_list", { mode: "boolean" }).notNull(),
+});
+
+/** Those of the Administrator. The ready-made ones come with Varanda. */
+export const customIntegration = sqliteTable("custom_integration", {
+  id: text().primaryKey(),
+  definition: text({ mode: "json" }).$type<CustomIntegration>().notNull(),
 });
 
 /** Has no foreign key: a Check may finish just after its Service was deleted. */

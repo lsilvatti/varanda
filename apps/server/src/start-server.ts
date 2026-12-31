@@ -18,6 +18,8 @@ import { readConfig } from "./config.ts";
 import { createConfigurations } from "./configuration/configuration.ts";
 import type { ConfigurationStore } from "./configuration/ports.ts";
 import { createIcons } from "./icons/icons.ts";
+import { createCustomIntegrations } from "./integrations/custom-integrations.ts";
+import { createIntegrationDrafts } from "./integrations/drafts.ts";
 import { createIntegrations } from "./integrations/integrations.ts";
 import { createVisits } from "./network/visits.ts";
 import type { PageStore } from "./page/ports.ts";
@@ -79,6 +81,10 @@ export async function startServer({ host, adaptAuth = (auth) => auth }: Options 
     },
   };
 
+  const asking = {
+    fetchAnswers: createIntegrationRoutes({ logger }),
+    readAnswers: createExpressions(),
+  };
   const app = createApp({
     ...storage,
     auth,
@@ -92,10 +98,11 @@ export async function startServer({ host, adaptAuth = (auth) => auth }: Options 
     integrations: createIntegrations({
       ...storage,
       ...createSessionLogins({ logger }),
-      fetchAnswers: createIntegrationRoutes({ logger }),
-      readAnswers: createExpressions(),
+      ...asking,
       clock,
     }),
+    customIntegrations: createCustomIntegrations(storage),
+    integrationDrafts: createIntegrationDrafts(asking),
     weather: createWeather({ weatherSource: createOpenMeteo(), clock }),
     webDirectory: join(import.meta.dirname, "../../web/dist"),
     logger,

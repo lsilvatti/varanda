@@ -242,11 +242,16 @@ function textOf(secret: Secret | undefined, stored: string | null | undefined) {
 export const canShareKey = (one: IntegrationTarget, other: IntegrationTarget) =>
   one.integrationId === other.integrationId &&
   isSameOrigin(one.address, other.address) &&
-  isDeepStrictEqual(one.definition.key, other.definition.key) &&
-  isDeepStrictEqual(one.definition.routes, other.definition.routes);
+  sendsKeyAlike(one.definition, other.definition);
+
+type KeyUse = Pick<IntegrationDefinition, "key" | "routes">;
+
+/** Whether both send the key in the same way, to the same routes. */
+export const sendsKeyAlike = (one: KeyUse, other: KeyUse) =>
+  isDeepStrictEqual(one.key, other.key) && isDeepStrictEqual(one.routes, other.routes);
 
 /** Undefined when one is needed and there is none. */
-function sentKey(
+export function sentKey(
   placement: Exclude<IntegrationDefinition["key"], { kind: "session" }>,
   text: string | null,
 ) {
@@ -265,7 +270,10 @@ function credentialsFor(login: SessionLogin, all: IntegrationTarget["credentials
   return credentials;
 }
 
-const filledIn = ({ extraFields }: IntegrationDefinition, values: Record<string, string>) =>
+export const filledIn = (
+  { extraFields }: Pick<IntegrationDefinition, "extraFields">,
+  values: Record<string, string>,
+) =>
   Object.fromEntries(
     extraFields.flatMap(({ name, default: usual }) => {
       const value = values[name] || usual;

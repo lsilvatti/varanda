@@ -11,6 +11,8 @@ import type { Passwords } from "./auth/ports.ts";
 import { createConfigurations } from "./configuration/configuration.ts";
 import { createIcons } from "./icons/icons.ts";
 import type { IconSource } from "./icons/ports.ts";
+import { createCustomIntegrations } from "./integrations/custom-integrations.ts";
+import { createIntegrationDrafts } from "./integrations/drafts.ts";
 import { createIntegrations } from "./integrations/integrations.ts";
 import type { FetchAnswers } from "./integrations/ports.ts";
 import { createVisits } from "./network/visits.ts";
@@ -111,12 +113,12 @@ export function createTestApp() {
   const dependencies = { ...storage, passwords: fastPasswords, clock: () => new Date(time) };
   const icons = createIcons({ ...dependencies, iconSource: fakeIconSource });
   const servers = createServers({ ...dependencies, readFigures: fakeGlances });
+  const asking = { fetchAnswers: fakePortainer, readAnswers: createExpressions() };
   const integrations = createIntegrations({
     ...dependencies,
-    fetchAnswers: fakePortainer,
+    ...asking,
     logIn: async () => ({ isSuccessful: false, reason: "wrong-key" }),
     logOut: async () => {},
-    readAnswers: createExpressions(),
   });
   const weather = createWeather({ ...dependencies, weatherSource: fakeWeatherSource });
   const setupCode = "ABCD-EFGH-JKMN";
@@ -137,6 +139,8 @@ export function createTestApp() {
       monitor,
       servers,
       integrations,
+      customIntegrations: createCustomIntegrations(storage),
+      integrationDrafts: createIntegrationDrafts(asking),
       weather,
       webDirectory,
       logger,

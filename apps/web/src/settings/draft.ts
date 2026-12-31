@@ -106,7 +106,7 @@ const sectionOf: { [Name in Part]: Record<keyof Values[Name], Section> } = {
     opensInNewTab: "page",
     temperatureUnit: "page",
     checkIntervalInSeconds: "page",
-    integrationIntervalInSeconds: "page",
+    integrationIntervalInSeconds: "integrations",
     openNetworks: "networks",
     trustedProxies: "networks",
     customJavaScript: "customCode",

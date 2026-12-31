@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import {
   type Appearance,
   codeLength,
-  integrationIntervalChoices,
+  type Integration,
   type Language,
   languageSchema,
   maximumCodeLength,
@@ -15,7 +15,14 @@ import {
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router";
-import { ApiError, addTheme, deleteTheme, updateTheme } from "../api.ts";
+import {
+  ApiError,
+  addTheme,
+  deleteIntegration,
+  deleteTheme,
+  duplicateIntegration,
+  updateTheme,
+} from "../api.ts";
 import {
   Button,
   CheckboxField,
@@ -29,6 +36,9 @@ import {
   SelectField,
   SideMenu,
 } from "../components/index.ts";
+import { type EditedIntegration, IntegrationForm } from "../integrations/integration-form.tsx";
+import { useIntegrationChange, useIntegrations } from "../integrations/use-integrations.ts";
+import { usePage } from "../page/use-page.ts";
 import {
   addressOf,
   isSettingsAddress,
@@ -58,6 +68,8 @@ import {
 } from "./draft.ts";
 import { ExportPanel } from "./export-panel.tsx";
 import { ImageField, useImageUrl } from "./image-field.tsx";
+import { IntegrationFields, servicesUsingIntegrations } from "./integration-fields.tsx";
+import { IntegrationViewDialog } from "./integration-view-dialog.tsx";
 import { isOnlySpaces } from "./names.ts";
 import { NetworkFields } from "./network-fields.tsx";
 import { withTypedAdded } from "./networks.ts";
@@ -80,10 +92,6 @@ const engineNames: Record<Settings["searchEngine"], string> = {
   brave: "Brave Search",
   startpage: "Startpage",
 };
-
-/** Those offered, and the saved one when an Import brought another. */
-const intervalOptions = (chosen: number) =>
-  [...new Set([...integrationIntervalChoices, chosen])].sort((one, other) => one - other);
 
 export function SettingsScreen() {
   const { t } = useTranslation();
@@ -124,12 +132,24 @@ function SettingsForm({ settings, appearance }: FormProps) {
   // Held by the code dialog, outside the draft, until it is applied.
   const [hasTypedCode, setHasTypedCode] = useState(false);
   const [hasThemeChanges, setHasThemeChanges] = useState(false);
+  const [hasIntegrationChanges, setHasIntegrationChanges] = useState(false);
   // A new Theme has a source to start from. One being edited has its own identifier.
   const [openThemeForm, setOpenThemeForm] = useState<
     { editedId: ThemeId } | { sourceId: ThemeId; name: string }
   >();
   const [deletingTheme, setDeletingTheme] = useState<Theme>();
+  // Empty for a new one. As it was when opened, because it is what the changes are told against.
+  const [openIntegrationForm, setOpenIntegrationForm] = useState<{ edited?: EditedIntegration }>();
+  const [viewedIntegration, setViewedIntegration] = useState<Integration>();
+  const [deletingIntegration, setDeletingIntegration] = useState<Integration>();
+  const integrationsQuery = useIntegrations();
+  const page = usePage().data;
+  const servicesByIntegration = servicesUsingIntegrations(page);
   const removeTheme = useAppearanceChange(deleteTheme);
+  const copyIntegration = useIntegrationChange(({ id, name }: { id: string; name: string }) =>
+    duplicateIntegration(id, name),
+  );
+  const removeIntegration = useIntegrationChange(deleteIntegration);
   const exportTheme = useMutation({ mutationFn: downloadTheme });
   const addFromFile = useAppearanceChange(importTheme);
   const editedTheme = appearance.themes.find(
@@ -152,6 +172,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
     page: t("settings.page"),
     networks: t("networks.title"),
     theme: t("theme.title"),
+    integrations: t("integrations.title"),
     customCode: t("customCode.title"),
     export: t("export.title"),
   };
@@ -189,7 +210,8 @@ function SettingsForm({ settings, appearance }: FormProps) {
   const isMarked = (section: Section) =>
     changed.includes(section) ||
     (section === "customCode" && hasTypedCode) ||
-    (section === "theme" && hasThemeChanges);
+    (section === "theme" && hasThemeChanges) ||
+    (section === "integrations" && hasIntegrationChanges);
 
   function update(values: Partial<Draft>) {
     setDraft((current) => ({ ...current, ...values }));
@@ -202,6 +224,21 @@ function SettingsForm({ settings, appearance }: FormProps) {
     removeTheme.reset();
     exportTheme.reset();
     addFromFile.reset();
+  }
+
+  /** What the last action on an Integration led to no longer matters once another one starts. */
+  function clearIntegrationResults() {
+    copyIntegration.reset();
+    removeIntegration.reset();
+  }
+
+  function handleDuplicateIntegration(integration: Integration) {
+    clearIntegrationResults();
+    setViewedIntegration(undefined);
+    copyIntegration.mutate({
+      id: integration.id,
+      name: t("integrations.copyName", { name: integration.definition.name }),
+    });
   }
 
   function discard() {
@@ -290,7 +327,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
       }}
     >
       <LeaveGuard
-        isChanged={isChanged || hasTypedCode || hasThemeChanges}
+        isChanged={isChanged || hasTypedCode || hasThemeChanges || hasIntegrationChanges}
         staysAt={isSettingsAddress}
       />
       {!isKnown && <Navigate to="/settings" replace />}
@@ -411,20 +448,6 @@ function SettingsForm({ settings, appearance }: FormProps) {
                 />
                 <ChoiceField
                   className="max-w-xs"
-                  label={t("settings.integrationInterval")}
-                  help={t("settings.integrationIntervalHelp")}
-                  options={intervalOptions(draft.integrationInterval).map((seconds) => ({
-                    value: String(seconds),
-                    label:
-                      seconds < 60 || seconds % 60 !== 0
-                        ? t("settings.seconds", { seconds })
-                        : t("settings.minutes", { minutes: seconds / 60 }),
-                  }))}
-                  value={String(draft.integrationInterval)}
-                  onChange={(seconds) => update({ integrationInterval: Number(seconds) })}
-                />
-                <ChoiceField
-                  className="max-w-xs"
                   label={t("settings.temperatureUnit")}
                   options={temperatureUnits.map((value) => ({
                     value,
@@ -484,6 +507,39 @@ function SettingsForm({ settings, appearance }: FormProps) {
                 onDeleteTheme={(theme) => {
                   clearThemeResults();
                   setDeletingTheme(theme);
+                }}
+              />
+            </Panel>
+            <Panel {...attributesOf("integrations")}>
+              {failureIn("integrations")}
+              <IntegrationFields
+                draft={draft}
+                integrations={integrationsQuery.data?.integrations}
+                query={integrationsQuery}
+                servicesByIntegration={servicesByIntegration}
+                error={copyIntegration.error ?? removeIntegration.error}
+                duplicatedName={copyIntegration.data?.definition.name}
+                isDuplicating={copyIntegration.isPending}
+                isDeleting={removeIntegration.isPending}
+                onChange={update}
+                onCreateIntegration={() => {
+                  clearIntegrationResults();
+                  setOpenIntegrationForm({});
+                }}
+                onViewIntegration={(integration) => {
+                  clearIntegrationResults();
+                  setViewedIntegration(integration);
+                }}
+                onEditIntegration={({ id, definition }) => {
+                  // The ready-made ones have no way to be edited.
+                  if (definition.origin === "builtin") return;
+                  clearIntegrationResults();
+                  setOpenIntegrationForm({ edited: { id, definition } });
+                }}
+                onDuplicateIntegration={handleDuplicateIntegration}
+                onDeleteIntegration={(integration) => {
+                  clearIntegrationResults();
+                  setDeletingIntegration(integration);
                 }}
               />
             </Panel>
@@ -549,6 +605,39 @@ function SettingsForm({ settings, appearance }: FormProps) {
             removeTheme.mutate(id, {
               onSuccess: () => setDraft((current) => withoutTheme(current, id)),
             });
+          }}
+        />
+      )}
+      {viewedIntegration && (
+        <IntegrationViewDialog
+          integration={viewedIntegration}
+          isDuplicating={copyIntegration.isPending}
+          onDuplicate={handleDuplicateIntegration}
+          onClose={() => setViewedIntegration(undefined)}
+        />
+      )}
+      {openIntegrationForm && (
+        <IntegrationForm
+          edited={openIntegrationForm.edited}
+          usedBy={
+            page && openIntegrationForm.edited
+              ? (servicesByIntegration.get(openIntegrationForm.edited.id) ?? [])
+              : undefined
+          }
+          onClose={() => setOpenIntegrationForm(undefined)}
+          onChangedChange={setHasIntegrationChanges}
+        />
+      )}
+      {deletingIntegration && (
+        <ConfirmDialog
+          title={t("actions.confirmDelete", { name: deletingIntegration.definition.name })}
+          confirmLabel={t("actions.confirm")}
+          cancelLabel={t("actions.cancel")}
+          onCancel={() => setDeletingIntegration(undefined)}
+          onConfirm={() => {
+            const { id } = deletingIntegration;
+            setDeletingIntegration(undefined);
+            removeIntegration.mutate(id);
           }}
         />
       )}

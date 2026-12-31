@@ -21,9 +21,10 @@ const format2 = readFormat(2);
 const format3 = readFormat(3);
 const format4 = readFormat(4);
 const format5 = readFormat(5);
-const example: Export = readFormat(6);
+const format6 = readFormat(6);
+const example: Export = readFormat(7);
 
-type OlderFile = Omit<Export, "page" | "settings"> & {
+type OlderFile = Omit<Export, "page" | "settings" | "integrations"> & {
   page: { blocks: { services?: object[] }[] };
   settings: object;
 };
@@ -163,6 +164,38 @@ test("an Export of format 5 still imports, and its Integrations have no login", 
   expect(exported.settings).toEqual(format5.settings);
 });
 
+test("an Export of format 6 still imports, and brings no Integrations of its own", async () => {
+  await importFile(example).expect(200, { integrations: 2 });
+  await importFile(format6).expect(200, { integrations: 0 });
+
+  const exported = await readExport();
+  expect(exported).toMatchObject({
+    ...format6,
+    format: exportFormat,
+    integrations: [],
+    images: expect.any(Array),
+  });
+});
+
+test("the Administrator's own Integrations come back with the Services that use them", async () => {
+  await importFile(example).expect(200);
+  await send("post", "/integrations", example.integrations[0]?.definition ?? {}).expect(201);
+  const [backups] = example.integrations;
+
+  await importFile(example).expect(200);
+
+  // In the same order, and without the one that was only here.
+  expect((await readExport()).integrations).toEqual(example.integrations);
+  const { body } = await send("get", "/integrations").expect(200);
+  expect(body.integrations.slice(-2)).toEqual(
+    example.integrations.map((integration) => ({ ...integration, testedVersion: null })),
+  );
+  const remove = await request(context.app)
+    .delete(`/api/integrations/${backups?.id}`)
+    .set("Cookie", cookie);
+  expect(remove.body).toEqual({ error: "integration-in-use", services: ["Backups"] });
+});
+
 test("an installation that nobody changed can be exported and imported", async () => {
   const untouched = await readExport();
   expect(untouched.images).toEqual([]);
@@ -220,7 +253,7 @@ test("no key or login of an Integration leaves in an Export, nor survives an Imp
     (await send("get", `/services/${portainer?.id}/figures`).expect(200)).body.failure;
   expect(await failure()).toBeNull();
   const kinds = JSON.stringify((await send("get", "/page")).body).match(/"stored"/g);
-  expect(kinds).toHaveLength(4);
+  expect(kinds).toHaveLength(5);
 
   const exported = await readExport();
   expect(JSON.stringify(exported)).not.toMatch(/secret|"stored"/);
@@ -255,6 +288,15 @@ test("a file with any mistake changes nothing", async () => {
   const [first] = example.images;
   const { appearance, settings } = example;
 
+  const withOwn = (definition: object, values: object = {}) => ({
+    ...example,
+    integrations: example.integrations.map((integration) => ({
+      ...integration,
+      definition: { ...integration.definition, ...definition },
+      ...values,
+    })),
+  });
+
   const refused: [object, string][] = [
     [{ ...example, format: exportFormat + 1, page: "unknown" }, "export-too-new"],
     [{ name: "another program" }, "export-not-accepted"],
@@ -263,6 +305,14 @@ test("a file with any mistake changes nothing", async () => {
     // Only an older file may lack what did not exist yet.
     [{ ...format4, format: exportFormat }, "export-not-accepted"],
     [{ ...example, images: [...example.images, first] }, "export-not-accepted"],
+    [{ ...example, integrations: undefined }, "export-not-accepted"],
+    [withOwn({}, { id: "portainer" }), "export-not-accepted"],
+    [withOwn({ origin: "builtin" }), "export-not-accepted"],
+    [withOwn({ key: { kind: "session", login: "pi-hole" } }), "export-not-accepted"],
+    [
+      { ...example, integrations: [...example.integrations, ...example.integrations] },
+      "export-not-accepted",
+    ],
     [
       {
         ...example,

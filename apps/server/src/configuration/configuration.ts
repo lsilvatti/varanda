@@ -1,6 +1,7 @@
 import {
   type Export,
   exportFormat,
+  type ImportResult,
   mapSecrets,
   type Page,
   parseExport,
@@ -19,13 +20,14 @@ export type Configurations = ReturnType<typeof createConfigurations>;
 
 export const createConfigurations = ({ configurationStore, clock }: Dependencies) => ({
   async createExport(): Promise<Export> {
-    const { page, settings, appearance, images } = await configurationStore.read();
+    const { page, settings, appearance, integrations, images } = await configurationStore.read();
     return {
       format: exportFormat,
       exportedAt: clock().toISOString(),
       page: withoutSecrets(page),
       settings: settings ?? defaultSettings,
       appearance,
+      integrations,
       images: images.map(({ id, type, content }) => ({
         id,
         type,
@@ -34,18 +36,20 @@ export const createConfigurations = ({ configurationStore, clock }: Dependencies
     };
   },
 
-  async importFile(file: unknown) {
+  async importFile(file: unknown): Promise<ImportResult> {
     const parsed = parseExport(file);
     if ("refusal" in parsed) throw new RefusedError(parsed.refusal);
-    const { page, settings, appearance, images } = parsed.content;
+    const { page, settings, appearance, integrations, images } = parsed.content;
     requirePrivateNetworks(settings);
     await configurationStore.replace({
       // Keeping a stored one would send it to whatever address the file has for that Server or Service.
       page: withoutSecrets(page),
       settings,
       appearance,
+      integrations,
       images: images.map((image) => ({ ...image, content: Buffer.from(image.content, "base64") })),
     });
+    return { integrations: integrations.length };
   },
 });
 

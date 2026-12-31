@@ -1,10 +1,12 @@
-import type { Appearance, Page, Settings } from "@varanda/contract";
+import type { Appearance, Page, Settings, StoredIntegration } from "@varanda/contract";
 import type { Image } from "../appearance/ports.ts";
 
 export type Configuration = {
   page: Page;
   settings: Settings;
   appearance: Appearance;
+  /** The Administrator's own. */
+  integrations: StoredIntegration[];
   /** Those in use. */
   images: (Image & { id: string })[];
 };

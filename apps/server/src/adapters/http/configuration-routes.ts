@@ -16,9 +16,9 @@ export function createConfigurationRoutes(configurations: Configurations) {
   });
 
   router.post(importPath, receiveExport, async (request, response) => {
-    await configurations.importFile(request.body);
+    const result = await configurations.importFile(request.body);
     request.log.info("Configuration imported");
-    response.json({});
+    response.json(result);
   });
 
   return router;

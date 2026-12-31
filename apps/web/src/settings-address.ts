@@ -11,6 +11,7 @@ const sectionNames = {
   page: "page",
   networks: "access",
   theme: "themes",
+  integrations: "integrations",
   customCode: "code",
   export: "export",
 } as const;

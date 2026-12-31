@@ -654,6 +654,212 @@
       "belowAa": "Abaixo de AA"
     }
   },
+  "integrations": {
+    "title": "Integrações",
+    "ownHelp": "As integrações que você criar, editar, duplicar ou excluir aqui são salvas na hora.",
+    "readyMade": "Prontas",
+    "own": "Suas integrações",
+    "ownEmpty": "Ainda não há integrações próprias. Crie uma, ou duplique uma pronta para personalizá-la.",
+    "origins": {
+      "builtin": "Varanda",
+      "created": "Criada aqui",
+      "imported": "Importada"
+    },
+    "view": "Ver",
+    "viewNamed": "Ver {{name}}",
+    "duplicate": "Duplicar",
+    "duplicateNamed": "Duplicar {{name}}",
+    "copyName": "Cópia de {{name}}",
+    "duplicated": "{{name}} foi adicionada.",
+    "inUseBy": "Não pode ser excluída enquanto usada por {{services, list}}.",
+    "readOnlyHelp": "Esta integração vem com a Varanda e não pode ser editada. Duplique-a para alterar uma cópia.",
+    "details": {
+      "key": "Autenticação",
+      "keyNone": "Nenhuma",
+      "keyHeader": "Cabeçalho {{name}}: {{pattern}}",
+      "keyQuery": "Parâmetro de consulta {{name}}",
+      "keySession": "Login com sessão",
+      "extraFields": "Campos extras",
+      "routes": "Rotas",
+      "figures": "Números",
+      "list": "Lista",
+      "rows": "Itens",
+      "title": "Título",
+      "detail": "Detalhe",
+      "progress": "Progresso",
+      "default": "Padrão: {{value}}"
+    },
+    "create": "Criar uma integração",
+    "units": {
+      "number": "Número",
+      "percentage": "Porcentagem, de 0 a 100",
+      "fraction": "Porcentagem, de 0 a 1",
+      "bytes": "Bytes",
+      "bytes-per-second": "Bytes por segundo",
+      "duration": "Duração, em segundos",
+      "text": "Texto"
+    },
+    "editor": {
+      "tabs": {
+        "label": "Partes da integração",
+        "connection": "Conexão"
+      },
+      "name": "Nome da integração",
+      "key": "Como a chave é enviada",
+      "keyHelp": "A chave em si é de cada serviço, e é digitada nele.",
+      "keyKinds": {
+        "header": "Cabeçalho",
+        "query": "No endereço",
+        "none": "Sem chave"
+      },
+      "headerName": "Nome do cabeçalho",
+      "pattern": "Valor do cabeçalho",
+      "patternHelp": "{key} representa a chave, como em Bearer {key}.",
+      "parameterName": "Nome do parâmetro",
+      "routesHelp": "Cada uma é pedida com GET, abaixo do endereço do serviço, e deve responder em JSON. As expressões encontram a resposta pelo nome da rota.",
+      "route": "Rota {{number}}",
+      "addRoute": "Adicionar rota",
+      "routeName": "Nome da rota",
+      "path": "Caminho",
+      "extraFieldsHelp": "Para o que muda de um serviço para outro, como o número de um ambiente. Cada serviço preenche o seu.",
+      "extraField": "Campo extra {{number}}",
+      "addExtraField": "Adicionar campo extra",
+      "fieldName": "Nome do campo",
+      "fieldNameHelp": "Escreva {{placeholder}} em um caminho, onde o valor entra.",
+      "fieldLabel": "Rótulo",
+      "fieldHelp": "Ajuda",
+      "fieldDefault": "Valor padrão",
+      "figuresHelp": "O banner os mostra nesta ordem. Para mover um, arraste-o pelos pontos, pressione as setas do teclado neles ou use os dois botões de seta.",
+      "figure": "Número {{number}}",
+      "addFigure": "Adicionar número",
+      "description": "Descrição",
+      "expression": "Expressão",
+      "expressionHelp": "Em JMESPath, começando pelo nome de uma rota, como {{route}}.count ou length({{route}}.items).",
+      "result": "Resultado",
+      "unit": "Unidade",
+      "syntax": {
+        "title": "Sintaxe das expressões",
+        "examples": {
+          "field": "Acesso a campo",
+          "count": "Contar itens",
+          "filter": "Filtrar itens",
+          "sum": "Somar valores",
+          "crossRoute": "Combinar rotas"
+        }
+      },
+      "preview": {
+        "title": "Prévia do banner",
+        "serviceName": "Serviço de exemplo"
+      },
+      "hasList": "Mostrar uma lista",
+      "hasListHelp": "Abaixo dos números, com até {{maximum}} itens.",
+      "listHelp": {
+        "rows": "Uma expressão que encontra todos eles, como {{route}}.items.",
+        "title": "Lido em cada item, como name.",
+        "detail": "Lido em cada item, como status.",
+        "progress": "Lido em cada item, para uma barra junto do título."
+      },
+      "progressScale": "Progresso de um item concluído",
+      "progressScales": {
+        "fraction": "1",
+        "percentage": "100"
+      },
+      "fieldsOf": "Campos de {{name}}",
+      "remove": "Remover {{name}}",
+      "upTo": "Até {{maximum}}.",
+      "save": "Salvar integração",
+      "confirmDiscard": "Descartar as mudanças nesta integração?",
+      "nothingShown": "Adicione um número, ou ative a lista, para haver algo a mostrar.",
+      "problems": {
+        "name": "Digite um nome.",
+        "headerName": "Digite o nome de um cabeçalho, como X-Api-Key. Alguns, como Host e Cookie, não são permitidos.",
+        "pattern": "Escreva {key} uma vez, onde a chave entra, e só caracteres simples em volta.",
+        "parameterName": "Digite o nome de um parâmetro, como apikey, com letras, dígitos, pontos, hífens ou sublinhados.",
+        "identifier": "Comece com uma letra e use só letras sem acento, dígitos e sublinhados. Alguns nomes, como key e constructor, são reservados.",
+        "repeatedName": "Outro já tem este nome.",
+        "label": "Digite um rótulo.",
+        "path": "Digite um caminho que comece com uma única /, como /api/status, sem espaços, .. ou outro endereço.",
+        "unknownField": "Não há campo extra com o nome entre { e }. Adicione-o abaixo ou corrija o nome.",
+        "description": "Digite uma descrição.",
+        "expression": "Digite uma expressão."
+      },
+      "test": {
+        "title": "Teste",
+        "help": "Só para experimentar a integração. Nada do que for digitado aqui é salvo com ela, e as chaves dos seus serviços nunca são usadas.",
+        "source": "As respostas vêm de",
+        "sources": {
+          "service": "Um serviço",
+          "example": "JSON colado"
+        },
+        "address": "Endereço de teste",
+        "addressHelp": "Onde o serviço está, como a Varanda o alcança.",
+        "key": "Chave de teste",
+        "extraField": "{{name}} (valor de teste)",
+        "answerOf": "Resposta de {{name}}",
+        "exampleHelp": "Cole o que esta rota responde. Não é preciso endereço nem chave.",
+        "exampleNeeded": "Cole a resposta de pelo menos uma rota.",
+        "notJson": "Este não é um JSON completo.",
+        "incomplete": "A chave, as rotas ou os campos extras não estão completos. Corrija-os em Conexão e teste de novo.",
+        "changed": "Algo mudou desde este teste. Teste de novo para ver os valores.",
+        "answerCut": "Só o começo é mostrado.",
+        "answered": "Respondeu. Isto é o que foi lido:",
+        "nothingRead": "Nada ainda. Escreva a expressão de um número ou da lista e teste de novo.",
+        "emptyList": "A lista não tem itens agora, por isso o banner não a mostra.",
+        "failures": {
+          "unreachable": "O serviço não respondeu, ou redirecionou para outro lugar. Veja se está no ar e se o endereço é o do próprio serviço.",
+          "route-refused": "O serviço respondeu, mas não tem nada em uma das rotas. Veja os caminhos, e se o endereço é o início do serviço.",
+          "not-json": "Uma das respostas não é JSON. Pode ser a tela de login de um proxy, ou um caminho que leva a uma página.",
+          "answer-changed": "Não há esse valor na resposta, ou ele não é da unidade escolhida.",
+          "invalid-expression": "Não foi possível ler esta expressão. Veja os colchetes, as aspas e as funções."
+        },
+        "fieldsIn": "Campos da resposta de {{name}}"
+      },
+      "picker": {
+        "help": "Escolha um valor para adicioná-lo como número, ou uma lista para contar ou mostrar seus itens. Com um campo de expressão selecionado antes, o valor o preenche. As setas movem, abrem e fecham.",
+        "filling": "Preenchendo {{field}}.",
+        "stop": "Adicionar novos números",
+        "figureField": "a expressão de {{name}}",
+        "listField": "{{part}} da lista",
+        "filled": "Preenchido: {{field}}.",
+        "added": "Número {{name}} adicionado.",
+        "listed": "A lista agora mostra {{rows}}. Abra um dos itens e escolha o título.",
+        "full": "Já há {{maximum}} números. Selecione um campo de expressão para trocar o que ele lê.",
+        "needsList": "As linhas precisam de uma lista. Escolha uma.",
+        "notInRow": "{{field}} é lido em cada linha. Escolha um valor dentro de um item de {{rows}}.",
+        "noRows": "{{field}} é lido em cada linha. Escolha uma lista primeiro.",
+        "isList": "(a lista)",
+        "items_one": "{{count}} item",
+        "items_other": "{{count}} itens",
+        "fields_one": "{{count}} campo",
+        "fields_other": "{{count}} campos",
+        "more_one": "mais {{count}} não mostrado",
+        "more_other": "mais {{count}} não mostrados",
+        "arrayQuestion": "O que fazer com {{path}}?",
+        "count": "Contar os itens",
+        "useAsList": "Usar como lista",
+        "rowQuestion": "Usar {{name}} em cada linha como",
+        "newFigure": "Novo número"
+      }
+    },
+    "warning": {
+      "title": "Salvar as mudanças em {{name}}?",
+      "usedBy": "Usada por {{services, list}}.",
+      "maybeUsed": "Pode haver serviços que a usam.",
+      "changed": "Você mudou {{parts, list}}.",
+      "parts": {
+        "routes": "as rotas",
+        "key": "como a chave é enviada",
+        "extraFields": "os campos extras"
+      },
+      "keys": {
+        "forgotten": "A chave guardada em cada um desses serviços será esquecida, porque foi dada para as rotas e o lugar de antes. É preciso digitá-la de novo em cada um, e até lá não há números.",
+        "needed": "Cada um desses serviços vai precisar de uma chave, e até lá não há números.",
+        "unused": "A chave guardada em cada um desses serviços será esquecida, porque não é mais necessária."
+      },
+      "extraFields": "Confira os campos extras de cada serviço: o valor de um campo que não existe mais se perde, e um campo novo sem valor padrão precisa ser preenchido.",
+      "confirm": "Salvar mudanças"
+    }
+  },
   "customCode": {
     "title": "Código personalizado",
     "css": "CSS",
@@ -682,7 +888,7 @@
   "import": {
     "title": "Substituir tudo por este arquivo?",
     "exportedAt": "Exportado em {{exportedAt}}.",
-    "content": "Grupos: {{groups}}. Serviços: {{services}}. Servidores: {{servers}}.",
+    "content": "Grupos: {{groups}}. Serviços: {{services}}. Servidores: {{servers}}. Integrações: {{integrations}}.",
     "replaces": "A página, as configurações, os temas, o código personalizado e as imagens atuais serão substituídos. A sua senha de acesso continua a mesma.",
     "withoutPassword": "Será preciso digitar de novo a senha do Glances de: {{servers}}.",
     "withoutKey": "Será preciso digitar de novo a chave ou o login da integração de: {{services}}.",
@@ -703,8 +909,11 @@
     "export-too-new": "Este arquivo é de uma versão mais nova da Varanda. Atualize esta primeiro. Nada foi alterado.",
     "icons-unreachable": "Não foi possível acessar a coleção de ícones. Verifique se o servidor tem acesso à internet, ou use uma imagem sua.",
     "image-not-accepted": "Esta imagem não foi aceita. Use um arquivo PNG, JPEG, WebP ou SVG de até 10 MB.",
-    "integration-not-accepted": "Esta não é uma integração completa da Varanda, ou ela pede algo que não é permitido. Nada foi adicionado.",
-    "integration-too-new": "Esta integração é de uma versão mais nova da Varanda. Atualize esta primeiro. Nada foi adicionado.",
+    "integration-in-use": "Um serviço usa esta integração, por isso ela não pode ser excluída. Escolha outra para ele primeiro.",
+    "integration-in-use-named": "Não pode ser excluída enquanto usada por {{services, list}}. Escolha outra integração primeiro.",
+    "integration-ready-made": "Esta integração vem com a Varanda e não pode ser alterada. Duplique-a e altere a cópia.",
+    "integration-not-accepted": "Esta não é uma integração completa da Varanda, ou ela pede algo que não é permitido. Nada foi salvo.",
+    "integration-too-new": "Esta integração é de uma versão mais nova da Varanda. Atualize esta primeiro. Nada foi salvo.",
     "internal-error": "O servidor não conseguiu responder. Consulte o log para ver os detalhes.",
     "invalid-request": "Alguma informação não é válida. Confira os campos e tente novamente.",
     "network-not-private": "Só redes privadas podem ser liberadas, como 192.168.1.0/24.",

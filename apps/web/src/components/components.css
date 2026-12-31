@@ -645,6 +645,76 @@
     stroke-linejoin: round;
   }
 
+  /* Scrolls by itself, so that a long one leaves what is beside it in reach. */
+  .varanda-tree {
+    min-width: 0;
+    max-height: 24rem;
+    overflow: auto;
+    padding: 0.25rem;
+    border: 1px solid var(--varanda-line);
+    border-radius: var(--varanda-radius);
+    font-size: 0.875rem;
+
+    & [role="group"] {
+      margin-inline-start: 1rem;
+    }
+  }
+
+  .varanda-tree-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2rem;
+    border-radius: 0.25rem;
+    cursor: pointer;
+
+    @media (pointer: coarse) {
+      min-height: var(--varanda-control-height);
+    }
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  /* As wide with nothing inside, so that the names stay in line. */
+  .varanda-tree-toggle {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    align-self: stretch;
+    align-items: center;
+    width: 1.5rem;
+  }
+
+  .varanda-tree-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .varanda-tree-label {
+    font-weight: 600;
+  }
+
+  .varanda-tree-value,
+  .varanda-tree-mark {
+    color: var(--varanda-muted);
+  }
+
+  .varanda-tree-item {
+    /* The outline goes around the line, not around all that is below it. */
+    &:focus-visible {
+      outline: none;
+      box-shadow: none;
+
+      & > .varanda-tree-row {
+        outline: 2px solid var(--varanda-ink);
+        outline-offset: -2px;
+      }
+    }
+  }
+
   .varanda-disclosure {
     min-width: 0;
     border-top: 1px solid var(--varanda-line);

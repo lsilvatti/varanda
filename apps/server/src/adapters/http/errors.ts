@@ -9,7 +9,9 @@ const statuses: Record<ErrorCode, number> = {
   "export-too-new": 400,
   "icons-unreachable": 502,
   "image-not-accepted": 400,
+  "integration-in-use": 409,
   "integration-not-accepted": 400,
+  "integration-ready-made": 403,
   "integration-too-new": 400,
   "internal-error": 500,
   "invalid-request": 400,
@@ -38,7 +40,7 @@ export const handleError: ErrorRequestHandler = (error, request, response, next)
   if (error instanceof RefusedError) {
     request.log.info({ code: error.code }, "Request refused");
     if (error.retryAfterSeconds) response.set("Retry-After", String(error.retryAfterSeconds));
-    return sendError(response, error.code);
+    return sendError(response, error.code, error.services);
   }
   // Express's body parser fails with 4xx errors that quote the body, so they are not logged.
   if (error.status >= 400 && error.status < 500) return sendError(response, "invalid-request");
@@ -47,6 +49,8 @@ export const handleError: ErrorRequestHandler = (error, request, response, next)
   sendError(response, "internal-error");
 };
 
-function sendError(response: Response, error: ErrorCode) {
-  response.status(statuses[error]).json({ error } satisfies ErrorResponse);
+function sendError(response: Response, error: ErrorCode, services?: string[]) {
+  response
+    .status(statuses[error])
+    .json({ error, ...(services && { services }) } satisfies ErrorResponse);
 }
