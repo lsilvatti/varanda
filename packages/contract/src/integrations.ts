@@ -54,7 +54,15 @@ const extraFieldNameSchema = identifierSchema.refine((name) => name !== "key");
 const refusedHeaders =
   /^(?:host|cookie|content-length|transfer-encoding|connection|origin|referer|te|upgrade|proxy-.*|x-forwarded-.*)$/i;
 
-const headerKeySchema = z.strictObject({
+/**
+ * More of the same: whose request it is, its method and its path. They were refused only later, so
+ * one saved before still loads. Refusing it there would hide every Integration, or refuse a whole
+ * Export, because of a single one.
+ */
+const laterRefusedHeaders =
+  /^(?:forwarded|x-forwarded|(?:x-real|x-client|true-client|cf-connecting)-ip|x-http-method|x(?:-http)?-method-override|x-(?:original|rewrite)-url)$/i;
+
+const storedHeaderKeySchema = z.strictObject({
   kind: z.literal("header"),
   name: z
     .string()
@@ -69,8 +77,11 @@ const headerKeySchema = z.strictObject({
     .refine((pattern) => /^[^{}]*\{key\}[^{}]*$/.test(pattern)),
 });
 
-const customKeySchemas = [
-  headerKeySchema,
+const headerKeySchema = storedHeaderKeySchema.extend({
+  name: storedHeaderKeySchema.shape.name.refine((name) => !laterRefusedHeaders.test(name)),
+});
+
+const otherKeySchemas = [
   z.strictObject({
     kind: z.literal("query"),
     name: z
@@ -80,6 +91,8 @@ const customKeySchemas = [
   }),
   z.strictObject({ kind: z.literal("none") }),
 ] as const;
+const customKeySchemas = [headerKeySchema, ...otherKeySchemas] as const;
+const storedKeySchema = z.discriminatedUnion("kind", [storedHeaderKeySchema, ...otherKeySchemas]);
 
 /** Everything that a login with a session can ask for. */
 export const credentialNames = ["email", "password"] as const;
@@ -225,12 +238,15 @@ const builtInIntegrationSchema = z
   })
   .refine(isConsistent);
 
+const customFields = { ...definitionFields, origin: z.enum(["created", "imported"]) };
+
 const customIntegrationSchema = z
-  .strictObject({
-    ...definitionFields,
-    origin: z.enum(["created", "imported"]),
-    key: z.discriminatedUnion("kind", customKeySchemas),
-  })
+  .strictObject({ ...customFields, key: z.discriminatedUnion("kind", customKeySchemas) })
+  .refine(isConsistent);
+
+/** Only to read what is already saved. Whatever is new follows `customIntegrationSchema`. */
+const storedCustomIntegrationSchema = z
+  .strictObject({ ...customFields, key: storedKeySchema })
   .refine(isConsistent);
 
 /**
@@ -264,7 +280,10 @@ export const integrationSchema = z.object({
   id: integrationIdSchema,
   /** The version of the program it was tried with. Null for the Administrator's own. */
   testedVersion: z.string().nullable(),
-  definition: integrationDefinitionSchema,
+  definition: z.discriminatedUnion("origin", [
+    builtInIntegrationSchema,
+    storedCustomIntegrationSchema,
+  ]),
 });
 
 /**
@@ -277,7 +296,7 @@ export const integrationsSchema = z.object({ integrations: z.array(integrationSc
 export const storedIntegrationSchema = z.object({
   // Never the name of a ready-made one, which it would then stand for.
   id: z.uuid().lowercase(),
-  definition: customIntegrationSchema,
+  definition: storedCustomIntegrationSchema,
 });
 
 /** The name is the one wanted. A number is added when another Integration has it. */

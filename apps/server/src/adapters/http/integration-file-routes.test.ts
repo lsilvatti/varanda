@@ -94,6 +94,10 @@ test("a wrong or too new file is refused whole", async () => {
       { ...example, key: { kind: "header", name: "Host", pattern: "{key}" } },
       "integration-file-not-accepted",
     ],
+    [
+      { ...example, key: { kind: "header", name: "X-HTTP-Method-Override", pattern: "{key}" } },
+      "integration-file-not-accepted",
+    ],
     [{ ...example, routes: [{ name: "queue", path: "/../x" }] }, "integration-file-not-accepted"],
   ];
   for (const [file, error] of refused) await importFile(file).expect(400, { error });
