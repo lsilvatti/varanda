@@ -129,3 +129,48 @@ test("what opens comes in, takes Escape at once, and stays still with less motio
   await page.getByRole("button", { name: "Leave without saving" }).click();
   await restore();
 });
+
+test("a moved Block and a moved Service slide from where they were", async ({ page }) => {
+  const restore = await openPageWith(page, ["Attic", "Cellar", "Garage"]);
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Edit page" }).click();
+  await page.addStyleTag({ content: ":root { --varanda-motion-normal: 60s }" });
+  const left = async (name: string) =>
+    Math.round((await page.locator(`.varanda-block[data-name="${name}"]`).boundingBox())?.x ?? 0);
+  const [attic, cellar, garage] = [await left("Attic"), await left("Cellar"), await left("Garage")];
+  expect(cellar).toBeGreaterThan(attic);
+
+  await page.getByRole("button", { name: "Move Attic", exact: true }).press("ArrowRight");
+  // A minute long, so both have hardly left.
+  expect(Math.abs((await left("Attic")) - attic)).toBeLessThan(20);
+  expect(Math.abs((await left("Cellar")) - cellar)).toBeLessThan(20);
+  expect(await left("Garage")).toBe(garage);
+  await expect(page.getByRole("button", { name: "Move Attic", exact: true })).toBeFocused();
+
+  const finish = () =>
+    page.evaluate(() => {
+      for (const animation of document.getAnimations()) animation.finish();
+    });
+  await finish();
+  expect(await left("Attic")).toBe(cellar);
+  expect(await left("Cellar")).toBe(attic);
+
+  // From one Block to the next, and back with Undo.
+  const service = page.locator('.varanda-service[data-name="Attic service"]');
+  const start = await service.boundingBox();
+  await page.getByRole("button", { name: "Move Attic service" }).press("ArrowRight");
+  const leaving = await service.boundingBox();
+  expect(
+    Math.hypot((leaving?.x ?? 0) - (start?.x ?? 0), (leaving?.y ?? 0) - (start?.y ?? 0)),
+  ).toBeLessThan(20);
+  await finish();
+  expect((await service.boundingBox())?.x).toBeGreaterThan((start?.x ?? 0) + 100);
+  await page.keyboard.press("Control+z");
+  await finish();
+  expect(await service.boundingBox()).toEqual(start);
+
+  await page.addStyleTag({ content: ":root { --varanda-motion-normal: 0s }" });
+  await page.getByRole("link", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Leave without saving" }).click();
+  await restore();
+});
