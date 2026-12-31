@@ -102,7 +102,10 @@ const refusedReport: IntegrationReport = {
 
 async function edit(
   overrides: Partial<Service> = {},
-  options: { testResult?: IntegrationTest; report?: IntegrationReport } = {},
+  options: {
+    testResult?: IntegrationTest | Promise<IntegrationTest>;
+    report?: IntegrationReport;
+  } = {},
 ) {
   const { testResult = success, report } = options;
   const service: Service = {
@@ -121,7 +124,8 @@ async function edit(
     const path = String(input);
     requests.push({ path, body: init?.body && JSON.parse(String(init.body)) });
     if (path === "/api/integrations") return Promise.resolve(Response.json({ integrations }));
-    if (path === "/api/integration-tests") return Promise.resolve(Response.json(testResult));
+    if (path === "/api/integration-tests")
+      return Promise.resolve(testResult).then((result) => Response.json(result));
     if (report && path.endsWith("/figures")) return Promise.resolve(Response.json(report));
     return new Promise<Response>(() => {});
   });
@@ -331,4 +335,29 @@ test("stops asking for figures while what reaches the Service is not saved", asy
 
   undo();
   expect(screen.queryByText("Figures are asked again once saved.")).toBeNull();
+});
+
+test("keeps the Test button focusable and ignores extra clicks while the test is running", async () => {
+  let resolveTest!: (result: IntegrationTest) => void;
+  const pending = new Promise<IntegrationTest>((resolve) => {
+    resolveTest = resolve;
+  });
+  const { requests } = await edit({ integration: portainer }, { testResult: pending });
+
+  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Test" });
+  button.focus();
+  fireEvent.click(button);
+
+  await screen.findByRole("button", { name: "Testing…" });
+  expect(button.disabled).toBe(false);
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  expect(document.activeElement).toBe(button);
+
+  fireEvent.click(button);
+  expect(requests.filter(({ path }) => path === "/api/integration-tests")).toHaveLength(1);
+
+  resolveTest(success);
+  expect(await screen.findByText(/It answered/)).toBeTruthy();
+  expect(button.getAttribute("aria-disabled")).toBeNull();
+  expect(document.activeElement).toBe(button);
 });

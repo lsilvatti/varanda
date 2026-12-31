@@ -234,59 +234,60 @@ The last three take a time in `ms` or `s`, and `0s` turns that motion off. They 
 
 The same pieces make up every screen, so changing one here changes it everywhere.
 
-| Class                         | Component                                                                    | Attributes                   |
-| ----------------------------- | ---------------------------------------------------------------------------- | ---------------------------- |
-| `varanda-button`              | Button, or a link that looks like one                                        | `data-variant`, `data-shape` |
-| `varanda-field`               | A label, control, help and error                                             |                              |
-| `varanda-integration-choices` | What an Integration shows, in the editor, each beside the value a test found |                              |
-| `varanda-label`               | The label                                                                    |                              |
-| `varanda-input`               | The control: text, list, color, file and so on                               | `aria-invalid`               |
-| `varanda-color`               | Picker of a color, its `#RRGGBB` text and the swatches                       |                              |
-| `varanda-color-swatches`      | The row of colors one press away                                             |                              |
-| `varanda-color-swatch`        | One of them                                                                  |                              |
-| `varanda-file`                | File picker button, preview and chosen file name                             |                              |
-| `varanda-file-name`           | Name of the chosen file                                                      |                              |
-| `varanda-help`                | Text that explains something                                                 |                              |
-| `varanda-checkbox`            | A checkbox with its label                                                    |                              |
-| `varanda-choice`              | A few options side by side, of which one is chosen                           |                              |
-| `varanda-choice-option`       | One of them                                                                  |                              |
-| `varanda-choice-mark`         | Dot on an option that differs, as a changed Surface                          |                              |
-| `varanda-surface-group`       | Fill, Border, or Corners and shadow of a Surface                             |                              |
-| `varanda-surface-actions`     | Apply, copy and Undo for the Surfaces of a Theme                             |                              |
-| `varanda-disclosure`          | Fields that stay closed until they are needed                                | `open`                       |
-| `varanda-disclosure-label`    | What opens them                                                              |                              |
-| `varanda-disclosure-content`  | The fields                                                                   |                              |
-| `varanda-disclosure-mark`     | Dot on a closed one that has something set inside                            |                              |
-| `varanda-panel`               | Surface around related things                                                | `hidden`                     |
-| `varanda-plate`               | Small surface behind a short text, as a Group's name                         |                              |
-| `varanda-bar`                 | Strip at the top, with the search or a screen's title                        |                              |
-| `varanda-bar-note`            | Status and secondary action inside that strip                                | `data-empty`                 |
-| `varanda-bar-tools`           | Tools inside that strip, such as in the editor                               |                              |
-| `varanda-side-menu`           | Sections of the Settings: a list, or a menu beside them                      |                              |
-| `varanda-side-menu-mark`      | Dot on a section with unsaved changes                                        |                              |
-| `varanda-tabs`                | Parts of a form, of which one is shown                                       |                              |
-| `varanda-tab-list`            | The row of their names                                                       |                              |
-| `varanda-tab`                 | One of the names                                                             | `aria-selected`              |
-| `varanda-tab-panel`           | One of the parts                                                             | `hidden`                     |
-| `varanda-title`               | Title of a screen, panel or form                                             | `data-size`                  |
-| `varanda-columns`             | Things side by side, in fewer columns in narrow places                       | `data-count`                 |
-| `varanda-actions`             | Buttons side by side                                                         |                              |
-| `varanda-list`                | List of named things                                                         |                              |
-| `varanda-list-row`            | One of them                                                                  | `data-one-line`              |
-| `varanda-list-name`           | Its name                                                                     |                              |
-| `varanda-dialog`              | Window above the screen                                                      | `data-size`                  |
-| `varanda-dialog-heading`      | Title of a dialog, with its tools beside it                                  |                              |
-| `varanda-dialog-tools`        | Actions on the whole dialog, such as Undo and Redo                           |                              |
-| `varanda-dialog-body`         | Scrollable content of a dialog with a footer                                 |                              |
-| `varanda-dialog-footer`       | Actions kept at the bottom of a dialog                                       |                              |
-| `varanda-icon`                | Line drawing in a button                                                     |                              |
-| `varanda-error`               | Error message                                                                |                              |
-| `varanda-loading`             | What appears while waiting, after a moment                                   |                              |
+| Class                         | Component                                                                    | Attributes                                    |
+| ----------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------- |
+| `varanda-button`              | Button, or a link that looks like one                                        | `data-variant`, `data-shape`, `aria-disabled` |
+| `varanda-field`               | A label, control, help and error                                             |                                               |
+| `varanda-integration-choices` | What an Integration shows, in the editor, each beside the value a test found |                                               |
+| `varanda-label`               | The label                                                                    |                                               |
+| `varanda-input`               | The control: text, list, color, file and so on                               | `aria-invalid`                                |
+| `varanda-color`               | Picker of a color, its `#RRGGBB` text and the swatches                       |                                               |
+| `varanda-color-swatches`      | The row of colors one press away                                             |                                               |
+| `varanda-color-swatch`        | One of them                                                                  |                                               |
+| `varanda-file`                | File picker button, preview and chosen file name                             |                                               |
+| `varanda-file-name`           | Name of the chosen file                                                      |                                               |
+| `varanda-help`                | Text that explains something                                                 |                                               |
+| `varanda-checkbox`            | A checkbox with its label                                                    |                                               |
+| `varanda-choice`              | A few options side by side, of which one is chosen                           |                                               |
+| `varanda-choice-option`       | One of them                                                                  |                                               |
+| `varanda-choice-mark`         | Dot on an option that differs, as a changed Surface                          |                                               |
+| `varanda-surface-group`       | Fill, Border, or Corners and shadow of a Surface                             |                                               |
+| `varanda-surface-actions`     | Apply, copy and Undo for the Surfaces of a Theme                             |                                               |
+| `varanda-disclosure`          | Fields that stay closed until they are needed                                | `open`                                        |
+| `varanda-disclosure-label`    | What opens them                                                              |                                               |
+| `varanda-disclosure-content`  | The fields                                                                   |                                               |
+| `varanda-disclosure-mark`     | Dot on a closed one that has something set inside                            |                                               |
+| `varanda-panel`               | Surface around related things                                                | `hidden`                                      |
+| `varanda-plate`               | Small surface behind a short text, as a Group's name                         |                                               |
+| `varanda-bar`                 | Strip at the top, with the search or a screen's title                        |                                               |
+| `varanda-bar-note`            | Status and secondary action inside that strip                                | `data-empty`                                  |
+| `varanda-bar-tools`           | Tools inside that strip, such as in the editor                               |                                               |
+| `varanda-side-menu`           | Sections of the Settings: a list, or a menu beside them                      |                                               |
+| `varanda-side-menu-mark`      | Dot on a section with unsaved changes                                        |                                               |
+| `varanda-tabs`                | Parts of a form, of which one is shown                                       |                                               |
+| `varanda-tab-list`            | The row of their names                                                       |                                               |
+| `varanda-tab`                 | One of the names                                                             | `aria-selected`                               |
+| `varanda-tab-panel`           | One of the parts                                                             | `hidden`                                      |
+| `varanda-title`               | Title of a screen, panel or form                                             | `data-size`                                   |
+| `varanda-columns`             | Things side by side, in fewer columns in narrow places                       | `data-count`                                  |
+| `varanda-actions`             | Buttons side by side                                                         |                                               |
+| `varanda-list`                | List of named things                                                         |                                               |
+| `varanda-list-row`            | One of them                                                                  | `data-one-line`                               |
+| `varanda-list-name`           | Its name                                                                     |                                               |
+| `varanda-dialog`              | Window above the screen                                                      | `data-size`                                   |
+| `varanda-dialog-heading`      | Title of a dialog, with its tools beside it                                  |                                               |
+| `varanda-dialog-tools`        | Actions on the whole dialog, such as Undo and Redo                           |                                               |
+| `varanda-dialog-body`         | Scrollable content of a dialog with a footer                                 |                                               |
+| `varanda-dialog-footer`       | Actions kept at the bottom of a dialog                                       |                                               |
+| `varanda-icon`                | Line drawing in a button                                                     |                                               |
+| `varanda-error`               | Error message                                                                |                                               |
+| `varanda-loading`             | What appears while waiting, after a moment                                   |                                               |
 
 - `data-variant` is `primary`, `secondary`, `danger`, `subtle-danger`, for a deletion that can be undone, or `quiet`. `data-shape` is `normal`, `square` or `round`.
 - `data-size` is `small`, `large` or `wide` on a dialog, and `small` or `normal` on a title.
 - `data-empty` marks a `varanda-bar-note` that has nothing to show yet.
 - `hidden` is on a tab panel, or a section of the Settings, that is not the open one. It is also on the menu of the Settings while a section stands in its place. The link to the open section has `aria-current="page"`.
+- `aria-disabled` is `true` on a button whose action is running, and absent otherwise. It looks disabled while keeping keyboard focus.
 - `aria-invalid` is `true` on a control whose value is wrong, and absent otherwise.
 
 ```css

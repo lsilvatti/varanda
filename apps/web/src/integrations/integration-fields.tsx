@@ -213,7 +213,8 @@ function TestedFigures({ service, saved, integration, definition, onChange }: Te
     <>
       <Button
         className="self-start"
-        disabled={!request || isPending}
+        disabled={!request}
+        isBusy={isPending}
         aria-describedby={request ? undefined : helpId}
         onClick={() => request && mutate(request)}
       >

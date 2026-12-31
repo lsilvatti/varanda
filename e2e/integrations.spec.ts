@@ -7,26 +7,34 @@ import { test } from "./test.ts";
 
 async function startJellyfin() {
   let acceptsKey = false;
+  let delayInMs = 0;
   const server = createServer((request, response) => {
-    const auth = request.headers.authorization;
-    if (!acceptsKey || auth !== 'MediaBrowser Token="wrong"') {
-      return response.writeHead(401).end();
-    }
-    if (request.url === "/Items/Counts") {
-      return response
-        .writeHead(200, { "Content-Type": "application/json" })
-        .end(JSON.stringify({ MovieCount: 142, SeriesCount: 28, EpisodeCount: 1250 }));
-    }
-    if (request.url === "/Sessions") {
-      return response.writeHead(200, { "Content-Type": "application/json" }).end("[]");
-    }
-    return response.writeHead(404).end();
+    const respond = () => {
+      const auth = request.headers.authorization;
+      if (!acceptsKey || auth !== 'MediaBrowser Token="wrong"') {
+        return response.writeHead(401).end();
+      }
+      if (request.url === "/Items/Counts") {
+        return response
+          .writeHead(200, { "Content-Type": "application/json" })
+          .end(JSON.stringify({ MovieCount: 142, SeriesCount: 28, EpisodeCount: 1250 }));
+      }
+      if (request.url === "/Sessions") {
+        return response.writeHead(200, { "Content-Type": "application/json" }).end("[]");
+      }
+      return response.writeHead(404).end();
+    };
+    if (delayInMs > 0) setTimeout(respond, delayInMs);
+    else respond();
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   return {
     address: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     acceptKey() {
       acceptsKey = true;
+    },
+    delay(ms: number) {
+      delayInMs = ms;
     },
     stop() {
       server.closeAllConnections();
@@ -101,10 +109,18 @@ test("Service panel explains a refused Integration key before Test is pressed", 
     const panel = page.locator(".varanda-editor-panel");
     await expect(panel.getByRole("alert")).toContainText("The key was refused");
 
-    // Once the key is accepted, pressing Test clears the failure and updates the Banner at once.
+    // Once the key is accepted, pressing Test with the keyboard keeps focus while waiting and
+    // clears the failure and updates the Banner at once.
     standIn.acceptKey();
-    await panel.getByRole("button", { name: "Test" }).click();
+    standIn.delay(300);
+    const testButton = panel.getByRole("button", { name: "Test" });
+    await testButton.focus();
+    await testButton.press("Enter");
+    const testingButton = panel.getByRole("button", { name: "Testing…" });
+    await expect(testingButton).toBeVisible();
+    await expect(testingButton).toBeFocused();
     await expect(panel.getByText(/It answered/)).toBeVisible();
+    await expect(testButton).toBeFocused();
     await expect(panel.getByRole("alert")).toHaveCount(0);
     await expect(banner.getByText("142")).toBeVisible();
   } finally {
