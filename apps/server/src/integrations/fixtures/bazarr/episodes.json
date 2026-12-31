@@ -1,0 +1,32 @@
+{
+  "data": [
+    {
+      "seriesTitle": "Andor",
+      "episode_number": "2x10",
+      "episodeTitle": "Make It Stop",
+      "missing_subtitles": [
+        { "name": "Portuguese", "code2": "pt", "code3": "por", "forced": false, "hi": false },
+        { "name": "English", "code2": "en", "code3": "eng", "forced": false, "hi": false }
+      ],
+      "sonarrSeriesId": 1,
+      "sonarrEpisodeId": 210,
+      "sceneName": null,
+      "tags": [],
+      "seriesType": "standard"
+    },
+    {
+      "seriesTitle": "Severance",
+      "episode_number": "2x09",
+      "episodeTitle": "The After Hours",
+      "missing_subtitles": [
+        { "name": "Portuguese", "code2": "pt", "code3": "por", "forced": false, "hi": false }
+      ],
+      "sonarrSeriesId": 2,
+      "sonarrEpisodeId": 400,
+      "sceneName": null,
+      "tags": [],
+      "seriesType": "standard"
+    }
+  ],
+  "total": 6
+}

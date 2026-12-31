@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { groupsOf, type Page, type PageRequest, type Service } from "@varanda/contract";
+import { groupsOf, mapSecrets, type Page, type PageRequest, type Service } from "@varanda/contract";
 import { RefusedError } from "../errors.ts";
 import { addressOf } from "../integrations/address.ts";
 import { isSameOrigin } from "../servers/address.ts";
@@ -7,8 +7,8 @@ import type { PageChange } from "./ports.ts";
 
 /**
  * Refuses a Page edited from an outdated one, which would lose what changed since, and a stored
- * password for a server at another address, which would receive it. The stored key of an Integration
- * is forgotten instead, because the address of a Service changes for reasons of its own.
+ * password for a server at another address, which would receive it. The stored key or login of an
+ * Integration is forgotten instead, because the address of a Service changes for reasons of its own.
  */
 export const replacePage =
   ({ before, after }: PageRequest): PageChange =>
@@ -29,7 +29,7 @@ export const replacePage =
           ? {
               ...block,
               services: block.services.map((service) =>
-                withOwnKey(service, services.get(service.id)),
+                withOwnSecrets(service, services.get(service.id)),
               ),
             }
           : block,
@@ -37,17 +37,23 @@ export const replacePage =
     };
   };
 
-/** A key belongs to where it was given for: one address, and one Integration. */
-function withOwnKey(service: Service, known: Service | undefined): Service {
+/** A key or login belongs to where it was given for: one address, and one Integration. */
+function withOwnSecrets(service: Service, known: Service | undefined): Service {
   const { integration } = service;
-  if (integration?.key.kind !== "stored") return service;
-  if (known?.integration?.key.kind !== "stored") throw new RefusedError("invalid-request");
+  if (!integration) return service;
   const staysInPlace =
-    known.integration.integrationId === integration.integrationId &&
+    known?.integration?.integrationId === integration.integrationId &&
     isSameOrigin(addressOf(known), addressOf(service));
-  return staysInPlace
-    ? service
-    : { ...service, integration: { ...integration, key: { kind: "missing" } } };
+  return {
+    ...service,
+    integration: mapSecrets(integration, (secret, name) => {
+      if (secret.kind !== "stored") return secret;
+      const { key, credentials } = known?.integration ?? {};
+      const knownSecret = name === "key" ? key : credentials?.[name];
+      if (knownSecret?.kind !== "stored") throw new RefusedError("invalid-request");
+      return staysInPlace ? secret : { kind: "missing" };
+    }),
+  };
 }
 
 const servicesOf = (page: Page) => groupsOf(page).flatMap(({ services }) => services);

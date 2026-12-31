@@ -1,0 +1,59 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "Seerr",
+  "key": {
+    "kind": "header",
+    "name": "X-Api-Key",
+    "pattern": "{key}"
+  },
+  "extraFields": [],
+  "routes": [
+    {
+      "name": "requests",
+      "path": "/api/v1/request/count"
+    },
+    {
+      "name": "issues",
+      "path": "/api/v1/issue/count"
+    }
+  ],
+  "figures": [
+    {
+      "id": "pending",
+      "description": {
+        "en": "Pending",
+        "pt": "Pendentes"
+      },
+      "expression": "requests.pending",
+      "unit": "number"
+    },
+    {
+      "id": "processing",
+      "description": {
+        "en": "Processing",
+        "pt": "Em andamento"
+      },
+      "expression": "requests.processing",
+      "unit": "number"
+    },
+    {
+      "id": "available",
+      "description": {
+        "en": "Available",
+        "pt": "Disponíveis"
+      },
+      "expression": "requests.available",
+      "unit": "number"
+    },
+    {
+      "id": "open-issues",
+      "description": {
+        "en": "Open issues",
+        "pt": "Problemas abertos"
+      },
+      "expression": "issues.open",
+      "unit": "number"
+    }
+  ]
+}

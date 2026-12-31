@@ -148,6 +148,22 @@
     },
     "removeKey": "Remove key",
     "noKey": "Continue without a key",
+    "credentials": {
+      "email": "Email",
+      "password": "Password"
+    },
+    "emailHelp": "The email you log in to this Service with.",
+    "passwordHelp": {
+      "pi-hole": "The password of Pi-hole. With two-factor authentication, use an app password.",
+      "nginx-proxy-manager": "The password of that account, which cannot have two-factor authentication."
+    },
+    "credentialHelp": {
+      "stored": "One is stored. Type to replace it.",
+      "missing": "None is stored, and it has to be typed again: it is forgotten when the address or the Integration changes, and an Export leaves it out.",
+      "moved": "What is stored is not sent to another address or Integration. Type it, or undo the change."
+    },
+    "removeLogin": "Remove login",
+    "noLogin": "Continue without a login",
     "test": "Test",
     "testing": "Testing…",
     "testHelp": "Fill in the addresses correctly to test.",
@@ -168,6 +184,10 @@
       "answer-changed": "The answer lacks what was expected. Check the version of the Service and the values above.",
       "invalid-expression": "This Integration could not read the answer. Please report it.",
       "expression-timeout": "Reading the answer took too long. Try again in a moment."
+    },
+    "loginFailures": {
+      "missing-key": "A login is needed. Fill in the fields above and test again.",
+      "wrong-key": "The login was refused, and Varanda does not try it again by itself. Check what you typed, and whether two-factor authentication is on, then test again."
     }
   },
   "server": {
@@ -665,7 +685,7 @@
     "content": "Groups: {{groups}}. Services: {{services}}. Servers: {{servers}}.",
     "replaces": "The page, settings, themes, custom code and images you have now are replaced. The password you log in with stays the same.",
     "withoutPassword": "The Glances password has to be typed again for: {{servers}}.",
-    "withoutKey": "The Integration key has to be typed again for: {{services}}.",
+    "withoutKey": "The Integration key or login has to be typed again for: {{services}}.",
     "javaScript": "This file has JavaScript that runs while you are logged in. Import it only if you trust where it came from.",
     "takesNetworks": "Use the networks in the file",
     "networksHelp": "Unchecked, access without login stays as it is now.",

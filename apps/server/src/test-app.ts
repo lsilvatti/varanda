@@ -114,6 +114,8 @@ export function createTestApp() {
   const integrations = createIntegrations({
     ...dependencies,
     fetchAnswers: fakePortainer,
+    logIn: async () => ({ isSuccessful: false, reason: "wrong-key" }),
+    logOut: async () => {},
     readAnswers: createExpressions(),
   });
   const weather = createWeather({ ...dependencies, weatherSource: fakeWeatherSource });

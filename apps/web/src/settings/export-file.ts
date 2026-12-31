@@ -1,6 +1,7 @@
 import {
   type Export,
   groupsOf,
+  hasSecret,
   maximumExportBytes,
   parseExport,
   type Settings,
@@ -34,7 +35,7 @@ export function summaryOf({ page, settings }: Export) {
       .filter(({ password }) => password.kind !== "none")
       .map(({ name }) => name),
     withoutKey: services
-      .filter(({ integration }) => integration && integration.key.kind !== "none")
+      .filter(({ integration }) => integration && hasSecret(integration))
       .map(({ name }) => name),
     hasJavaScript: settings.customJavaScript.length > 0,
     openNetworks: settings.openNetworks,

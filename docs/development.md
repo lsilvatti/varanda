@@ -59,7 +59,8 @@ Stop it with `docker stop varanda-browser`.
 
 - **A core module**: declare what it needs in its own `ports.ts`, and add its folder to the `noRestrictedImports` override in `biome.json`. Without that, nothing stops it from importing an adapter.
 - **A route**: define its payloads in `packages/contract`, and register it below `requireAdministrator` in `adapters/http/app.ts`. If the Page needs it in order to be seen, Visitors need an answer of their own in `visitor-routes.ts`, without anything private.
-- **A private value on the Page**: empty it in `visitorPageSchema` and in `visitors/visitor-view.ts`, or Visitors receive it. A password or key must also be left out of an Export and an Import, in `configuration/configuration.ts`.
+- **A private value on the Page**: empty it in `visitorPageSchema` and in `visitors/visitor-view.ts`, or Visitors receive it. A password or key must also be left out of an Export and an Import, in `configuration/configuration.ts`. For the key and the login of an Integration, `mapSecrets` in the contract reaches all of them.
+- **A login with a session**: only for a program without a key, because it is code for one kind of Service. Add its name to `sessionLogins` in the contract, how it talks to `adapters/session-logins.ts`, and its help to `integration.passwordHelp` in both languages. Try it with the real program, also with a token that ended and with one signed with other keys, and list what it answers in `refusals` or, when it says the same of other trouble, in `possibleRefusals`.
 - **Anything in the Configuration**: Exports made before must still be accepted, and those made after must be refused by older versions.
   1. Raise `exportFormat` in `packages/contract`, once for each release.
   2. In `parseExport`, accept the older formats and fill in what they lack, before validating the file.

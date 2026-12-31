@@ -80,6 +80,7 @@ test("Service panel explains a refused Integration key before Test is pressed", 
           integration: {
             integrationId: "jellyfin",
             key: { kind: "typed", text: "wrong" },
+            credentials: {},
             extraFields: {},
             hiddenFigures: [],
             hidesList: false,
@@ -123,6 +124,11 @@ test("Service panel explains a refused Integration key before Test is pressed", 
     await expect(testButton).toBeFocused();
     await expect(panel.getByRole("alert")).toHaveCount(0);
     await expect(banner.getByText("142")).toBeVisible();
+
+    // Removing the key takes its button away, so the focus goes to the field that stays.
+    await panel.getByRole("button", { name: "Remove key" }).press("Enter");
+    await expect(panel.getByRole("button", { name: "Remove key" })).toHaveCount(0);
+    await expect(panel.getByLabel("Key", { exact: true })).toBeFocused();
   } finally {
     if (before) {
       const current = await (await page.request.get("/api/page")).json();

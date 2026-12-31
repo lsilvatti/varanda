@@ -203,6 +203,7 @@ test("a Visitor sees the figures of an Integration, and neither how nor why not"
     integration: {
       integrationId: "portainer",
       key: { kind: "typed", text: "secret" },
+      credentials: { password: { kind: "typed", text: "private-password" } },
       extraFields: { environment: "private-environment" },
       hiddenFigures: ["stopped"],
       hidesList: false,
@@ -214,6 +215,7 @@ test("a Visitor sees the figures of an Integration, and neither how nor why not"
     integration: {
       integrationId: "portainer",
       key: { kind: "typed", text: "private-wrong-key" },
+      credentials: {},
       extraFields: {},
       hiddenFigures: ["stopped", "total"],
       hidesList: true,

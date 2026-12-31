@@ -135,6 +135,7 @@ test("an invalid Check Address of a Service with an Integration still blocks Sav
     integration: {
       integrationId: "jellyfin",
       key: { kind: "none" as const },
+      credentials: {},
       extraFields: {},
       hiddenFigures: [],
       hidesList: false,

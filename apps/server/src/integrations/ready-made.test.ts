@@ -1,5 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { integrationDefinitionSchema, type LocalizedText } from "@varanda/contract";
+import {
+  integrationDefinitionSchema,
+  type LocalizedText,
+  parseCustomIntegration,
+} from "@varanda/contract";
 import { expect, test } from "vitest";
 import { routeAddress } from "./address.ts";
 import { findReadyMadeIntegration, readyMadeIntegrations } from "./ready-made.ts";
@@ -18,7 +22,33 @@ test("registers every ready-made JSON definition file with unique ids", () => {
   const ids = readyMadeIntegrations.map(({ id }) => id);
   expect(new Set(ids).size).toBe(ids.length);
   expect([...ids].sort()).toEqual(files);
-  expect(ids).toEqual(expect.arrayContaining(["jellyfin", "portainer", "qbittorrent"]));
+  expect(ids).toEqual([
+    "bazarr",
+    "cleanuparr",
+    "jellyfin",
+    "nginx-proxy-manager",
+    "pi-hole",
+    "portainer",
+    "prowlarr",
+    "qbittorrent",
+    "radarr",
+    "romm",
+    "seerr",
+    "sonarr",
+  ]);
+});
+
+test("allows session logins only for ready-made definitions", () => {
+  for (const [id, login] of [
+    ["pi-hole", "pi-hole"],
+    ["nginx-proxy-manager", "nginx-proxy-manager"],
+  ] as const) {
+    const entry = findReadyMadeIntegration(id);
+    expect(entry?.definition.key).toEqual({ kind: "session", login });
+    expect(parseCustomIntegration({ ...entry?.definition, origin: "imported" })).toEqual({
+      refusal: "integration-not-accepted",
+    });
+  }
 });
 
 test.each(readyMadeIntegrations)(

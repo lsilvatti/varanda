@@ -148,6 +148,22 @@
     },
     "removeKey": "Remover chave",
     "noKey": "Continuar sem chave",
+    "credentials": {
+      "email": "E-mail",
+      "password": "Senha"
+    },
+    "emailHelp": "O e-mail com que você entra nesse Serviço.",
+    "passwordHelp": {
+      "pi-hole": "A senha do Pi-hole. Com autenticação em dois fatores, use uma senha de aplicativo.",
+      "nginx-proxy-manager": "A senha dessa conta, que não pode ter autenticação em dois fatores."
+    },
+    "credentialHelp": {
+      "stored": "Há um dado guardado. Digite para substituir.",
+      "missing": "Nada está guardado, e é preciso digitar de novo: o dado é esquecido quando o endereço ou a Integração mudam, e uma Exportação não o inclui.",
+      "moved": "O dado guardado não é enviado a outro endereço ou Integração. Digite-o, ou desfaça a mudança."
+    },
+    "removeLogin": "Remover login",
+    "noLogin": "Continuar sem login",
     "test": "Testar",
     "testing": "Testando…",
     "testHelp": "Preencha os endereços corretamente para testar.",
@@ -168,6 +184,10 @@
       "answer-changed": "A resposta não traz o que era esperado. Veja a versão do Serviço e os valores acima.",
       "invalid-expression": "Esta Integração não conseguiu ler a resposta. Por favor, avise o problema.",
       "expression-timeout": "Ler a resposta demorou demais. Tente de novo daqui a pouco."
+    },
+    "loginFailures": {
+      "missing-key": "É preciso um login. Preencha os campos acima e teste de novo.",
+      "wrong-key": "O login foi recusado, e a Varanda não tenta de novo sozinho. Veja o que você digitou, e se a autenticação em dois fatores está ligada, e teste de novo."
     }
   },
   "server": {
@@ -665,7 +685,7 @@
     "content": "Grupos: {{groups}}. Serviços: {{services}}. Servidores: {{servers}}.",
     "replaces": "A página, as configurações, os temas, o código personalizado e as imagens atuais serão substituídos. A sua senha de acesso continua a mesma.",
     "withoutPassword": "Será preciso digitar de novo a senha do Glances de: {{servers}}.",
-    "withoutKey": "Será preciso digitar de novo a chave da integração de: {{services}}.",
+    "withoutKey": "Será preciso digitar de novo a chave ou o login da integração de: {{services}}.",
     "javaScript": "Este arquivo tem JavaScript, que roda com o seu login. Importe só se confiar na origem dele.",
     "takesNetworks": "Usar as redes do arquivo",
     "networksHelp": "Desmarcado, o acesso sem login fica como está agora.",

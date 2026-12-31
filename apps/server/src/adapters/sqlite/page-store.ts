@@ -1,4 +1,5 @@
 import {
+  credentialNames,
   type Group,
   groupsOf,
   type Page,
@@ -98,8 +99,15 @@ function toService(
   };
 }
 
-function toIntegration({ key, isKeyMissing, ...details }: IntegrationRow): ServiceIntegration {
-  return { ...details, key: toSecret(key, isKeyMissing) };
+function toIntegration(row: IntegrationRow): ServiceIntegration {
+  const { key, isKeyMissing, credentials, ...details } = row;
+  return {
+    ...details,
+    key: toSecret(key, isKeyMissing),
+    credentials: Object.fromEntries(
+      Object.entries(credentials).map(([name, text]) => [name, toSecret(text, true)]),
+    ),
+  };
 }
 
 /** Updates rows instead of recreating them, so data that refers to a Service survives an edit. */
@@ -150,10 +158,16 @@ function writeIntegration(
     transaction.delete(serviceIntegration).where(eq(serviceIntegration.serviceId, serviceId)).run();
     return;
   }
-  const { key, ...details } = integration;
+  const { key, credentials, ...details } = integration;
   const changed = changedSecret(key);
+  const known = transaction
+    .select({ credentials: serviceIntegration.credentials })
+    .from(serviceIntegration)
+    .where(eq(serviceIntegration.serviceId, serviceId))
+    .get();
   const values = {
     ...details,
+    credentials: changedCredentials(credentials, known?.credentials ?? {}),
     ...(changed && { key: changed.text, isKeyMissing: changed.isMissing }),
   };
   transaction
@@ -161,6 +175,21 @@ function writeIntegration(
     .values({ serviceId, ...values })
     .onConflictDoUpdate({ target: serviceIntegration.serviceId, set: values })
     .run();
+}
+
+/** One that was given up leaves nothing behind. One that is missing stays, as null. */
+function changedCredentials(
+  credentials: ServiceIntegration["credentials"],
+  known: IntegrationRow["credentials"],
+): IntegrationRow["credentials"] {
+  const changed: IntegrationRow["credentials"] = {};
+  for (const name of credentialNames) {
+    const secret = credentials[name];
+    if (!secret || secret.kind === "none") continue;
+    const values = changedSecret(secret);
+    changed[name] = values ? values.text : (known[name] ?? null);
+  }
+  return changed;
 }
 
 function writeGroup(transaction: Transaction, block: Group, position: number) {

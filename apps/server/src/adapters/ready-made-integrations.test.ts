@@ -9,8 +9,10 @@ import {
   type ReadyMadeIntegration,
   readyMadeIntegrations,
 } from "../integrations/ready-made.ts";
+import { createSession } from "../integrations/session.ts";
 import { createExpressions } from "./expressions.ts";
 import { createIntegrationRoutes } from "./integration-routes.ts";
+import { createSessionLogins } from "./session-logins.ts";
 
 const readAnswers = createExpressions();
 
@@ -161,34 +163,635 @@ test("Portainer reads container counts and strips leading slashes from container
   });
 });
 
-test("all 3 reference Integrations handle empty lists without failing", async () => {
-  expect(
-    await evaluate("qbittorrent", {
+test("Sonarr reads series, episodes, missing and queue with cross-route series lookup", async () => {
+  expect(await evaluate("sonarr")).toEqual({
+    isSuccessful: true,
+    figures: [
+      { id: "series", description: { en: "Series", pt: "Séries" }, unit: "number", value: 3 },
+      {
+        id: "episodes",
+        description: { en: "Episodes", pt: "Episódios" },
+        unit: "number",
+        value: 47,
+      },
+      { id: "missing", description: { en: "Missing", pt: "Faltando" }, unit: "number", value: 14 },
+      { id: "queued", description: { en: "Queued", pt: "Na fila" }, unit: "number", value: 4 },
+    ],
+    list: {
+      rows: [
+        { title: "Andor — Make It Stop", detail: "downloading", progressPercent: 50 },
+        { title: "Severance — Cold Harbor", detail: "queued", progressPercent: 0 },
+        { title: "Unmatched.Release.S01E01.1080p", detail: "warning", progressPercent: null },
+        { title: "Chernobyl", detail: "completed", progressPercent: 100 },
+      ],
+      remainingCount: 0,
+    },
+  });
+});
+
+test("Radarr reads movie counts, missing count and download queue progress", async () => {
+  expect(await evaluate("radarr")).toEqual({
+    isSuccessful: true,
+    figures: [
+      { id: "movies", description: { en: "Movies", pt: "Filmes" }, unit: "number", value: 4 },
+      {
+        id: "downloaded",
+        description: { en: "Downloaded", pt: "Baixados" },
+        unit: "number",
+        value: 3,
+      },
+      { id: "missing", description: { en: "Missing", pt: "Faltando" }, unit: "number", value: 1 },
+      { id: "queued", description: { en: "Queued", pt: "Na fila" }, unit: "number", value: 3 },
+    ],
+    list: {
+      rows: [
+        { title: "Blade Runner 2049", detail: "downloading", progressPercent: 60 },
+        { title: "Interstellar.2014.1080p.BluRay", detail: "queued", progressPercent: 0 },
+        { title: "Metadata.Pending.2025.1080p", detail: "delay", progressPercent: null },
+      ],
+      remainingCount: 0,
+    },
+  });
+});
+
+test("Prowlarr reads enabled indexers, aggregate stats and sorted indexer list", async () => {
+  expect(await evaluate("prowlarr")).toEqual({
+    isSuccessful: true,
+    figures: [
+      {
+        id: "indexers",
+        description: { en: "Indexers", pt: "Indexadores" },
+        unit: "number",
+        value: 6,
+      },
+      {
+        id: "queries",
+        description: { en: "Queries", pt: "Consultas" },
+        unit: "number",
+        value: 350,
+      },
+      { id: "grabs", description: { en: "Grabs", pt: "Capturas" }, unit: "number", value: 40 },
+      { id: "failed", description: { en: "Failed", pt: "Falhas" }, unit: "number", value: 6 },
+    ],
+    list: {
+      rows: [
+        { title: "AlphaTracker", detail: "torrent", progressPercent: null },
+        { title: "BetaUsenet", detail: "usenet", progressPercent: null },
+        { title: "DeltaTracker", detail: "torrent", progressPercent: null },
+        { title: "GammaUsenet", detail: "usenet", progressPercent: null },
+        { title: "OmegaTracker", detail: "torrent", progressPercent: null },
+      ],
+      remainingCount: 1,
+    },
+  });
+});
+
+test("Bazarr reads missing subtitle counts, health badges and combined wanted list", async () => {
+  expect(await evaluate("bazarr")).toEqual({
+    isSuccessful: true,
+    figures: [
+      {
+        id: "missing-episodes",
+        description: { en: "Missing episodes", pt: "Episódios sem legenda" },
+        unit: "number",
+        value: 6,
+      },
+      {
+        id: "missing-movies",
+        description: { en: "Missing movies", pt: "Filmes sem legenda" },
+        unit: "number",
+        value: 2,
+      },
+      {
+        id: "throttled-providers",
+        description: { en: "Throttled providers", pt: "Provedores limitados" },
+        unit: "number",
+        value: 1,
+      },
+      {
+        id: "health-issues",
+        description: { en: "Health issues", pt: "Alertas" },
+        unit: "number",
+        value: 0,
+      },
+    ],
+    list: {
+      rows: [
+        { title: "Andor — 2x10", detail: "Portuguese, English", progressPercent: null },
+        { title: "Severance — 2x09", detail: "Portuguese", progressPercent: null },
+        { title: "Arrival", detail: "Portuguese", progressPercent: null },
+        { title: "Dune", detail: "English", progressPercent: null },
+      ],
+      remainingCount: 0,
+    },
+  });
+});
+
+test("Seerr reads request and open issue counts without a list", async () => {
+  expect(await evaluate("seerr")).toEqual({
+    isSuccessful: true,
+    figures: [
+      { id: "pending", description: { en: "Pending", pt: "Pendentes" }, unit: "number", value: 3 },
+      {
+        id: "processing",
+        description: { en: "Processing", pt: "Em andamento" },
+        unit: "number",
+        value: 4,
+      },
+      {
+        id: "available",
+        description: { en: "Available", pt: "Disponíveis" },
+        unit: "number",
+        value: 30,
+      },
+      {
+        id: "open-issues",
+        description: { en: "Open issues", pt: "Problemas abertos" },
+        unit: "number",
+        value: 2,
+      },
+    ],
+    list: null,
+  });
+});
+
+test("Cleanuparr reads v2 stats and recent struck download items", async () => {
+  expect(await evaluate("cleanuparr")).toEqual({
+    isSuccessful: true,
+    figures: [
+      {
+        id: "strikes",
+        description: { en: "Strikes", pt: "Penalidades" },
+        unit: "number",
+        value: 18,
+      },
+      { id: "removed", description: { en: "Removed", pt: "Removidos" }, unit: "number", value: 4 },
+      { id: "cleaned", description: { en: "Cleaned", pt: "Limpos" }, unit: "number", value: 15 },
+      {
+        id: "recovered",
+        description: { en: "Recovered", pt: "Recuperados" },
+        unit: "number",
+        value: 5,
+      },
+    ],
+    list: {
+      rows: [
+        { title: "Andor.S02E03.1080p.WEB-DL", detail: "Stalled", progressPercent: null },
+        { title: "Dune.Part.Two.2024.2160p.Remux", detail: "FailedImport", progressPercent: null },
+      ],
+      remainingCount: 0,
+    },
+  });
+});
+
+test("Pi-hole reads DNS query summary, blocklist size and top blocked domains", async () => {
+  expect(await evaluate("pi-hole")).toEqual({
+    isSuccessful: true,
+    figures: [
+      {
+        id: "queries",
+        description: { en: "Queries", pt: "Consultas" },
+        unit: "number",
+        value: 48_250,
+      },
+      {
+        id: "blocked",
+        description: { en: "Blocked", pt: "Bloqueadas" },
+        unit: "number",
+        value: 9_650,
+      },
+      {
+        id: "percent-blocked",
+        description: { en: "Percent blocked", pt: "Bloqueio" },
+        unit: "percentage",
+        value: 20,
+      },
+      {
+        id: "blocklist",
+        description: { en: "Domains on blocklist", pt: "Domínios bloqueados" },
+        unit: "number",
+        value: 142_850,
+      },
+    ],
+    list: {
+      rows: [
+        { title: "telemetry.example.test", detail: "2140", progressPercent: null },
+        { title: "ads.example.test", detail: "1580", progressPercent: null },
+        { title: "metrics.example.test", detail: "910", progressPercent: null },
+      ],
+      remainingCount: 0,
+    },
+  });
+});
+
+test("Nginx Proxy Manager reads host counts, certificate count and sorted proxy hosts", async () => {
+  expect(await evaluate("nginx-proxy-manager")).toEqual({
+    isSuccessful: true,
+    figures: [
+      {
+        id: "proxy-hosts",
+        description: { en: "Proxy hosts", pt: "Hosts proxy" },
+        unit: "number",
+        value: 6,
+      },
+      {
+        id: "redirections",
+        description: { en: "Redirections", pt: "Redirecionamentos" },
+        unit: "number",
+        value: 2,
+      },
+      { id: "streams", description: { en: "Streams", pt: "Streams" }, unit: "number", value: 1 },
+      {
+        id: "certificates",
+        description: { en: "Certificates", pt: "Certificados" },
+        unit: "number",
+        value: 2,
+      },
+    ],
+    list: {
+      rows: [
+        { title: "git.example.test", detail: "http://10.0.0.15:3000", progressPercent: null },
+        { title: "home.example.test", detail: "http://10.0.0.5:3000", progressPercent: null },
+        { title: "jellyfin.example.test", detail: "http://10.0.0.10:8096", progressPercent: null },
+        { title: "radarr.example.test", detail: "http://10.0.0.13:7878", progressPercent: null },
+        { title: "romm.example.test", detail: "https://10.0.0.20:8080", progressPercent: null },
+      ],
+      remainingCount: 1,
+    },
+  });
+});
+
+test("RomM reads library totals and platforms sorted by game count", async () => {
+  expect(await evaluate("romm")).toEqual({
+    isSuccessful: true,
+    figures: [
+      {
+        id: "platforms",
+        description: { en: "Platforms", pt: "Plataformas" },
+        unit: "number",
+        value: 6,
+      },
+      { id: "games", description: { en: "Games", pt: "Jogos" }, unit: "number", value: 312 },
+      { id: "saves", description: { en: "Saves", pt: "Saves" }, unit: "number", value: 48 },
+      {
+        id: "size",
+        description: { en: "Library size", pt: "Tamanho" },
+        unit: "bytes",
+        value: 128_849_018_880,
+      },
+    ],
+    list: {
+      rows: [
+        { title: "Game Boy Advance", detail: "115", progressPercent: null },
+        { title: "SNES", detail: "84", progressPercent: null },
+        { title: "PlayStation", detail: "42", progressPercent: null },
+        { title: "Nintendo 64", detail: "31", progressPercent: null },
+        { title: "PlayStation 2", detail: "25", progressPercent: null },
+      ],
+      remainingCount: 1,
+    },
+  });
+});
+
+test.each<{
+  id: string;
+  answers: Answers;
+  expected: { figures: { value: number }[]; list: { rows: []; remainingCount: 0 } | null };
+}>([
+  {
+    id: "qbittorrent",
+    answers: {
       transfer: JSON.stringify({ dl_info_speed: 0, up_info_speed: 0 }),
       torrents: "[]",
-    }),
-  ).toMatchObject({
-    isSuccessful: true,
-    figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
-    list: { rows: [], remainingCount: 0 },
-  });
-
-  expect(
-    await evaluate("jellyfin", {
+    },
+    expected: {
+      figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      list: { rows: [], remainingCount: 0 },
+    },
+  },
+  {
+    id: "jellyfin",
+    answers: {
       counts: JSON.stringify({ MovieCount: 0, SeriesCount: 0, EpisodeCount: 0 }),
       sessions: "[]",
-    }),
-  ).toMatchObject({
-    isSuccessful: true,
-    figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
-    list: { rows: [], remainingCount: 0 },
-  });
+    },
+    expected: {
+      figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      list: { rows: [], remainingCount: 0 },
+    },
+  },
+  {
+    id: "portainer",
+    answers: { containers: "[]" },
+    expected: {
+      figures: [{ value: 0 }, { value: 0 }, { value: 0 }],
+      list: { rows: [], remainingCount: 0 },
+    },
+  },
+  {
+    id: "sonarr",
+    answers: {
+      series: "[]",
+      missing: JSON.stringify({ totalRecords: 0, records: [] }),
+      queue: JSON.stringify({ totalRecords: 0, records: [] }),
+    },
+    expected: {
+      figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      list: { rows: [], remainingCount: 0 },
+    },
+  },
+  {
+    id: "radarr",
+    answers: {
+      movies: "[]",
+      missing: JSON.stringify({ totalRecords: 0, records: [] }),
+      queue: JSON.stringify({ totalRecords: 0, records: [] }),
+    },
+    expected: {
+      figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      list: { rows: [], remainingCount: 0 },
+    },
+  },
+  {
+    id: "prowlarr",
+    answers: {
+      indexers: "[]",
+      stats: JSON.stringify({ indexers: [], userAgents: [], hosts: [] }),
+    },
+    expected: {
+      figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      list: { rows: [], remainingCount: 0 },
+    },
+  },
+  {
+    id: "bazarr",
+    answers: {
+      badges: JSON.stringify({ episodes: 0, movies: 0, providers: 0, status: 0 }),
+      episodes: JSON.stringify({ data: [], total: 0 }),
+      movies: JSON.stringify({ data: [], total: 0 }),
+    },
+    expected: {
+      figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      list: { rows: [], remainingCount: 0 },
+    },
+  },
+  {
+    id: "seerr",
+    answers: {
+      requests: JSON.stringify({
+        total: 0,
+        movie: 0,
+        tv: 0,
+        pending: 0,
+        approved: 0,
+        declined: 0,
+        processing: 0,
+        available: 0,
+        completed: 0,
+      }),
+      issues: JSON.stringify({
+        total: 0,
+        video: 0,
+        audio: 0,
+        subtitles: 0,
+        others: 0,
+        open: 0,
+        closed: 0,
+      }),
+    },
+    expected: {
+      figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      list: null,
+    },
+  },
+  {
+    id: "cleanuparr",
+    answers: {
+      stats: JSON.stringify({
+        strikes: { total: 0, byType: {}, recovered: 0 },
+        removals: { total: 0, byReason: {} },
+        cleaned: { total: 0, byReason: {} },
+      }),
+      strikes: JSON.stringify({ items: [], page: 1, pageSize: 5, totalCount: 0, totalPages: 0 }),
+    },
+    expected: {
+      figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      list: { rows: [], remainingCount: 0 },
+    },
+  },
+  {
+    id: "pi-hole",
+    answers: {
+      summary: JSON.stringify({
+        queries: { total: 0, blocked: 0, percent_blocked: 0 },
+        gravity: { domains_being_blocked: 0 },
+      }),
+      topBlocked: JSON.stringify({ domains: [], total_queries: 0, blocked_queries: 0 }),
+    },
+    expected: {
+      figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      list: { rows: [], remainingCount: 0 },
+    },
+  },
+  {
+    id: "nginx-proxy-manager",
+    answers: {
+      hosts: JSON.stringify({ proxy: 0, redirection: 0, stream: 0, dead: 0 }),
+      proxies: "[]",
+      certificates: "[]",
+    },
+    expected: {
+      figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      list: { rows: [], remainingCount: 0 },
+    },
+  },
+  {
+    id: "romm",
+    answers: {
+      stats: JSON.stringify({
+        PLATFORMS: 0,
+        ROMS: 0,
+        SAVES: 0,
+        STATES: 0,
+        SCREENSHOTS: 0,
+        TOTAL_FILESIZE_BYTES: 0,
+        PLAY_TIME_MS: 0,
+      }),
+      platforms: "[]",
+    },
+    expected: {
+      figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      list: { rows: [], remainingCount: 0 },
+    },
+  },
+])("$id handles empty lists without failing", async ({ id, answers, expected }) => {
+  expect(await evaluate(id, answers)).toMatchObject({ isSuccessful: true, ...expected });
+});
 
-  expect(await evaluate("portainer", { containers: "[]" })).toMatchObject({
-    isSuccessful: true,
-    figures: [{ value: 0 }, { value: 0 }, { value: 0 }],
-    list: { rows: [], remainingCount: 0 },
+test("Pi-hole logs in with its session handler, evaluates its fixtures and logs out", async () => {
+  const entry = findReadyMadeIntegration("pi-hole");
+  if (!entry) throw new Error("Missing pi-hole ready-made Integration");
+  const fixtures = loadFixtures(entry);
+  const requests: { method: string | undefined; url: string | undefined; sid: unknown }[] = [];
+  const server = createServer((req, res) => {
+    requests.push({ method: req.method, url: req.url, sid: req.headers["x-ftl-sid"] });
+    if (req.method === "POST" && req.url === "/api/auth") {
+      res
+        .writeHead(200, { "Content-Type": "application/json" })
+        .end(JSON.stringify({ session: { valid: true, sid: "pihole-sid-1" } }));
+      return;
+    }
+    if (req.method === "DELETE" && req.url === "/api/auth") {
+      res.writeHead(204).end();
+      return;
+    }
+    if (req.headers["x-ftl-sid"] !== "pihole-sid-1") {
+      res.writeHead(401).end();
+      return;
+    }
+    if (req.url === "/api/stats/summary") {
+      res.writeHead(200, { "Content-Type": "application/json" }).end(fixtures.summary);
+      return;
+    }
+    if (req.url === "/api/stats/top_domains?blocked=true&count=5") {
+      res.writeHead(200, { "Content-Type": "application/json" }).end(fixtures.topBlocked);
+      return;
+    }
+    res.writeHead(404).end();
   });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const { port } = server.address() as AddressInfo;
+    const logger = { info: () => {} };
+    const fetchAnswers = createIntegrationRoutes({ logger });
+    const { logIn, logOut } = createSessionLogins({ logger });
+    const address = `http://127.0.0.1:${port}`;
+    const session = createSession(
+      { logIn, logOut, fetchAnswers },
+      {
+        login: "pi-hole",
+        address,
+        acceptsInvalidCertificate: false,
+        credentials: { password: "secret" },
+      },
+    );
+    const fetched = await session.ask({
+      address,
+      acceptsInvalidCertificate: false,
+      routes: entry.definition.routes,
+      extraFields: {},
+    });
+    await session.end();
+
+    expect(fetched.isSuccessful).toBe(true);
+    expect(requests).toEqual([
+      { method: "POST", url: "/api/auth", sid: undefined },
+      { method: "GET", url: "/api/stats/summary", sid: "pihole-sid-1" },
+      { method: "GET", url: "/api/stats/top_domains?blocked=true&count=5", sid: "pihole-sid-1" },
+      { method: "DELETE", url: "/api/auth", sid: "pihole-sid-1" },
+    ]);
+    if (fetched.isSuccessful) {
+      const evaluated = await readAnswers(fetched.answers, {
+        figures: entry.definition.figures,
+        list: entry.definition.list,
+      });
+      expect(evaluated).toMatchObject({
+        isSuccessful: true,
+        figures: [
+          { id: "queries", value: 48_250 },
+          { id: "blocked", value: 9_650 },
+          { id: "percent-blocked", value: 20 },
+          { id: "blocklist", value: 142_850 },
+        ],
+        list: { remainingCount: 0 },
+      });
+    }
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test("Nginx Proxy Manager logs in with its session handler and evaluates its fixtures", async () => {
+  const entry = findReadyMadeIntegration("nginx-proxy-manager");
+  if (!entry) throw new Error("Missing nginx-proxy-manager ready-made Integration");
+  const fixtures = loadFixtures(entry);
+  const requests: { method: string | undefined; url: string | undefined; auth: unknown }[] = [];
+  const server = createServer((req, res) => {
+    requests.push({ method: req.method, url: req.url, auth: req.headers.authorization });
+    if (req.method === "POST" && req.url === "/api/tokens") {
+      res
+        .writeHead(200, { "Content-Type": "application/json" })
+        .end(JSON.stringify({ token: "npm-jwt-token" }));
+      return;
+    }
+    if (req.headers.authorization !== "Bearer npm-jwt-token") {
+      res.writeHead(400).end();
+      return;
+    }
+    if (req.url === "/api/reports/hosts") {
+      res.writeHead(200, { "Content-Type": "application/json" }).end(fixtures.hosts);
+      return;
+    }
+    if (req.url === "/api/nginx/proxy-hosts") {
+      res.writeHead(200, { "Content-Type": "application/json" }).end(fixtures.proxies);
+      return;
+    }
+    if (req.url === "/api/nginx/certificates") {
+      res.writeHead(200, { "Content-Type": "application/json" }).end(fixtures.certificates);
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const { port } = server.address() as AddressInfo;
+    const logger = { info: () => {} };
+    const fetchAnswers = createIntegrationRoutes({ logger });
+    const { logIn, logOut } = createSessionLogins({ logger });
+    const address = `http://127.0.0.1:${port}`;
+    const session = createSession(
+      { logIn, logOut, fetchAnswers },
+      {
+        login: "nginx-proxy-manager",
+        address,
+        acceptsInvalidCertificate: false,
+        credentials: { email: "admin@example.test", password: "secret" },
+      },
+    );
+    const fetched = await session.ask({
+      address,
+      acceptsInvalidCertificate: false,
+      routes: entry.definition.routes,
+      extraFields: {},
+    });
+    await session.end();
+
+    expect(fetched.isSuccessful).toBe(true);
+    expect(requests).toEqual([
+      { method: "POST", url: "/api/tokens", auth: undefined },
+      { method: "GET", url: "/api/reports/hosts", auth: "Bearer npm-jwt-token" },
+      { method: "GET", url: "/api/nginx/proxy-hosts", auth: "Bearer npm-jwt-token" },
+      { method: "GET", url: "/api/nginx/certificates", auth: "Bearer npm-jwt-token" },
+    ]);
+    if (fetched.isSuccessful) {
+      const evaluated = await readAnswers(fetched.answers, {
+        figures: entry.definition.figures,
+        list: entry.definition.list,
+      });
+      expect(evaluated).toMatchObject({
+        isSuccessful: true,
+        figures: [
+          { id: "proxy-hosts", value: 6 },
+          { id: "redirections", value: 2 },
+          { id: "streams", value: 1 },
+          { id: "certificates", value: 2 },
+        ],
+        list: { remainingCount: 1 },
+      });
+    }
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
 });
 
 test("Portainer fetches and evaluates end-to-end with X-API-Key and environment extra field", async () => {

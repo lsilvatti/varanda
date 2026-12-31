@@ -1,0 +1,18 @@
+{
+  "page": 1,
+  "pageSize": 1,
+  "sortKey": "episodes.airDateUtc",
+  "sortDirection": "descending",
+  "totalRecords": 14,
+  "records": [
+    {
+      "id": 401,
+      "seriesId": 2,
+      "seasonNumber": 2,
+      "episodeNumber": 10,
+      "title": "Cold Harbor",
+      "hasFile": false,
+      "monitored": true
+    }
+  ]
+}

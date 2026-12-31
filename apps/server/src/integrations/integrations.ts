@@ -1,10 +1,13 @@
 import { isDeepStrictEqual } from "node:util";
-import type {
-  IntegrationDefinition,
-  IntegrationFailure,
-  IntegrationReport,
-  IntegrationTest,
-  IntegrationTestRequest,
+import {
+  credentialNames,
+  type IntegrationDefinition,
+  type IntegrationFailure,
+  type IntegrationReport,
+  type IntegrationTest,
+  type IntegrationTestRequest,
+  type SessionLogin,
+  sessionLogins,
 } from "@varanda/contract";
 import type { Clock } from "../clock.ts";
 import { RefusedError } from "../errors.ts";
@@ -14,13 +17,18 @@ import { readSettings } from "../settings/settings.ts";
 import { addressOf } from "./address.ts";
 import type {
   FetchAnswers,
+  FetchResult,
   IntegratedService,
   IntegrationStore,
   IntegrationTarget,
+  LogIn,
+  LogInRequest,
+  LogOut,
   ReadAnswers,
   SentKey,
 } from "./ports.ts";
 import type { Results } from "./results.ts";
+import { createSession } from "./session.ts";
 
 /** Older figures would pass for current ones. */
 const intervalsUntilStale = 3;
@@ -29,12 +37,24 @@ type Dependencies = {
   integrationStore: IntegrationStore;
   settingsStore: Pick<SettingsStore, "read">;
   fetchAnswers: FetchAnswers;
+  logIn: LogIn;
+  logOut: LogOut;
   readAnswers: ReadAnswers;
   clock: Clock;
 };
 
+type Secret = IntegrationTestRequest["integration"]["key"];
+
+/** One place to ask, with what it needs to answer. */
+type Connection = {
+  ask: () => Promise<FetchResult>;
+  /** Leaves no session open. */
+  end: () => Promise<void>;
+};
+
 type Reading = {
   target: IntegrationTarget;
+  connection: Connection;
   askedAt: number;
   results: Results | null;
   readAt: number;
@@ -50,15 +70,17 @@ export type Integrations = ReturnType<typeof createIntegrations>;
  * in memory, and what goes wrong here says nothing about the Status of the Service.
  */
 export function createIntegrations(dependencies: Dependencies) {
-  const { integrationStore, settingsStore, fetchAnswers, readAnswers, clock } = dependencies;
+  const { integrationStore, settingsStore, readAnswers, clock } = dependencies;
   const readings = new Map<string, Reading>();
 
   /** What was said at another address, or to another key, is not about this one. */
   function readingOf(serviceId: string, target: IntegrationTarget) {
     const known = readings.get(serviceId);
     if (known && isDeepStrictEqual(known.target, target)) return known;
+    forget(serviceId);
     const reading: Reading = {
       target,
+      connection: connectionTo(dependencies, target),
       askedAt: Number.NEGATIVE_INFINITY,
       results: null,
       readAt: 0,
@@ -68,19 +90,27 @@ export function createIntegrations(dependencies: Dependencies) {
     return reading;
   }
 
-  async function ask(target: IntegrationTarget): Promise<IntegrationTest> {
-    const { definition, address, acceptsInvalidCertificate } = target;
-    const key = sentKey(definition.key, target.key);
-    if (!key) return { isSuccessful: false, reason: "missing-key" };
-    const fetched = await fetchAnswers({
-      address,
-      acceptsInvalidCertificate,
-      routes: definition.routes,
-      extraFields: filledIn(definition, target.extraFields),
-      key,
-    });
-    if (!fetched.isSuccessful) return fetched;
-    const { figures, list } = definition;
+  function forget(serviceId: string) {
+    const known = readings.get(serviceId);
+    if (!known) return;
+    readings.delete(serviceId);
+    endConnectionOf(known);
+  }
+
+  function endConnectionOf({
+    pending = Promise.resolve(),
+    connection,
+  }: Pick<Reading, "connection" | "pending">) {
+    // A question still on its way may open a session.
+    pending.then(connection.end, connection.end);
+  }
+
+  async function ask(
+    { definition: { figures, list } }: IntegrationTarget,
+    connection: Connection,
+  ): Promise<IntegrationTest> {
+    const fetched = await connection.ask();
+    if (!fetched.isSuccessful) return { isSuccessful: false, reason: fetched.reason };
     return readAnswers(fetched.answers, { figures, list });
   }
 
@@ -92,16 +122,16 @@ export function createIntegrations(dependencies: Dependencies) {
 
   async function refresh(reading: Reading) {
     reading.askedAt = clock().getTime();
-    record(reading, await ask(reading.target));
+    record(reading, await ask(reading.target, reading.connection));
   }
 
-  /** A refused key would be refused again, and asking on and on can lock an account. */
+  /** A refused key or login would be refused again, and asking on and on can lock an account. */
   const isDue = ({ failure, askedAt }: Reading, interval: number) =>
     failure !== "wrong-key" && clock().getTime() - askedAt >= interval;
 
-  /** With the stored key only when it goes where it was given for, to be used in the same way. */
+  /** With what is stored only when it goes where it was given for, to be used in the same way. */
   async function targetOf(request: IntegrationTestRequest): Promise<IntegrationTarget> {
-    const { integrationId, key, extraFields } = request.integration;
+    const { integrationId, key, credentials, extraFields } = request.integration;
     const definition = await integrationStore.findDefinition(integrationId);
     if (!definition) throw new RefusedError("not-found");
     const target: IntegrationTarget = {
@@ -109,13 +139,21 @@ export function createIntegrations(dependencies: Dependencies) {
       definition,
       address: addressOf(request),
       acceptsInvalidCertificate: request.acceptsInvalidCertificate,
-      key: key.kind === "typed" ? key.text : null,
+      key: null,
+      credentials: {},
       extraFields,
     };
-    if (key.kind !== "stored") return target;
-    const known = (await integrationStore.findService(request.id))?.target;
-    if (!known || !canShareKey(known, target)) throw new RefusedError("invalid-request");
-    return { ...target, key: known.key };
+    let known: IntegrationTarget | undefined;
+    if ([key, ...Object.values(credentials)].some(({ kind }) => kind === "stored")) {
+      known = (await integrationStore.findService(request.id))?.target;
+      if (!known || !canShareKey(known, target)) throw new RefusedError("invalid-request");
+    }
+    target.key = textOf(key, known?.key);
+    for (const name of credentialNames) {
+      const text = textOf(credentials[name], known?.credentials[name]);
+      if (text) target.credentials[name] = text;
+    }
+    return target;
   }
 
   return {
@@ -124,7 +162,7 @@ export function createIntegrations(dependencies: Dependencies) {
     async getReport(serviceId: string): Promise<IntegrationReport> {
       const service = await integrationStore.findService(serviceId);
       if (!service) {
-        readings.delete(serviceId);
+        forget(serviceId);
         throw new RefusedError("not-found");
       }
       const { integrationIntervalInSeconds } = await readSettings(settingsStore);
@@ -144,18 +182,63 @@ export function createIntegrations(dependencies: Dependencies) {
     async test(request: IntegrationTestRequest): Promise<IntegrationTest> {
       const target = await targetOf(request);
       const askedAt = clock().getTime();
-      const result = await ask(target);
-      const reading = readings.get(request.id);
-      if (reading && isDeepStrictEqual(reading.target, target)) {
-        reading.askedAt = askedAt;
-        record(reading, result);
+      // Never with the session of what is saved, which says nothing about the login itself.
+      const connection = connectionTo(dependencies, target);
+      let unused: Pick<Reading, "connection" | "pending"> = { connection };
+      try {
+        const result = await ask(target, connection);
+        const reading = readings.get(request.id);
+        if (reading && isDeepStrictEqual(reading.target, target)) {
+          reading.askedAt = askedAt;
+          record(reading, result);
+          if (result.isSuccessful) {
+            // This session is known to work, and the one before it may not.
+            unused = { connection: reading.connection, pending: reading.pending };
+            reading.connection = connection;
+          }
+        }
+        return result;
+      } finally {
+        endConnectionOf(unused);
       }
-      return result;
     },
   };
 }
 
-/** Whether a key given for one may be sent to the other. */
+function connectionTo(
+  dependencies: Pick<Dependencies, "fetchAnswers" | "logIn" | "logOut">,
+  target: IntegrationTarget,
+): Connection {
+  const { definition, address, acceptsInvalidCertificate } = target;
+  const question = {
+    address,
+    acceptsInvalidCertificate,
+    routes: definition.routes,
+    extraFields: filledIn(definition, target.extraFields),
+  };
+  const end = async () => {};
+  const missing: Connection = {
+    ask: async () => ({ isSuccessful: false, reason: "missing-key" }),
+    end,
+  };
+  if (definition.key.kind === "session") {
+    const { login } = definition.key;
+    const credentials = credentialsFor(login, target.credentials);
+    if (!credentials) return missing;
+    const request = { login, address, acceptsInvalidCertificate, credentials };
+    const session = createSession(dependencies, request);
+    return { ask: () => session.ask(question), end: session.end };
+  }
+  const key = sentKey(definition.key, target.key);
+  return key ? { ask: () => dependencies.fetchAnswers({ ...question, key }), end } : missing;
+}
+
+function textOf(secret: Secret | undefined, stored: string | null | undefined) {
+  if (secret?.kind === "typed") return secret.text;
+  return (secret?.kind === "stored" && stored) || null;
+}
+
+/** Whether a key or login given for one may be sent to the other. */
 export const canShareKey = (one: IntegrationTarget, other: IntegrationTarget) =>
   one.integrationId === other.integrationId &&
   isSameOrigin(one.address, other.address) &&
@@ -163,11 +246,23 @@ export const canShareKey = (one: IntegrationTarget, other: IntegrationTarget) =>
   isDeepStrictEqual(one.definition.routes, other.definition.routes);
 
 /** Undefined when one is needed and there is none. */
-function sentKey(placement: IntegrationDefinition["key"], text: string | null) {
+function sentKey(
+  placement: Exclude<IntegrationDefinition["key"], { kind: "session" }>,
+  text: string | null,
+) {
   if (placement.kind === "none") return placement;
-  // Planned: no ready-made Integration has one yet, and no other can.
-  if (placement.kind === "session") throw new Error("Logins with a session do not work yet");
   return text === null ? undefined : ({ ...placement, text } satisfies SentKey);
+}
+
+/** Undefined when the login needs one that is not there. */
+function credentialsFor(login: SessionLogin, all: IntegrationTarget["credentials"]) {
+  const credentials: LogInRequest["credentials"] = {};
+  for (const name of sessionLogins[login]) {
+    const text = all[name];
+    if (!text) return undefined;
+    credentials[name] = text;
+  }
+  return credentials;
 }
 
 const filledIn = ({ extraFields }: IntegrationDefinition, values: Record<string, string>) =>

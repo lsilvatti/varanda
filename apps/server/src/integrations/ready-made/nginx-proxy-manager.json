@@ -1,0 +1,67 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "Nginx Proxy Manager",
+  "key": {
+    "kind": "session",
+    "login": "nginx-proxy-manager"
+  },
+  "extraFields": [],
+  "routes": [
+    {
+      "name": "hosts",
+      "path": "/api/reports/hosts"
+    },
+    {
+      "name": "proxies",
+      "path": "/api/nginx/proxy-hosts"
+    },
+    {
+      "name": "certificates",
+      "path": "/api/nginx/certificates"
+    }
+  ],
+  "figures": [
+    {
+      "id": "proxy-hosts",
+      "description": {
+        "en": "Proxy hosts",
+        "pt": "Hosts proxy"
+      },
+      "expression": "hosts.proxy",
+      "unit": "number"
+    },
+    {
+      "id": "redirections",
+      "description": {
+        "en": "Redirections",
+        "pt": "Redirecionamentos"
+      },
+      "expression": "hosts.redirection",
+      "unit": "number"
+    },
+    {
+      "id": "streams",
+      "description": {
+        "en": "Streams",
+        "pt": "Streams"
+      },
+      "expression": "hosts.stream",
+      "unit": "number"
+    },
+    {
+      "id": "certificates",
+      "description": {
+        "en": "Certificates",
+        "pt": "Certificados"
+      },
+      "expression": "length(certificates)",
+      "unit": "number"
+    }
+  ],
+  "list": {
+    "rows": "sort_by(proxies[?length(domain_names) > `0`], &domain_names[0])",
+    "title": "domain_names[0]",
+    "detail": "join('', [forward_scheme, '://', forward_host, ':', to_string(forward_port)])"
+  }
+}

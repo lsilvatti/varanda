@@ -1,6 +1,7 @@
 import {
   type Export,
   exportFormat,
+  mapSecrets,
   type Page,
   parseExport,
   type Server,
@@ -59,14 +60,11 @@ const withoutSecrets = (page: Page): Page => ({
   blocks: page.blocks.map((block) =>
     block.kind === "server"
       ? { ...block, password: withoutText(block.password) }
-      : { ...block, services: block.services.map(withoutKey) },
+      : { ...block, services: block.services.map(withoutSecretsOf) },
   ),
 });
 
-const withoutKey = (service: Service): Service => ({
+const withoutSecretsOf = (service: Service): Service => ({
   ...service,
-  integration: service.integration && {
-    ...service.integration,
-    key: withoutText(service.integration.key),
-  },
+  integration: service.integration && mapSecrets(service.integration, withoutText),
 });

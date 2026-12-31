@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1,
+    "name": "AlphaTracker",
+    "enable": true,
+    "protocol": "torrent"
+  },
+  {
+    "id": 2,
+    "name": "BetaUsenet",
+    "enable": true,
+    "protocol": "usenet"
+  },
+  {
+    "id": 3,
+    "name": "DeltaTracker",
+    "enable": true,
+    "protocol": "torrent"
+  },
+  {
+    "id": 4,
+    "name": "GammaUsenet",
+    "enable": true,
+    "protocol": "usenet"
+  },
+  {
+    "id": 5,
+    "name": "OmegaTracker",
+    "enable": true,
+    "protocol": "torrent"
+  },
+  {
+    "id": 6,
+    "name": "ZetaUsenet",
+    "enable": true,
+    "protocol": "usenet"
+  },
+  {
+    "id": 7,
+    "name": "DisabledTracker",
+    "enable": false,
+    "protocol": "torrent"
+  }
+]

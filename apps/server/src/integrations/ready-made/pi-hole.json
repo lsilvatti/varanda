@@ -1,0 +1,63 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "Pi-hole",
+  "key": {
+    "kind": "session",
+    "login": "pi-hole"
+  },
+  "extraFields": [],
+  "routes": [
+    {
+      "name": "summary",
+      "path": "/api/stats/summary"
+    },
+    {
+      "name": "topBlocked",
+      "path": "/api/stats/top_domains?blocked=true&count=5"
+    }
+  ],
+  "figures": [
+    {
+      "id": "queries",
+      "description": {
+        "en": "Queries",
+        "pt": "Consultas"
+      },
+      "expression": "summary.queries.total",
+      "unit": "number"
+    },
+    {
+      "id": "blocked",
+      "description": {
+        "en": "Blocked",
+        "pt": "Bloqueadas"
+      },
+      "expression": "summary.queries.blocked",
+      "unit": "number"
+    },
+    {
+      "id": "percent-blocked",
+      "description": {
+        "en": "Percent blocked",
+        "pt": "Bloqueio"
+      },
+      "expression": "summary.queries.percent_blocked",
+      "unit": "percentage"
+    },
+    {
+      "id": "blocklist",
+      "description": {
+        "en": "Domains on blocklist",
+        "pt": "Domínios bloqueados"
+      },
+      "expression": "summary.gravity.domains_being_blocked",
+      "unit": "number"
+    }
+  ],
+  "list": {
+    "rows": "topBlocked.domains",
+    "title": "domain",
+    "detail": "to_string(count)"
+  }
+}

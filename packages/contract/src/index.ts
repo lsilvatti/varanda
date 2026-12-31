@@ -428,13 +428,14 @@ export const serverTestSchema = z.discriminatedUnion("isReachable", [
   }),
 ]);
 
-/** Before saving, so the key may be typed or already stored for the same address and Integration. */
+/** Before saving, so a key or credential may be typed or already stored for the same address and Integration. */
 export const integrationTestRequestSchema = serviceSchema
   .pick({ id: true, url: true, checkAddress: true, acceptsInvalidCertificate: true })
   .extend({
     integration: serviceIntegrationSchema.pick({
       integrationId: true,
       key: true,
+      credentials: true,
       extraFields: true,
     }),
   });
@@ -662,7 +663,7 @@ export const iconRequestSchema = z.object({ name: z.string().min(1).max(200) });
 export const storedIconSchema = z.object({ imageIds: z.array(idSchema).min(1).max(2) });
 
 /** Raise it whenever the Configuration changes. See docs/development.md. */
-export const exportFormat = 5;
+export const exportFormat = 6;
 export const maximumExportBytes = 200 * 1024 * 1024;
 
 /** The whole Configuration in one file, without any password or key. */
@@ -711,7 +712,8 @@ function upgradeExport(file: unknown, format: number | undefined): unknown {
   // Format 3 added the overlay of an image, and a Theme without one is complete.
   const themed = format === 1 ? withElementSurfaces(file) : file;
   const chosen = format < 4 ? withFixedBlocks(withServerChoices(themed)) : themed;
-  return { ...withoutIntegrations(chosen), format: exportFormat };
+  const integrated = format < 5 ? withoutIntegrations(chosen) : withoutCredentials(chosen);
+  return { ...integrated, format: exportFormat };
 }
 
 /** Format 2 gave each element of the Page a Surface of its own, and an image a way to fill. */
@@ -804,6 +806,22 @@ function withoutIntegrations(file: Record<string, unknown>) {
     page: { ...page, blocks },
     settings: { ...settings, integrationIntervalInSeconds: usualIntegrationIntervalInSeconds },
   };
+}
+
+/** Format 6 added the login that some Integrations need in place of a key. */
+function withoutCredentials(file: Record<string, unknown>) {
+  const page = isRecord(file.page) ? file.page : null;
+  if (!page || !Array.isArray(page.blocks)) return file;
+  const withNone = (service: unknown) =>
+    isRecord(service) && isRecord(service.integration)
+      ? { ...service, integration: { ...service.integration, credentials: {} } }
+      : service;
+  const blocks = page.blocks.map((block) =>
+    isRecord(block) && Array.isArray(block.services)
+      ? { ...block, services: block.services.map(withNone) }
+      : block,
+  );
+  return { ...file, page: { ...page, blocks } };
 }
 
 /** Raise it whenever a Theme changes. See docs/development.md. */
