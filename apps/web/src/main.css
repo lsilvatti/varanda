@@ -42,6 +42,19 @@
     --varanda-panel-radius: 1.25rem;
     --varanda-control-height: 2.75rem;
     --varanda-control-radius: 0.75rem;
+
+    --varanda-motion-quick: 100ms;
+    --varanda-motion-normal: 200ms;
+    --varanda-motion-slow: 300ms;
+  }
+
+  /* Everything that moves takes its time from these, scripts included, so it all becomes instant. */
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --varanda-motion-quick: 0s;
+      --varanda-motion-normal: 0s;
+      --varanda-motion-slow: 0s;
+    }
   }
 
   :root[data-width="wide"] {

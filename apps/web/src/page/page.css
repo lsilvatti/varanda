@@ -18,13 +18,9 @@
 
   .varanda-block {
     --space-beside: var(--varanda-gap);
-    --collapse-time: 0.2s;
     position: relative;
     min-width: 0;
 
-    @media (prefers-reduced-motion: reduce) {
-      --collapse-time: 0s;
-    }
     @container groups (width >= 35rem) {
       grid-column: span var(--medium-span);
     }
@@ -110,7 +106,7 @@
     align-items: center;
     gap: 0.75rem;
     min-height: var(--varanda-control-height);
-    transition: margin-bottom var(--collapse-time) ease-out;
+    transition: margin-bottom var(--varanda-motion-normal) ease-out;
 
     .varanda-group > & {
       width: auto;
@@ -144,14 +140,14 @@
     display: grid;
     grid-template-rows: 1fr;
     grid-template-columns: minmax(0, 1fr);
-    transition: grid-template-rows var(--collapse-time) ease-out;
+    transition: grid-template-rows var(--varanda-motion-normal) ease-out;
 
     & > * {
       min-height: 0;
       /* Cut only until it is open, or the shadows of the Services would be cut too. */
       transition:
-        overflow 0s var(--collapse-time) allow-discrete,
-        visibility var(--collapse-time);
+        overflow 0s var(--varanda-motion-normal) allow-discrete,
+        visibility var(--varanda-motion-normal);
     }
     .varanda-block[data-collapsed] > & {
       grid-template-rows: 0fr;
@@ -159,7 +155,7 @@
       & > * {
         overflow: clip;
         visibility: hidden;
-        transition: visibility var(--collapse-time);
+        transition: visibility var(--varanda-motion-normal);
       }
     }
   }
@@ -188,7 +184,7 @@
     }
     & > svg {
       rotate: var(--turn, 0deg);
-      transition: rotate var(--collapse-time) ease-out;
+      transition: rotate var(--varanda-motion-normal) ease-out;
     }
     &[aria-expanded="true"] {
       --turn: 180deg;
@@ -214,7 +210,7 @@
 
   .varanda-server {
     padding: 0.875rem 1.125rem 1.125rem;
-    transition: padding-block var(--collapse-time) ease-out;
+    transition: padding-block var(--varanda-motion-normal) ease-out;
 
     &[data-status="offline"] {
       background-color: var(--varanda-offline);
@@ -396,11 +392,7 @@
       height: 100%;
       border-radius: inherit;
       background-color: var(--use-color);
-      transition: width 0.4s;
-
-      @media (prefers-reduced-motion: reduce) {
-        transition: none;
-      }
+      transition: width var(--varanda-motion-slow);
     }
   }
 
@@ -455,11 +447,7 @@
       stroke: var(--use-color);
       transform: rotate(-90deg);
       transform-origin: center;
-      transition: stroke-dasharray 0.4s;
-
-      @media (prefers-reduced-motion: reduce) {
-        transition: none;
-      }
+      transition: stroke-dasharray var(--varanda-motion-slow);
     }
     & svg {
       display: block;

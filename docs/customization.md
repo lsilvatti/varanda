@@ -92,10 +92,23 @@ Pieces share the same global names, as scripts of any page do. Two of them canno
 | `--varanda-panel-radius`   | Corners of panels, Services, dialogs and the menu                                |
 | `--varanda-control-height` | Height of buttons and fields                                                     |
 | `--varanda-control-radius` | Corners of buttons, fields and names of Groups                                   |
+| `--varanda-motion-quick`   | Time of small answers, such as a button changing color                           |
+| `--varanda-motion-normal`  | Time of what opens, closes or changes place                                      |
+| `--varanda-motion-slow`    | Time of a Status changing color and of the bars of a server                      |
 
 The Theme sets the colors, except the offline ones, and the wallpaper. The others are the same in every Theme.
 
 When a Theme dims its image, `--varanda-wallpaper` has two layers separated by a comma: the overlay, as a gradient of a single color, and then the image. Setting the variable replaces both.
+
+The last three take a time in `ms` or `s`, and `0s` turns that motion off. They are already `0s` for whoever asks their system for less motion. A value of yours replaces that too, so set it only for the others:
+
+```css
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --varanda-motion-normal: 400ms;
+  }
+}
+```
 
 ## Parts
 
