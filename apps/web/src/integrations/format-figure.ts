@@ -42,8 +42,11 @@ export function formatProgressPercent(percent: number, language: string): string
 
 type Writer = (value: number, options: Intl.NumberFormatOptions) => string;
 
-const formatPercent = (value: number, write: Writer) =>
-  write(value / 100, { style: "percent", maximumFractionDigits: value < 10 ? 1 : 0 });
+/** Rounds, except that nothing below 100 reads as 100%: a download at 99.9% is not finished. */
+function formatPercent(value: number, write: Writer) {
+  const shown = value < 100 ? Math.min(value, 99) : value;
+  return write(shown / 100, { style: "percent", maximumFractionDigits: shown < 10 ? 1 : 0 });
+}
 
 function formatBytes(value: number, perSecond: boolean, write: Writer) {
   const magnitude = Math.abs(value);

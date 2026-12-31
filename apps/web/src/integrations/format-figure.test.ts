@@ -27,6 +27,14 @@ describe("formatFigureValue", () => {
     expect(formatFigureValue({ unit: "fraction", value: 0.075 }, "pt")).toBe("7,5%");
   });
 
+  test("shows 100% only from 100 up", () => {
+    expect(formatFigureValue({ unit: "percentage", value: 99.9 }, "en")).toBe("99%");
+    expect(formatFigureValue({ unit: "fraction", value: 0.999 }, "pt")).toBe("99%");
+    expect(formatFigureValue({ unit: "percentage", value: 98.7 }, "en")).toBe("99%");
+    expect(formatFigureValue({ unit: "fraction", value: 1 }, "en")).toBe("100%");
+    expect(formatFigureValue({ unit: "percentage", value: 150 }, "en")).toBe("150%");
+  });
+
   test("formats bytes and bytes-per-second including zero", () => {
     expect(formatFigureValue({ unit: "bytes", value: 0 }, "en")).toBe("0 byte");
     expect(formatFigureValue({ unit: "bytes", value: 1_500_000 }, "en")).toBe("1.5 MB");
@@ -59,5 +67,11 @@ describe("formatProgressPercent", () => {
     expect(formatProgressPercent(7.5, "pt")).toBe("7,5%");
     expect(formatProgressPercent(120, "en")).toBe("100%");
     expect(formatProgressPercent(-5, "en")).toBe("0%");
+  });
+
+  test("shows 100% only when the item is complete", () => {
+    expect(formatProgressPercent(99.5, "en")).toBe("99%");
+    expect(formatProgressPercent(99.99, "pt")).toBe("99%");
+    expect(formatProgressPercent(100, "en")).toBe("100%");
   });
 });
