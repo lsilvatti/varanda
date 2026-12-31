@@ -5,7 +5,7 @@ import {
   integrationIntervalChoices,
   type Page,
 } from "@varanda/contract";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -90,6 +90,14 @@ export function IntegrationFields({
   const idPrefix = useId();
   const readyMade = integrations?.filter(({ definition }) => definition.origin === "builtin") ?? [];
   const own = integrations?.filter(({ definition }) => definition.origin !== "builtin") ?? [];
+  const hasFeedback = Boolean(error) || duplicatedName !== undefined || importedName !== undefined;
+  const feedbackRef = useRef<HTMLDivElement>(null);
+
+  // Keep action feedback in view even when triggered from Ready-made or lower in the list.
+  useEffect(() => {
+    if (!error && duplicatedName === undefined && importedName === undefined) return;
+    feedbackRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [error, duplicatedName, importedName]);
 
   return (
     <>
@@ -109,15 +117,6 @@ export function IntegrationFields({
       />
       <div className="flex flex-col gap-5 border-line border-t pt-5">
         <HelpText>{t("integrations.ownHelp")}</HelpText>
-        <ErrorMessage error={error} />
-        {duplicatedName !== undefined && (
-          <HelpText role="status">
-            {t("integrations.duplicated", { name: duplicatedName })}
-          </HelpText>
-        )}
-        {importedName !== undefined && (
-          <HelpText role="status">{t("integrations.imported", { name: importedName })}</HelpText>
-        )}
         {!integrations && query ? (
           <QueryStatus query={query} />
         ) : (
@@ -169,6 +168,21 @@ export function IntegrationFields({
                   <Button onClick={onCreateIntegration}>{t("integrations.create")}</Button>
                 </div>
               </div>
+              {hasFeedback && (
+                <div ref={feedbackRef} className="flex flex-col gap-2 scroll-mb-6">
+                  <ErrorMessage error={error} />
+                  {duplicatedName !== undefined && (
+                    <HelpText role="status">
+                      {t("integrations.duplicated", { name: duplicatedName })}
+                    </HelpText>
+                  )}
+                  {importedName !== undefined && (
+                    <HelpText role="status">
+                      {t("integrations.imported", { name: importedName })}
+                    </HelpText>
+                  )}
+                </div>
+              )}
               {own.length === 0 ? (
                 <HelpText>{t("integrations.ownEmpty")}</HelpText>
               ) : (

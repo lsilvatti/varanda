@@ -2,6 +2,7 @@ import "../i18n.ts";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Integration } from "@varanda/contract";
 import { afterEach, expect, test, vi } from "vitest";
+import { ApiError } from "../api.ts";
 import en from "../locales/en.json" with { type: "json" };
 import pt from "../locales/pt.json" with { type: "json" };
 import type { Draft } from "./draft.ts";
@@ -177,6 +178,93 @@ test("changes the global Integration update interval and notes immediate saving 
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("radio", { name: "1 min" }));
   expect(onChange).toHaveBeenCalledWith({ integrationInterval: 60 });
+});
+
+test("renders error and status messages next to Your Integrations instead of above Ready-made and scrolls them into view", () => {
+  const scrollIntoView = vi.fn();
+  const original = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = scrollIntoView;
+
+  try {
+    const handlers = {
+      onChange: vi.fn(),
+      onCreateIntegration: vi.fn(),
+      onViewIntegration: vi.fn(),
+      onEditIntegration: vi.fn(),
+      onDuplicateIntegration: vi.fn(),
+      onExportIntegration: vi.fn(),
+      onImportIntegrationFile: vi.fn(),
+      onDeleteIntegration: vi.fn(),
+    };
+    const { rerender } = render(
+      <IntegrationFields
+        draft={baseDraft}
+        integrations={[builtIn, created]}
+        servicesByIntegration={new Map()}
+        {...handlers}
+      />,
+    );
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    const isBefore = (first: Element, second: Element) =>
+      Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    rerender(
+      <IntegrationFields
+        draft={baseDraft}
+        integrations={[builtIn, created]}
+        servicesByIntegration={new Map()}
+        error={new ApiError("integration-file-not-accepted")}
+        {...handlers}
+      />,
+    );
+
+    const readyMadeList = screen.getByRole("list", { name: "Ready-made" });
+    const importButton = screen.getByRole("button", { name: "Import Integration File" });
+    const ownList = screen.getByRole("list", { name: "Your Integrations" });
+    const alert = screen.getByRole("alert");
+
+    expect(isBefore(readyMadeList, alert)).toBe(true);
+    expect(isBefore(importButton, alert)).toBe(true);
+    expect(isBefore(alert, ownList)).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+
+    scrollIntoView.mockClear();
+    rerender(
+      <IntegrationFields
+        draft={baseDraft}
+        integrations={[builtIn, created]}
+        servicesByIntegration={new Map()}
+        importedName="Imported NAS"
+        {...handlers}
+      />,
+    );
+
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("Imported NAS was imported.");
+    expect(isBefore(importButton, status)).toBe(true);
+    expect(isBefore(status, ownList)).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+
+    scrollIntoView.mockClear();
+    rerender(
+      <IntegrationFields
+        draft={baseDraft}
+        integrations={[builtIn, created]}
+        servicesByIntegration={new Map()}
+        duplicatedName="Jellyfin copy"
+        {...handlers}
+      />,
+    );
+
+    const duplicated = screen.getByRole("status");
+    expect(duplicated.textContent).toBe("Jellyfin copy was added.");
+    expect(isBefore(importButton, duplicated)).toBe(true);
+    expect(isBefore(duplicated, ownList)).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+  } finally {
+    Element.prototype.scrollIntoView = original;
+  }
 });
 
 test("keeps Integrations translations in sync between English and Portuguese and avoids safe/verified claims", () => {

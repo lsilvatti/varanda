@@ -296,3 +296,101 @@ test("an Integration is written from pasted JSON, tried for real and saved witho
     service.close();
   }
 });
+
+test("Integration import refusal, import success and duplicate messages stay in view", async ({
+  page,
+}) => {
+  const createdIds: string[] = [];
+  try {
+    await page.goto("/");
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+
+    const validFile = {
+      integrationFormat: 1,
+      name: "Shared Meter",
+      key: { kind: "none" },
+      extraFields: [],
+      routes: [{ name: "status", path: "/api/status" }],
+      figures: [{ id: "count", description: "Count", expression: "status.count", unit: "number" }],
+    };
+
+    const expectInViewport = async (
+      locator: ReturnType<typeof page.locator>,
+      viewportHeight: number,
+    ) => {
+      await expect(locator).toBeVisible();
+      const [box, headerBox] = await Promise.all([
+        locator.boundingBox(),
+        page.locator(".varanda-header").boundingBox(),
+      ]);
+      if (!box) throw new Error("Expected message to have a bounding box");
+      const headerBottom = headerBox ? Math.max(0, headerBox.y + headerBox.height) : 0;
+      expect(box.y).toBeGreaterThanOrEqual(headerBottom - 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(viewportHeight + 1);
+    };
+
+    for (const viewport of [
+      { width: 1280, height: 800 },
+      { width: 320, height: 640 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/settings");
+      await openSection(page, "Integrations");
+
+      const section = page.getByRole("region", { name: "Integrations" });
+      const importButton = section.getByRole("button", { name: "Import Integration File" });
+      const fileInput = section.locator('input[type="file"]');
+
+      await importButton.scrollIntoViewIfNeeded();
+      await fileInput.setInputFiles({
+        name: "broken.json",
+        mimeType: "application/json",
+        buffer: Buffer.from("{"),
+      });
+      await expectInViewport(section.getByRole("alert"), viewport.height);
+
+      const name = `Shared Meter ${viewport.width}`;
+      await fileInput.setInputFiles({
+        name: "shared-meter.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify({ ...validFile, name })),
+      });
+      const review = page.getByRole("dialog", { name: "Review Integration File" });
+      await review.getByRole("button", { name: "Import Integration" }).click();
+      await expect(review).toHaveCount(0);
+
+      const importedStatus = section.getByRole("status");
+      await expect(importedStatus).toHaveText(`${name} was imported.`);
+      await expectInViewport(importedStatus, viewport.height);
+
+      const listAfterImport = (await (await page.request.get("/api/integrations")).json()) as {
+        integrations: { id: string; definition: { name: string } }[];
+      };
+      const imported = listAfterImport.integrations.find((item) => item.definition.name === name);
+      if (imported) createdIds.push(imported.id);
+    }
+
+    // Duplicating a ready-made Integration from the top of the section brings its status into view.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const section = page.getByRole("region", { name: "Integrations" });
+    await section.getByRole("button", { name: "Duplicate Jellyfin" }).click();
+    const duplicatedStatus = section.getByRole("status");
+    await expect(duplicatedStatus).toHaveText("Jellyfin copy was added.");
+    await expectInViewport(duplicatedStatus, 800);
+
+    const listAfterDuplicate = (await (await page.request.get("/api/integrations")).json()) as {
+      integrations: { id: string; definition: { name: string } }[];
+    };
+    const duplicate = listAfterDuplicate.integrations.find(
+      (item) => item.definition.name === "Jellyfin copy",
+    );
+    if (duplicate) createdIds.push(duplicate.id);
+  } finally {
+    for (const id of createdIds) {
+      await page.request.delete(`/api/integrations/${id}`);
+    }
+  }
+});
