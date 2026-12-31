@@ -222,6 +222,13 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Names of Groups, and other text outside a panel, get a panel of their own, because the background may be any image.
 - Deleting asks for confirmation in a dialog of Varanda, except where it can be undone, and errors appear next to the action that caused them.
 
+### Motion
+
+- Motion answers what someone does or shows where something went, and nothing moves only to decorate. The Page therefore opens without an entrance and the search filters at once, because both happen many times a day, and nothing repeats in a loop.
+- There are three durations, from 100 to 300 milliseconds, all of them [variables](customization.md#variables). For whoever asks their system for less motion they are zero, so everything becomes instant. There is no setting for it, because the system already has one.
+- What is pressed only changes color. It never moves or shrinks, because a button that moves while pressed may not be clicked.
+- A Service and a Shortcut rise a little under the pointer, and a Status that changes fades to its color, both only on the Page. In the editor and in the preview of a Theme, colors would lag behind whoever is choosing them.
+
 ## Themes
 
 - Varanda brings four Themes: Morning (light), Afternoon in a light and a dark version, and Night (dark). They cannot be changed. The Administrator creates, edits and deletes custom Themes directly in the Theme section, below a divider, whether or not the Theme changes with the time of day.

@@ -492,6 +492,7 @@
     padding-inline: 1rem;
     text-align: left;
     cursor: pointer;
+    transition: background-color var(--varanda-motion-quick) ease-out;
 
     &:hover {
       background-color: color-mix(in srgb, var(--varanda-accent) 30%, transparent);

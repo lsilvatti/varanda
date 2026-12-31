@@ -173,6 +173,12 @@
       position: absolute;
       inset: 0;
       border-radius: var(--surface-radius, var(--varanda-control-radius));
+      transition: background-color var(--varanda-motion-quick) ease-out;
+    }
+    @media (hover: hover) {
+      &:hover::after {
+        background-color: color-mix(in srgb, currentColor 8%, transparent);
+      }
     }
     &:focus-visible {
       outline: none;
@@ -902,6 +908,38 @@
     /* Not everyone can tell the color apart. */
     &[data-status="offline"]::after {
       content: "!";
+    }
+  }
+
+  /*
+   * A Status that changes is seen changing. Only on the Page: in the editor and in the preview of a
+   * Theme, a color would lag behind whoever is choosing it.
+   */
+  [data-screen="page"] :is(.varanda-service, .varanda-shortcut) {
+    transition:
+      translate var(--varanda-motion-normal) ease-out,
+      background-color var(--varanda-motion-slow) ease-out,
+      color var(--varanda-motion-slow) ease-out;
+  }
+
+  [data-screen="page"] .varanda-server {
+    transition:
+      padding-block var(--varanda-motion-normal) ease-out,
+      background-color var(--varanda-motion-slow) ease-out,
+      color var(--varanda-motion-slow) ease-out;
+  }
+
+  /* What opens when pressed rises under the pointer. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    [data-screen="page"] {
+      & .varanda-service:hover,
+      & .varanda-shortcuts > li:hover > .varanda-shortcut {
+        translate: 0 -2px;
+      }
+      /* Still reaches where its lower edge was, or it would leave the pointer there and fall back. */
+      & .varanda-service:hover .varanda-service-name::after {
+        bottom: -2px;
+      }
     }
   }
 
