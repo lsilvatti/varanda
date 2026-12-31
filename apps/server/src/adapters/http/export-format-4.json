@@ -65,6 +65,7 @@
         "id": "3f2b8c1e-5d4a-4f6b-8a7c-000000000001",
         "name": "Media",
         "columns": 6,
+        "isCollapsible": true,
         "background": {
           "color": "#112233",
           "opacityInPercent": 80
@@ -100,6 +101,7 @@
         "name": "NAS",
         "url": "https://nas.example.com",
         "columns": 4,
+        "isCollapsible": true,
         "surface": {
           "color": "accent"
         },

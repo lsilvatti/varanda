@@ -2,7 +2,37 @@
  * One block for each component, in a layer below the utilities, so that a component can be adjusted
  * where it is used. Sizes and colors come from the variables listed in docs/customization.md.
  */
+
+/* Registered, so that it can fade. Browsers that do not know this change it at once. */
+@property --tint {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
 @layer components {
+  /*
+   * What is pressed takes a tint of its text, over whatever color it has. It never moves or shrinks,
+   * because something that moves while pressed may not be clicked.
+   */
+  :is(.varanda-button, .varanda-weather) {
+    --tint-of: currentColor;
+    background-image: linear-gradient(var(--tint), var(--tint));
+    transition: --tint var(--varanda-motion-quick) ease-out;
+
+    /* Not on touch, where it would stay after the finger is gone. */
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        --tint-share: 8%;
+        --tint: color-mix(in srgb, var(--tint-of) var(--tint-share), transparent);
+      }
+    }
+    &:active:not(:disabled) {
+      --tint-share: 14%;
+      --tint: color-mix(in srgb, var(--tint-of) var(--tint-share), transparent);
+    }
+  }
+
   .varanda-button {
     display: inline-flex;
     flex: none;
@@ -22,12 +52,15 @@
     cursor: pointer;
 
     &[data-variant="primary"] {
+      /* Black or white, whichever the text is not, so that it only gets easier to read. */
+      --tint-of: oklch(from var(--varanda-on-primary) clamp(0, (0.6 - l) * 1000, 1) 0 0);
       border-color: transparent;
       background-color: var(--varanda-primary);
       color: var(--varanda-on-primary);
       font-weight: 600;
     }
     &[data-variant="danger"] {
+      --tint-of: oklch(from var(--varanda-on-offline) clamp(0, (0.6 - l) * 1000, 1) 0 0);
       border-color: transparent;
       background-color: var(--varanda-offline);
       color: var(--varanda-on-offline);
@@ -71,7 +104,13 @@
     border: 1px solid var(--varanda-control);
     border-radius: var(--varanda-control-radius);
     background-color: var(--varanda-field);
+    transition: border-color var(--varanda-motion-quick) ease-out;
 
+    @media (hover: hover) {
+      &:hover:not(:disabled, [aria-invalid="true"]) {
+        border-color: var(--varanda-ink);
+      }
+    }
     &[aria-invalid="true"] {
       border-color: var(--varanda-error);
     }
@@ -122,7 +161,13 @@
     border: 1px solid var(--varanda-control);
     border-radius: 50%;
     cursor: pointer;
+    transition: border-color var(--varanda-motion-quick) ease-out;
 
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        border-color: var(--varanda-ink);
+      }
+    }
     @media (width < 40rem), (pointer: coarse) {
       width: var(--varanda-control-height);
       height: var(--varanda-control-height);
@@ -202,7 +247,15 @@
     font-weight: 500;
     font-size: 0.875rem;
     text-align: center;
+    transition:
+      background-color var(--varanda-motion-quick) ease-out,
+      color var(--varanda-motion-quick) ease-out;
 
+    @media (hover: hover) {
+      &:hover:not(:has(:checked, :disabled)) {
+        background-color: color-mix(in srgb, var(--varanda-accent) 30%, transparent);
+      }
+    }
     @media (width < 40rem), (pointer: coarse) {
       min-height: var(--varanda-control-height);
     }
@@ -294,6 +347,9 @@
       color: var(--varanda-ink);
       font-weight: 500;
       line-height: 1.25;
+      transition:
+        background-color var(--varanda-motion-quick) ease-out,
+        color var(--varanda-motion-quick) ease-out;
 
       &:hover {
         background-color: color-mix(in srgb, var(--varanda-accent) 30%, transparent);
@@ -379,6 +435,9 @@
     font-weight: 500;
     font-size: 0.9375rem;
     cursor: pointer;
+    transition:
+      border-color var(--varanda-motion-quick) ease-out,
+      color var(--varanda-motion-quick) ease-out;
 
     &:hover {
       color: var(--varanda-ink);
@@ -399,6 +458,8 @@
     display: flex;
     flex-direction: column;
     gap: 1rem;
+    /* Runs again each time it stops being hidden. */
+    animation: varanda-fade var(--varanda-motion-quick) ease-out;
 
     &[hidden] {
       display: none;
@@ -515,6 +576,8 @@
     border-radius: var(--varanda-panel-radius);
     background-color: var(--varanda-panel);
     color: var(--varanda-ink);
+    /* Closing takes no time, because it is removed at once. */
+    animation: varanda-enter var(--varanda-motion-normal) ease-out;
 
     &[data-size="small"] {
       max-width: 26rem;
@@ -528,6 +591,7 @@
     }
     &::backdrop {
       background-color: rgb(0 0 0 / 0.5);
+      animation: varanda-fade var(--varanda-motion-normal) ease-out;
     }
     &:has(> .varanda-dialog-footer) {
       max-height: calc(100dvh - 2rem);
@@ -598,6 +662,9 @@
     &::-webkit-details-marker {
       display: none;
     }
+    & .varanda-icon {
+      transition: rotate var(--varanda-motion-quick) ease-out;
+    }
     [open] > & .varanda-icon {
       rotate: 180deg;
     }
@@ -623,11 +690,28 @@
     gap: 1rem;
     min-width: 0;
     padding-block: 0.5rem;
+
+    [open] > & {
+      animation: varanda-fade var(--varanda-motion-quick) ease-out;
+    }
   }
 
   @keyframes varanda-appear {
     from {
       visibility: hidden;
+    }
+  }
+
+  @keyframes varanda-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes varanda-enter {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
     }
   }
 }

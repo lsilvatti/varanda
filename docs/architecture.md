@@ -138,6 +138,12 @@ Migrations are versioned SQL files applied when the server starts. The server co
 - Text on a Surface takes whichever color can be read on it, calculated with what shows through. Opacity has no lower limit, because the Administrator sees the result, so with an image or a strong wallpaper this cannot be guaranteed. The panel says so below 50%.
 - Corners range from square to 40 pixels, which rounds the ends of a Banner completely. What stands in a corner, such as the icon of a Service or a button in the Header, follows it. A Header that reaches both edges of the window has no corners to round. Until a radius is chosen, corners come from the variables in [Customization](customization.md).
 - A Service that is offline ignores its own color and opacity, so that a problem still stands out.
+- The Administrator can let a Block be collapsed to its name, for a Page with more than fits in sight. This is off at first, and adds an arrow at the end of the row of the name. The whole row can be pressed, because the arrow alone is a small target, except for the link of a Server.
+  - Whether a Block is collapsed is not part of the Configuration. Each browser remembers its own, so that Visitors can collapse Blocks too, and nobody changes the Page of someone else.
+  - A collapsed Block still says when something in it is offline, or a problem would go unseen.
+  - While something is searched, every Block is open and has no arrow, because what was found must be seen. Afterwards the Blocks are as they were.
+  - A Block slides open and closed, so that it is seen where its content goes and why the Blocks below move. This is instant for whoever asks their system for less motion.
+  - The editor always shows Blocks open, since what is inside has to be reached.
 - The Page can be Normal (1360 pixels), Wide (1760) or Full, for large monitors. The top and the Settings follow it, so that nothing jumps between screens. The browser remembers the width, so that it does not change while a screen opens.
 - On a wider Page the 12 columns grow, so that the order and the lines of Blocks stay the same. Tiles keep their size, and more of them fit on a line.
 
@@ -215,6 +221,18 @@ Migrations are versioned SQL files applied when the server starts. The server co
 
 - Names of Groups, and other text outside a panel, get a panel of their own, because the background may be any image.
 - Deleting asks for confirmation in a dialog of Varanda, except where it can be undone, and errors appear next to the action that caused them.
+
+### Motion
+
+- Motion answers what someone does or shows where something went, and nothing moves only to decorate. The Page therefore opens without an entrance and the search filters at once, because both happen many times a day, and nothing repeats in a loop.
+- There are three durations, from 100 to 300 milliseconds, all of them [variables](customization.md#variables). For whoever asks their system for less motion they are zero, so everything becomes instant. There is no setting for it, because the system already has one.
+- What is pressed only changes color. It never moves or shrinks, because a button that moves while pressed may not be clicked.
+- A Service and a Shortcut rise a little under the pointer, and a Status that changes fades to its color, both only on the Page. In the editor and in the preview of a Theme, colors would lag behind whoever is choosing them.
+- The menu, the weather, the windows, the panel of the editor and "Deleted" come in with a fade and a few pixels of movement. The menu and the weather also fade out. The others leave at once, because React removes them when they close, and keeping them for a fade would delay whatever comes next.
+- The panel of the editor comes in only when none was open. Going from one Block to another repeats nothing, because that is done many times in a row.
+- What takes the place of something else, as a tab or a section of the Settings, only fades, so that the place itself stays still.
+- Going between the Page, the editor and the Settings, and from one Theme to another, also when the time changes it, is a short crossfade. The frame is the same on every screen, so only what differs is seen changing. It uses the View Transitions of the browser, which can hold a click for as long as the fade lasts. A browser without them changes at once.
+- In the editor, what changes place slides there, and so do the Blocks and Services around it, also after Undo and after a deletion. This shows where each one went, which matters because nothing moves while dragging. What is added appears in its place. Pulling an edge slides nothing, because the edge follows the pointer. The lists in the panel do not slide either: they change under the pointer, and an item on its way would be taken for the one to change places with.
 
 ## Themes
 

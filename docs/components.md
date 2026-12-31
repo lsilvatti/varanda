@@ -38,6 +38,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | One of a few options, all in sight        | `ChoiceField`. With more than four, `SelectField`. A `mark` sets an option apart, also when read                                    |
 | A list of networks                        | `NetworkList` in `settings`, with a field that adds only what the server accepts                                                    |
 | Fields most people never need             | `Disclosure`, closed at first. A `mark` says that something is set inside, also when read                                           |
+| Whether a Block can be collapsed          | `CollapsibleField` in `page`, for the fields of both kinds                                                                          |
 | Fields for a Surface                      | `SurfaceFields` in `surface`, for the editor and the Theme form                                                                     |
 | A name or an address in the editor        | `NameField` and `AddressField` in `page`, which say what is missing                                                                 |
 | Fields for what is selected on the Page   | `EditorPanel` in `page`, which leaves the Page in sight                                                                             |
@@ -48,6 +49,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 - It accepts every attribute of the element it renders, `className` and `ref` included, and passes them on.
 - Its look is one block in `components.css` or `shell.css`, under a class that starts with `varanda-`. Variants are `data-` attributes, never more classes. The class and its attributes are public, so list them in [Customization](customization.md).
 - Sizes, corners and colors that repeat come from the variables. A Tailwind class given by a screen wins over the component, so use one for what belongs to that place alone, such as a margin.
+- A duration is always `--varanda-motion-quick`, `--varanda-motion-normal` or `--varanda-motion-slow`, which are zero for whoever wants less motion. Animate `opacity`, `translate` and colors only, as the others make the browser lay out the page again at each step. What reacts to the pointer goes inside `@media (hover: hover)`. See [Motion](architecture.md#motion). What CSS cannot do alone, as `SlidingBlocks` in `page`, takes its time from `motionTime`.
 - Text comes from outside as properties. Only `shell` reads the translations.
 
 ## Columns

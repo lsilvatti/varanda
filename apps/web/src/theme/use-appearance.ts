@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type Appearance, appearanceSchema, defaultIdentity } from "@varanda/contract";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useIsVisitor } from "../access.ts";
 import { fetchAppearance } from "../api.ts";
@@ -8,6 +8,7 @@ import { acceptsCustomCss, applyCustomCss } from "../custom-code/custom-css.ts";
 import { recall, remember } from "../storage.ts";
 import { applyIdentity } from "./apply-identity.ts";
 import { applyTheme } from "./apply-theme.ts";
+import { changeTheme } from "./change-theme.ts";
 import { currentTheme, resolveTheme } from "./current-theme.ts";
 import { createPalette } from "./palette.ts";
 
@@ -59,10 +60,15 @@ export function useAppliedAppearance() {
   const isEditing = pathname === "/" && Boolean(state?.isEditing) && !isVisitor;
   const { data: appearance } = useAppearance();
   const now = useMinute();
+  const isOpen = useRef(false);
 
   useEffect(() => {
     if (!appearance) return;
-    applyTheme(currentTheme(appearance, now));
+    const theme = currentTheme(appearance, now);
+    // The first answer may correct what was remembered, which is no change to look at.
+    if (isOpen.current) changeTheme(theme);
+    else applyTheme(theme);
+    isOpen.current = true;
     applyIdentity(appearance.identity, { pathname, isEditing });
     remember(storageKey, appearance);
   }, [appearance, now, pathname, isEditing]);

@@ -92,10 +92,23 @@ Pieces share the same global names, as scripts of any page do. Two of them canno
 | `--varanda-panel-radius`   | Corners of panels, Services, dialogs and the menu                                |
 | `--varanda-control-height` | Height of buttons and fields                                                     |
 | `--varanda-control-radius` | Corners of buttons, fields and names of Groups                                   |
+| `--varanda-motion-quick`   | Time of small answers, such as a button changing color                           |
+| `--varanda-motion-normal`  | Time of what opens, closes or changes place                                      |
+| `--varanda-motion-slow`    | Time of a Status changing color and of the bars of a server                      |
 
 The Theme sets the colors, except the offline ones, and the wallpaper. The others are the same in every Theme.
 
 When a Theme dims its image, `--varanda-wallpaper` has two layers separated by a comma: the overlay, as a gradient of a single color, and then the image. Setting the variable replaces both.
+
+The last three take a time in `ms` or `s`, and `0s` turns that motion off. They are already `0s` for whoever asks their system for less motion. A value of yours replaces that too, so set it only for the others:
+
+```css
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --varanda-motion-normal: 400ms;
+  }
+}
+```
 
 ## Parts
 
@@ -134,7 +147,11 @@ When a Theme dims its image, `--varanda-wallpaper` has two layers separated by a
 | `varanda-login-link`          | What a Visitor finds in place of the menu                                                             |                                                                                     |
 | `varanda-content`             | Everything below the top                                                                              |                                                                                     |
 | `varanda-groups`              | All the Blocks                                                                                        |                                                                                     |
-| `varanda-block`               | One Block, which is a Group or a server                                                               | `data-id`, `data-name`, `data-columns`                                              |
+| `varanda-block`               | One Block, which is a Group or a server                                                               | `data-id`, `data-name`, `data-columns`, `data-collapsed`                            |
+| `varanda-block-heading`       | Name of a Block that can be collapsed, with its button. For a Group, also the background of the name  |                                                                                     |
+| `varanda-block-content`       | What is below the name of a Block that can be collapsed, and slides                                   | `inert`                                                                             |
+| `varanda-collapse`            | The button, which covers that whole row                                                               | `aria-expanded`                                                                     |
+| `varanda-collapse-problem`    | What is offline inside a collapsed Block                                                              |                                                                                     |
 | `varanda-group`               | One Group                                                                                             | `data-id`, `data-name`, `data-columns`, `data-has-background`, `data-has-bare-name` |
 | `varanda-group-background`    | Background of a Group that has one                                                                    |                                                                                     |
 | `varanda-group-name`          | Name of the Group                                                                                     |                                                                                     |
@@ -168,7 +185,7 @@ When a Theme dims its image, `--varanda-wallpaper` has two layers separated by a
 | `varanda-add`                 | Editor: button that adds something                                                                    |                                                                                     |
 | `varanda-editor-tips`         | Editor: tips above the Blocks, closed at first                                                        | `open`                                                                              |
 | `varanda-editor-tips-edge`    | Editor: the tip about the right edge of a Block, shown only where it can be pulled                    |                                                                                     |
-| `varanda-editor-panel`        | Editor: panel with the fields of what is selected                                                     | `data-side`                                                                         |
+| `varanda-editor-panel`        | Editor: panel with the fields of what is selected                                                     | `data-side`, `data-opens`                                                           |
 | `varanda-deleted`             | Editor: what was just deleted, with its Undo                                                          |                                                                                     |
 | `varanda-header-preview`      | Editor: the top as the page will show it                                                              |                                                                                     |
 | `varanda-header-target`       | Editor: what selects one of its parts                                                                 | `data-selected`                                                                     |
@@ -188,8 +205,9 @@ When a Theme dims its image, `--varanda-wallpaper` has two layers separated by a
 - `data-screen` is `page`, `editor`, `settings`, `login`, `setup` or `loading`.
 - `data-part` is `brand`, `shortcuts`, `search`, `clock`, `weather` or `menu`, and `title` in place of the search in the editor and the Settings. `data-background` is `panel` or `band`, and absent without a background. `data-stays-at-top` is absent when the top scrolls with the page.
 - `data-columns` is the width of a Block, from 3 to 12. `data-shown-as` is `banner` or `tile` on a Service, and `meter`, `history`, `ring` or `number` on a server and on each of its figures. A figure can have a style of its own, so what depends on the style belongs to `.varanda-figure[data-shown-as="ring"]`, not to the server.
+- `data-collapsed` marks a Block while only its name is in sight. What is below the name is still in the page, but hidden.
 - `data-layout` is `grid`, `list` or `compact`: how a server arranges its figures. In `list` they share the columns of `varanda-figures`.
-- In the editor, a Block or Service has `data-selected` while its panel is open, and `data-incomplete` while it lacks a name or a valid link. `data-side` is `left` or `right`.
+- In the editor, a Block or Service has `data-selected` while its panel is open, and `data-incomplete` while it lacks a name or a valid link. `data-side` is `left` or `right`. `data-opens` marks a panel that opened when there was none, instead of going on from something else.
 - `data-surface` is `header`, `group`, `service` or `server`. The part whose look is being edited has `data-selected`. The Tiles view of the preview of a Theme also uses `varanda-service`, `varanda-service-icon`, `varanda-service-name`, `varanda-service-status`, `varanda-plate` and `varanda-group-background`, so a rule for them reaches it too.
 - `data-has-background` marks a Group with a background of its own, or the icon of a Service with the colored square behind it. `data-has-bare-name` marks a Group without a background behind its name.
 - The look chosen in the editor for the top, a Block or a Service reaches `varanda-surface` as variables, so a rule of yours for that class, `varanda-header-part`, `varanda-server` or `varanda-service`, wins over it.

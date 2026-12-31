@@ -45,6 +45,7 @@ const startMonitor = () =>
             name: "Media",
             kind: "group" as const,
             columns: 4,
+            isCollapsible: false,
             background: null,
             hasNameBackground: true,
             serviceSurface: {},

@@ -15,7 +15,12 @@ export default defineConfig({
   // The tests share one installation, which can only be set up once.
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
-  use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
+  use: {
+    baseURL: `http://localhost:${port}`,
+    trace: "retain-on-failure",
+    // Positions and colors are measured at once, not on their way. motion.spec.ts turns it back on.
+    contextOptions: { reducedMotion: "reduce" },
+  },
   projects: [
     { name: "first-visit", testMatch: "first-visit.spec.ts", use: devices["Desktop Chrome"] },
     {

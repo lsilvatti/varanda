@@ -83,6 +83,9 @@
   },
   "block": {
     "add": "Adicionar bloco",
+    "isCollapsible": "Permitir recolher",
+    "isCollapsibleHelp": "Adiciona uma seta ao lado do nome na página, que esconde tudo abaixo dele. Cada navegador lembra o que foi escondido. Aqui no editor ele fica sempre aberto.",
+    "contents": "Conteúdo de {{name}}",
     "kind": "Tipo",
     "kinds": {
       "group": "Grupo",
@@ -324,7 +327,8 @@
     "online": "Online",
     "onlineWithLatency": "Online, {{latency}} ms",
     "offline": "Offline desde {{since}}",
-    "offlineShort": "Offline"
+    "offlineShort": "Offline",
+    "offlineCount": "{{count}} offline"
   },
   "weather": {
     "title": "Tempo em {{city}}",

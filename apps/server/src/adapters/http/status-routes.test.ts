@@ -36,6 +36,7 @@ test("reports the status of a Service, and remembers it", async () => {
     name: "Media",
     kind: "group" as const,
     columns: 4,
+    isCollapsible: false,
     background: null,
     hasNameBackground: true,
 

@@ -21,13 +21,13 @@ export function MainMenu({ screen, hasUnsavedChanges, onLogOut }: Props) {
       <MenuButton popoverTarget="main-menu" />
       <nav id="main-menu" popover="auto" aria-label={t("page.menu")} className="varanda-menu">
         {screen !== "editor" && (
-          <Link to="/" state={{ isEditing: true }} className="varanda-menu-item">
+          <Link to="/" state={{ isEditing: true }} viewTransition className="varanda-menu-item">
             <Icon name="edit" />
             {t("page.edit")}
           </Link>
         )}
         {screen !== "settings" && (
-          <Link to="/settings" className="varanda-menu-item">
+          <Link to="/settings" viewTransition className="varanda-menu-item">
             <Icon name="settings" />
             {t("settings.title")}
           </Link>

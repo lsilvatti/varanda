@@ -6,6 +6,11 @@
     align-items: start;
     gap: var(--varanda-gap);
 
+    /* Runs again each time a section takes the place of another. */
+    & .varanda-panel {
+      animation: varanda-fade var(--varanda-motion-quick) ease-out;
+    }
+
     /* The top already shows the name of the open section, so here it is only read aloud. */
     @media (width < 64rem) {
       & .varanda-panel > .varanda-title[tabindex] {

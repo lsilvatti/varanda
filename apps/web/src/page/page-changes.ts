@@ -29,6 +29,7 @@ export const newGroup = (): Group => ({
   id: newId(),
   name: "",
   columns: initialColumns,
+  isCollapsible: false,
   background: null,
   hasNameBackground: true,
   serviceSurface: {},
@@ -41,6 +42,7 @@ export const newServer = (): Server => ({
   name: "",
   url: null,
   columns: initialColumns,
+  isCollapsible: false,
   surface: {},
   address: "",
   username: "",
@@ -78,11 +80,11 @@ export const newBlock = (kind: Block["kind"]): Block =>
 /** Only what both kinds have stays, so this is for a Block with nothing else in it yet. */
 export const withBlockKindChanged = (page: Page, id: string, kind: Block["kind"]): Page => ({
   ...page,
-  blocks: page.blocks.map((block) =>
-    block.id === id && block.kind !== kind
-      ? { ...newBlock(kind), id, name: block.name, columns: block.columns }
-      : block,
-  ),
+  blocks: page.blocks.map((block) => {
+    if (block.id !== id || block.kind === kind) return block;
+    const { name, columns, isCollapsible } = block;
+    return { ...newBlock(kind), id, name, columns, isCollapsible };
+  }),
 });
 
 export const withGroupChanged = (page: Page, id: string, values: Partial<Group>): Page => ({

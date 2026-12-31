@@ -33,6 +33,7 @@ const group = (name: string, services: Service[] = [], columns = 4): Group => ({
   name,
   kind: "group" as const,
   columns,
+  isCollapsible: false,
   background: null,
   hasNameBackground: true,
   serviceSurface: {},

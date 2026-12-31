@@ -22,6 +22,7 @@ import {
   withServicePlaced,
 } from "./page-order.ts";
 import { ServiceItem } from "./service-item.tsx";
+import { SlidingBlocks } from "./sliding-blocks.tsx";
 import type { DraftPage } from "./use-draft-page.ts";
 import { type Drag, useDrag } from "./use-drag.ts";
 import { useStatusOf } from "./use-statuses.ts";
@@ -122,7 +123,7 @@ export function PageEditor(props: Props) {
             <span className="varanda-editor-tips-edge">{t("page.editorEdgeHelp")}</span>
           </p>
         </Disclosure>
-        <div className="varanda-groups" data-dragging={drag?.dragged.kind}>
+        <SlidingBlocks page={page} data-dragging={drag?.dragged.kind}>
           {page.blocks.map((block) => {
             const { id } = block;
             const name = block.name || t(`${block.kind}.new`);
@@ -200,7 +201,7 @@ export function PageEditor(props: Props) {
               {t("block.add")}
             </Button>
           </div>
-        </div>
+        </SlidingBlocks>
       </div>
       {/* What describes the grips, also while the tips are closed. */}
       <p id="editor-help" hidden>

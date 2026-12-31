@@ -13,6 +13,7 @@ import { initialBackground } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
 import { AddressField, NameField } from "./checked-fields.tsx";
+import { CollapsibleField } from "./collapsible-field.tsx";
 import { MoveButtons, type Moves } from "./move-buttons.tsx";
 import { WidthSlider } from "./width-slider.tsx";
 
@@ -59,6 +60,7 @@ export function GroupFields({ group, onChange, moves, onDelete }: GroupProps) {
         onChange={(columns) => onChange({ columns }, "columns")}
       />
       <MoveButtons {...moves} />
+      <CollapsibleField block={group} onChange={onChange} />
       <Disclosure label={t("group.background")}>
         <CheckboxField
           label={t("group.hasNameBackground")}

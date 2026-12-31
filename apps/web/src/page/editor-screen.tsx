@@ -64,6 +64,7 @@ export function EditorScreen({ page: saved, adding }: Props) {
   const { page, before, isChanged, undo, redo, step } = draft;
   const [selection, setSelection] = useState<Selection | undefined>(first?.selection);
   const [newId, setNewId] = useState(first?.selection.id);
+  const [opensPanel, setOpensPanel] = useState(true);
   const [complaints, setComplaints] = useState(0);
   const save = usePageSave();
   const [announcement, setAnnouncement] = useState({ text: "", count: 0 });
@@ -75,7 +76,7 @@ export function EditorScreen({ page: saved, adding }: Props) {
   const { isSuccess } = save;
   // Afterwards, when the changes no longer count as unsaved.
   useEffect(() => {
-    if (isSuccess) navigate("/", { replace: true });
+    if (isSuccess) navigate("/", { replace: true, viewTransition: true });
   }, [isSuccess, navigate]);
 
   // Drawn again means taken back. After any other change there is nothing to find.
@@ -108,6 +109,7 @@ export function EditorScreen({ page: saved, adding }: Props) {
     announce(t("page.moved", { name: t(`server.kinds.${kind}`), place: to + 1 }));
   function select(next: Selection | undefined) {
     setSelection(next);
+    setOpensPanel(!selection);
     setNewId(undefined);
     setComplaints(0);
   }
@@ -167,7 +169,7 @@ export function EditorScreen({ page: saved, adding }: Props) {
               </>
             }
           >
-            <LinkButton to="/" replace>
+            <LinkButton to="/" replace viewTransition>
               {t("actions.cancel")}
             </LinkButton>
             <Button
@@ -212,6 +214,7 @@ export function EditorScreen({ page: saved, adding }: Props) {
           draft={draft}
           selection={selection}
           isNew={"id" in selection && selection.id === newId}
+          opens={opensPanel}
           complaints={complaints}
           onComplain={complain}
           onSelect={select}
@@ -248,6 +251,7 @@ type PanelProps = {
   draft: DraftPage;
   selection: Selection;
   isNew: boolean;
+  opens: boolean;
   complaints: number;
   onComplain: () => void;
   onSelect: (selection: Selection) => void;
@@ -260,11 +264,11 @@ type PanelProps = {
 
 /** Nothing when what was selected no longer exists, as after undoing its creation. */
 function SelectionPanel(props: PanelProps) {
-  const { draft, selection, isNew, complaints } = props;
+  const { draft, selection, isNew, opens, complaints } = props;
   const { onComplain, onSelect, onClose, onMoved, onPartMoved, onFigureMoved, onDelete } = props;
   const { t } = useTranslation();
   const { page, change, settle } = draft;
-  const panel = { complaints, onComplain, startsInField: isNew, onSettle: settle, onClose };
+  const panel = { complaints, onComplain, startsInField: isNew, opens, onSettle: settle, onClose };
 
   if (selection.kind === "page") {
     return (
