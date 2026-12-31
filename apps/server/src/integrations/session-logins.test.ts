@@ -29,6 +29,10 @@ let program: {
   openTokens: Set<string | null>;
   /** Instead of an answer, also to a token that is open. */
   failure: IntegrationFailure | null;
+  /** Whether that failure can also be how it refuses a token. */
+  canBeRefusal: boolean;
+  /** Whether it says so of a token that is not open, instead of refusing it. */
+  hidesRefusals: boolean;
   loginFailure: IntegrationFailure | null;
 };
 let seconds: number;
@@ -41,7 +45,14 @@ let integrations: ReturnType<typeof createIntegrations>;
 
 beforeEach(() => {
   seconds = 0;
-  program = { password: "right", openTokens: new Set(), failure: null, loginFailure: null };
+  program = {
+    password: "right",
+    openTokens: new Set(),
+    failure: null,
+    canBeRefusal: false,
+    hidesRefusals: false,
+    loginFailure: null,
+  };
   logins = [];
   beforeLogin = Promise.resolve();
   questions = [];
@@ -82,9 +93,12 @@ beforeEach(() => {
     async fetchAnswers(question) {
       questions.push(question);
       const { key } = question;
-      if (program.failure) return { isSuccessful: false, reason: program.failure };
+      const { failure, canBeRefusal, hidesRefusals } = program;
+      if (failure) return { isSuccessful: false, reason: failure, canBeRefusal };
       if (key.kind !== "session" || !program.openTokens.has(key.token))
-        return { isSuccessful: false, reason: "wrong-key" };
+        return hidesRefusals
+          ? { isSuccessful: false, reason: "unreachable", canBeRefusal: true }
+          : { isSuccessful: false, reason: "wrong-key" };
       return { isSuccessful: true, answers: { summary: "{}" } };
     },
     readAnswers: async () => ({
@@ -207,6 +221,53 @@ test.each<IntegrationFailure>(["unreachable", "busy", "route-refused", "answer-t
   },
 );
 
+test("a token that fails in a way that can be a refusal is replaced at once", async () => {
+  program.hidesRefusals = true;
+  await failureAt(0);
+  program.openTokens.clear();
+
+  expect(await failureAt(30)).toBeNull();
+  expect(await failureAt(60)).toBeNull();
+  expect(logins).toHaveLength(2);
+
+  // And so is the next one, because the one before it worked.
+  program.openTokens.clear();
+  expect(await failureAt(90)).toBeNull();
+  expect(logins).toHaveLength(3);
+});
+
+test("a failure that a new token does not solve leads to one login, until it is over", async () => {
+  await failureAt(0);
+  Object.assign(program, { failure: "unreachable", canBeRefusal: true });
+  for (const second of [30, 60, 90]) expect(await failureAt(second)).toBe("unreachable");
+  expect(logins).toHaveLength(2);
+
+  program.failure = null;
+  expect(await failureAt(120)).toBeNull();
+  expect(logins).toHaveLength(2);
+  program.failure = "unreachable";
+  for (const second of [150, 180]) expect(await failureAt(second)).toBe("unreachable");
+  expect(logins).toHaveLength(3);
+});
+
+test("a token in doubt is kept until a login is answered", async () => {
+  program.hidesRefusals = true;
+  await failureAt(0);
+  program.openTokens.clear();
+  program.loginFailure = "busy";
+  expect(await failureAt(30)).toBe("busy");
+  expect(logins).toHaveLength(2);
+
+  // Out of reach, so there is no login to try.
+  Object.assign(program, { failure: "unreachable", loginFailure: "unreachable" });
+  for (const second of [60, 90]) expect(await failureAt(second)).toBe("unreachable");
+  expect(logins).toHaveLength(2);
+
+  Object.assign(program, { failure: null, loginFailure: null });
+  expect(await failureAt(120)).toBeNull();
+  expect(logins).toHaveLength(3);
+});
+
 test("a login that could not be answered is tried again", async () => {
   for (const [index, failure] of (["unreachable", "busy"] as const).entries()) {
     program.loginFailure = failure;
@@ -261,7 +322,7 @@ test("a change during a login ends the session it still opens", async () => {
   await expect.poll(() => [...program.openTokens]).toEqual(["token 2"]);
 });
 
-test("a test logs in by itself and ends that session, whatever was saved", async () => {
+test("a test logs in by itself, and only one of what is saved leaves its session open", async () => {
   await failureAt(0);
   expect(await testWith()).toMatchObject({ isSuccessful: true });
   expect(
@@ -272,9 +333,8 @@ test("a test logs in by itself and ends that session, whatever was saved", async
     reason: "wrong-key",
   });
   expect(logins).toHaveLength(4);
-  await expect.poll(() => [...program.openTokens]).toEqual(["token 1"]);
+  await expect.poll(() => [...program.openTokens]).toEqual(["token 2"]);
 
-  // What is saved still works with its own token.
   expect(await failureAt(100)).toBeNull();
   expect(logins).toHaveLength(4);
 });
@@ -290,7 +350,21 @@ test("a test of what is saved ends the pause, unless the login is refused again"
   await testWith();
   expect(await failureAt(101)).toBeNull();
   expect(await failureAt(200)).toBeNull();
-  expect(logins).toHaveLength(4);
+  expect(logins).toHaveLength(3);
+});
+
+test("a test that works replaces the session of what is saved, and one that fails does not", async () => {
+  await failureAt(0);
+  program.failure = "unreachable";
+  expect(await testWith()).toEqual({ isSuccessful: false, reason: "unreachable" });
+  await expect.poll(() => [...program.openTokens]).toEqual(["token 1"]);
+
+  program.failure = null;
+  expect(await testWith()).toMatchObject({ isSuccessful: true });
+  await expect.poll(() => [...program.openTokens]).toEqual(["token 3"]);
+  expect(await failureAt(100)).toBeNull();
+  expect(questions.at(-1)?.key).toMatchObject({ token: "token 3" });
+  expect(logins).toHaveLength(3);
 });
 
 test("a stored credential only goes where it was given for, beside one that is typed", async () => {

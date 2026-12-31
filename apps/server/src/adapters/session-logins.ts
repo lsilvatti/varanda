@@ -17,6 +17,8 @@ type Program = {
   headersFor: (token: string) => OutgoingHttpHeaders;
   /** How it refuses a token. */
   refusals: readonly number[];
+  /** What it answers to a token it does not know, and also when something else is wrong. */
+  possibleRefusals: readonly number[];
   /** Whether it allows few sessions at a time, so that each has to be ended. */
   countsSessions: boolean;
 };
@@ -38,6 +40,7 @@ const programs: Record<SessionLogin, Program> = {
       .transform(({ session: { valid, sid } }) => (valid ? sid : undefined)),
     headersFor: (token) => ({ "X-FTL-SID": token }),
     refusals: usualRefusals,
+    possibleRefusals: [],
     countsSessions: true,
   },
   /** Its tokens last a day and cannot be ended. With a second factor it answers without one. */
@@ -51,14 +54,16 @@ const programs: Record<SessionLogin, Program> = {
     headersFor: (token) => ({ Authorization: `Bearer ${token}` }),
     // Since version 2.13 a token that expired is a 400.
     refusals: [400, ...usualRefusals],
+    // To a token signed with other keys, as after it was installed again.
+    possibleRefusals: [500],
     countsSessions: false,
   },
 };
 
 /** What a question needs in order to use a session. */
 export function sessionUse(login: SessionLogin, token: string | null) {
-  const { headersFor, refusals } = programs[login];
-  return { headers: token === null ? {} : headersFor(token), refusals };
+  const { headersFor, refusals, possibleRefusals } = programs[login];
+  return { headers: token === null ? {} : headersFor(token), refusals, possibleRefusals };
 }
 
 type Options = { logger: Pick<Logger, "info">; timeoutInMilliseconds?: number };

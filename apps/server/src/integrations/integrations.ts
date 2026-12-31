@@ -94,8 +94,14 @@ export function createIntegrations(dependencies: Dependencies) {
     const known = readings.get(serviceId);
     if (!known) return;
     readings.delete(serviceId);
+    endConnectionOf(known);
+  }
+
+  function endConnectionOf({
+    pending = Promise.resolve(),
+    connection,
+  }: Pick<Reading, "connection" | "pending">) {
     // A question still on its way may open a session.
-    const { pending = Promise.resolve(), connection } = known;
     pending.then(connection.end, connection.end);
   }
 
@@ -104,7 +110,7 @@ export function createIntegrations(dependencies: Dependencies) {
     connection: Connection,
   ): Promise<IntegrationTest> {
     const fetched = await connection.ask();
-    if (!fetched.isSuccessful) return fetched;
+    if (!fetched.isSuccessful) return { isSuccessful: false, reason: fetched.reason };
     return readAnswers(fetched.answers, { figures, list });
   }
 
@@ -178,15 +184,23 @@ export function createIntegrations(dependencies: Dependencies) {
       const askedAt = clock().getTime();
       // Never with the session of what is saved, which says nothing about the login itself.
       const connection = connectionTo(dependencies, target);
-      const result = await ask(target, connection).finally(() => {
-        connection.end();
-      });
-      const reading = readings.get(request.id);
-      if (reading && isDeepStrictEqual(reading.target, target)) {
-        reading.askedAt = askedAt;
-        record(reading, result);
+      let unused: Pick<Reading, "connection" | "pending"> = { connection };
+      try {
+        const result = await ask(target, connection);
+        const reading = readings.get(request.id);
+        if (reading && isDeepStrictEqual(reading.target, target)) {
+          reading.askedAt = askedAt;
+          record(reading, result);
+          if (result.isSuccessful) {
+            // This session is known to work, and the one before it may not.
+            unused = { connection: reading.connection, pending: reading.pending };
+            reading.connection = connection;
+          }
+        }
+        return result;
+      } finally {
+        endConnectionOf(unused);
       }
-      return result;
     },
   };
 }

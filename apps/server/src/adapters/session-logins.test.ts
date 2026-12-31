@@ -136,6 +136,22 @@ test.each<[SessionLogin, number, string]>([
   expect(await askWith(login, "token")).toEqual(failure(reason));
 });
 
+test("only a 500 of Nginx Proxy Manager can also be a refused token", async () => {
+  // What it says of a token that it did not sign itself.
+  answerWith(500, { error: { code: 500, message: "Internal Error" } });
+  expect(await askWith("nginx-proxy-manager", "token")).toEqual({
+    ...failure("unreachable"),
+    canBeRefusal: true,
+  });
+  expect(await askWith("pi-hole", "token")).toEqual(failure("unreachable"));
+
+  // Of a proxy, when nothing answers behind it.
+  for (const status of [502, 503, 504]) {
+    answerWith(status, {});
+    expect(await askWith("nginx-proxy-manager", "token")).toEqual(failure("unreachable"));
+  }
+});
+
 test.each<[SessionLogin, number, unknown, string]>([
   ["pi-hole", 401, { session: { valid: false, sid: null } }, "wrong-key"],
   // A second factor, which nobody is there to type.

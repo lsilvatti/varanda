@@ -19,13 +19,13 @@ export function createIntegrationRoutes({
   return async ({ address, acceptsInvalidCertificate, routes, extraFields, key }) => {
     let path = "";
     let statusCode: number | undefined;
+    const session = key.kind === "session" ? sessionUse(key.login, key.token) : undefined;
     try {
       // All of them first, so that nothing is asked when one cannot be.
       const urls = routes.map((route) => {
         path = route.path;
         return withKey(routeAddress({ address, path, extraFields }), key);
       });
-      const session = key.kind === "session" ? sessionUse(key.login, key.token) : undefined;
       const headers = {
         Accept: "application/json",
         ...(session ? session.headers : headerFor(key)),
@@ -45,7 +45,9 @@ export function createIntegrationRoutes({
       }
       return { isSuccessful: true, answers };
     } catch (error) {
-      return failureOf({ logger, path, statusCode, error });
+      const failure = failureOf({ logger, path, statusCode, error });
+      const canBeRefusal = statusCode && session?.possibleRefusals.includes(statusCode);
+      return canBeRefusal ? { ...failure, canBeRefusal } : failure;
     }
   };
 }

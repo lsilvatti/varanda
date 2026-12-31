@@ -35,7 +35,13 @@ export type Question = {
 };
 
 export type FetchResult =
-  { isSuccessful: true; answers: Answers } | { isSuccessful: false; reason: IntegrationFailure };
+  | { isSuccessful: true; answers: Answers }
+  | {
+      isSuccessful: false;
+      reason: IntegrationFailure;
+      /** Whether the program says the same of a token it does not know and of its own trouble. */
+      canBeRefusal?: boolean;
+    };
 
 /**
  * Gets the answers of all routes or of none, because those of different moments do not fit
