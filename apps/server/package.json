@@ -9,7 +9,8 @@
     "dev:login": "node --watch src/index.ts",
     "start": "node src/index.ts",
     "typecheck": "tsc",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "validate:integrations": "node src/validate-integrations.ts"
   },
   "dependencies": {
     "@jmespath-community/jmespath": "^1.6.0",

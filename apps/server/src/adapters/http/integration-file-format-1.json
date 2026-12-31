@@ -1,0 +1,29 @@
+{
+  "integrationFormat": 1,
+  "name": "Download queue",
+  "key": { "kind": "header", "name": "Authorization", "pattern": "Bearer {key}" },
+  "extraFields": [
+    {
+      "name": "category",
+      "label": { "en": "Category", "pt": "Categoria" },
+      "help": "As written in the program",
+      "default": "films"
+    }
+  ],
+  "routes": [{ "name": "queue", "path": "/api/v1/queue?category={category}" }],
+  "figures": [
+    {
+      "id": "waiting",
+      "description": { "en": "Waiting", "pt": "Na fila" },
+      "expression": "length(queue.items)",
+      "unit": "number"
+    }
+  ],
+  "list": {
+    "rows": "queue.items",
+    "title": "name",
+    "detail": "state",
+    "progress": "progress",
+    "progressScale": "fraction"
+  }
+}

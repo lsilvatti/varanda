@@ -24,7 +24,11 @@ import { createAuthRoutes, requireAdministrator } from "./auth-routes.ts";
 import { createConfigurationRoutes, importPath } from "./configuration-routes.ts";
 import { handleError } from "./errors.ts";
 import { createIconRoutes } from "./icon-routes.ts";
-import { createIntegrationRoutes, exampleTestPath } from "./integration-routes.ts";
+import {
+  createIntegrationRoutes,
+  exampleTestPath,
+  integrationImportPath,
+} from "./integration-routes.ts";
 import { createPageRoutes } from "./page-routes.ts";
 import { createServerRoutes } from "./server-routes.ts";
 import { createSettingsRoutes } from "./settings-routes.ts";
@@ -133,7 +137,7 @@ const requireSafeBody: RequestHandler = (request, _response, next) => {
 
 const readJson = express.json({ limit: "1mb" });
 
-const pathsWithOwnBody = [importPath, themeImportPath, exampleTestPath];
+const pathsWithOwnBody = [importPath, themeImportPath, integrationImportPath, exampleTestPath];
 
 const readBody: RequestHandler = (request, response, next) =>
   pathsWithOwnBody.includes(request.path) ? next() : readJson(request, response, next);

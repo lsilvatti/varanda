@@ -296,3 +296,301 @@ test("an Integration is written from pasted JSON, tried for real and saved witho
     service.close();
   }
 });
+
+test("Integration import refusal, import success and duplicate messages stay in view", async ({
+  page,
+}) => {
+  const createdIds: string[] = [];
+  try {
+    await page.goto("/");
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+
+    const validFile = {
+      integrationFormat: 1,
+      name: "Shared Meter",
+      key: { kind: "none" },
+      extraFields: [],
+      routes: [{ name: "status", path: "/api/status" }],
+      figures: [{ id: "count", description: "Count", expression: "status.count", unit: "number" }],
+    };
+
+    const expectInViewport = async (
+      locator: ReturnType<typeof page.locator>,
+      viewportHeight: number,
+    ) => {
+      await expect(locator).toBeVisible();
+      const [box, headerBox] = await Promise.all([
+        locator.boundingBox(),
+        page.locator(".varanda-header").boundingBox(),
+      ]);
+      if (!box) throw new Error("Expected message to have a bounding box");
+      const headerBottom = headerBox ? Math.max(0, headerBox.y + headerBox.height) : 0;
+      expect(box.y).toBeGreaterThanOrEqual(headerBottom - 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(viewportHeight + 1);
+    };
+
+    for (const viewport of [
+      { width: 1280, height: 800 },
+      { width: 320, height: 640 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/settings");
+      await openSection(page, "Integrations");
+
+      const section = page.getByRole("region", { name: "Integrations" });
+      const importButton = section.getByRole("button", { name: "Import Integration File" });
+      const fileInput = section.locator('input[type="file"]');
+
+      await importButton.scrollIntoViewIfNeeded();
+      await fileInput.setInputFiles({
+        name: "broken.json",
+        mimeType: "application/json",
+        buffer: Buffer.from("{"),
+      });
+      await expectInViewport(section.getByRole("alert"), viewport.height);
+
+      const name = `Shared Meter ${viewport.width}`;
+      await fileInput.setInputFiles({
+        name: "shared-meter.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify({ ...validFile, name })),
+      });
+      const review = page.getByRole("dialog", { name: "Review Integration File" });
+      await review.getByRole("button", { name: "Import Integration" }).click();
+      await expect(review).toHaveCount(0);
+
+      const importedStatus = section.getByRole("status");
+      await expect(importedStatus).toHaveText(`${name} was imported.`);
+      await expectInViewport(importedStatus, viewport.height);
+
+      const listAfterImport = (await (await page.request.get("/api/integrations")).json()) as {
+        integrations: { id: string; definition: { name: string } }[];
+      };
+      const imported = listAfterImport.integrations.find((item) => item.definition.name === name);
+      if (imported) createdIds.push(imported.id);
+    }
+
+    // Duplicating a ready-made Integration from the top of the section brings its status into view.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const section = page.getByRole("region", { name: "Integrations" });
+    await section.getByRole("button", { name: "Duplicate Jellyfin" }).click();
+    const duplicatedStatus = section.getByRole("status");
+    await expect(duplicatedStatus).toHaveText("Jellyfin copy was added.");
+    await expectInViewport(duplicatedStatus, 800);
+
+    const listAfterDuplicate = (await (await page.request.get("/api/integrations")).json()) as {
+      integrations: { id: string; definition: { name: string } }[];
+    };
+    const duplicate = listAfterDuplicate.integrations.find(
+      (item) => item.definition.name === "Jellyfin copy",
+    );
+    if (duplicate) createdIds.push(duplicate.id);
+  } finally {
+    for (const id of createdIds) {
+      await page.request.delete(`/api/integrations/${id}`);
+    }
+  }
+});
+
+test("Import review dialog keeps a failed import error visible above the fold", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+
+  // Matches Jellyfin's Integration File so the review dialog body overflows and scrolls.
+  const jellyfinFile = {
+    integrationFormat: 1,
+    name: "Jellyfin",
+    key: { kind: "header", name: "Authorization", pattern: 'MediaBrowser Token="{key}"' },
+    extraFields: [],
+    routes: [
+      { name: "counts", path: "/Items/Counts" },
+      { name: "sessions", path: "/Sessions" },
+    ],
+    figures: [
+      {
+        id: "movies",
+        description: { en: "Movies", pt: "Filmes" },
+        expression: "counts.MovieCount",
+        unit: "number",
+      },
+      {
+        id: "series",
+        description: { en: "Series", pt: "Séries" },
+        expression: "counts.SeriesCount",
+        unit: "number",
+      },
+      {
+        id: "episodes",
+        description: { en: "Episodes", pt: "Episódios" },
+        expression: "counts.EpisodeCount",
+        unit: "number",
+      },
+      {
+        id: "playing",
+        description: { en: "Playing", pt: "Reproduzindo" },
+        expression: "length(sessions[?NowPlayingItem != null])",
+        unit: "number",
+      },
+    ],
+    list: {
+      rows: "sessions[?NowPlayingItem != null]",
+      title:
+        "NowPlayingItem.SeriesName && join(' — ', [NowPlayingItem.SeriesName, NowPlayingItem.Name]) || NowPlayingItem.Name",
+      detail: "UserName",
+      progress:
+        "(NowPlayingItem.RunTimeTicks > `0` && PlayState.PositionTicks != null) && (PlayState.PositionTicks / NowPlayingItem.RunTimeTicks) || (TranscodingInfo.CompletionPercentage != null && TranscodingInfo.CompletionPercentage / `100`)",
+      progressScale: "fraction",
+    },
+  };
+
+  await page.route("**/api/integrations/import", (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ code: "internal" }),
+    }),
+  );
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 320, height: 640 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/settings");
+    await openSection(page, "Integrations");
+
+    const section = page.getByRole("region", { name: "Integrations" });
+    const fileInput = section.locator('input[type="file"]');
+    await fileInput.setInputFiles({
+      name: "jellyfin.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(jellyfinFile)),
+    });
+
+    const review = page.getByRole("dialog", { name: "Review Integration File" });
+    await expect(review).toBeVisible();
+
+    const body = review.locator(".varanda-dialog-body");
+    expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
+      true,
+    );
+
+    await review.getByRole("button", { name: "Import Integration" }).click();
+
+    const alert = review.getByRole("alert");
+    await expect(alert).toBeVisible();
+
+    const [alertBox, dialogBox] = await Promise.all([alert.boundingBox(), review.boundingBox()]);
+    if (!alertBox || !dialogBox) throw new Error("Expected alert and dialog bounding boxes");
+    expect(alertBox.y).toBeGreaterThanOrEqual(dialogBox.y);
+    expect(alertBox.y + alertBox.height).toBeLessThanOrEqual(
+      Math.min(dialogBox.y + dialogBox.height, viewport.height) + 1,
+    );
+    expect(
+      await review.evaluate((element) => element.scrollWidth - element.clientWidth),
+    ).toBeLessThanOrEqual(0);
+
+    await review.getByRole("button", { name: "Cancel" }).click();
+    await expect(review).toHaveCount(0);
+  }
+});
+
+test("keyboard focus returns to the trigger after closing Integration dialogs", async ({
+  page,
+}) => {
+  const createdIds: string[] = [];
+  const validFile = {
+    integrationFormat: 1,
+    name: "Keyboard Focus Check",
+    key: { kind: "none" },
+    extraFields: [],
+    routes: [{ name: "status", path: "/api/status" }],
+    figures: [{ id: "count", description: "Count", expression: "status.count", unit: "number" }],
+  };
+
+  try {
+    await page.goto("/");
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+    await page.goto("/settings");
+    await openSection(page, "Integrations");
+
+    const section = page.getByRole("region", { name: "Integrations" });
+    const importButton = section.getByRole("button", { name: "Import Integration File" });
+    const pickFile = async (name: string) => {
+      const chooser = page.waitForEvent("filechooser");
+      await importButton.focus();
+      await page.keyboard.press("Enter");
+      await (await chooser).setFiles({
+        name: "keyboard-focus.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify({ ...validFile, name })),
+      });
+    };
+    const tabTo = async (target: ReturnType<typeof page.getByRole>) => {
+      for (let step = 0; step < 30; step += 1) {
+        if (await target.evaluate((element) => element === document.activeElement)) return;
+        await page.keyboard.press("Tab");
+      }
+      throw new Error("Could not reach button with Tab");
+    };
+
+    // Review dialog: Cancel with keyboard returns focus to "Import Integration File".
+    await pickFile("Keyboard Focus Cancel");
+    const review = page.getByRole("dialog", { name: "Review Integration File" });
+    await expect(review).toBeVisible();
+    await tabTo(review.getByRole("button", { name: "Cancel" }));
+    await page.keyboard.press("Enter");
+    await expect(review).toHaveCount(0);
+    await expect(importButton).toBeFocused();
+
+    // Review dialog: Import Integration with keyboard returns focus to "Import Integration File".
+    await pickFile("Keyboard Focus Import");
+    await expect(review).toBeVisible();
+    await tabTo(review.getByRole("button", { name: "Import Integration" }));
+    await page.keyboard.press("Enter");
+    await expect(review).toHaveCount(0);
+    await expect(section.getByRole("status")).toHaveText("Keyboard Focus Import was imported.");
+    await expect(importButton).toBeFocused();
+
+    // View dialog: Close with keyboard returns focus to "View Jellyfin".
+    const viewButton = section.getByRole("button", { name: "View Jellyfin" });
+    await viewButton.focus();
+    await page.keyboard.press("Enter");
+    const viewDialog = page.getByRole("dialog", { name: "Jellyfin" });
+    await expect(viewDialog).toBeVisible();
+    await tabTo(viewDialog.getByRole("button", { name: "Close" }));
+    await page.keyboard.press("Enter");
+    await expect(viewDialog).toHaveCount(0);
+    await expect(viewButton).toBeFocused();
+
+    // View dialog: Duplicate with keyboard returns focus to "View Jellyfin".
+    await page.keyboard.press("Enter");
+    await expect(viewDialog).toBeVisible();
+    await tabTo(viewDialog.getByRole("button", { name: "Duplicate" }));
+    await page.keyboard.press("Enter");
+    await expect(viewDialog).toHaveCount(0);
+    await expect(section.getByRole("status")).toHaveText("Jellyfin copy was added.");
+    await expect(viewButton).toBeFocused();
+
+    const list = (await (await page.request.get("/api/integrations")).json()) as {
+      integrations: { id: string; definition: { name: string } }[];
+    };
+    for (const name of ["Keyboard Focus Import", "Jellyfin copy"]) {
+      const created = list.integrations.find((item) => item.definition.name === name);
+      if (created) createdIds.push(created.id);
+    }
+  } finally {
+    for (const id of createdIds) {
+      await page.request.delete(`/api/integrations/${id}`);
+    }
+  }
+});

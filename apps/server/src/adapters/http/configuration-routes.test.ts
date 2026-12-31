@@ -5,6 +5,7 @@ import {
   type Export,
   exportFormat,
   groupsOf,
+  integrationsSchema,
   mapSecrets,
   type Page,
   usualFigureChoices,
@@ -280,6 +281,26 @@ test("a Server without its password says so until it is saved without one", asyn
 
   const open = rename(renamed, { password: { kind: "none" } });
   await send("put", "/page", { before: renamed, after: open }).expect(200, open);
+});
+
+test("a definition from before its header was refused is restored, listed and only then corrected", async () => {
+  const key = { kind: "header", name: "X-Real-IP", pattern: "{key}" };
+  const [own] = example.integrations;
+  const old = { ...own, definition: { ...own?.definition, key } };
+  await importFile({ ...example, integrations: [old] }).expect(200);
+
+  const { body } = await send("get", "/integrations").expect(200);
+  expect(integrationsSchema.parse(body).integrations).toContainEqual({
+    ...old,
+    testedVersion: null,
+  });
+  await send("put", `/integrations/${own?.id}`, old.definition).expect(400, {
+    error: "integration-not-accepted",
+  });
+  await send("put", `/integrations/${own?.id}`, {
+    ...old.definition,
+    key: { ...key, name: "X-Api-Key" },
+  }).expect(200);
 });
 
 test("a file with any mistake changes nothing", async () => {

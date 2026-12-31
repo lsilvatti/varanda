@@ -17,12 +17,13 @@ The bypass lives in `apps/server/src/dev.ts`, an entry point of its own. Keep it
 
 ## Checks
 
-| Command          | Runs                                    |
-| ---------------- | --------------------------------------- |
-| `pnpm lint`      | Biome; `pnpm format` also applies fixes |
-| `pnpm typecheck` | TypeScript in every package             |
-| `pnpm test`      | Unit, API and UI tests                  |
-| `pnpm test:e2e`  | Playwright against a production build   |
+| Command                      | Runs                                                       |
+| ---------------------------- | ---------------------------------------------------------- |
+| `pnpm lint`                  | Biome; `pnpm format` also applies fixes                    |
+| `pnpm typecheck`             | TypeScript in every package                                |
+| `pnpm test`                  | Unit, API and UI tests                                     |
+| `pnpm validate:integrations` | Offline validation of ready-made Integrations and fixtures |
+| `pnpm test:e2e`              | Playwright against a production build                      |
 
 ## Changing the database
 
@@ -65,6 +66,7 @@ Stop it with `docker stop varanda-browser`.
   1. Raise `exportFormat` in `packages/contract`, once for each release.
   2. In `parseExport`, accept the older formats and fill in what they lack, before validating the file.
   3. Add an `export-format-<n>.json` next to `configuration-routes.test.ts`, and keep the older ones, unchanged, in the test.
+- **Anything in an Integration definition**: it travels in Integration Files too. Raise `integrationFormat`, accept the older ones in `parseIntegrationFile`, and add an `integration-file-format-<n>.json` next to `integration-file-routes.test.ts`, keeping the older ones in the test.
 - **Anything in a Theme**: besides the above, Theme Files have a format of their own. Raise `themeFileFormat`, accept the older ones in `parseThemeFile`, and add a `theme-file-format-<n>.json` next to `theme-file-routes.test.ts`, keeping the older ones in the test.
 - **A refusal**: add its code to `errorResponseSchema`. The type checker then asks for its HTTP status, but not for its text, so add it under `errors` in `en.json`. A text missing only from `pt.json` is caught.
 
@@ -76,6 +78,19 @@ Run Glances next to `pnpm dev`, and add a Block of type "Server" with the addres
 docker run --rm --name varanda-glances -p 127.0.0.1:61208:61208 -e GLANCES_OPT=-w \
   --pid host -v /:/rootfs:ro nicolargo/glances:latest-full
 ```
+
+## Contributing a ready-made Integration
+
+Contributors propose a new ready-made Integration (or an update to an existing one) using the GitHub issue form in `.github/ISSUE_TEMPLATE/integration.yml`, providing:
+
+- the exported Integration File JSON,
+- the tested version of the program, and
+- sanitized example API answers for every route, with all secrets, hostnames, IP addresses and personal data removed.
+
+Before merging, two checks happen:
+
+1. **Automated offline validation**: `pnpm validate:integrations` (run in CI with `contents: read` and no secrets) checks every ready-made definition against the same rules as Integration File import (`parseIntegrationFile`, allowing `key.kind: "session"` only when `origin` is `"builtin"`), verifies `testedVersion`, and evaluates its JMESPath expressions against the checked-in fixtures under `apps/server/src/integrations/fixtures/<id>/`.
+2. **Human route review**: schema rules cannot tell whether a `GET` endpoint triggers an action in a program (see ADR 0009). A maintainer reviews every `GET` route for side effects and confirms that the example answers contain no private data.
 
 ## Documentation
 

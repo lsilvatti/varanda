@@ -3,11 +3,13 @@ import {
   type IntegrationDefinition,
   integrationDefinitionSchema,
   integrationFormat,
+  integrationSchema,
   integrationUnits,
   isSafeRoute,
   maximumExpressionLength,
   parseCustomIntegration,
   sessionLogins,
+  storedIntegrationSchema,
   textIn,
 } from "./index.ts";
 
@@ -127,7 +129,7 @@ test("refuses two extra fields, routes or figures with the same name", () => {
   expect(isAcceptedWith({ figures: [figure, figure] })).toBe(false);
 });
 
-test.each(["X-API-Key", "Authorization", "X-Plex-Token", "Proxied", "X-Forward"])(
+test.each(["X-API-Key", "Authorization", "X-Plex-Token", "Proxied", "X-Forward", "X-Real"])(
   "a key can go in the header %s",
   (name) => {
     expect(isHeaderAccepted(name)).toBe(true);
@@ -148,10 +150,35 @@ test.each([
   "Proxy-Connection",
   "X-Forwarded-For",
   "X-Forwarded-Host",
+  "X-Forwarded",
+  "Forwarded",
+  "X-Real-IP",
+  "X-Client-IP",
+  "True-Client-IP",
+  "CF-Connecting-IP",
+  "X-HTTP-Method",
+  "X-HTTP-Method-Override",
+  "X-Method-Override",
+  "X-Original-URL",
+  "X-Rewrite-URL",
 ])("a key never goes in the header %s, however it is written", (name) => {
   expect(isHeaderAccepted(name)).toBe(false);
   expect(isHeaderAccepted(name.toLowerCase())).toBe(false);
   expect(isHeaderAccepted(name.toUpperCase())).toBe(false);
+});
+
+test("one saved before a header was refused still loads, and one refused from the start does not", () => {
+  const isStoredWith = (name: string) => {
+    const id = "0b0f7a52-6f0e-4d0c-9d3e-0a4a3f7b1c11";
+    const stored = { ...definition, key: { kind: "header", name, pattern: "{key}" } };
+    const inList = { id, testedVersion: null, definition: stored };
+    return [
+      storedIntegrationSchema.safeParse({ id, definition: stored }).success,
+      integrationSchema.safeParse(inList).success,
+    ];
+  };
+  expect(isStoredWith("X-Real-IP")).toEqual([true, true]);
+  expect(isStoredWith("X-Forwarded-For")).toEqual([false, false]);
 });
 
 test.each(["", "Host ", " Host", "Host:", "X-Key\r\nHost", "X Key", "X-Kéy", "X".repeat(101)])(

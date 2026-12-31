@@ -1,6 +1,7 @@
-import { type ComponentProps, type ReactNode, type Ref, type RefObject, useRef } from "react";
+import { type ComponentProps, type ReactNode, type Ref, useRef } from "react";
 import { Button } from "./button.tsx";
 import { Field } from "./field.tsx";
+import { mergeRefs } from "./merge-refs.ts";
 
 type Props = Omit<ComponentProps<"input">, "type"> & {
   label: string;
@@ -71,12 +72,4 @@ export function FileField({
       }}
     </Field>
   );
-}
-
-function mergeRefs<T>(internal: RefObject<T | null>, external?: Ref<T>) {
-  return (node: T | null) => {
-    internal.current = node;
-    if (typeof external === "function") external(node);
-    else if (external) external.current = node;
-  };
 }

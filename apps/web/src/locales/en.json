@@ -656,10 +656,10 @@
   },
   "integrations": {
     "title": "Integrations",
-    "ownHelp": "Integrations you create, edit, duplicate or delete here are saved immediately.",
+    "ownHelp": "Integrations you create, import, edit, duplicate or delete here are saved immediately.",
     "readyMade": "Ready-made",
     "own": "Your Integrations",
-    "ownEmpty": "No custom Integrations yet. Create one, or duplicate a ready-made one to customize it.",
+    "ownEmpty": "No custom Integrations yet. Create one, import an Integration File, or duplicate a ready-made one to customize it.",
     "origins": {
       "builtin": "Varanda",
       "created": "Created here",
@@ -669,11 +669,16 @@
     "viewNamed": "View {{name}}",
     "duplicate": "Duplicate",
     "duplicateNamed": "Duplicate {{name}}",
+    "export": "Export",
+    "exportNamed": "Export {{name}}",
+    "import": "Import Integration File",
     "copyName": "{{name}} copy",
     "duplicated": "{{name}} was added.",
+    "imported": "{{name}} was imported.",
     "inUseBy": "Cannot be deleted while used by {{services, list}}.",
     "readOnlyHelp": "This Integration comes with Varanda and cannot be edited. Duplicate it to change a copy.",
     "details": {
+      "none": "None",
       "key": "Authentication",
       "keyNone": "None",
       "keyHeader": "Header {{name}}: {{pattern}}",
@@ -688,6 +693,18 @@
       "detail": "Detail",
       "progress": "Progress",
       "default": "Default: {{value}}"
+    },
+    "importReview": {
+      "title": "Review Integration File",
+      "renamedTo": "Another Integration already has this name. It will be saved as {{name}}.",
+      "originNote": "It will be saved as Imported. Nothing is contacted until you test it or attach it to a Service.",
+      "getWarning": "Check every route and where the key goes before accepting. Varanda sends only GET requests, but it cannot tell whether a GET route on a Service triggers an action.",
+      "includesList": "Included",
+      "noList": "Not included",
+      "listParts": "Reads {{parts, list}} for each row.",
+      "expressions": "Raw JMESPath expressions",
+      "accept": "Import Integration",
+      "importing": "Importing…"
     },
     "create": "Create an Integration",
     "units": {
@@ -913,6 +930,9 @@
     "integration-in-use-named": "Cannot be deleted while used by {{services, list}}. Choose another Integration for it first.",
     "integration-ready-made": "This Integration comes with Varanda and cannot be changed. Duplicate it and change the copy.",
     "integration-not-accepted": "This is not a complete Varanda Integration, or it asks for something that is not allowed. Nothing was saved.",
+    "integration-file-not-accepted": "This is not a Varanda Integration File, or it asks for something that is not allowed. Nothing was added.",
+    "integration-file-too-large": "This file is too large to be a Varanda Integration. Nothing was added.",
+    "integration-file-too-new": "This Integration File comes from a newer version of Varanda. Update this one first. Nothing was added.",
     "integration-too-new": "This Integration comes from a newer version of Varanda. Update this one first. Nothing was saved.",
     "internal-error": "The server failed to answer. Check its log for details.",
     "invalid-request": "Some of the information is not valid. Check the fields and try again.",

@@ -54,7 +54,15 @@ const extraFieldNameSchema = identifierSchema.refine((name) => name !== "key");
 const refusedHeaders =
   /^(?:host|cookie|content-length|transfer-encoding|connection|origin|referer|te|upgrade|proxy-.*|x-forwarded-.*)$/i;
 
-const headerKeySchema = z.strictObject({
+/**
+ * More of the same: whose request it is, its method and its path. They were refused only later, so
+ * one saved before still loads. Refusing it there would hide every Integration, or refuse a whole
+ * Export, because of a single one.
+ */
+const laterRefusedHeaders =
+  /^(?:forwarded|x-forwarded|(?:x-real|x-client|true-client|cf-connecting)-ip|x-http-method|x(?:-http)?-method-override|x-(?:original|rewrite)-url)$/i;
+
+const storedHeaderKeySchema = z.strictObject({
   kind: z.literal("header"),
   name: z
     .string()
@@ -69,8 +77,11 @@ const headerKeySchema = z.strictObject({
     .refine((pattern) => /^[^{}]*\{key\}[^{}]*$/.test(pattern)),
 });
 
-const customKeySchemas = [
-  headerKeySchema,
+const headerKeySchema = storedHeaderKeySchema.extend({
+  name: storedHeaderKeySchema.shape.name.refine((name) => !laterRefusedHeaders.test(name)),
+});
+
+const otherKeySchemas = [
   z.strictObject({
     kind: z.literal("query"),
     name: z
@@ -80,6 +91,8 @@ const customKeySchemas = [
   }),
   z.strictObject({ kind: z.literal("none") }),
 ] as const;
+const customKeySchemas = [headerKeySchema, ...otherKeySchemas] as const;
+const storedKeySchema = z.discriminatedUnion("kind", [storedHeaderKeySchema, ...otherKeySchemas]);
 
 /** Everything that a login with a session can ask for. */
 export const credentialNames = ["email", "password"] as const;
@@ -225,12 +238,15 @@ const builtInIntegrationSchema = z
   })
   .refine(isConsistent);
 
+const customFields = { ...definitionFields, origin: z.enum(["created", "imported"]) };
+
 const customIntegrationSchema = z
-  .strictObject({
-    ...definitionFields,
-    origin: z.enum(["created", "imported"]),
-    key: z.discriminatedUnion("kind", customKeySchemas),
-  })
+  .strictObject({ ...customFields, key: z.discriminatedUnion("kind", customKeySchemas) })
+  .refine(isConsistent);
+
+/** Only to read what is already saved. Whatever is new follows `customIntegrationSchema`. */
+const storedCustomIntegrationSchema = z
+  .strictObject({ ...customFields, key: storedKeySchema })
   .refine(isConsistent);
 
 /**
@@ -242,6 +258,18 @@ export const integrationDefinitionSchema = z.discriminatedUnion("origin", [
   customIntegrationSchema,
 ]);
 
+/** Room for the longest definition there can be, with every character escaped. */
+export const maximumIntegrationFileBytes = 128 * 1024;
+
+/**
+ * One definition by itself, to share it. Where it came from is left to whoever receives it, and a
+ * login with a session, which only a ready-made one can name, is refused. What a Service adds, such
+ * as its address, key and values of extra fields, is no part of a definition.
+ */
+export const integrationFileSchema = z
+  .strictObject({ ...definitionFields, key: z.discriminatedUnion("kind", customKeySchemas) })
+  .refine(isConsistent);
+
 /** Of a ready-made one, such as "qbittorrent", or the UUID of one of the Administrator's own. */
 const integrationIdSchema = z
   .string()
@@ -252,7 +280,10 @@ export const integrationSchema = z.object({
   id: integrationIdSchema,
   /** The version of the program it was tried with. Null for the Administrator's own. */
   testedVersion: z.string().nullable(),
-  definition: integrationDefinitionSchema,
+  definition: z.discriminatedUnion("origin", [
+    builtInIntegrationSchema,
+    storedCustomIntegrationSchema,
+  ]),
 });
 
 /**
@@ -265,7 +296,7 @@ export const integrationsSchema = z.object({ integrations: z.array(integrationSc
 export const storedIntegrationSchema = z.object({
   // Never the name of a ready-made one, which it would then stand for.
   id: z.uuid().lowercase(),
-  definition: customIntegrationSchema,
+  definition: storedCustomIntegrationSchema,
 });
 
 /** The name is the one wanted. A number is added when another Integration has it. */
@@ -284,6 +315,20 @@ export function parseCustomIntegration(
   if (data && data.integrationFormat > integrationFormat) return { refusal: "integration-too-new" };
   const parsed = customIntegrationSchema.safeParse(definition);
   return parsed.success ? { content: parsed.data } : { refusal: "integration-not-accepted" };
+}
+
+/** Tells a file from a later version of Varanda from one that is not an Integration at all. */
+export function parseIntegrationFile(
+  file: unknown,
+):
+  | { content: IntegrationFile }
+  | { refusal: "integration-file-too-new" | "integration-file-not-accepted" } {
+  const { data } = z.object({ integrationFormat: z.int() }).safeParse(file);
+  if (data && data.integrationFormat > integrationFormat) {
+    return { refusal: "integration-file-too-new" };
+  }
+  const parsed = integrationFileSchema.safeParse(file);
+  return parsed.success ? { content: parsed.data } : { refusal: "integration-file-not-accepted" };
 }
 
 /**
@@ -489,6 +534,7 @@ export type IntegrationPreview = z.infer<typeof integrationPreviewSchema>;
 export type IntegrationDraftTest = z.infer<typeof integrationDraftTestSchema>;
 export type Integrations = z.infer<typeof integrationsSchema>;
 export type CustomIntegration = z.infer<typeof customIntegrationSchema>;
+export type IntegrationFile = z.infer<typeof integrationFileSchema>;
 export type IntegrationUnit = (typeof integrationUnits)[number];
 export type IntegrationFailure = (typeof integrationFailures)[number];
 export type IntegrationReport = z.infer<typeof integrationReportSchema>;

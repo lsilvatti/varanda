@@ -213,8 +213,8 @@ The last three take a time in `ms` or `s`, and `0s` turns that motion off. They 
 | `varanda-calculated-palette`     | Settings: read-only calculated colors and text contrast ratios in the Theme editor                    |                                                                                     |
 | `varanda-gradient-strip`         | Settings: the gradient of a Theme as set                                                              |                                                                                     |
 | `varanda-gradient-angles`        | Settings: buttons for the common angles of a gradient                                                 |                                                                                     |
-| `varanda-import-summary`         | Settings: export date and counts in the import dialog                                                 |                                                                                     |
-| `varanda-import-warnings`        | Settings: warnings callout in the import dialog                                                       |                                                                                     |
+| `varanda-import-summary`         | Settings: export date and counts in the Import dialog, or name and origin in the Integration review   |                                                                                     |
+| `varanda-import-warnings`        | Settings: warnings callout in the Import dialog, or security notice in the Integration review         |                                                                                     |
 
 - `data-screen` is `page`, `editor`, `settings`, `login`, `setup` or `loading`.
 - `data-part` is `brand`, `shortcuts`, `search`, `clock`, `weather` or `menu`, and `title` in place of the search in the editor and the Settings. `data-background` is `panel` or `band`, and absent without a background. `data-stays-at-top` is absent when the top scrolls with the page.

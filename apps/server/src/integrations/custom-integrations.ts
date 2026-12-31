@@ -3,9 +3,11 @@ import {
   type CustomIntegration,
   groupsOf,
   type Integration,
+  type IntegrationFile,
   mapSecrets,
   type Page,
   parseCustomIntegration,
+  parseIntegrationFile,
   type ServiceIntegration,
   type StoredIntegration,
 } from "@varanda/contract";
@@ -55,12 +57,30 @@ export function createCustomIntegrations({ customIntegrationStore }: Dependencie
       return answerWith(edited as StoredIntegration);
     },
 
+    /** Only for one of the Administrator's own. A ready-made one is duplicated first. */
+    async exportFile(id: string): Promise<IntegrationFile> {
+      refuseReadyMade(id);
+      const { definition } = findIn(await customIntegrationStore.read(), id);
+      const { origin: _origin, ...file } = definition;
+      return file;
+    },
+
+    /** Always adds one, so that a file from someone else replaces nothing. Nothing is asked. */
+    async importFile(file: unknown): Promise<Integration> {
+      const parsed = parseIntegrationFile(file);
+      if ("refusal" in parsed) throw new RefusedError(parsed.refusal);
+      const { content } = parsed;
+      return add(({ integrations }) => ({
+        ...content,
+        name: distinctName(content.name, content.name, namesInUse(integrations)),
+        origin: "imported",
+      }));
+    },
+
     async duplicate(id: string, name?: string): Promise<Integration> {
       return add(({ integrations }) => {
         const source = findReadyMadeIntegration(id) ?? findIn(integrations, id);
-        const names = [...readyMadeIntegrations, ...integrations].map(
-          ({ definition }) => definition.name,
-        );
+        const names = namesInUse(integrations);
         return copyOf(source.definition, distinctName(source.definition.name, name, names));
       });
     },
@@ -116,6 +136,9 @@ function copyOf(source: Integration["definition"], name: string): CustomIntegrat
     key: key.kind === "session" ? { kind: "none" } : key,
   };
 }
+
+const namesInUse = (integrations: StoredIntegration[]) =>
+  [...readyMadeIntegrations, ...integrations].map(({ definition }) => definition.name);
 
 const maximumNameLength = 100;
 

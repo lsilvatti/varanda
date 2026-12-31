@@ -112,6 +112,10 @@ _Avoid_: Backup, dump
 Replacing the entire Configuration with the contents of an Export. Nothing from the previous Configuration is merged in.
 _Avoid_: Restore, merge
 
+**Integration File**:
+A portable file holding the definition of one Integration, used to share it. It has no address, key or value of any Service. Importing it adds a new Integration, unlike an Import.
+_Avoid_: Integration export, template, plugin
+
 **Theme File**:
 A portable file holding one Theme and its image, used to share it. Importing it adds a new Theme, unlike an Import, which replaces the Configuration.
 _Avoid_: Theme export, theme pack

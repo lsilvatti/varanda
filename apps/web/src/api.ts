@@ -11,6 +11,7 @@ import {
   type Identity,
   type IntegrationDraftTestRequest,
   type IntegrationExampleTestRequest,
+  type IntegrationFile,
   type IntegrationTestRequest,
   iconSearchSchema,
   imageTypes,
@@ -114,6 +115,11 @@ export const duplicateIntegration = (id: string, name?: string) =>
   send("POST", `/api/integrations/${id}/duplicate`, integrationSchema, name ? { name } : {});
 export const deleteIntegration = (id: string) =>
   send("DELETE", `/api/integrations/${id}`, z.object({}));
+/** As a file, because it is only saved and never looked into. */
+export const fetchIntegrationFile = async (id: string) =>
+  (await request("GET", `/api/integrations/${id}/export`)).blob();
+export const importIntegrationFile = (body: IntegrationFile) =>
+  send("POST", "/api/integrations/import", integrationSchema, body);
 export const testIntegration = (body: IntegrationTestRequest) =>
   send("POST", "/api/integration-tests", integrationTestSchema, body);
 /** Of a definition still being written. The server keeps nothing of either. */

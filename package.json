@@ -18,7 +18,8 @@
     "format": "biome check --write .",
     "typecheck": "tsc --project tsconfig.json && pnpm --recursive run typecheck",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "validate:integrations": "pnpm --filter @varanda/server run validate:integrations"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",

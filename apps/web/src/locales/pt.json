@@ -656,10 +656,10 @@
   },
   "integrations": {
     "title": "Integrações",
-    "ownHelp": "As integrações que você criar, editar, duplicar ou excluir aqui são salvas na hora.",
+    "ownHelp": "As integrações que você criar, importar, editar, duplicar ou excluir aqui são salvas na hora.",
     "readyMade": "Prontas",
     "own": "Suas integrações",
-    "ownEmpty": "Ainda não há integrações próprias. Crie uma, ou duplique uma pronta para personalizá-la.",
+    "ownEmpty": "Ainda não há integrações próprias. Crie uma, importe um arquivo de integração ou duplique uma pronta para personalizá-la.",
     "origins": {
       "builtin": "Varanda",
       "created": "Criada aqui",
@@ -669,11 +669,16 @@
     "viewNamed": "Ver {{name}}",
     "duplicate": "Duplicar",
     "duplicateNamed": "Duplicar {{name}}",
+    "export": "Exportar",
+    "exportNamed": "Exportar {{name}}",
+    "import": "Importar arquivo de integração",
     "copyName": "Cópia de {{name}}",
     "duplicated": "{{name}} foi adicionada.",
+    "imported": "{{name}} foi importada.",
     "inUseBy": "Não pode ser excluída enquanto usada por {{services, list}}.",
     "readOnlyHelp": "Esta integração vem com a Varanda e não pode ser editada. Duplique-a para alterar uma cópia.",
     "details": {
+      "none": "Nenhum",
       "key": "Autenticação",
       "keyNone": "Nenhuma",
       "keyHeader": "Cabeçalho {{name}}: {{pattern}}",
@@ -688,6 +693,18 @@
       "detail": "Detalhe",
       "progress": "Progresso",
       "default": "Padrão: {{value}}"
+    },
+    "importReview": {
+      "title": "Revisar arquivo de integração",
+      "renamedTo": "Outra integração já tem este nome. Ela será salva como {{name}}.",
+      "originNote": "Ela será salva como Importada. Nenhum endereço é acessado até você testá-la ou ligá-la a um serviço.",
+      "getWarning": "Confira todas as rotas e onde a chave é enviada antes de aceitar. A Varanda envia apenas pedidos GET, mas não tem como saber se uma rota GET em um serviço dispara uma ação.",
+      "includesList": "Incluída",
+      "noList": "Não incluída",
+      "listParts": "Lê {{parts, list}} em cada item.",
+      "expressions": "Expressões JMESPath",
+      "accept": "Importar integração",
+      "importing": "Importando…"
     },
     "create": "Criar uma integração",
     "units": {
@@ -913,6 +930,9 @@
     "integration-in-use-named": "Não pode ser excluída enquanto usada por {{services, list}}. Escolha outra integração primeiro.",
     "integration-ready-made": "Esta integração vem com a Varanda e não pode ser alterada. Duplique-a e altere a cópia.",
     "integration-not-accepted": "Esta não é uma integração completa da Varanda, ou ela pede algo que não é permitido. Nada foi salvo.",
+    "integration-file-not-accepted": "Este não é um arquivo de integração da Varanda, ou ele pede algo que não é permitido. Nada foi adicionado.",
+    "integration-file-too-large": "Este arquivo é grande demais para ser uma integração da Varanda. Nada foi adicionado.",
+    "integration-file-too-new": "Este arquivo de integração é de uma versão mais nova da Varanda. Atualize esta primeiro. Nada foi adicionado.",
     "integration-too-new": "Esta integração é de uma versão mais nova da Varanda. Atualize esta primeiro. Nada foi salvo.",
     "internal-error": "O servidor não conseguiu responder. Consulte o log para ver os detalhes.",
     "invalid-request": "Alguma informação não é válida. Confira os campos e tente novamente.",
