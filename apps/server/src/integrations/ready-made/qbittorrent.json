@@ -43,7 +43,7 @@
         "en": "Downloading",
         "pt": "Baixando"
       },
-      "expression": "length(torrents[?state == 'downloading' || state == 'forcedDL' || state == 'metaDL' || state == 'stalledDL' || state == 'queuedDL' || state == 'allocating'])",
+      "expression": "length(torrents[?state == 'downloading' || state == 'forcedDL' || state == 'metaDL' || state == 'forcedMetaDL' || state == 'stalledDL' || state == 'queuedDL' || state == 'allocating'])",
       "unit": "number"
     },
     {
@@ -57,7 +57,7 @@
     }
   ],
   "list": {
-    "rows": "sort_by(torrents[?state == 'downloading' || state == 'forcedDL' || state == 'metaDL' || state == 'stalledDL' || state == 'queuedDL' || state == 'allocating'], &dlspeed) | reverse(@)",
+    "rows": "sort_by(torrents[?state == 'downloading' || state == 'forcedDL' || state == 'metaDL' || state == 'forcedMetaDL' || state == 'stalledDL' || state == 'queuedDL' || state == 'allocating'], &dlspeed) | reverse(@)",
     "title": "name",
     "detail": "category || state",
     "progress": "progress",

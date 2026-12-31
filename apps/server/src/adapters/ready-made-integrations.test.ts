@@ -63,7 +63,7 @@ test("qBittorrent reads transfer speeds, active counts and downloading progress 
         id: "downloading",
         description: { en: "Downloading", pt: "Baixando" },
         unit: "number",
-        value: 3,
+        value: 4,
       },
       {
         id: "seeding",
@@ -76,6 +76,7 @@ test("qBittorrent reads transfer speeds, active counts and downloading progress 
       rows: [
         { title: "ubuntu-24.04-desktop-amd64.iso", detail: "linux", progressPercent: 74 },
         { title: "debian-12.8.0-amd64-netinst.iso", detail: "downloading", progressPercent: 25 },
+        { title: "opensuse-leap-15.6-x86_64.iso", detail: "linux", progressPercent: 0 },
         { title: "fedora-workstation-41.iso", detail: "linux", progressPercent: 0 },
       ],
       remainingCount: 0,

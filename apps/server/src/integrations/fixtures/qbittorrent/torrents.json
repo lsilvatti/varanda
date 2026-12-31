@@ -64,5 +64,16 @@
     "upspeed": 0,
     "size": 1100000000,
     "eta": 8640000
+  },
+  {
+    "hash": "0000000000000000000000000000000000000007",
+    "name": "opensuse-leap-15.6-x86_64.iso",
+    "state": "forcedMetaDL",
+    "category": "linux",
+    "progress": 0,
+    "dlspeed": 5,
+    "upspeed": 0,
+    "size": -1,
+    "eta": 8640000
   }
 ]
