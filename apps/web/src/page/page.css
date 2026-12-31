@@ -612,8 +612,14 @@
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
       align-items: center;
+      align-content: center;
       gap: 0.875rem;
       padding: 1.125rem;
+
+      /* Keep icon, name and figures packed at the top when a neighbour Banner stretches the row. */
+      &:has(.varanda-service-integration) {
+        align-content: start;
+      }
     }
     &[data-shown-as="tile"] {
       flex-direction: column;

@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { expect, type Page } from "@playwright/test";
 import { password } from "./administrator.ts";
 import { openSection } from "./settings.ts";
@@ -88,3 +91,202 @@ for (const [device, viewport] of [
     expect(hiddenWidth).toBeLessThanOrEqual(0);
   });
 }
+
+async function startIntegrationServices() {
+  const torrents = Array.from({ length: 9 }, (_, index) => ({
+    hash: String(index + 1).padStart(40, "0"),
+    name: `Distribution ${index + 1}.iso`,
+    state: "downloading",
+    category: "linux",
+    progress: (index + 1) / 10,
+    dlspeed: (9 - index) * 1_000_000,
+    upspeed: 0,
+    size: 1_000_000_000,
+    eta: 120,
+  }));
+  const server = createServer((request, response) => {
+    const auth = request.headers.authorization;
+    if (request.url === "/api/v2/transfer/info" && auth === "Bearer secret") {
+      return response
+        .writeHead(200, { "Content-Type": "application/json" })
+        .end(JSON.stringify({ dl_info_speed: 12_582_912, up_info_speed: 1_048_576 }));
+    }
+    if (request.url === "/api/v2/torrents/info" && auth === "Bearer secret") {
+      return response
+        .writeHead(200, { "Content-Type": "application/json" })
+        .end(JSON.stringify(torrents));
+    }
+    if (request.url === "/Items/Counts" && auth === 'MediaBrowser Token="secret"') {
+      return response
+        .writeHead(200, { "Content-Type": "application/json" })
+        .end(JSON.stringify({ MovieCount: 142, SeriesCount: 28, EpisodeCount: 1250 }));
+    }
+    if (request.url === "/Sessions" && auth === 'MediaBrowser Token="secret"') {
+      return response.writeHead(200, { "Content-Type": "application/json" }).end("[]");
+    }
+    return response.writeHead(401).end();
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return {
+    address: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    stop() {
+      server.closeAllConnections();
+      server.close();
+    },
+  };
+}
+
+test("Banners with an Integration keep icon, name and figures at the top beside a taller Banner", async ({
+  page,
+}) => {
+  const standIn = await startIntegrationServices();
+  let before: unknown;
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+
+    before = await (await page.request.get("/api/page")).json();
+    const baseService = {
+      url: standIn.address,
+      shownAs: "banner",
+      surface: {},
+      isChecked: false,
+      isShortcut: false,
+      icon: null,
+      hasIconBackground: true,
+      checkAddress: null,
+      acceptsInvalidCertificate: false,
+    };
+    const rowGroup = {
+      kind: "group",
+      id: randomUUID(),
+      name: "Mixed Banners",
+      columns: 12,
+      isCollapsible: false,
+      background: null,
+      hasNameBackground: true,
+      serviceSurface: {},
+      services: [
+        {
+          ...baseService,
+          id: randomUUID(),
+          name: "qBittorrent",
+          integration: {
+            integrationId: "qbittorrent",
+            key: { kind: "typed", text: "secret" },
+            extraFields: {},
+            hiddenFigures: [],
+            hidesList: false,
+          },
+        },
+        {
+          ...baseService,
+          id: randomUUID(),
+          name: "Jellyfin",
+          integration: {
+            integrationId: "jellyfin",
+            key: { kind: "typed", text: "secret" },
+            extraFields: {},
+            hiddenFigures: [],
+            hidesList: false,
+          },
+        },
+        {
+          ...baseService,
+          id: randomUUID(),
+          name: "Refused",
+          integration: {
+            integrationId: "jellyfin",
+            key: { kind: "typed", text: "wrong" },
+            extraFields: {},
+            hiddenFigures: [],
+            hidesList: false,
+          },
+        },
+        {
+          ...baseService,
+          id: randomUUID(),
+          name: "Plain",
+          integration: null,
+        },
+      ],
+    };
+    const saved = await page.request.put("/api/page", {
+      data: {
+        before,
+        after: {
+          ...(before as { blocks: unknown[] }),
+          blocks: [...(before as { blocks: unknown[] }).blocks, rowGroup],
+        },
+      },
+    });
+    expect(saved.ok()).toBe(true);
+    await page.reload();
+
+    const group = page.getByRole("region", { name: "Mixed Banners" });
+    const qbittorrent = group.locator('.varanda-service[data-name="qBittorrent"]');
+    const jellyfin = group.locator('.varanda-service[data-name="Jellyfin"]');
+    const refused = group.locator('.varanda-service[data-name="Refused"]');
+    const plain = group.locator('.varanda-service[data-name="Plain"]');
+
+    await expect(qbittorrent.getByText("+ 4 more")).toBeVisible();
+    await expect(jellyfin.getByText("142")).toBeVisible();
+    await expect(refused.locator(".varanda-service-figure-value").first()).toHaveText("–");
+    await expect(plain.getByRole("link", { name: "Plain" })).toBeVisible();
+
+    const measure = async (banner: ReturnType<typeof group.locator>, hasFigures: boolean) => {
+      const box = await banner.boundingBox();
+      const icon = await banner.locator(".varanda-service-icon").boundingBox();
+      const name = await banner.locator(".varanda-service-name").boundingBox();
+      const figures = hasFigures
+        ? await banner.locator(".varanda-service-figures").boundingBox()
+        : null;
+      if (!box || !icon || !name) throw new Error("Banner geometry missing");
+      return {
+        y: box.y,
+        height: box.height,
+        iconTop: icon.y - box.y,
+        nameTop: name.y - box.y,
+        iconCenterOffset: icon.y + icon.height / 2 - (box.y + box.height / 2),
+        nameCenterOffset: name.y + name.height / 2 - (box.y + box.height / 2),
+        nameToFigures: figures ? figures.y - (name.y + name.height) : null,
+      };
+    };
+
+    const tall = await measure(qbittorrent, true);
+    const short = await measure(jellyfin, true);
+    const dashes = await measure(refused, true);
+    const withoutIntegration = await measure(plain, false);
+
+    // All four Banners share one stretched row.
+    expect(tall.height).toBeGreaterThan(200);
+    for (const neighbour of [short, dashes, withoutIntegration]) {
+      expect(Math.abs(neighbour.y - tall.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(neighbour.height - tall.height)).toBeLessThanOrEqual(1);
+    }
+
+    // Shorter Banners with an Integration keep icon, name and figures packed at the top.
+    for (const neighbour of [short, dashes]) {
+      expect(Math.abs(neighbour.iconTop - tall.iconTop)).toBeLessThanOrEqual(1);
+      expect(Math.abs(neighbour.nameTop - tall.nameTop)).toBeLessThanOrEqual(1);
+      expect(neighbour.nameToFigures).not.toBeNull();
+      expect(tall.nameToFigures).not.toBeNull();
+      expect(
+        Math.abs((neighbour.nameToFigures ?? 0) - (tall.nameToFigures ?? 0)),
+      ).toBeLessThanOrEqual(1);
+    }
+
+    // A Banner without an Integration stays vertically centred.
+    expect(Math.abs(withoutIntegration.iconCenterOffset)).toBeLessThanOrEqual(1);
+    expect(Math.abs(withoutIntegration.nameCenterOffset)).toBeLessThanOrEqual(1);
+  } finally {
+    if (before) {
+      const current = await (await page.request.get("/api/page")).json();
+      await page.request.put("/api/page", { data: { before: current, after: before } });
+    }
+    standIn.stop();
+  }
+});
