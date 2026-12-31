@@ -1,0 +1,66 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "Jellyfin",
+  "key": {
+    "kind": "header",
+    "name": "Authorization",
+    "pattern": "MediaBrowser Token=\"{key}\""
+  },
+  "extraFields": [],
+  "routes": [
+    {
+      "name": "counts",
+      "path": "/Items/Counts"
+    },
+    {
+      "name": "sessions",
+      "path": "/Sessions"
+    }
+  ],
+  "figures": [
+    {
+      "id": "movies",
+      "description": {
+        "en": "Movies",
+        "pt": "Filmes"
+      },
+      "expression": "counts.MovieCount",
+      "unit": "number"
+    },
+    {
+      "id": "series",
+      "description": {
+        "en": "Series",
+        "pt": "Séries"
+      },
+      "expression": "counts.SeriesCount",
+      "unit": "number"
+    },
+    {
+      "id": "episodes",
+      "description": {
+        "en": "Episodes",
+        "pt": "Episódios"
+      },
+      "expression": "counts.EpisodeCount",
+      "unit": "number"
+    },
+    {
+      "id": "playing",
+      "description": {
+        "en": "Playing",
+        "pt": "Reproduzindo"
+      },
+      "expression": "length(sessions[?NowPlayingItem != null])",
+      "unit": "number"
+    }
+  ],
+  "list": {
+    "rows": "sessions[?NowPlayingItem != null]",
+    "title": "NowPlayingItem.SeriesName && join(' — ', [NowPlayingItem.SeriesName, NowPlayingItem.Name]) || NowPlayingItem.Name",
+    "detail": "UserName",
+    "progress": "(NowPlayingItem.RunTimeTicks > `0` && PlayState.PositionTicks != null) && (PlayState.PositionTicks / NowPlayingItem.RunTimeTicks) || (TranscodingInfo.CompletionPercentage != null && TranscodingInfo.CompletionPercentage / `100`)",
+    "progressScale": "fraction"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "qBittorrent",
+  "key": {
+    "kind": "header",
+    "name": "Authorization",
+    "pattern": "Bearer {key}"
+  },
+  "extraFields": [],
+  "routes": [
+    {
+      "name": "transfer",
+      "path": "/api/v2/transfer/info"
+    },
+    {
+      "name": "torrents",
+      "path": "/api/v2/torrents/info"
+    }
+  ],
+  "figures": [
+    {
+      "id": "download-speed",
+      "description": {
+        "en": "Download",
+        "pt": "Download"
+      },
+      "expression": "transfer.dl_info_speed",
+      "unit": "bytes-per-second"
+    },
+    {
+      "id": "upload-speed",
+      "description": {
+        "en": "Upload",
+        "pt": "Upload"
+      },
+      "expression": "transfer.up_info_speed",
+      "unit": "bytes-per-second"
+    },
+    {
+      "id": "downloading",
+      "description": {
+        "en": "Downloading",
+        "pt": "Baixando"
+      },
+      "expression": "length(torrents[?state == 'downloading' || state == 'forcedDL' || state == 'metaDL' || state == 'stalledDL' || state == 'queuedDL' || state == 'allocating'])",
+      "unit": "number"
+    },
+    {
+      "id": "seeding",
+      "description": {
+        "en": "Seeding",
+        "pt": "Semeando"
+      },
+      "expression": "length(torrents[?state == 'uploading' || state == 'forcedUP' || state == 'stalledUP'])",
+      "unit": "number"
+    }
+  ],
+  "list": {
+    "rows": "sort_by(torrents[?state == 'downloading' || state == 'forcedDL' || state == 'metaDL' || state == 'stalledDL' || state == 'queuedDL' || state == 'allocating'], &dlspeed) | reverse(@)",
+    "title": "name",
+    "detail": "category || state",
+    "progress": "progress",
+    "progressScale": "fraction"
+  }
+}

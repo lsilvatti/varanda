@@ -327,7 +327,7 @@ Planned for the Page:
 - A figure that is missing or has the wrong type fails the whole reading as "the answer changed", so that it never looks like a zero. A number in quotes is text: an expression converts it with `to_number`. An expression that cannot be read is told apart, because then the definition is what has to change.
 - Rows can differ from each other, so the list is less strict: a row without a title is left out, and a detail or progress that does not fit is only missing. The rows that remain are counted among those with a title.
 - A Visitor learns which Integration a Service has, because the browser needs to know that there is something to ask for. The key, the extra fields, what is hidden and why something failed stay with the Administrator.
-- The first Integrations are Jellyfin, Seerr, Radarr, Sonarr, Pi-hole and qBittorrent. Adding another must be easy: each one is separate work, so the list grows with use.
+- The first ready-made Integrations are Jellyfin, Portainer and qBittorrent (5.2+, which supports API key headers), defined in `apps/server/src/integrations/ready-made/` and registered in `ready-made.ts` alongside their tested versions. Seerr, Radarr, Sonarr, Pi-hole and others are planned next; adding another must stay pure JSON data.
 - Keys used by Integrations are stored in the database, never sent back to the browser and left out of an Export, like the passwords for Glances.
 
 Out of scope: container discovery ([ADR 0003](adr/0003-no-docker-socket-access.md)), multiple users and SSO.

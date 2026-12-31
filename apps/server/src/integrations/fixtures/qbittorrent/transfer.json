@@ -1,0 +1,10 @@
+{
+  "connection_status": "connected",
+  "dht_nodes": 214,
+  "dl_info_data": 681521119,
+  "dl_info_speed": 12582912,
+  "dl_rate_limit": 0,
+  "up_info_data": 10747904,
+  "up_info_speed": 1048576,
+  "up_rate_limit": 0
+}
