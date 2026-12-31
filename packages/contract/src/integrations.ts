@@ -242,6 +242,18 @@ export const integrationDefinitionSchema = z.discriminatedUnion("origin", [
   customIntegrationSchema,
 ]);
 
+/** Room for the longest definition there can be, with every character escaped. */
+export const maximumIntegrationFileBytes = 128 * 1024;
+
+/**
+ * One definition by itself, to share it. Where it came from is left to whoever receives it, and a
+ * login with a session, which only a ready-made one can name, is refused. What a Service adds, such
+ * as its address, key and values of extra fields, is no part of a definition.
+ */
+export const integrationFileSchema = z
+  .strictObject({ ...definitionFields, key: z.discriminatedUnion("kind", customKeySchemas) })
+  .refine(isConsistent);
+
 /** Of a ready-made one, such as "qbittorrent", or the UUID of one of the Administrator's own. */
 const integrationIdSchema = z
   .string()
@@ -284,6 +296,20 @@ export function parseCustomIntegration(
   if (data && data.integrationFormat > integrationFormat) return { refusal: "integration-too-new" };
   const parsed = customIntegrationSchema.safeParse(definition);
   return parsed.success ? { content: parsed.data } : { refusal: "integration-not-accepted" };
+}
+
+/** Tells a file from a later version of Varanda from one that is not an Integration at all. */
+export function parseIntegrationFile(
+  file: unknown,
+):
+  | { content: IntegrationFile }
+  | { refusal: "integration-file-too-new" | "integration-file-not-accepted" } {
+  const { data } = z.object({ integrationFormat: z.int() }).safeParse(file);
+  if (data && data.integrationFormat > integrationFormat) {
+    return { refusal: "integration-file-too-new" };
+  }
+  const parsed = integrationFileSchema.safeParse(file);
+  return parsed.success ? { content: parsed.data } : { refusal: "integration-file-not-accepted" };
 }
 
 /**
@@ -489,6 +515,7 @@ export type IntegrationPreview = z.infer<typeof integrationPreviewSchema>;
 export type IntegrationDraftTest = z.infer<typeof integrationDraftTestSchema>;
 export type Integrations = z.infer<typeof integrationsSchema>;
 export type CustomIntegration = z.infer<typeof customIntegrationSchema>;
+export type IntegrationFile = z.infer<typeof integrationFileSchema>;
 export type IntegrationUnit = (typeof integrationUnits)[number];
 export type IntegrationFailure = (typeof integrationFailures)[number];
 export type IntegrationReport = z.infer<typeof integrationReportSchema>;

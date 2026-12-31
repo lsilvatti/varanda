@@ -7,6 +7,10 @@ import { customIntegration } from "./schema.ts";
 
 export function createCustomIntegrationStore(database: AppDatabase): CustomIntegrationStore {
   return {
+    async read() {
+      return readCustomIntegrations(database);
+    },
+
     async update(change) {
       database.transaction(
         (transaction) => {
@@ -25,8 +29,8 @@ export const findCustomIntegration = (database: AppDatabase, id: string) =>
   database.select().from(customIntegration).where(eq(customIntegration.id, id)).get()?.definition;
 
 /** In the order in which they were added. */
-export const readCustomIntegrations = (transaction: Transaction): StoredIntegration[] =>
-  transaction.select().from(customIntegration).orderBy(sql`rowid`).all();
+export const readCustomIntegrations = (database: AppDatabase | Transaction): StoredIntegration[] =>
+  database.select().from(customIntegration).orderBy(sql`rowid`).all();
 
 /** Those already there keep their place. */
 export function writeCustomIntegrations(

@@ -21,6 +21,7 @@ import type { AppearanceStore, ImageStore } from "../../appearance/ports.ts";
 import { createThemeFile, importThemeFile } from "../../appearance/theme-file.ts";
 import { RefusedError } from "../../errors.ts";
 import { parseBody } from "./errors.ts";
+import { receiveJsonFile } from "./file-body.ts";
 
 /** Reads its own body, which may hold an image, and only after the login was checked. */
 export const themeImportPath = "/themes/import";
@@ -127,11 +128,7 @@ const receiveImage: RequestHandler = (request, response, next) =>
     next(error ? new RefusedError("image-not-accepted") : undefined),
   );
 
-const readThemeFile = express.json({ limit: maximumThemeFileBytes });
-
-const receiveThemeFile: RequestHandler = (request, response, next) =>
-  readThemeFile(request, response, (error) => {
-    if (!error) return next();
-    const isTooLarge = error.type === "entity.too.large";
-    next(new RefusedError(isTooLarge ? "theme-file-too-large" : "theme-file-not-accepted"));
-  });
+const receiveThemeFile = receiveJsonFile(maximumThemeFileBytes, {
+  tooLarge: "theme-file-too-large",
+  notAccepted: "theme-file-not-accepted",
+});

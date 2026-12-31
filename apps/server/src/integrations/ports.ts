@@ -114,6 +114,8 @@ export type CustomIntegrationsState = {
 export type CustomIntegrationsChange = (state: CustomIntegrationsState) => CustomIntegrationsState;
 
 export interface CustomIntegrationStore {
+  /** In the order in which they were added. */
+  read(): Promise<StoredIntegration[]>;
   /**
    * Applies a change and saves the result. Must be atomic: neither the Integrations nor the Page
    * may change in between, and nothing is saved when the change throws.

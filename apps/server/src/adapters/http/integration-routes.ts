@@ -4,6 +4,7 @@ import {
   integrationDraftTestRequestSchema,
   integrationExampleTestRequestSchema,
   integrationTestRequestSchema,
+  maximumIntegrationFileBytes,
   maximumRoutes,
 } from "@varanda/contract";
 import express, { Router } from "express";
@@ -12,6 +13,7 @@ import type { IntegrationDrafts } from "../../integrations/drafts.ts";
 import type { Integrations } from "../../integrations/integrations.ts";
 import { maximumAnswerBytes } from "../../integrations/ports.ts";
 import { parseBody } from "./errors.ts";
+import { receiveJsonFile } from "./file-body.ts";
 
 type Dependencies = {
   integrations: Integrations;
@@ -21,6 +23,13 @@ type Dependencies = {
 
 /** Reads its own body, which may hold whole answers, and only after the login was checked. */
 export const exampleTestPath = "/integration-example-tests";
+/** Reads its own body too, with the limit of an Integration File. */
+export const integrationImportPath = "/integrations/import";
+
+const receiveIntegrationFile = receiveJsonFile(maximumIntegrationFileBytes, {
+  tooLarge: "integration-file-too-large",
+  notAccepted: "integration-file-not-accepted",
+});
 
 export function createIntegrationRoutes(dependencies: Dependencies) {
   const { integrations, customIntegrations, integrationDrafts } = dependencies;
@@ -32,6 +41,19 @@ export function createIntegrationRoutes(dependencies: Dependencies) {
 
   router.post("/integrations", async (request, response) => {
     response.status(201).json(await customIntegrations.create(request.body));
+  });
+
+  router.post(integrationImportPath, receiveIntegrationFile, async (request, response) => {
+    response.status(201).json(await customIntegrations.importFile(request.body));
+  });
+
+  router.get("/integrations/:id/export", async (request, response) => {
+    const file = await customIntegrations.exportFile(request.params.id);
+    // In lines, because people may want to read it before sharing it.
+    response
+      .attachment("varanda-integration.json")
+      .type("json")
+      .send(JSON.stringify(file, null, 2));
   });
 
   router.put("/integrations/:id", async (request, response) => {

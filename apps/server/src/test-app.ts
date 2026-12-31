@@ -113,12 +113,23 @@ export function createTestApp() {
   const dependencies = { ...storage, passwords: fastPasswords, clock: () => new Date(time) };
   const icons = createIcons({ ...dependencies, iconSource: fakeIconSource });
   const servers = createServers({ ...dependencies, readFigures: fakeGlances });
-  const asking = { fetchAnswers: fakePortainer, readAnswers: createExpressions() };
+  let outboundRequests = 0;
+  /** Counts every way of asking something of another machine for an Integration. */
+  const fetchAnswers: FetchAnswers = (question) => {
+    outboundRequests += 1;
+    return fakePortainer(question);
+  };
+  const asking = { fetchAnswers, readAnswers: createExpressions() };
   const integrations = createIntegrations({
     ...dependencies,
     ...asking,
-    logIn: async () => ({ isSuccessful: false, reason: "wrong-key" }),
-    logOut: async () => {},
+    logIn: async () => {
+      outboundRequests += 1;
+      return { isSuccessful: false, reason: "wrong-key" };
+    },
+    logOut: async () => {
+      outboundRequests += 1;
+    },
   });
   const weather = createWeather({ ...dependencies, weatherSource: fakeWeatherSource });
   const setupCode = "ABCD-EFGH-JKMN";
@@ -148,6 +159,7 @@ export function createTestApp() {
     monitor,
     storage,
     setupCode,
+    outboundRequests: () => outboundRequests,
     backups() {
       const backups = join(directory, "backups");
       return existsSync(backups) ? readdirSync(backups) : [];
