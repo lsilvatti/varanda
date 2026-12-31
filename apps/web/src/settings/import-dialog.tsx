@@ -19,13 +19,13 @@ export function ImportDialog({ file, settings, onClose }: Props) {
     // A new document, because everything on the screen came from the previous Configuration.
     onSuccess: () => window.location.assign("/"),
   });
-  const { groups, services, servers, withoutPassword, hasJavaScript, ...lists } = summaryOf(file);
-  const { openNetworks, trustedProxies } = lists;
+  const { groups, services, servers, withoutPassword, withoutKey, ...rest } = summaryOf(file);
+  const { hasJavaScript, openNetworks, trustedProxies } = rest;
   const exportedAt = new Date(file.exportedAt).toLocaleString(i18n.language, {
     dateStyle: "long",
     timeStyle: "short",
   });
-  const hasWarnings = withoutPassword.length > 0 || hasJavaScript;
+  const hasWarnings = withoutPassword.length > 0 || withoutKey.length > 0 || hasJavaScript;
   const isBusy = replace.isPending || replace.isSuccess;
   return (
     <Dialog title={t("import.title")} onClose={onClose}>
@@ -39,6 +39,9 @@ export function ImportDialog({ file, settings, onClose }: Props) {
           <div className="varanda-import-warnings">
             {withoutPassword.length > 0 && (
               <p>{t("import.withoutPassword", { servers: withoutPassword.join(", ") })}</p>
+            )}
+            {withoutKey.length > 0 && (
+              <p>{t("import.withoutKey", { services: withoutKey.join(", ") })}</p>
             )}
             {hasJavaScript && <p>{t("import.javaScript")}</p>}
           </div>

@@ -233,7 +233,11 @@ test("custom CSS is public and custom JavaScript is not", async () => {
   await send("put", "/custom-css", { customCss }).expect(200);
   expect((await getAppearance()).customCss).toEqual(customCss);
 
-  const settings = { checkIntervalInSeconds: 60, searchEngine: "google" };
+  const settings = {
+    checkIntervalInSeconds: 60,
+    integrationIntervalInSeconds: 30,
+    searchEngine: "google",
+  };
   const customJavaScript = [{ name: "Token", content: "const token = 'secret';" }];
   await send("put", "/settings", {
     ...settings,

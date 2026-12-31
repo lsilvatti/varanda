@@ -622,6 +622,7 @@
     "content": "Grupos: {{groups}}. Serviços: {{services}}. Servidores: {{servers}}.",
     "replaces": "A página, as configurações, os temas, o código personalizado e as imagens atuais serão substituídos. A sua senha de acesso continua a mesma.",
     "withoutPassword": "Será preciso digitar de novo a senha do Glances de: {{servers}}.",
+    "withoutKey": "Será preciso digitar de novo a chave da integração de: {{services}}.",
     "javaScript": "Este arquivo tem JavaScript, que roda com o seu login. Importe só se confiar na origem dele.",
     "takesNetworks": "Usar as redes do arquivo",
     "networksHelp": "Desmarcado, o acesso sem login fica como está agora.",

@@ -1,5 +1,9 @@
-import { isSafeRoute } from "@varanda/contract";
+import { isSafeRoute, type Service } from "@varanda/contract";
 import { IntegrationError } from "./results.ts";
+
+/** Of the Service: the Check Address, because the link may lead to the login of a proxy. */
+export const addressOf = ({ url, checkAddress }: Pick<Service, "url" | "checkAddress">) =>
+  checkAddress ?? url;
 
 type Route = {
   /** Of the Service. */

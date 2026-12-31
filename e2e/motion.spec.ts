@@ -18,6 +18,7 @@ const service = (name: string) => ({
   hasIconBackground: false,
   checkAddress: null,
   acceptsInvalidCertificate: false,
+  integration: null,
 });
 
 /**

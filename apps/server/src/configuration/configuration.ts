@@ -1,4 +1,11 @@
-import { type Export, exportFormat, type Page, parseExport } from "@varanda/contract";
+import {
+  type Export,
+  exportFormat,
+  type Page,
+  parseExport,
+  type Server,
+  type Service,
+} from "@varanda/contract";
 import type { Clock } from "../clock.ts";
 import { RefusedError } from "../errors.ts";
 import { requirePrivateNetworks } from "../network/visits.ts";
@@ -15,7 +22,7 @@ export const createConfigurations = ({ configurationStore, clock }: Dependencies
     return {
       format: exportFormat,
       exportedAt: clock().toISOString(),
-      page: withoutPasswords(page),
+      page: withoutSecrets(page),
       settings: settings ?? defaultSettings,
       appearance,
       images: images.map(({ id, type, content }) => ({
@@ -32,8 +39,8 @@ export const createConfigurations = ({ configurationStore, clock }: Dependencies
     const { page, settings, appearance, images } = parsed.content;
     requirePrivateNetworks(settings);
     await configurationStore.replace({
-      // Keeping a stored one would send it to whatever address the file has for that Server.
-      page: withoutPasswords(page),
+      // Keeping a stored one would send it to whatever address the file has for that Server or Service.
+      page: withoutSecrets(page),
       settings,
       appearance,
       images: images.map((image) => ({ ...image, content: Buffer.from(image.content, "base64") })),
@@ -41,11 +48,25 @@ export const createConfigurations = ({ configurationStore, clock }: Dependencies
   },
 });
 
-const withoutPasswords = (page: Page): Page => ({
+type Secret = Server["password"];
+
+/** Says that there was one, so that it is asked for again. */
+const withoutText = (secret: Secret): Secret =>
+  secret.kind === "none" ? secret : { kind: "missing" };
+
+const withoutSecrets = (page: Page): Page => ({
   ...page,
   blocks: page.blocks.map((block) =>
-    block.kind === "server" && block.password.kind !== "none"
-      ? { ...block, password: { kind: "missing" } }
-      : block,
+    block.kind === "server"
+      ? { ...block, password: withoutText(block.password) }
+      : { ...block, services: block.services.map(withoutKey) },
   ),
+});
+
+const withoutKey = (service: Service): Service => ({
+  ...service,
+  integration: service.integration && {
+    ...service.integration,
+    key: withoutText(service.integration.key),
+  },
 });

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pino } from "pino";
+import { createExpressions } from "./adapters/expressions.ts";
 import { createApp } from "./adapters/http/app.ts";
 import { cookieName } from "./adapters/http/auth-routes.ts";
 import { openSqliteStorage } from "./adapters/sqlite/storage.ts";
@@ -10,6 +11,8 @@ import type { Passwords } from "./auth/ports.ts";
 import { createConfigurations } from "./configuration/configuration.ts";
 import { createIcons } from "./icons/icons.ts";
 import type { IconSource } from "./icons/ports.ts";
+import { createIntegrations } from "./integrations/integrations.ts";
+import type { FetchAnswers } from "./integrations/ports.ts";
 import { createVisits } from "./network/visits.ts";
 import type { ReadFigures } from "./servers/ports.ts";
 import { createServers } from "./servers/servers.ts";
@@ -72,6 +75,18 @@ const fakeGlances: ReadFigures = async ({ password }) =>
       }
     : { isReachable: false, reason: "wrong-password" };
 
+/** A Portainer, reachable only with the right key. */
+const fakePortainer: FetchAnswers = async ({ key }) => {
+  if (key.kind !== "header" || key.text !== "secret") {
+    return { isSuccessful: false, reason: "wrong-key" };
+  }
+  const containers = [
+    { Names: ["/films"], State: "running", Status: "Up 2 hours" },
+    { Names: ["/music"], State: "exited", Status: "Exited (0)" },
+  ];
+  return { isSuccessful: true, answers: { containers: JSON.stringify(containers) } };
+};
+
 const fakeWeatherSource: WeatherSource = {
   findCities: async (name) => [
     { name, region: null, country: "Brasil", latitude: -23.96, longitude: -46.33 },
@@ -96,6 +111,11 @@ export function createTestApp() {
   const dependencies = { ...storage, passwords: fastPasswords, clock: () => new Date(time) };
   const icons = createIcons({ ...dependencies, iconSource: fakeIconSource });
   const servers = createServers({ ...dependencies, readFigures: fakeGlances });
+  const integrations = createIntegrations({
+    ...dependencies,
+    fetchAnswers: fakePortainer,
+    readAnswers: createExpressions(),
+  });
   const weather = createWeather({ ...dependencies, weatherSource: fakeWeatherSource });
   const setupCode = "ABCD-EFGH-JKMN";
   const auth = createAuth({ ...dependencies, setupCode });
@@ -114,6 +134,7 @@ export function createTestApp() {
       icons,
       monitor,
       servers,
+      integrations,
       weather,
       webDirectory,
       logger,

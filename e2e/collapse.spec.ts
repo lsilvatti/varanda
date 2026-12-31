@@ -23,6 +23,7 @@ test("a Block the Administrator lets collapse stays collapsed in this browser", 
     hasIconBackground: false,
     checkAddress: null,
     acceptsInvalidCertificate: false,
+    integration: null,
   };
   const attic = {
     kind: "group",

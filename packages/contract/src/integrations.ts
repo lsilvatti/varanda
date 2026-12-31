@@ -223,6 +223,24 @@ export const integrationDefinitionSchema = z.discriminatedUnion("origin", [
   customIntegrationSchema,
 ]);
 
+/** Of a ready-made one, such as "qbittorrent", or the UUID of one of the Administrator's own. */
+const integrationIdSchema = z
+  .string()
+  .max(64)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+
+/** All there are to choose from. The definitions are whole, so that their routes can be read first. */
+export const integrationsSchema = z.object({
+  integrations: z.array(
+    z.object({
+      id: integrationIdSchema,
+      /** The version of the program it was tried with. */
+      testedVersion: z.string(),
+      definition: integrationDefinitionSchema,
+    }),
+  ),
+});
+
 /**
  * For every definition that does not come with Varanda. Being ready-made is what allows a login
  * with a session, so none can say that of itself.
@@ -237,12 +255,6 @@ export function parseCustomIntegration(
   const parsed = customIntegrationSchema.safeParse(definition);
   return parsed.success ? { content: parsed.data } : { refusal: "integration-not-accepted" };
 }
-
-/** Of a ready-made one, such as "qbittorrent", or the UUID of one of the Administrator's own. */
-const integrationIdSchema = z
-  .string()
-  .max(64)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
 /** What a Service adds to the definition, which has no address, key or value of its own. */
 export const serviceIntegrationSchema = z.object({
@@ -353,6 +365,7 @@ export const integrationTestSchema = z.discriminatedUnion("isSuccessful", [
 ]);
 
 export type IntegrationDefinition = z.infer<typeof integrationDefinitionSchema>;
+export type Integrations = z.infer<typeof integrationsSchema>;
 export type CustomIntegration = z.infer<typeof customIntegrationSchema>;
 export type IntegrationUnit = (typeof integrationUnits)[number];
 export type IntegrationFailure = (typeof integrationFailures)[number];

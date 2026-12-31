@@ -11,6 +11,7 @@ import { RefusedError } from "../errors.ts";
 import { isSameOrigin } from "../servers/address.ts";
 import type { SettingsStore } from "../settings/ports.ts";
 import { readSettings } from "../settings/settings.ts";
+import { addressOf } from "./address.ts";
 import type {
   FetchAnswers,
   IntegratedService,
@@ -106,7 +107,7 @@ export function createIntegrations(dependencies: Dependencies) {
     const target: IntegrationTarget = {
       integrationId,
       definition,
-      address: request.checkAddress ?? request.url,
+      address: addressOf(request),
       acceptsInvalidCertificate: request.acceptsInvalidCertificate,
       key: key.kind === "typed" ? key.text : null,
       extraFields,
@@ -118,6 +119,8 @@ export function createIntegrations(dependencies: Dependencies) {
   }
 
   return {
+    list: () => integrationStore.list(),
+
     async getReport(serviceId: string): Promise<IntegrationReport> {
       const service = await integrationStore.findService(serviceId);
       if (!service) {

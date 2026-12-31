@@ -42,9 +42,9 @@ const isAcceptedWith = (values: object) =>
 test("a Service can have an Integration, and one without it says so", () => {
   expect(serviceSchema.parse(service)).toEqual(service);
 
-  const { integration: _integration, ...older } = service;
-  expect(serviceSchema.parse(older).integration).toBeNull();
   expect(serviceSchema.parse({ ...service, integration: null }).integration).toBeNull();
+  const { integration: _integration, ...unsaid } = service;
+  expect(serviceSchema.safeParse(unsaid).success).toBe(false);
 });
 
 test("the key has the same states as the password of a Server", () => {
@@ -109,7 +109,7 @@ test("a Visitor learns which Integration a Service has, and nothing private abou
   expect(seenWith(null)).toBeNull();
 });
 
-test("Integrations are asked every 30 seconds, unless the Settings say otherwise", () => {
+test("the Settings say how often Integrations are asked, never more than every 10 seconds", () => {
   const settings = {
     customJavaScript: [],
     checkIntervalInSeconds: 60,
@@ -122,12 +122,11 @@ test("Integrations are asked every 30 seconds, unless the Settings say otherwise
   const isIntervalAccepted = (integrationIntervalInSeconds: unknown) =>
     settingsSchema.safeParse({ ...settings, integrationIntervalInSeconds }).success;
 
-  expect(settingsSchema.parse(settings).integrationIntervalInSeconds).toBe(30);
   expect(usualIntegrationIntervalInSeconds).toBe(30);
   expect(integrationIntervalChoices).toEqual([10, 30, 60, 300]);
   for (const choice of [...integrationIntervalChoices, 45, 3600])
     expect(isIntervalAccepted(choice)).toBe(true);
-  for (const wrong of [9, 0, -30, 10.5, "30", null, 3601])
+  for (const wrong of [9, 0, -30, 10.5, "30", null, undefined, 3601])
     expect(isIntervalAccepted(wrong)).toBe(false);
 });
 

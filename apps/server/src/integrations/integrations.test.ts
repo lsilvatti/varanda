@@ -70,6 +70,7 @@ beforeEach(() => {
     integrationStore: {
       // A copy, as when it is read from a database.
       findService: async (id) => (id === "films" ? structuredClone(service) : undefined),
+      list: async () => [],
       findDefinition: async (id) => structuredClone(definitions[id]),
     },
     settingsStore: {

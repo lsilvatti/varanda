@@ -95,7 +95,7 @@ export const serviceSchema = z.object({
   /** The colored square a letter always has. */
   hasIconBackground: z.boolean(),
   /** What it shows on its Banner. A Tile keeps it, for when it is a Banner again. */
-  integration: serviceIntegrationSchema.nullable().default(null),
+  integration: serviceIntegrationSchema.nullable(),
 });
 
 /** The Page is divided into this many columns, on screens wide enough for them. */
@@ -519,11 +519,7 @@ export const settingsSchema = z.object({
   customJavaScript: customCodeSchema,
   checkIntervalInSeconds: z.int().min(10).max(3600),
   /** Between two questions to the same Service about its figures, while someone is looking. */
-  integrationIntervalInSeconds: z
-    .int()
-    .min(minimumIntegrationIntervalInSeconds)
-    .max(3600)
-    .default(usualIntegrationIntervalInSeconds),
+  integrationIntervalInSeconds: z.int().min(minimumIntegrationIntervalInSeconds).max(3600),
   /** Where the search box goes when no Service matches. */
   searchEngine: searchEngineSchema,
   /** Whether a Service opens in a new tab or takes the place of the Page. */
@@ -666,10 +662,10 @@ export const iconRequestSchema = z.object({ name: z.string().min(1).max(200) });
 export const storedIconSchema = z.object({ imageIds: z.array(idSchema).min(1).max(2) });
 
 /** Raise it whenever the Configuration changes. See docs/development.md. */
-export const exportFormat = 4;
+export const exportFormat = 5;
 export const maximumExportBytes = 200 * 1024 * 1024;
 
-/** The whole Configuration in one file, without any password. */
+/** The whole Configuration in one file, without any password or key. */
 export const exportSchema = z
   .object({
     format: z.literal(exportFormat),
@@ -714,7 +710,8 @@ function upgradeExport(file: unknown, format: number | undefined): unknown {
   if (!isRecord(file) || format === undefined || format < 1 || format >= exportFormat) return file;
   // Format 3 added the overlay of an image, and a Theme without one is complete.
   const themed = format === 1 ? withElementSurfaces(file) : file;
-  return { ...withFixedBlocks(withServerChoices(themed)), format: exportFormat };
+  const chosen = format < 4 ? withFixedBlocks(withServerChoices(themed)) : themed;
+  return { ...withoutIntegrations(chosen), format: exportFormat };
 }
 
 /** Format 2 gave each element of the Page a Surface of its own, and an image a way to fill. */
@@ -785,6 +782,28 @@ function withFixedBlocks(file: Record<string, unknown>) {
     isRecord(block) ? { ...block, isCollapsible: false } : block,
   );
   return { ...file, page: { ...page, blocks } };
+}
+
+/** Format 5 added the Integration of a Service, and the time between two questions to it. */
+function withoutIntegrations(file: Record<string, unknown>) {
+  const page = isRecord(file.page) ? file.page : null;
+  const settings = isRecord(file.settings) ? file.settings : null;
+  if (!page || !settings || !Array.isArray(page.blocks)) return file;
+  const blocks = page.blocks.map((block) =>
+    isRecord(block) && Array.isArray(block.services)
+      ? {
+          ...block,
+          services: block.services.map((service) =>
+            isRecord(service) ? { ...service, integration: null } : service,
+          ),
+        }
+      : block,
+  );
+  return {
+    ...file,
+    page: { ...page, blocks },
+    settings: { ...settings, integrationIntervalInSeconds: usualIntegrationIntervalInSeconds },
+  };
 }
 
 /** Raise it whenever a Theme changes. See docs/development.md. */

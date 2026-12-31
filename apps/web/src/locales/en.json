@@ -622,6 +622,7 @@
     "content": "Groups: {{groups}}. Services: {{services}}. Servers: {{servers}}.",
     "replaces": "The page, settings, themes, custom code and images you have now are replaced. The password you log in with stays the same.",
     "withoutPassword": "The Glances password has to be typed again for: {{servers}}.",
+    "withoutKey": "The Integration key has to be typed again for: {{services}}.",
     "javaScript": "This file has JavaScript that runs while you are logged in. Import it only if you trust where it came from.",
     "takesNetworks": "Use the networks in the file",
     "networksHelp": "Unchecked, access without login stays as it is now.",

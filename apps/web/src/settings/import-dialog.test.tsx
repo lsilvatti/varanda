@@ -34,7 +34,11 @@ const baseSettings = {
   customJavaScript: [],
 } as unknown as Settings;
 
-function makeExport(overrides?: { hasJavaScript?: boolean; hasServerPassword?: boolean }): Export {
+function makeExport(overrides?: {
+  hasJavaScript?: boolean;
+  hasServerPassword?: boolean;
+  integrationKey?: "none" | "missing";
+}): Export {
   return {
     format: 1,
     exportedAt: "2026-04-01T12:00:00.000Z",
@@ -64,6 +68,9 @@ function makeExport(overrides?: { hasJavaScript?: boolean; hasServerPassword?: b
               shownAs: "banner",
               look: { kind: "theme" },
               check: { kind: "none" },
+              integration: overrides?.integrationKey
+                ? { integrationId: "jellyfin", key: { kind: overrides.integrationKey } }
+                : null,
             },
           ],
         },
@@ -122,6 +129,17 @@ test("places JavaScript and missing Glances password warnings inside a warnings 
   expect(warnings?.textContent).toContain(
     "This file has JavaScript that runs while you are logged in.",
   );
+});
+
+test("names the Services whose Integration needs its key again", () => {
+  const { container } = renderDialog(makeExport({ integrationKey: "missing" }));
+  expect(container.querySelector(".varanda-import-warnings")?.textContent).toBe(
+    "The Integration key has to be typed again for: Jellyfin.",
+  );
+
+  cleanup();
+  const { container: withoutKey } = renderDialog(makeExport({ integrationKey: "none" }));
+  expect(withoutKey.querySelector(".varanda-import-warnings")).toBeNull();
 });
 
 test("announces when the current configuration has been exported from the dialog", async () => {

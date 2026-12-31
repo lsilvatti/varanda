@@ -77,7 +77,7 @@ One attempt by Varanda to reach a Service. Checks determine its Status.
 _Avoid_: Ping, probe, health check
 
 **Check Address**:
-Where Varanda sends Checks when that differs from the link people open, such as an internal address behind a public one.
+Where Varanda sends Checks, and asks for the figures of an Integration, when that differs from the link people open, such as an internal address behind a public one.
 _Avoid_: Internal URL, ping URL
 
 **Configuration**:

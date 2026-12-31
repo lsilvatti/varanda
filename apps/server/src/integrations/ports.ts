@@ -1,6 +1,7 @@
 import type {
   IntegrationDefinition,
   IntegrationFailure,
+  Integrations,
   IntegrationTest,
   ServiceIntegration,
 } from "@varanda/contract";
@@ -49,7 +50,6 @@ export type ReadAnswers = (answers: Answers, expressions: Expressions) => Promis
 export type IntegrationTarget = {
   integrationId: string;
   definition: IntegrationDefinition;
-  /** The Check Address when there is one, because a link may lead to the login of a proxy. */
   address: string;
   acceptsInvalidCertificate: boolean;
   /** Null when there is none, and also when it has to be typed again. */
@@ -64,5 +64,7 @@ export type IntegratedService = Pick<ServiceIntegration, "hiddenFigures" | "hide
 export interface IntegrationStore {
   /** Undefined also when the Service has no Integration. */
   findService(serviceId: string): Promise<IntegratedService | undefined>;
+  /** In the order in which they are offered. */
+  list(): Promise<Integrations["integrations"]>;
   findDefinition(integrationId: string): Promise<IntegrationDefinition | undefined>;
 }
