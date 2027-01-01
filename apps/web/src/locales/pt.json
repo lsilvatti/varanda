@@ -539,7 +539,7 @@
     "statusShownAs": "Status",
     "statusStyles": {
       "text": "Texto",
-      "dot": "Bolinha"
+      "dot": "Indicador"
     },
     "statusStyleHelp": {
       "text": "Um Serviço online diz isso por escrito, com a latência. Um Mosaico só tem espaço para um problema.",
