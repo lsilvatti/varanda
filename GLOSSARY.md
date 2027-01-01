@@ -61,7 +61,7 @@ The larger of the two ways a Service can appear on the Page: its icon, name and 
 _Avoid_: Widget, card
 
 **Size**:
-How much of the matrix of a Group a Banner takes: Small, Medium, Large or Wide. Automatic, which depends on what the Banner shows, until the Administrator chooses one.
+How much of the matrix of a Group a Banner takes: Small, Medium, Large or Wide. Automatic, which depends on what the Banner shows and on whether its list is empty, until the Administrator chooses one.
 _Avoid_: Format, scale, span
 
 **Tile**:

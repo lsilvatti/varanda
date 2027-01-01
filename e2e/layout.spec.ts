@@ -188,6 +188,8 @@ test("Banners with an Integration keep icon, name and figures at the top beside 
           ...baseService,
           id: randomUUID(),
           name: "Jellyfin",
+          // Chosen, as an Automatic one shrinks and piles up while its list is empty.
+          size: "large",
           integration: {
             integrationId: "jellyfin",
             key: { kind: "typed", text: "secret" },
@@ -201,6 +203,7 @@ test("Banners with an Integration keep icon, name and figures at the top beside 
           ...baseService,
           id: randomUUID(),
           name: "Refused",
+          size: "large",
           integration: {
             integrationId: "jellyfin",
             key: { kind: "typed", text: "wrong" },

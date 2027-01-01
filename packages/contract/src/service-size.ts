@@ -9,7 +9,7 @@ export type ServiceContent = "none" | "figures" | "list" | "unknown";
 
 type Definition = { figures: { id: string }[]; list?: unknown };
 
-/** By what the Integration may answer, not by what it did, so that no Banner changes by itself. */
+/** By what the Integration may answer, not by what it did. */
 export function contentOf(
   integration: Pick<ServiceIntegration, "hiddenFigures" | "hidesList"> | null,
   definition: Definition | undefined,
@@ -34,6 +34,15 @@ const automaticSizes: Record<ServiceContent, ServiceSize> = {
   unknown: "medium",
 };
 
-/** Null is Automatic. One that no longer fits what there is to show gives its place to another. */
-export const shownSize = (size: ServiceSize | null, content: ServiceContent): ServiceSize =>
-  size && offeredSizes(content).includes(size) ? size : automaticSizes[content];
+/**
+ * Null is Automatic, the only one that an empty list makes smaller. One that no longer fits what
+ * there is to show gives its place to another.
+ */
+export function shownSize(
+  size: ServiceSize | null,
+  content: ServiceContent,
+  hasRows = true,
+): ServiceSize {
+  if (size && offeredSizes(content).includes(size)) return size;
+  return content === "list" && !hasRows ? "medium" : automaticSizes[content];
+}

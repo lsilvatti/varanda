@@ -236,3 +236,38 @@ for (const [room, width, textSize] of [
     });
   });
 }
+
+test("a Banner is only as tall as its figures while its list is empty", async ({ page }) => {
+  await page.setViewportSize({ width: 1700, height: 900 });
+  const withoutList = { ...integration, hidesList: true };
+  const services = [
+    service("Queue", { integration }),
+    service("Figures", { integration: withoutList }),
+    service("Plain"),
+  ];
+  await withServices(page, services, async () => {
+    await expect(serviceIn(page, "Queue")).toHaveAttribute("data-size", "large");
+
+    await page.route(/\/api\/services\/[^/]+\/figures/, (route) =>
+      route.fulfill({ json: { ...report, list: { rows: [], remainingCount: 0 } } }),
+    );
+    await page.reload();
+    await expect(serviceIn(page, "Queue")).toHaveAttribute("data-size", "medium");
+    for (const name of ["Queue", "Figures"]) {
+      const box = await boxOf(page, name);
+      const figures = await serviceIn(page, name).locator(".varanda-service-figures").boundingBox();
+      const top = await serviceIn(page, name).locator(".varanda-service-icon").boundingBox();
+      const spaceBelow = box.y + box.height - (figures?.y ?? 0) - (figures?.height ?? 0);
+      expect(Math.abs(spaceBelow - ((top?.y ?? 0) - box.y)), name).toBeLessThanOrEqual(4);
+    }
+    expect(await problems(page)).toEqual([]);
+
+    // A Service that stops answering moves nothing.
+    await page.route(/\/api\/services\/[^/]+\/figures/, (route) =>
+      route.fulfill({ json: { ...report, list: null, failure: "unreachable" } }),
+    );
+    await page.reload();
+    await expect(serviceIn(page, "Queue").getByText("758")).toBeVisible();
+    await expect(serviceIn(page, "Queue")).toHaveAttribute("data-size", "medium");
+  });
+});

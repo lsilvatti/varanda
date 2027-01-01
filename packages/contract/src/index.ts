@@ -329,8 +329,11 @@ export const visitorPageSchema = z.object({
               acceptsInvalidCertificate: z.literal(false),
               integration: visitorIntegrationSchema.nullable(),
             })
-            // Decided by the server, as a Visitor does not receive what it depends on.
-            .refine(({ shownAs, size }) => (shownAs === "tile") === (size === null)),
+            // Decided by the server, as a Visitor does not receive what it depends on. Only a Banner
+            // that follows its list is left without one.
+            .refine(({ shownAs, size, integration }) =>
+              shownAs === "tile" ? size === null : size !== null || integration !== null,
+            ),
         ),
       }),
       serverSchema.extend({

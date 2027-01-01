@@ -88,7 +88,7 @@ Pieces share the same global names, as scripts of any page do. Two of them canno
 | `--varanda-font`           | Font of the whole page                                                           |
 | `--varanda-width`          | Greatest width of the content, which follows the page width chosen in the editor |
 | `--varanda-gap`            | Space between panels                                                             |
-| `--varanda-service-row`    | Least height of a row in the matrix of a Group. A Banner takes 1, 2 or 4         |
+| `--varanda-service-row`    | Least height of a row in the matrix of a Group. A Banner takes 1, 1.5, 2 or 4    |
 | `--varanda-bar-height`     | Height of the top: name, search and menu button                                  |
 | `--varanda-panel-radius`   | Corners of panels, Services, dialogs and the menu                                |
 | `--varanda-control-height` | Height of buttons and fields                                                     |

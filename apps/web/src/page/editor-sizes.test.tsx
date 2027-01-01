@@ -49,7 +49,7 @@ const integration = {
   hidesList: false,
 };
 
-function edit(values: Partial<Service>, definition = withList) {
+function edit(values: Partial<Service>, definition = withList, titles = ["The Pitt"]) {
   const service = { ...newService(), name: "Sonarr", url: "http://sonarr:8989", ...values };
   const page: Page = {
     width: "normal",
@@ -59,6 +59,14 @@ function edit(values: Partial<Service>, definition = withList) {
   const client = createQueryClient();
   client.setQueryData(["integrations"], {
     integrations: [{ id: "sonarr", testedVersion: "4", category: "media", definition }],
+  });
+  client.setQueryData(["service-figures", service.id, "sonarr"], {
+    figures: [],
+    list: {
+      rows: titles.map((title) => ({ title, detail: null, progressPercent: null })),
+      remainingCount: 0,
+    },
+    failure: null,
   });
   const element = <EditorScreen page={page} />;
   render(
@@ -82,7 +90,9 @@ test("offers the sizes that fit what the Banner shows, and says which one is aut
     "Large",
     "Wide",
   ]);
-  expect(screen.getByText("The figures and the list.")).toBeTruthy();
+  expect(
+    screen.getByText("Large while the list has something, and Medium while it is empty."),
+  ).toBeTruthy();
 
   cleanup();
   edit({ integration }, withFigures);
@@ -91,6 +101,16 @@ test("offers the sizes that fit what the Banner shows, and says which one is aut
     "Small",
     "Medium",
   ]);
+});
+
+test("an empty list makes an Automatic Banner Medium, and leaves a chosen size alone", () => {
+  edit({ integration }, withList, []);
+  expect(field().options[0]?.text).toBe("Automatic (Medium)");
+  expect(shown()).toBe("medium");
+
+  choose("large");
+  expect(shown()).toBe("large");
+  expect(screen.getByText("The figures and the list.")).toBeTruthy();
 });
 
 test("offers no size where there is only one", () => {

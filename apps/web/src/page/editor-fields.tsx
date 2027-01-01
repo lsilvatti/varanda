@@ -5,7 +5,6 @@ import {
   type PageWidth,
   pageColumns,
   type Service,
-  shownSize,
 } from "@varanda/contract";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
@@ -283,7 +282,7 @@ export function ServiceFields(props: ServiceProps) {
 /** Of a Banner that has more than one to choose from. */
 function SizeField({ service, onChange }: Pick<ServiceProps, "service" | "onChange">) {
   const { t } = useTranslation();
-  const { contentOf, sizeOf } = useServiceSizes([service]);
+  const { contentOf, sizeOf, automaticSizeOf } = useServiceSizes([service]);
   const content = contentOf(service);
   const sizes = offeredSizes(content);
   if (service.shownAs === "tile" || sizes.length < 2) return null;
@@ -291,7 +290,7 @@ function SizeField({ service, onChange }: Pick<ServiceProps, "service" | "onChan
   return (
     <SelectField
       label={t("service.size")}
-      help={t(`service.sizeHelp.${shown}`)}
+      help={t(`service.sizeHelp.${service.size === null && content === "list" ? "list" : shown}`)}
       // A stored size that no longer fits stays until another is chosen, in case it fits again.
       value={service.size ? shown : ""}
       onChange={({ target }) =>
@@ -299,7 +298,7 @@ function SizeField({ service, onChange }: Pick<ServiceProps, "service" | "onChan
       }
     >
       <option value="">
-        {t("service.sizes.automatic", { size: t(`service.sizes.${shownSize(null, content)}`) })}
+        {t("service.sizes.automatic", { size: t(`service.sizes.${automaticSizeOf(service)}`) })}
       </option>
       {sizes.map((size) => (
         <option key={size} value={size}>

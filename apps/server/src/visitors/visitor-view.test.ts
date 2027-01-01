@@ -213,7 +213,7 @@ test("a Visitor learns that a Service has an Integration, and nothing private ab
 
 const withoutList = portainer.integration && { ...portainer.integration, hidesList: true };
 test.each([
-  ["a Banner", {}, "large", true],
+  ["a Large Banner", { size: "large" }, "large", true],
   ["a Banner that hides its list", { integration: withoutList }, "medium", true],
   ["a Small Banner", { size: "small" }, "small", false],
   ["a Banner without an Integration", { size: "wide", integration: null }, "small", false],
@@ -227,13 +227,17 @@ test.each([
   expect(visitorPageSchema.parse(seen)).toEqual(seen);
 });
 
-test("a Visitor is never left to decide a size", () => {
+test("a Visitor is told that a Banner follows its list, and nothing else is left to decide", () => {
   const [block] = pageWithService(portainer).blocks;
   const service = block?.kind === "group" ? block.services[0] : undefined;
   const pageWith = (values: object) => ({
     ...pageWithService(portainer),
     blocks: [{ ...block, services: [{ ...service, ...values }] }],
   });
-  expect(visitorPageSchema.safeParse(pageWith({ size: null })).success).toBe(false);
-  expect(visitorPageSchema.safeParse(pageWith({ shownAs: "tile" })).success).toBe(false);
+  expect(service?.size).toBeNull();
+  expect(visitorPageSchema.safeParse(pageWith({})).success).toBe(true);
+  expect(visitorPageSchema.safeParse(pageWith({ integration: null })).success).toBe(false);
+  expect(visitorPageSchema.safeParse(pageWith({ shownAs: "tile", size: "large" })).success).toBe(
+    false,
+  );
 });

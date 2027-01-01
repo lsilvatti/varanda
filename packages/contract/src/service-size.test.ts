@@ -17,6 +17,12 @@ test.each([
   expect(shownSize(size, content)).toBe(shown);
 });
 
+test("an Automatic Banner is no taller than its list needs", () => {
+  expect(shownSize(null, "list", false)).toBe("medium");
+  expect(shownSize("large", "list", false)).toBe("large");
+  expect(shownSize("wide", "list", false)).toBe("wide");
+});
+
 test("what is hidden does not count as content", () => {
   const definition = { figures: [{ id: "queue" }], list: {} };
   const shows = { hiddenFigures: [], hidesList: false };

@@ -194,7 +194,8 @@
       "small": "Only the name and the Status. Figures are not asked for.",
       "medium": "The figures, and the first item of the list when there is room.",
       "large": "The figures and the list.",
-      "wide": "The figures beside the list, across two columns."
+      "wide": "The figures beside the list, across two columns.",
+      "list": "Large while the list has something, and Medium while it is empty."
     },
     "new": "New Service",
     "delete": "Delete Service",

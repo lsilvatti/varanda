@@ -66,12 +66,16 @@ export function pageForVisitors(
 
 type Shown = Pick<Service, "integration" | "shownAs" | "size">;
 
-/** Already decided, as it depends on the definition. A Tile has none. */
+/**
+ * Already decided, as it depends on the definition, except for a Banner that is as large as its
+ * list needs, which only the answers of its Integration tell. A Tile has none.
+ */
 function sizeForVisitors(service: Shown, definitions: Definitions): ServiceSize | null {
   const { integration, shownAs, size } = service;
   if (shownAs === "tile") return null;
   const known = definitions.find(({ id }) => id === integration?.integrationId);
-  return shownSize(size, contentOf(integration, known?.definition));
+  const content = contentOf(integration, known?.definition);
+  return size === null && content === "list" ? null : shownSize(size, content);
 }
 
 /**
@@ -84,7 +88,7 @@ export const integrationForVisitors = (
 ): VisitorIntegration | null => {
   const { integration } = service;
   const size = sizeForVisitors(service, definitions);
-  return integration && size && size !== "small"
+  return integration && service.shownAs === "banner" && size !== "small"
     ? {
         integrationId: integration.integrationId,
         key: { kind: "none" },
