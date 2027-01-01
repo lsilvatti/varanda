@@ -57,8 +57,12 @@ What a Group, a Server, a Service or a part of the Header stands on: its color, 
 _Avoid_: Style, card, skin
 
 **Banner**:
-The larger of the two ways a Service can appear on the Page: its icon, name and Status, plus the figures, and the list, from its Integration when it has one.
+The larger of the two ways a Service can appear on the Page: its icon, name and Status, plus the figures, and the list, from its Integration when it has one. Its Size says how much it takes of its Group.
 _Avoid_: Widget, card
+
+**Size**:
+How much of the matrix of a Group a Banner takes: Small, Medium, Large or Wide. Automatic, which depends on what the Banner shows, until the Administrator chooses one.
+_Avoid_: Format, scale, span
 
 **Tile**:
 The smaller of the two ways a Service can appear on the Page: a square with its icon, and its name below.

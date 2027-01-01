@@ -236,7 +236,8 @@ test("Banners with an Integration keep icon, name and figures at the top beside 
     const refused = group.locator('.varanda-service[data-name="Refused"]');
     const plain = group.locator('.varanda-service[data-name="Plain"]');
 
-    await expect(qbittorrent.getByText("+ 4 more")).toBeVisible();
+    // Four of the nine, as its four figures take two lines at this width.
+    await expect(qbittorrent.getByText("+ 5 more")).toBeVisible();
     await expect(jellyfin.getByText("142")).toBeVisible();
     await expect(refused.locator(".varanda-service-figure-value").first()).toHaveText("–");
     await expect(plain.getByRole("link", { name: "Plain" })).toBeVisible();
@@ -265,12 +266,12 @@ test("Banners with an Integration keep icon, name and figures at the top beside 
     const dashes = await measure(refused, true);
     const withoutIntegration = await measure(plain, false);
 
-    // All four Banners share one stretched row.
+    // They start together, and a Banner without an Integration does not stretch to the others.
     expect(tall.height).toBeGreaterThan(200);
     for (const neighbour of [short, dashes, withoutIntegration]) {
       expect(Math.abs(neighbour.y - tall.y)).toBeLessThanOrEqual(1);
-      expect(Math.abs(neighbour.height - tall.height)).toBeLessThanOrEqual(1);
     }
+    expect(withoutIntegration.height).toBeLessThan(tall.height / 2);
 
     // Shorter Banners with an Integration keep icon, name and figures packed at the top.
     for (const neighbour of [short, dashes]) {

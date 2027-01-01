@@ -411,7 +411,7 @@ test("in the editor, the Tile grip stays clear of the icon and touch targets are
   // Outside the editor, the Tile keeps its normal padding and has no drag grip.
   const tile = page.locator('[data-name="Plex"]');
   await expect(tile).toHaveAttribute("data-shown-as", "tile");
-  await expect(tile).toHaveCSS("padding-top", "12px");
+  await expect(tile).toHaveCSS("padding-top", "8px");
   await expect(tile.locator(".varanda-grip")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Menu" }).click();
