@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type { IconSearch } from "@varanda/contract";
-import type { ImageStore } from "../appearance/ports.ts";
+import type { Image, ImageStore } from "../appearance/ports.ts";
 import { RefusedError } from "../errors.ts";
 import type { CollectedIcon, IconListStore, IconSource } from "./ports.ts";
 
 const day = 24 * 60 * 60 * 1000;
 const refreshAfter = 7 * day;
 const maximumResults = 20;
+const maximumCachedPreviews = 200;
 
 type Dependencies = {
   iconSource: IconSource;
@@ -24,6 +25,8 @@ export type Icons = ReturnType<typeof createIcons>;
 export function createIcons({ iconSource, iconListStore, images, clock }: Dependencies) {
   let pending: Promise<CollectedIcon[]> | undefined;
   let retryAt = 0;
+  const previews = new Map<string, Image>();
+  const pendingPreviews = new Map<string, Promise<Image>>();
 
   /** One request at a time, however many searches are waiting for it. */
   function load() {
@@ -41,6 +44,7 @@ export function createIcons({ iconSource, iconListStore, images, clock }: Depend
     try {
       const icons = await iconSource.list();
       await iconListStore.save({ icons, fetchedAt: now });
+      previews.clear();
       return icons;
     } catch {
       if (!saved) throw new RefusedError("icons-unreachable");
@@ -50,21 +54,59 @@ export function createIcons({ iconSource, iconListStore, images, clock }: Depend
     }
   }
 
+  async function downloadPreview(icon: CollectedIcon): Promise<Image> {
+    const ordered = [
+      ...icon.files.filter((file) => isPlainFile(file, icon.name)),
+      ...icon.files.filter((file) => !isPlainFile(file, icon.name)),
+    ];
+    for (const file of ordered) {
+      try {
+        return await iconSource.download(file);
+      } catch {
+        // The collection sometimes lists a second file that it does not have.
+      }
+    }
+    throw new RefusedError("icons-unreachable");
+  }
+
   return {
     async search(text: string): Promise<IconSearch> {
       const wanted = simplified(text);
       if (!wanted) return { exact: null, names: [] };
-      const found = (await load())
-        .map((icon) => ({ name: icon.name, rank: rankOf(icon, wanted) }))
-        .filter(({ rank }) => rank < ranks.none)
-        .sort((a, b) => a.rank - b.rank || a.name.length - b.name.length);
-      const [first, second] = found;
-      const isExact =
-        first?.rank === ranks.name || (first?.rank === ranks.alias && second?.rank !== ranks.alias);
+      const { exact, found } = matchIcons(await load(), wanted);
       return {
-        exact: first && isExact ? first.name : null,
-        names: found.slice(0, maximumResults).map(({ name }) => name),
+        exact: exact?.name ?? null,
+        names: found.slice(0, maximumResults).map(({ icon }) => icon.name),
       };
+    },
+
+    /** Downloads one file of an exact match for catalog previews, cached in memory only. */
+    async preview(text: string): Promise<Image> {
+      const wanted = simplified(text);
+      if (!wanted) throw new RefusedError("not-found");
+      const { exact } = matchIcons(await load(), wanted);
+      if (!exact) throw new RefusedError("not-found");
+
+      const cached = previews.get(exact.name);
+      if (cached) return cached;
+
+      let download = pendingPreviews.get(exact.name);
+      if (!download) {
+        download = downloadPreview(exact)
+          .then((image) => {
+            if (previews.size >= maximumCachedPreviews) {
+              const oldest = previews.keys().next().value;
+              if (oldest !== undefined) previews.delete(oldest);
+            }
+            previews.set(exact.name, image);
+            return image;
+          })
+          .finally(() => {
+            pendingPreviews.delete(exact.name);
+          });
+        pendingPreviews.set(exact.name, download);
+      }
+      return download;
     },
 
     /** Keeps a copy, so that the Page never depends on the collection. */
@@ -84,6 +126,20 @@ export function createIcons({ iconSource, iconListStore, images, clock }: Depend
       );
     },
   };
+}
+
+const isPlainFile = (file: string, name: string) =>
+  file === name || file.endsWith(`/${name}.svg`) || file.endsWith(`/${name}.png`);
+
+function matchIcons(list: CollectedIcon[], wanted: string) {
+  const found = list
+    .map((icon) => ({ icon, rank: rankOf(icon, wanted) }))
+    .filter(({ rank }) => rank < ranks.none)
+    .sort((a, b) => a.rank - b.rank || a.icon.name.length - b.icon.name.length);
+  const [first, second] = found;
+  const isExact =
+    first?.rank === ranks.name || (first?.rank === ranks.alias && second?.rank !== ranks.alias);
+  return { exact: first && isExact ? first.icon : null, found };
 }
 
 const ranks = {

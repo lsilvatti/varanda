@@ -18,6 +18,7 @@ const collection = [
 
 let now: number;
 let requests: number;
+let downloads: number;
 let isReachable: boolean;
 let saved: IconList | undefined;
 let icons: ReturnType<typeof createIcons>;
@@ -25,6 +26,7 @@ let icons: ReturnType<typeof createIcons>;
 beforeEach(() => {
   now = Date.parse("2030-01-01T00:00:00Z");
   requests = 0;
+  downloads = 0;
   isReachable = true;
   saved = undefined;
   icons = createIcons({
@@ -42,8 +44,10 @@ beforeEach(() => {
         if (!isReachable) throw new Error("unreachable");
         return collection;
       },
-      download: async () => {
-        throw new Error("unused");
+      async download(file) {
+        downloads += 1;
+        if (!isReachable || file === "missing") throw new Error("unreachable");
+        return { type: "image/svg+xml", content: Buffer.from(`<svg id="${file}"/>`) };
       },
     },
   });
@@ -92,4 +96,25 @@ test("says so when there is no list at all, and tries again next time", async ()
   await expect(icons.search("jellyfin")).rejects.toMatchObject({ code: "icons-unreachable" });
   isReachable = true;
   expect((await icons.search("jellyfin")).exact).toBe("jellyfin");
+});
+
+test("previews an icon matched by name or unique alias, and caches it in memory", async () => {
+  const first = await icons.preview("Jellyfin");
+  expect(first.type).toBe("image/svg+xml");
+  expect(Buffer.from(first.content).toString()).toBe('<svg id="jellyfin"/>');
+
+  // Repeated and concurrent lookups reuse the cached preview without another download.
+  await Promise.all([icons.preview("jellyfin"), icons.preview("JELLYFIN")]);
+  expect(downloads).toBe(1);
+
+  const byAlias = await icons.preview("AdBlocker");
+  expect(Buffer.from(byAlias.content).toString()).toBe('<svg id="adguard-home"/>');
+  expect(downloads).toBe(2);
+});
+
+test("preview refuses unknown or ambiguous names without downloading anything", async () => {
+  await expect(icons.preview("unknown-app")).rejects.toMatchObject({ code: "not-found" });
+  await expect(icons.preview("dns")).rejects.toMatchObject({ code: "not-found" });
+  await expect(icons.preview("   ")).rejects.toMatchObject({ code: "not-found" });
+  expect(downloads).toBe(0);
 });

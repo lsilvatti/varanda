@@ -12,6 +12,19 @@ export function createIconRoutes(icons: Icons) {
     response.json(await icons.search(typeof search === "string" ? search : ""));
   });
 
+  router.get("/icons/:name", async (request, response) => {
+    const image = await icons.preview(request.params.name);
+    response
+      .set({
+        "Cache-Control": "private, max-age=604800",
+        // An SVG opened by itself is a document, which could otherwise run scripts as Varanda.
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+        "X-Content-Type-Options": "nosniff",
+      })
+      .type(image.type)
+      .send(Buffer.from(image.content));
+  });
+
   router.post("/icons", async (request, response) => {
     const { name } = parseBody(iconRequestSchema, request.body);
     const stored: z.infer<typeof storedIconSchema> = { imageIds: await icons.store(name) };
