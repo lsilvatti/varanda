@@ -495,3 +495,56 @@ test("figure row buttons stay inside the Server panel at 320px with 200% text", 
     glances.stop();
   }
 });
+
+test("the figures of a Server line up, with a model or without one", async ({ page }) => {
+  const glances = await startGlances();
+  try {
+    await page.goto("/");
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("link", { name: "Edit page" }).click();
+    await page.getByRole("button", { name: "Add Block" }).click();
+    const catalog = page.getByRole("dialog");
+    await catalog.getByRole("button", { name: /Server \(Glances\)/ }).click();
+    await catalog.getByLabel("Name").fill("Level host");
+    await catalog.getByLabel("Glances address").fill(glances.address);
+    await catalog.getByText("Glances authentication").click();
+    await catalog.getByLabel("Password", { exact: true }).fill("secret");
+    await catalog.getByRole("button", { name: "Test connection" }).click();
+    await catalog.getByRole("button", { name: "Add Server" }).click();
+
+    const panel = page.locator(".varanda-editor-panel");
+    const server = page.getByRole("region", { name: "Level host" });
+    await expect(server.locator(".varanda-figure-model").first()).toBeVisible();
+
+    for (const layout of ["Grid", "Compact"]) {
+      await panel.getByRole("radio", { name: layout }).check();
+      for (const [style, shownAs, drawing] of [
+        ["Bar", "meter", ".varanda-meter"],
+        ["Ring", "ring", ".varanda-ring"],
+        ["History", "history", ".varanda-history"],
+        ["Number", "number", ".varanda-figure-value"],
+      ] as const) {
+        await panel.getByRole("radio", { name: style }).check();
+        await expect(server).toHaveAttribute("data-shown-as", shownAs);
+        const [processor, memory] = await server.evaluate((section, drawing) => {
+          // From the top of each figure, as the panel may leave room for only one in a line.
+          const tops = (kind: string) => {
+            const figure = section.querySelector(`[data-kind="${kind}"]`) as Element;
+            const top = (element: Element | null) =>
+              element?.getBoundingClientRect().top ?? Number.NaN;
+            return ["dt", drawing, ":is(.varanda-figure-model, .varanda-figure-details)"].map(
+              (part) => Math.round(top(figure.querySelector(part)) - top(figure)),
+            );
+          };
+          return [tops("processor"), tops("memory")];
+        }, drawing);
+        expect.soft(processor, `${layout}, ${style}`).toEqual(memory);
+        expect(processor).not.toContain(Number.NaN);
+      }
+    }
+  } finally {
+    glances.stop();
+  }
+});

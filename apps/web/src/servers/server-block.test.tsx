@@ -99,6 +99,27 @@ test("draws each figure in its own style, and the others in that of the Block", 
   expect(figure("memory")?.querySelector("dt")?.textContent).toBe("RAM");
 });
 
+test.each(["meter", "ring", "history"] as const)(
+  "writes the model below the %s, so that it starts where the others do",
+  (figuresShownAs) => {
+    const { container } = renderBlock({
+      server: { figuresShownAs },
+      report: online({
+        ...sampleFigures,
+        processor: { name: "Ryzen 7", usedPercent: 25, temperatureInCelsius: 45 },
+      }),
+    });
+    const [drawing, model, details] = [figuresShownAs, "figure-model", "figure-details"].map(
+      (part) => container.querySelector(`[data-kind="processor"] .varanda-${part}`) as Element,
+    );
+    const isBefore = (one?: Element, other?: Element) =>
+      one?.compareDocumentPosition(other as Element) === Node.DOCUMENT_POSITION_FOLLOWING;
+
+    expect(isBefore(drawing, model)).toBe(true);
+    expect(isBefore(model, details)).toBe(true);
+  },
+);
+
 test.each(serverLayouts)("says that its layout is %s", (layout) => {
   const { container } = renderBlock({ server: { layout }, report: online(sampleFigures) });
 

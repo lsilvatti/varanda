@@ -16,7 +16,7 @@ export type Figure = {
   /** Null to use the usual one for its kind. */
   name: string | null;
   shownAs: FigureStyle;
-  /** Of the hardware, or the name of the adapter, shown under the name. */
+  /** Of the hardware, or the name of the adapter, shown below the drawing. */
   model?: string | null;
   usedPercent: number | null;
   /** In place of the share in use, for an adapter. */

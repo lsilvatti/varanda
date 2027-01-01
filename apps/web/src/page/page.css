@@ -315,9 +315,8 @@
     &[data-shown-as="ring"] {
       --ring-size: 4.5rem;
       grid-template-columns: var(--ring-size) minmax(0, 1fr);
-      /* The text stays in the middle of the ring, however many lines there are. */
-      grid-template-rows: 1fr repeat(3, auto) 1fr;
-      align-content: center;
+      /* Two lines stand in the middle of the ring, and more go on below, so that every name is level. */
+      grid-template-rows: calc((var(--ring-size) - 2.875rem) / 2) repeat(3, auto) 1fr;
       column-gap: 0.75rem;
     }
   }
@@ -348,8 +347,13 @@
     overflow-wrap: anywhere;
   }
 
-  .varanda-figure-details {
+  /* Only some figures have a model, so it goes below the drawing, or theirs would be lower. */
+  :is(.varanda-figure-model, .varanda-figure-details) {
     margin-top: 0.25rem;
+  }
+
+  .varanda-figure-model + .varanda-figure-details {
+    margin-top: 0;
   }
 
   /* The number goes inside the ring, with the name and the details beside both. */
@@ -359,12 +363,16 @@
     }
     & .varanda-figure-model {
       grid-area: 3 / 2;
+      margin-top: 0;
     }
     & :is(.varanda-ring, .varanda-figure-value) {
       grid-area: 1 / 1 / -1;
-      align-self: center;
+      align-self: start;
     }
     & .varanda-figure-value {
+      display: grid;
+      align-content: center;
+      height: var(--ring-size);
       padding-inline: 0.5rem;
       font-size: 0.875rem;
       line-height: 1;
@@ -378,15 +386,9 @@
   }
 
   .varanda-figure[data-shown-as="number"] .varanda-figure-value {
-    /* The second line is for the model. */
-    grid-area: 3 / 1 / 3 / -1;
+    grid-area: 2 / 1 / 2 / -1;
     font-size: 1.75rem;
     line-height: 1.2;
-  }
-
-  /* Or they would take the line of a model that is not there. */
-  .varanda-figure[data-shown-as="number"] .varanda-figure-details {
-    grid-row: 4;
   }
 
   /* Keep track opacity in sync with meterTrackShare in surface/surface.ts. */
@@ -498,7 +500,7 @@
     & .varanda-figure-value {
       font-size: 1rem;
     }
-    & .varanda-figure-details {
+    & :is(.varanda-figure-model, .varanda-figure-details:not(.varanda-figure-model + *)) {
       margin-top: 0.125rem;
     }
     & .varanda-meter {
@@ -544,11 +546,15 @@
     }
     & .varanda-figure[data-shown-as="ring"] {
       @container (width >= 11rem) {
+        /* Alone in its line, the text has no other name to be level with. */
+        grid-template-rows: 1fr repeat(3, auto) 1fr;
+
         & :is(.varanda-figure-name, .varanda-figure-model, .varanda-figure-details) {
           grid-column: 1 / 3;
         }
         & :is(.varanda-ring, .varanda-figure-value) {
           grid-column: 3;
+          align-self: center;
           justify-self: end;
           width: var(--ring-size);
           text-align: center;
@@ -588,6 +594,7 @@
         width: min(100%, var(--ring-size));
       }
       & .varanda-figure-value {
+        height: auto;
         text-align: center;
       }
       & .varanda-figure-name {
