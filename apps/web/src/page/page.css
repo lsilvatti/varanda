@@ -195,6 +195,10 @@
     &[aria-expanded="true"] {
       --turn: 180deg;
     }
+    /* Past the name and the arrow where the row has no padding, so both stay in line with the rest. */
+    :is(.varanda-server, .varanda-group[data-has-bare-name]) &::after {
+      inset-inline: -0.5rem;
+    }
   }
 
   .varanda-collapse-problem {
