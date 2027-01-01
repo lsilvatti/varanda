@@ -15,12 +15,15 @@ export function insideOf(columns: number, tilesPerColumn = 1) {
 export const headingId = (blockId: string) => `block-${blockId}`;
 
 /** The wider the columns, the more Tiles they hold, so that a Tile keeps its size. */
-const tilesPerColumn = { "": 1, "-1": 1.5, "-2": 2, "-3": 3 };
+export const tilesPerColumn = { "": 1, "-1": 1.5, "-2": 2, "-3": 3 };
+
+const isNearlyFull = (columns: number) => columns >= pageColumns * 0.75;
+/** On a medium screen, where a Block takes half of the width or all of it. */
+export const mediumColumns = (columns: number) => (isNearlyFull(columns) ? 6 : 3);
 
 /** On a medium screen a Block takes half of the width, or all of it when it is nearly that wide. */
 export function blockStyle(columns: number) {
-  const isNearlyFull = columns >= pageColumns * 0.75;
-  const medium = insideOf(isNearlyFull ? 6 : 3);
+  const medium = insideOf(mediumColumns(columns));
   const wide = Object.entries(tilesPerColumn).flatMap(([suffix, tilesPerColumn]) => {
     const { tiles, tilesPerBanner } = insideOf(columns, tilesPerColumn);
     return [
@@ -30,7 +33,7 @@ export function blockStyle(columns: number) {
   });
   return {
     "--wide-span": columns,
-    "--medium-span": isNearlyFull ? 2 : 1,
+    "--medium-span": isNearlyFull(columns) ? 2 : 1,
     "--medium-tiles": medium.tiles,
     "--medium-banner": medium.tilesPerBanner,
     ...Object.fromEntries(wide),
