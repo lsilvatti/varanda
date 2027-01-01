@@ -323,11 +323,14 @@ export const visitorPageSchema = z.object({
     z.discriminatedUnion("kind", [
       groupSchema.extend({
         services: z.array(
-          serviceSchema.extend({
-            checkAddress: z.null(),
-            acceptsInvalidCertificate: z.literal(false),
-            integration: visitorIntegrationSchema.nullable(),
-          }),
+          serviceSchema
+            .extend({
+              checkAddress: z.null(),
+              acceptsInvalidCertificate: z.literal(false),
+              integration: visitorIntegrationSchema.nullable(),
+            })
+            // Decided by the server, as a Visitor does not receive what it depends on.
+            .refine(({ shownAs, size }) => (shownAs === "tile") === (size === null)),
         ),
       }),
       serverSchema.extend({

@@ -227,8 +227,9 @@ test("a Visitor sees the figures of an Integration, and neither how nor why not"
   // A Tile has no room for figures, so nobody sees them on the Page.
   const tile = integrated("tile", { shownAs: "tile" });
   const { body: before } = await asAdministrator("get", "/page");
+  const small = integrated("small", { size: "small" });
   const [first, ...others] = before.blocks;
-  const services = [...first.services, shown, failing, tile];
+  const services = [...first.services, shown, failing, tile, small];
   const after = { ...before, blocks: [{ ...first, services }, ...others] };
   await asAdministrator("put", "/page", { before, after }).expect(200);
   const figuresOf = ({ id }: Service) => asVisitor(`/services/${id}/figures`);
@@ -240,7 +241,7 @@ test("a Visitor sees the figures of an Integration, and neither how nor why not"
   expect(visitorPageSchema.parse(seenPage)).toEqual(seenPage);
   expect(
     seenPage.blocks[0].services.map((one: Service) => one.integration?.integrationId ?? null),
-  ).toEqual([null, "portainer", "portainer", null]);
+  ).toEqual([null, "portainer", "portainer", null, null]);
   expect(seen.figures.map(({ id, value }: { id: string; value: number }) => [id, value])).toEqual([
     ["running", 1],
     ["total", 2],
@@ -253,6 +254,7 @@ test("a Visitor sees the figures of an Integration, and neither how nor why not"
   expect(own.body.failure).toBe("wrong-key");
 
   await figuresOf(tile).expect(404);
+  await figuresOf(small).expect(404);
   await asAdministrator("get", `/services/${tile.id}/figures`).expect(200);
   await asVisitor(`/services/${media.services[0]?.id}/figures`).expect(404);
   await asVisitor(`/services/${randomUUID()}/figures`).expect(404);

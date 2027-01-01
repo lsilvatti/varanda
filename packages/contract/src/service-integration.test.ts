@@ -124,7 +124,7 @@ test("a Visitor learns which Integration a Service has, and nothing private abou
         background: null,
         hasNameBackground: true,
         serviceSurface: {},
-        services: [{ ...service, integration }],
+        services: [{ ...service, size: "medium", integration }],
       },
     ],
   });

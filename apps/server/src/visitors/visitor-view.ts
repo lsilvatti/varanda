@@ -1,24 +1,33 @@
-import type {
-  FigureDetail,
-  FigureKind,
-  Figures,
-  IntegrationReport,
-  Page,
-  Server,
-  ServerReport,
-  Service,
-  Settings,
-  VisitorIntegration,
-  VisitorPage,
+import {
+  contentOf,
+  type FigureDetail,
+  type FigureKind,
+  type Figures,
+  type Integration,
+  type IntegrationReport,
+  type Page,
+  type Server,
+  type ServerReport,
+  type Service,
+  type ServiceSize,
+  type Settings,
+  shownSize,
+  type VisitorIntegration,
+  type VisitorPage,
 } from "@varanda/contract";
 
 /** Whose label is already in the name of each disk or adapter that a Visitor receives. */
 const isNamedByPart = (kind: FigureKind) => kind === "disks" || kind === "adapters";
 
 type VisitorBlock = VisitorPage["blocks"][number];
+/** Those a Service can use, whose definitions never reach a Visitor. */
+type Definitions = readonly Pick<Integration, "id" | "definition">[];
 
 /** Hiding on the screen protects nothing, so what is private never leaves the server. */
-export function pageForVisitors({ width, header, blocks }: Page): VisitorPage {
+export function pageForVisitors(
+  { width, header, blocks }: Page,
+  definitions: Definitions,
+): VisitorPage {
   const { weather, parts } = header;
   const hasWeather = parts.some(({ kind, isShown }) => kind === "weather" && isShown);
   return {
@@ -31,9 +40,10 @@ export function pageForVisitors({ width, header, blocks }: Page): VisitorPage {
               ...block,
               services: block.services.map((service) => ({
                 ...service,
+                size: sizeForVisitors(service, definitions),
                 checkAddress: null,
                 acceptsInvalidCertificate: false,
-                integration: integrationForVisitors(service),
+                integration: integrationForVisitors(service, definitions),
               })),
             }
           : {
@@ -54,15 +64,27 @@ export function pageForVisitors({ width, header, blocks }: Page): VisitorPage {
   };
 }
 
+type Shown = Pick<Service, "integration" | "shownAs" | "size">;
+
+/** Already decided, as it depends on the definition. A Tile has none. */
+function sizeForVisitors(service: Shown, definitions: Definitions): ServiceSize | null {
+  const { integration, shownAs, size } = service;
+  if (shownAs === "tile") return null;
+  const known = definitions.find(({ id }) => id === integration?.integrationId);
+  return shownSize(size, contentOf(integration, known?.definition));
+}
+
 /**
- * Which one it is only tells the browser that there are figures to ask for. A Tile shows none, so a
- * Visitor does not learn that it keeps an Integration.
+ * Which one it is only tells the browser that there are figures to ask for. A Tile and a Small
+ * Banner show none, so a Visitor does not learn that they keep an Integration.
  */
-export const integrationForVisitors = ({
-  integration,
-  shownAs,
-}: Pick<Service, "integration" | "shownAs">): VisitorIntegration | null =>
-  integration && shownAs === "banner"
+export const integrationForVisitors = (
+  service: Shown,
+  definitions: Definitions,
+): VisitorIntegration | null => {
+  const { integration } = service;
+  const size = sizeForVisitors(service, definitions);
+  return integration && size && size !== "small"
     ? {
         integrationId: integration.integrationId,
         key: { kind: "none" },
@@ -72,6 +94,7 @@ export const integrationForVisitors = ({
         hidesList: false,
       }
     : null;
+};
 
 /** What is hidden is not in the report. Why something failed is for the Administrator to know. */
 export const integrationReportForVisitors = (report: IntegrationReport): IntegrationReport => ({

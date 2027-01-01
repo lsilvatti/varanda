@@ -34,7 +34,7 @@ type Dependencies = {
   settingsStore: SettingsStore;
   monitor: Pick<Monitor, "getStatuses">;
   servers: Pick<Servers, "getReport">;
-  integrations: Pick<Integrations, "getReport">;
+  integrations: Pick<Integrations, "getReport" | "list">;
   weather: Pick<Weather, "getForecast">;
 };
 
@@ -57,7 +57,8 @@ export function createVisitorRoutes(dependencies: Dependencies) {
   });
 
   router.get("/page", async (_request, response) => {
-    response.json(pageForVisitors(await pages.read()) satisfies VisitorPage);
+    const definitions = await integrations.list();
+    response.json(pageForVisitors(await pages.read(), definitions) satisfies VisitorPage);
   });
 
   router.get("/settings", async (_request, response) => {
@@ -78,14 +79,15 @@ export function createVisitorRoutes(dependencies: Dependencies) {
   router.get("/services/:id/figures", async (request, response) => {
     const services = groupsOf(await pages.read()).flatMap(({ services }) => services);
     const service = services.find(({ id }) => id === request.params.id);
-    if (!service || !integrationForVisitors(service)) throw new RefusedError("not-found");
+    if (!service || !integrationForVisitors(service, await integrations.list()))
+      throw new RefusedError("not-found");
     response.json(integrationReportForVisitors(await integrations.getReport(service.id)));
   });
 
   // Of the chosen city alone, so that strangers cannot use this server to ask about others.
   router.get("/weather", async (request, response) => {
     const { latitude, longitude } = parseBody(weatherRequestSchema, request.query);
-    const { city } = pageForVisitors(await pages.read()).header.weather;
+    const { city } = pageForVisitors(await pages.read(), []).header.weather;
     if (city?.latitude !== latitude || city.longitude !== longitude) {
       throw new RefusedError("not-found");
     }

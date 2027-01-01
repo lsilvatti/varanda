@@ -5,10 +5,12 @@ import {
   type Group,
   type Server,
   type ServerReport,
+  type Service,
   usualFigureChoices,
   visitorPageSchema,
 } from "@varanda/contract";
 import { expect, test } from "vitest";
+import { readyMadeIntegrations } from "../integrations/ready-made.ts";
 import { pageForVisitors, reportForVisitors } from "./visitor-view.ts";
 
 const amount = { usedBytes: 4321, totalBytes: 98765 };
@@ -144,7 +146,7 @@ test("a Visitor receives the choices for what is shown, in order, and none of th
     adapters: [{ id: "wg-private", name: "", isShown: false }],
   };
 
-  const seen = pageForVisitors({ width: "normal", header: defaultHeader, blocks: [server] });
+  const seen = pageForVisitors({ width: "normal", header: defaultHeader, blocks: [server] }, []);
 
   // The label of the disks is already in the figures.
   expect(seen.blocks).toMatchObject([
@@ -159,7 +161,29 @@ test("a Visitor receives the choices for what is shown, in order, and none of th
   expect(JSON.stringify(seen)).not.toMatch(/Secret|"memory"/);
 });
 
-test("a Visitor learns that a Service has an Integration, and nothing private about it", () => {
+const portainer: Service = {
+  id: "3f2b8c1e-5d4a-4f6b-8a7c-000000000002",
+  name: "Portainer",
+  url: "https://portainer.example.com",
+  shownAs: "banner",
+  size: null,
+  surface: {},
+  isChecked: true,
+  isShortcut: false,
+  icon: null,
+  hasIconBackground: false,
+  checkAddress: null,
+  acceptsInvalidCertificate: false,
+  integration: {
+    integrationId: "portainer",
+    key: { kind: "stored" },
+    credentials: { password: { kind: "stored" } },
+    extraFields: { environment: "private-environment" },
+    hiddenFigures: ["private-figure"],
+    hidesList: false,
+  },
+};
+const pageWithService = (service: Service) => {
   const group: Group = {
     kind: "group",
     id: "3f2b8c1e-5d4a-4f6b-8a7c-000000000001",
@@ -169,37 +193,47 @@ test("a Visitor learns that a Service has an Integration, and nothing private ab
     background: null,
     hasNameBackground: true,
     serviceSurface: {},
-    services: [
-      {
-        id: "3f2b8c1e-5d4a-4f6b-8a7c-000000000002",
-        name: "Portainer",
-        url: "https://portainer.example.com",
-        shownAs: "banner",
-        size: null,
-        surface: {},
-        isChecked: true,
-        isShortcut: false,
-        icon: null,
-        hasIconBackground: false,
-        checkAddress: null,
-        acceptsInvalidCertificate: false,
-        integration: {
-          integrationId: "portainer",
-          key: { kind: "stored" },
-          credentials: { password: { kind: "stored" } },
-          extraFields: { environment: "private-environment" },
-          hiddenFigures: ["private-figure"],
-          hidesList: true,
-        },
-      },
-    ],
+    services: [service],
   };
+  return pageForVisitors(
+    { width: "normal", header: defaultHeader, blocks: [group] },
+    readyMadeIntegrations,
+  );
+};
 
-  const seen = pageForVisitors({ width: "normal", header: defaultHeader, blocks: [group] });
+test("a Visitor learns that a Service has an Integration, and nothing private about it", () => {
+  const seen = pageWithService(portainer);
 
   expect(seen.blocks).toMatchObject([
     { services: [{ integration: { integrationId: "portainer" } }] },
   ]);
   expect(visitorPageSchema.parse(seen)).toEqual(seen);
   expect(JSON.stringify(seen)).not.toMatch(/private|stored/);
+});
+
+const withoutList = portainer.integration && { ...portainer.integration, hidesList: true };
+test.each([
+  ["a Banner", {}, "large", true],
+  ["a Banner that hides its list", { integration: withoutList }, "medium", true],
+  ["a Small Banner", { size: "small" }, "small", false],
+  ["a Banner without an Integration", { size: "wide", integration: null }, "small", false],
+  ["a Tile", { shownAs: "tile", size: "wide" }, null, false],
+] as const)("a Visitor receives the size of %s already decided", (_, values, size, hasFigures) => {
+  const seen = pageWithService({ ...portainer, ...values });
+
+  expect(seen.blocks).toMatchObject([
+    { services: [{ size, integration: hasFigures ? { integrationId: "portainer" } : null }] },
+  ]);
+  expect(visitorPageSchema.parse(seen)).toEqual(seen);
+});
+
+test("a Visitor is never left to decide a size", () => {
+  const [block] = pageWithService(portainer).blocks;
+  const service = block?.kind === "group" ? block.services[0] : undefined;
+  const pageWith = (values: object) => ({
+    ...pageWithService(portainer),
+    blocks: [{ ...block, services: [{ ...service, ...values }] }],
+  });
+  expect(visitorPageSchema.safeParse(pageWith({ size: null })).success).toBe(false);
+  expect(visitorPageSchema.safeParse(pageWith({ shownAs: "tile" })).success).toBe(false);
 });
