@@ -140,7 +140,7 @@ test("the size chosen for a Service is kept", async ({ page }) => {
 
     await page.reload();
     await expect(serviceIn(page, "Sonarr")).toHaveAttribute("data-size", "wide");
-    await expect(page.getByText("+ 5 more")).toBeVisible();
+    await expect(page.getByText("+ 4 more")).toBeVisible();
     const [wide, small] = [await boxOf(page, "Sonarr"), await boxOf(page, "Plain")];
     expect(wide.width).toBeGreaterThan(small.width * 1.9);
   });
@@ -153,7 +153,7 @@ for (const width of [1200, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     const isSideBySide = async () => {
       const sonarr = serviceIn(page, "Sonarr");
-      await expect(sonarr.getByText("+ 5 more")).toBeVisible();
+      await expect(sonarr.getByText("+ 4 more")).toBeVisible();
       const figures = await sonarr.locator(".varanda-service-figures").boundingBox();
       const list = await sonarr.locator(".varanda-service-list").boundingBox();
       expect(list?.x).toBeGreaterThan((figures?.x ?? 0) + (figures?.width ?? 0));
@@ -237,6 +237,50 @@ for (const [room, width, textSize] of [
   });
 }
 
+for (const [width, room] of [
+  [1700, "one line of figures"],
+  [1280, "two lines of figures"],
+] as const) {
+  test(`two Small Banners are as tall as one with ${room}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const figures = { integration: { ...integration, hidesList: true } };
+    const bottomOf = async (name: string) => {
+      const { y, height } = await boxOf(page, name);
+      return y + height;
+    };
+    const services = [
+      service("Figures", figures),
+      service("More figures", figures),
+      service("Others", figures),
+      service("First"),
+      service("Second"),
+    ];
+    await withServices(page, services, async () => {
+      await expect(serviceIn(page, "Others").getByText("758")).toBeVisible();
+      for (const name of ["Figures", "More figures", "Others"]) {
+        expect(Math.abs((await bottomOf(name)) - (await bottomOf("Second")))).toBeLessThan(2);
+      }
+    });
+  });
+}
+
+test("a Banner with figures and two Small ones are as tall as a Large one", async ({ page }) => {
+  await page.setViewportSize({ width: 1700, height: 900 });
+  const services = [
+    service("Queue", { integration }),
+    service("Figures", { integration: { ...integration, hidesList: true } }),
+    service("First"),
+    service("Second"),
+  ];
+  await withServices(page, services, async () => {
+    await expect(serviceIn(page, "Queue")).toHaveAttribute("data-size", "large");
+    await expect(serviceIn(page, "Queue").getByText("+ 5 more")).toBeVisible();
+    const [queue, second] = [await boxOf(page, "Queue"), await boxOf(page, "Second")];
+    expect(second.x).toBe((await boxOf(page, "Figures")).x);
+    expect(Math.abs(queue.y + queue.height - second.y - second.height)).toBeLessThan(2);
+  });
+});
+
 test("a Banner is only as tall as its figures while its list is empty", async ({ page }) => {
   await page.setViewportSize({ width: 1700, height: 900 });
   const withoutList = { ...integration, hidesList: true };
@@ -258,7 +302,8 @@ test("a Banner is only as tall as its figures while its list is empty", async ({
       const figures = await serviceIn(page, name).locator(".varanda-service-figures").boundingBox();
       const top = await serviceIn(page, name).locator(".varanda-service-icon").boundingBox();
       const spaceBelow = box.y + box.height - (figures?.y ?? 0) - (figures?.height ?? 0);
-      expect(Math.abs(spaceBelow - ((top?.y ?? 0) - box.y)), name).toBeLessThanOrEqual(4);
+      // These have no Status, whose line would fill part of it.
+      expect(Math.abs(spaceBelow - ((top?.y ?? 0) - box.y)), name).toBeLessThanOrEqual(8);
     }
     expect(await problems(page)).toEqual([]);
 

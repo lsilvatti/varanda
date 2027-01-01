@@ -6,9 +6,8 @@ const report = (figures: string[], hasRows: boolean | null = null) => ({ figures
 const four = ["a", "b", "c", "d"];
 
 test.each([
-  ["as many figures as there can be", report(four), "figures"],
+  ["only figures", report(four), "figures"],
   ["an empty list", report(four, false), "figures"],
-  ["two figures, which always fit on a line", report(["a", "b"]), "few-figures"],
   ["a list with something in it", report(four, true), "medium"],
   ["nothing below its name", report([], false), "small"],
 ])("a Medium Banner with %s is no taller than that", (_, report, shape) => {
@@ -17,7 +16,8 @@ test.each([
 
 test("does not count what the Service hides", () => {
   const service = { ...banner, integration: { hiddenFigures: ["c", "d"], hidesList: true } };
-  expect(shapeOf(service, "medium", "figures", report(four, true))).toBe("few-figures");
+  expect(shapeOf(service, "medium", "figures", report(four, true))).toBe("figures");
+  expect(shapeOf(service, "medium", "figures", report(["c", "d"]))).toBe("small");
 });
 
 test("before any answer, goes by what the Integration can show", () => {

@@ -13,15 +13,15 @@ const at = (shapes: Shape[], banners = 4) =>
 const flows = (shapes: Shape[]) =>
   placesOf(shapes, { banners: 4, tilesPerBanner }).map(({ flow }) => flow);
 
-describe("the places of Services, in half rows", () => {
+describe("the places of Services", () => {
   test("Small Banners stack beside tall ones", () => {
     const shapes: Shape[] = ["small", "small", "large", "large", "large"];
     expect(at(shapes)).toEqual([
-      [1, 1, 2, 1],
-      [3, 1, 2, 1],
-      [1, 2, 8, 1],
-      [1, 3, 8, 1],
-      [1, 4, 8, 1],
+      [1, 1, 1, 1],
+      [2, 1, 1, 1],
+      [1, 2, 4, 1],
+      [1, 3, 4, 1],
+      [1, 4, 4, 1],
     ]);
     expect(flows(shapes)).toEqual(["stacked", "stacked", "beside", "beside", "beside"]);
   });
@@ -29,45 +29,44 @@ describe("the places of Services, in half rows", () => {
   test("Small Banners alone stay in lines", () => {
     const shapes: Shape[] = ["small", "small", "small", "small", "small"];
     expect(at(shapes)).toEqual([
-      [1, 1, 2, 1],
-      [1, 2, 2, 1],
-      [1, 3, 2, 1],
-      [1, 4, 2, 1],
-      [3, 1, 2, 1],
+      [1, 1, 1, 1],
+      [1, 2, 1, 1],
+      [1, 3, 1, 1],
+      [1, 4, 1, 1],
+      [2, 1, 1, 1],
     ]);
     expect(new Set(flows(shapes))).toEqual(new Set(["beside"]));
   });
 
-  test("Banners with only figures take no more than they need", () => {
-    expect(at(["figures", "figures", "figures", "figures", "small"])).toEqual([
-      [1, 1, 3, 1],
-      [1, 2, 3, 1],
-      [1, 3, 3, 1],
-      [1, 4, 3, 1],
-      [4, 1, 2, 1],
-    ]);
+  test("two Small ones complete the line of a Banner with figures, and of a Large one", () => {
     expect(at(["figures", "figures", "figures", "small", "small"])).toEqual([
-      [1, 1, 3, 1],
-      [1, 2, 3, 1],
-      [1, 3, 3, 1],
-      [1, 4, 2, 1],
-      [3, 4, 2, 1],
+      [1, 1, 2, 1],
+      [1, 2, 2, 1],
+      [1, 3, 2, 1],
+      [1, 4, 1, 1],
+      [2, 4, 1, 1],
+    ]);
+    expect(at(["large", "figures", "small", "small"])).toEqual([
+      [1, 1, 4, 1],
+      [1, 2, 2, 1],
+      [3, 2, 1, 1],
+      [4, 2, 1, 1],
     ]);
   });
 
   test("narrower ones go side by side below a Wide one", () => {
     const shapes: Shape[] = ["wide", "small", "small", "large"];
     expect(at(shapes)).toEqual([
-      [1, 1, 4, 2],
-      [5, 1, 2, 1],
-      [5, 2, 2, 1],
-      [1, 3, 8, 1],
+      [1, 1, 3, 2],
+      [4, 1, 1, 1],
+      [4, 2, 1, 1],
+      [1, 3, 4, 1],
     ]);
     expect(flows(shapes)).toEqual(["stacked", "beside", "beside", "beside"]);
   });
 
   test("a Wide one is a Medium one where a single Banner fits", () => {
-    expect(at(["wide"], 1)).toEqual([[1, 1, 4, 1]]);
+    expect(at(["wide"], 1)).toEqual([[1, 1, 3, 1]]);
   });
 
   test("Tiles in a row share the place of a Banner", () => {
@@ -117,30 +116,13 @@ describe("the places of Services, in half rows", () => {
 
 test("hands a place over for each width that the styles know", () => {
   const [small, large] = gridStyles(["small", "large"], 12);
-  expect(small).toMatchObject({ "--area-69": "1 / 1 / span 2 / span 3" });
+  expect(small).toMatchObject({ "--wide-area": "1 / 1 / span 1 / span 3" });
   expect(large).toMatchObject({
-    "--area-35": "1 / 4 / span 8 / span 3",
-    "--area-69": "1 / 4 / span 8 / span 3",
-    "--area-136": "1 / 7 / span 8 / span 6",
-    "--flow-69": "beside",
+    "--medium-area": "1 / 4 / span 4 / span 3",
+    "--wide-area": "1 / 4 / span 4 / span 3",
+    "--wide-area-2": "1 / 7 / span 4 / span 6",
+    "--wide-flow": "beside",
   });
-});
-
-test.each([
-  // columns of the Group, the widths where all the figures fit on one line
-  [3, [49, 98, 136, 196]],
-  [4, [49, 74, 83, 98, 136, 196]],
-  [8, [49, 69, 74, 83, 98, 136, 196]],
-  [12, [49, 98, 136, 196]],
-])("in a Group of %s columns, figures need two lines at some widths", (columns, onOneLine) => {
-  const [many] = gridStyles(["figures"], columns);
-  const [few] = gridStyles(["few-figures"], columns);
-  const rowsAt = (place: object | undefined, width: number) =>
-    (place as Record<string, string>)[`--area-${width}`]?.split(" / ")[2];
-  for (const width of [35, 49, 69, 74, 83, 98, 136, 196]) {
-    expect(rowsAt(many, width), `${width}`).toBe(onOneLine.includes(width) ? "span 3" : "span 4");
-    expect(rowsAt(few, width)).toBe("span 3");
-  }
 });
 
 /** Every list of up to so many Services. */

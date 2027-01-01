@@ -6,7 +6,7 @@ type Shaped = Pick<Service, "shownAs"> & {
   integration: (Pick<ServiceIntegration, "hiddenFigures"> & { hidesList?: boolean }) | null;
 };
 
-/** A Medium Banner without a row of its list is only as tall as its figures. */
+/** A Medium Banner without a list to show is only as tall as its figures. */
 export function shapeOf(
   { shownAs, integration }: Shaped,
   size: ServiceSize,
@@ -17,7 +17,6 @@ export function shapeOf(
   if (size !== "medium") return size;
   if (!report) return content === "figures" ? "figures" : "medium";
   if (report.hasRows && !integration?.hidesList) return "medium";
-  const figures = report.figures.filter((id) => !integration?.hiddenFigures.includes(id)).length;
-  if (figures === 0) return "small";
-  return figures > 2 ? "figures" : "few-figures";
+  const hasFigures = report.figures.some((id) => !integration?.hiddenFigures.includes(id));
+  return hasFigures ? "figures" : "small";
 }

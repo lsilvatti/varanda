@@ -12,13 +12,11 @@ const everywhere = (rows: number): RowLimits => ({ narrow: rows, roomy: rows, wi
  * of them in a narrow Banner.
  */
 export function rowsFor(size: ServiceSize, figures: number, all: number): RowLimits {
-  const takesTwoLines = figures > 2;
-  if (size === "large") return takesTwoLines ? { narrow: 4, roomy: 5, wide: 5 } : everywhere(5);
-  const medium = takesTwoLines
-    ? { narrow: 0, roomy: 1, wide: 1 }
-    : everywhere(figures === 0 ? 2 : 1);
-  // Beside the figures only with the room for it. Otherwise it looks as a Medium one.
-  return size === "wide" ? { ...medium, wide: all > 4 ? 3 : 4 } : medium;
+  if (size === "large") return everywhere(figures === 0 ? 4 : 3);
+  const medium = { ...everywhere(figures === 0 ? 3 : 2), ...(figures > 2 && { narrow: 1 }) };
+  // Beside the figures only with the room for it. Otherwise it looks as a Medium one. The count of
+  // those left out takes the place of a row.
+  return size === "wide" ? { ...medium, wide: all > 5 ? 4 : 5 } : medium;
 }
 
 /** Undefined for what is shown in all of them. */

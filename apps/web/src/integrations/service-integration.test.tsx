@@ -197,47 +197,43 @@ test("says how large a Banner is, and a Small one asks for nothing", () => {
 
 test.each([
   // size, figures, all rows, and how many of them are shown in each room
-  ["large", 4, 8, { narrow: 4, roomy: 5, wide: 5 }],
-  ["large", 2, 8, { narrow: 5, roomy: 5, wide: 5 }],
-  ["medium", 4, 8, { narrow: 0, roomy: 1, wide: 1 }],
-  ["medium", 2, 8, { narrow: 1, roomy: 1, wide: 1 }],
-  ["medium", 0, 8, { narrow: 2, roomy: 2, wide: 2 }],
-  ["wide", 4, 4, { narrow: 0, roomy: 1, wide: 4 }],
-  ["wide", 4, 5, { narrow: 0, roomy: 1, wide: 3 }],
+  ["large", 4, 8, { narrow: 3, roomy: 3, wide: 3 }],
+  ["large", 0, 8, { narrow: 4, roomy: 4, wide: 4 }],
+  ["medium", 4, 8, { narrow: 1, roomy: 2, wide: 2 }],
+  ["medium", 2, 8, { narrow: 2, roomy: 2, wide: 2 }],
+  ["medium", 0, 8, { narrow: 3, roomy: 3, wide: 3 }],
+  ["wide", 4, 5, { narrow: 1, roomy: 2, wide: 5 }],
+  ["wide", 4, 6, { narrow: 1, roomy: 2, wide: 4 }],
 ] as const)("a %s Banner with %s figures and a list of %s", (size, figures, all, shown) => {
   expect(rowsFor(size, figures, all)).toEqual(shown);
 });
 
-test("counts what is left out in each room", () => {
+test("counts what is left out, and says in which rooms a row is shown", () => {
   const row = { title: "Ubuntu", detail: null, progressPercent: 1 };
   const report = { ...sampleReport, list: { rows: Array(5).fill(row), remainingCount: 2 } };
-  const { container } = renderService({ report });
-  const roomsOf = (selector: string) =>
+  const roomsOf = (container: HTMLElement, selector: string) =>
     [...container.querySelectorAll(selector)].map((element) => [
       element.textContent,
       element.getAttribute("data-at"),
     ]);
 
-  expect(roomsOf(".varanda-service-list-row").map(([, rooms]) => rooms)).toEqual([
+  const large = renderService({ report }).container;
+  expect(roomsOf(large, ".varanda-service-list-row").map(([, rooms]) => rooms)).toEqual([
     null,
     null,
     null,
-    null,
-    "roomy wide",
   ]);
-  expect(roomsOf(".varanda-service-list-more")).toEqual([
-    ["+ 3 more", "narrow"],
-    ["+ 2 more", "roomy wide"],
-  ]);
+  expect(roomsOf(large, ".varanda-service-list-more")).toEqual([["+ 4 more", null]]);
 
   cleanup();
-  const wide = renderService({ size: "wide", report });
-  expect(
-    [...wide.container.querySelectorAll(".varanda-service-list-more")].map((more) => [
-      more.textContent,
-      more.getAttribute("data-at"),
-    ]),
-  ).toEqual([["+ 4 more", "wide"]]);
+  const wide = renderService({ size: "wide", report }).container;
+  expect(roomsOf(wide, ".varanda-service-list-row").map(([, rooms]) => rooms)).toEqual([
+    null,
+    "roomy wide",
+    "wide",
+    "wide",
+  ]);
+  expect(roomsOf(wide, ".varanda-service-list-more")).toEqual([["+ 3 more", "wide"]]);
 
   cleanup();
   const medium = renderService({ size: "medium", report });

@@ -128,7 +128,7 @@ test("gives each Service of a Group its place and its size", () => {
   const { container } = renderPage([{ ...newGroup(), name: "Media", columns: 12, services }]);
 
   const [first, second] = container.querySelectorAll<HTMLElement>(".varanda-service");
-  expect(first?.style.getPropertyValue("--area-69")).toBe("1 / 1 / span 2 / span 3");
-  expect(second?.style.getPropertyValue("--area-69")).toBe("1 / 4 / span 2 / span 3");
+  expect(first?.style.getPropertyValue("--wide-area")).toBe("1 / 1 / span 1 / span 3");
+  expect(second?.style.getPropertyValue("--wide-area")).toBe("1 / 4 / span 1 / span 3");
   expect(second?.dataset.size).toBe("small");
 });

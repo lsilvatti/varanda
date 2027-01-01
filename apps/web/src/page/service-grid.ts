@@ -1,14 +1,14 @@
-import { pageColumns, type ServiceSize } from "@varanda/contract";
+import type { ServiceSize } from "@varanda/contract";
 import type { CSSProperties } from "react";
 import { insideOf, mediumColumns, tilesPerColumn } from "./block-layout.ts";
 
 /**
- * How a Service is drawn, which is all that its place depends on. Without a list, a Medium Banner is
- * as tall as its figures: a few always fit on one line, and more only where there is room.
+ * How a Service is drawn, which is all that its place depends on. "figures" is a Medium Banner
+ * without a list to show.
  */
-export type Shape = ServiceSize | "tile" | "figures" | "few-figures";
+export type Shape = ServiceSize | "tile" | "figures";
 
-/** Where a Service goes in its Group. Lines count from 1, in half rows and in columns of Tiles. */
+/** Where a Service goes in its Group. Lines count from 1, and the columns are those of Tiles. */
 export type Place = {
   row: number;
   column: number;
@@ -28,17 +28,15 @@ type Line = { top: number; rows: number; width: number; units: Unit[] };
 type Column = { left: number; width: number; lines: Line[] };
 type Band = { spots: Spot[]; rows: number; next: number };
 
-/** In half rows, because figures on one line need a row and a half. */
+/** Two Small ones are as tall as the figures, so that they fit beside them and beside a list. */
 const spans: Record<Exclude<Shape, "tile">, { width: number; rows: number }> = {
-  small: { width: 1, rows: 2 },
-  figures: { width: 1, rows: 3 },
-  "few-figures": { width: 1, rows: 3 },
-  medium: { width: 1, rows: 4 },
-  large: { width: 1, rows: 8 },
-  wide: { width: 2, rows: 4 },
+  small: { width: 1, rows: 1 },
+  figures: { width: 1, rows: 2 },
+  medium: { width: 1, rows: 3 },
+  large: { width: 1, rows: 4 },
+  wide: { width: 2, rows: 3 },
 };
-const tileRows = 2;
-const bandHeights = [2, 3, 4, 8];
+const bandHeights = [1, 2, 3, 4];
 
 /**
  * Fills the Group in bands. Inside each, Services go down a column and then on to the next, so that
@@ -65,7 +63,7 @@ function unitsOf(shapes: Shape[], { banners, tilesPerBanner }: Grid): Unit[] {
     } else if (last && last.tiles > 0 && last.tiles < tilesPerBanner) {
       last.tiles += 1;
     } else {
-      units.push({ width: 1, rows: tileRows, tiles: 1 });
+      units.push({ width: 1, rows: 1, tiles: 1 });
     }
   }
   return units;
@@ -164,52 +162,30 @@ function placesIn({ unit, row, column, flow }: Spot, top: number, { tilesPerBann
   );
 }
 
-/** In rem, as in page.css. */
-const pageGap = 1.5;
-const serviceGap = 0.625;
-const groupPadding = 2 * 0.875;
-const bannerPadding = 2 * 1.125;
-/** Inside a Banner, where more than two figures stand on one line. */
-const roomForFigures = 19.25;
-
-/** The least width of the Blocks at which each step begins, and how a Group is drawn from there. */
-const steps = [
-  ...[35, 49].map((width) => ({ width, isMedium: true, tilesPerColumn: 1 })),
-  ...[69, 74, 83].map((width) => ({ width, isMedium: false, tilesPerColumn: tilesPerColumn[""] })),
-  { width: 98, isMedium: false, tilesPerColumn: tilesPerColumn["-1"] },
-  { width: 136, isMedium: false, tilesPerColumn: tilesPerColumn["-2"] },
-  { width: 196, isMedium: false, tilesPerColumn: tilesPerColumn["-3"] },
-];
-
-/** Whether the figures stand on one line, in a Banner of a Group with a background, which has less. */
-function hasRoomForFigures(width: number, columns: number, banners: number) {
-  const column = (width + pageGap) / pageColumns;
-  const inside = column * columns - pageGap - groupPadding;
-  const banner = (inside + serviceGap) / banners - serviceGap;
-  return banner - bannerPadding >= roomForFigures;
-}
-
 /** For each Service, its place at every width, as the variables that page.css chooses from. */
 export function gridStyles(shapes: Shape[], columns: number): CSSProperties[] {
-  const widths = steps.map(({ width, isMedium, tilesPerColumn }) => {
-    const medium = mediumColumns(columns);
-    const { tiles, tilesPerBanner } = insideOf(isMedium ? medium : columns, tilesPerColumn);
-    const banners = tiles / tilesPerBanner;
-    // On a medium screen, the 6 columns are the whole line.
-    const isRoomy = hasRoomForFigures(width, isMedium ? medium * 2 : columns, banners);
-    const fitted = shapes.map((shape) => (shape === "figures" && !isRoomy ? "medium" : shape));
-    return { width, places: placesOf(fitted, { banners, tilesPerBanner }) };
-  });
+  const widths = [
+    { name: "--medium", suffix: "", inside: insideOf(mediumColumns(columns)) },
+    ...Object.entries(tilesPerColumn).map(([suffix, tilesPerColumn]) => ({
+      name: "--wide",
+      suffix,
+      inside: insideOf(columns, tilesPerColumn),
+    })),
+  ].map(({ name, suffix, inside: { tiles, tilesPerBanner } }) => ({
+    name,
+    suffix,
+    places: placesOf(shapes, { banners: tiles / tilesPerBanner, tilesPerBanner }),
+  }));
   return shapes.map(
     (_, index) =>
       Object.fromEntries(
-        widths.flatMap(({ width, places }) => {
+        widths.flatMap(({ name, suffix, places }) => {
           const place = places[index];
           if (!place) return [];
           const { row, column, rows, columns, flow } = place;
           return [
-            [`--area-${width}`, `${row} / ${column} / span ${rows} / span ${columns}`],
-            [`--flow-${width}`, flow],
+            [`${name}-area${suffix}`, `${row} / ${column} / span ${rows} / span ${columns}`],
+            [`${name}-flow${suffix}`, flow],
           ];
         }),
       ) as CSSProperties,

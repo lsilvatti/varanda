@@ -239,8 +239,8 @@ test("Banners with an Integration keep icon, name and figures at the top beside 
     const refused = group.locator('.varanda-service[data-name="Refused"]');
     const plain = group.locator('.varanda-service[data-name="Plain"]');
 
-    // Four of the nine, as its four figures take two lines at this width.
-    await expect(qbittorrent.getByText("+ 5 more")).toBeVisible();
+    // Three of the nine.
+    await expect(qbittorrent.getByText("+ 6 more")).toBeVisible();
     await expect(jellyfin.getByText("142")).toBeVisible();
     await expect(refused.locator(".varanda-service-figure-value").first()).toHaveText("–");
     await expect(plain.getByRole("link", { name: "Plain" })).toBeVisible();
