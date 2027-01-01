@@ -28,7 +28,7 @@ import { integrationIconOf, integrationIconQueryOf } from "../page/block-catalog
 import { ErrorMessage, QueryStatus } from "../shell/index.ts";
 import { textOn } from "../theme/color.ts";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
-import { formatFigureValue } from "./format-figure.ts";
+import { useMeasures } from "../use-measures.ts";
 import { IntegrationRows } from "./integration-rows.tsx";
 import { askedAddressOf, integrationToSend, isSavedConnection } from "./service-connection.ts";
 import { useIntegrationFailure, useRecordIntegrationTest } from "./use-integration-report.ts";
@@ -361,6 +361,7 @@ type TestedProps = {
 /** The test, and what is shown, each beside the value the test found for it. */
 function TestedFigures({ service, saved, integration, definition, onChange }: TestedProps) {
   const { t, i18n } = useTranslation();
+  const measures = useMeasures();
   const id = useId();
   const helpId = `${id}help`;
   const language: Language = i18n.language.startsWith("pt") ? "pt" : "en";
@@ -447,7 +448,7 @@ function TestedFigures({ service, saved, integration, definition, onChange }: Te
                     )
                   }
                 />
-                {value && <span id={valueId}>{formatFigureValue(value, i18n.language)}</span>}
+                {value && <span id={valueId}>{measures.figure(value)}</span>}
               </div>
             );
           })}

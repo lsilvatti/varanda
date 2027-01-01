@@ -37,6 +37,7 @@ const figures: Figures = {
   memory: null,
   gpus: [],
   disks: [{ id: "/", name: "Root", usedPercent: 10, amount: { usedBytes: 1e9, totalBytes: 1e10 } }],
+  adapters: [],
   uptimeInSeconds: 60,
 };
 

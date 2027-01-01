@@ -28,6 +28,12 @@ export async function startGlances(options: GlancesOptions = {}) {
       data: [{ gpu_id: "amd0", name: "Radeon", proc: 61, mem: 45, temperature: 58 }],
     },
     "/api/5/fs": { data: fsDisks },
+    "/api/5/network": {
+      data: [
+        { interface_name: "lo", bytes_recv: 900, bytes_sent: 900, is_up: true },
+        { interface_name: "eth0", bytes_recv: 12_500_000, bytes_sent: 1_500_000, is_up: true },
+      ],
+    },
     "/api/5/sensors": { data: [{ label: "Tctl", value: 52, unit: "C" }] },
     "/api/5/uptime": { seconds: 12 * 24 * 60 * 60 },
   };

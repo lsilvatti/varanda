@@ -52,6 +52,7 @@ const nas: Server = {
     )
     .toReversed(),
   disks: [{ id: "/rootfs", name: "System", isShown: false }],
+  adapters: [{ id: "eth0", name: "Internet", isShown: true }],
 };
 const stored: Server = { ...nas, password: { kind: "stored" } };
 const save = (before: Page, after: Page) => send("put", "/page", { before, after });

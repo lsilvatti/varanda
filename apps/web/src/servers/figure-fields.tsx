@@ -20,7 +20,7 @@ import {
 import { MoveButtons } from "../page/move-buttons.tsx";
 import { useMeasures } from "../use-measures.ts";
 import { useReorder } from "../use-reorder.ts";
-import { withDetail, withDisk, withFigureChoice } from "./server-changes.ts";
+import { type PartChoices, withDetail, withFigureChoice, withPart } from "./server-changes.ts";
 import { useServerReport } from "./use-server-report.ts";
 
 type ChoiceProps = {
@@ -139,6 +139,9 @@ function FigureRow(props: RowProps) {
           <div className="flex flex-col gap-4 pt-1 pb-5">
             <FigureOptions choice={choice} onChange={change} />
             {kind === "disks" && isShown && <DiskFields server={server} onChange={onChange} />}
+            {kind === "adapters" && isShown && (
+              <AdapterFields server={server} onChange={onChange} />
+            )}
           </div>
         </div>
       )}
@@ -155,19 +158,21 @@ function FigureOptions({ choice, onChange }: OptionsProps) {
   const { kind, label, shownAs } = choice;
   const { t } = useTranslation();
   const { styles, details } = figureOptions[kind];
+  const isInParts = kind === "disks" || kind === "adapters";
   return (
     <>
       <InputField
         label={t("server.figureLabel")}
-        help={kind === "disks" ? t("server.disksLabelHelp") : undefined}
+        help={isInParts ? t(`server.${kind}LabelHelp`) : undefined}
         value={label}
-        // Each disk has a usual name of its own.
-        placeholder={t(kind === "disks" ? "server.diskNamePlaceholder" : `server.kinds.${kind}`)}
+        // Each disk or adapter has a usual name of its own.
+        placeholder={t(isInParts ? "server.diskNamePlaceholder" : `server.kinds.${kind}`)}
         maxLength={100}
         onChange={(event) => onChange({ label: event.target.value }, "label")}
       />
       <SelectField
         label={t("server.figureStyle")}
+        help={kind === "adapters" ? t("server.adaptersStyleHelp") : undefined}
         value={shownAs ?? ""}
         onChange={({ target: { value } }) =>
           onChange({ shownAs: figureStyles.find((style) => style === value) ?? null }, "style")
@@ -203,47 +208,90 @@ function FigureOptions({ choice, onChange }: OptionsProps) {
 function DiskFields({ server, onChange }: ChoiceProps) {
   const { t } = useTranslation();
   const measures = useMeasures();
-  const id = useId();
   // The Block is already asking, so this only listens.
   const { state, figures } = useServerReport(server, false);
-  // An entry is forgotten once nothing is chosen for it, and its row must not go with it.
-  const [savedIds] = useState(() => new Set<string>());
-  for (const disk of server.disks) savedIds.add(disk.id);
   const systemDisk = t("server.figures.disk");
-  const disks = figures
-    ? figures.disks.map(({ id, name, amount, usedPercent }) => {
+  return (
+    <PartFields
+      legend={t("server.kinds.disks")}
+      help={state === "offline" ? t("server.disksOffline") : undefined}
+      emptyHelp={t("server.disksHelp")}
+      choices={server.disks}
+      onChange={(disks, action) => onChange({ disks }, action)}
+      parts={figures?.disks.map(({ id, name, amount, usedPercent }) => {
         const usualName = name ?? systemDisk;
-        const percent = measures.percent(usedPercent);
         const label = amount
           ? t("server.diskUsage", {
               disk: usualName,
               size: measures.bytes(amount.totalBytes, 1000),
-              percent,
+              percent: measures.percent(usedPercent),
             })
           : usualName;
         return { id, usualName, label };
-      })
-    : [...savedIds].map((id) => {
-        const usualName = nameOfDisk(id) ?? systemDisk;
-        return { id, usualName, label: usualName };
-      });
-  const offlineHelp = state === "offline" && <HelpText>{t("server.disksOffline")}</HelpText>;
-  if (disks.length === 0) return offlineHelp || <HelpText>{t("server.disksHelp")}</HelpText>;
+      })}
+      nameOf={(id) => nameOfDisk(id) ?? systemDisk}
+    />
+  );
+}
+
+function AdapterFields({ server, onChange }: ChoiceProps) {
+  const { t } = useTranslation();
+  const { state, figures } = useServerReport(server, false);
+  const offlineHelp = state === "offline" ? "server.adaptersOffline" : undefined;
+  const help = figures ? "server.adaptersMissing" : offlineHelp;
+  return (
+    <PartFields
+      legend={t("server.adapters")}
+      help={help && t(help)}
+      emptyHelp={t(figures ? "server.adaptersMissing" : "server.adaptersHelp")}
+      choices={server.adapters}
+      onChange={(adapters, action) => onChange({ adapters }, action)}
+      parts={figures?.adapters.map(({ id, name }) => ({ id, usualName: name, label: name }))}
+      nameOf={(id) => id}
+    />
+  );
+}
+
+type PartFieldsProps = {
+  legend: string;
+  help: string | undefined;
+  /** In place of everything, when there is nothing to choose from. */
+  emptyHelp: string;
+  choices: PartChoices;
+  onChange: (choices: PartChoices, action: string) => void;
+  /** Undefined while the server does not say which ones it has. */
+  parts: { id: string; usualName: string; label: string }[] | undefined;
+  /** For those that were saved, while the server does not say it. */
+  nameOf: (id: string) => string;
+};
+
+/** Which disks or network adapters are shown, and under which name. */
+function PartFields(props: PartFieldsProps) {
+  const { legend, help, emptyHelp, choices, onChange, nameOf } = props;
+  const { t } = useTranslation();
+  const id = useId();
+  // An entry is forgotten once nothing is chosen for it, and its row must not go with it.
+  const [savedIds] = useState(() => new Set<string>());
+  for (const choice of choices) savedIds.add(choice.id);
+  const parts =
+    props.parts ?? [...savedIds].map((id) => ({ id, usualName: nameOf(id), label: nameOf(id) }));
+  const helpText = help && <HelpText>{help}</HelpText>;
+  if (parts.length === 0) return props.parts || !help ? <HelpText>{emptyHelp}</HelpText> : helpText;
   return (
     <fieldset>
-      <legend className="varanda-label">{t("server.kinds.disks")}</legend>
-      {offlineHelp}
+      <legend className="varanda-label">{legend}</legend>
+      {helpText}
       <div className="flex flex-col gap-3">
-        {disks.map((disk) => {
-          const choice = server.disks.find(({ id }) => id === disk.id);
+        {parts.map((part) => {
+          const choice = choices.find(({ id }) => id === part.id);
           const { name = "", isShown = true } = choice ?? {};
-          const change = (values: Partial<Server["disks"][number]>, action: string) =>
-            onChange({ disks: withDisk(server.disks, disk.id, values) }, `${action} ${disk.id}`);
-          const descriptionId = `${id} ${disk.id}`.replaceAll(/\s/g, "-");
+          const change = (values: Partial<PartChoices[number]>, action: string) =>
+            onChange(withPart(choices, part.id, values), `${action} ${part.id}`);
+          const descriptionId = `${id} ${part.id}`.replaceAll(/\s/g, "-");
           return (
-            <div key={disk.id}>
+            <div key={part.id}>
               <CheckboxField
-                label={disk.label}
+                label={part.label}
                 checked={isShown}
                 onChange={(event) => change({ isShown: event.target.checked }, "show")}
               />
@@ -251,7 +299,7 @@ function DiskFields({ server, onChange }: ChoiceProps) {
                 <>
                   {/* Tells one field from another, as all of them are called the same. */}
                   <span id={descriptionId} hidden>
-                    {disk.usualName}
+                    {part.usualName}
                   </span>
                   <InputField
                     label={t("server.diskName")}

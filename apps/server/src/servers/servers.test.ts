@@ -16,6 +16,7 @@ const figures = (uptimeInSeconds: number): Figures => ({
   memory: null,
   gpus: [],
   disks: [],
+  adapters: [],
   uptimeInSeconds,
 });
 const down: ServerTest = { isReachable: false, reason: "unreachable" };
@@ -55,6 +56,7 @@ beforeEach(() => {
     almostFullPercent: null,
     figureChoices: usualFigureChoices,
     disks: [],
+    adapters: [],
   };
   page = { width: "normal", header: defaultHeader, blocks: [block] };
   servers = createServers({

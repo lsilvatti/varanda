@@ -26,6 +26,7 @@ const online: ServerReport = {
     memory: { usedPercent: 50, amount: null },
     gpus: [],
     disks: [],
+    adapters: [],
     uptimeInSeconds: null,
   },
   history: [],

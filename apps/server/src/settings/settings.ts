@@ -7,6 +7,7 @@ export const defaultSettings: Settings = {
   searchEngine: "google",
   opensInNewTab: false,
   temperatureUnit: "celsius",
+  sizeUnit: "automatic",
   openNetworks: [],
   trustedProxies: [],
   customJavaScript: [],

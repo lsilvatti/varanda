@@ -23,7 +23,7 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   await catalog.getByLabel("Password", { exact: true }).fill("secret");
   await catalog.getByRole("button", { name: "Test connection" }).click();
   await expect(catalog.getByRole("status")).toHaveText(
-    "Connected: Processor, Memory, 1 GPU, 2 disks.",
+    "Connected: Processor, Memory, 1 GPU, 2 disks, 1 network adapter.",
   );
   await catalog.getByRole("button", { name: "Add Server" }).click();
 
@@ -53,6 +53,9 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
     .fill("Films");
   await panel.getByRole("checkbox", { name: "GPU" }).uncheck();
   await panel.getByRole("button", { name: "Options for Disks" }).click();
+  await panel.getByRole("button", { name: "Options for Network" }).click();
+  await panel.getByRole("textbox", { name: "Display name", description: "eth0" }).fill("Internet");
+  await panel.getByRole("button", { name: "Options for Network" }).click();
   await panel.getByRole("button", { name: "Options for Memory" }).click();
   await panel.getByRole("textbox", { name: "Label" }).fill("RAM");
   await panel.getByRole("combobox", { name: "Style" }).selectOption("Ring");
@@ -67,16 +70,28 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
     "href",
     "https://nas.example.com",
   );
-  await expect(server.locator("dt")).toHaveText(["RAM", "Processor", "System disk", "Films"]);
-  await expect(server.locator(".varanda-figure-model")).toHaveText(["Intel Core i5-8500T"]);
+  await expect(server.locator("dt")).toHaveText([
+    "RAM",
+    "Processor",
+    "System disk",
+    "Films",
+    "Received (RX)",
+    "Sent (TX)",
+  ]);
+  await expect(server.locator(".varanda-figure-model")).toHaveText([
+    "Intel Core i5-8500T",
+    "Internet",
+    "Internet",
+  ]);
   await expect(server.locator("[data-is-almost-full]")).toContainText("Films");
   // Disks change too slowly for a chart.
-  await expect(server.locator(".varanda-history")).toHaveCount(1);
+  await expect(server.locator(".varanda-history")).toHaveCount(3);
   await expect(server.locator(".varanda-ring")).toHaveCount(1);
   await expect(server.locator(".varanda-meter")).toHaveCount(2);
   await expect(server.getByTitle(/: 23%$/)).toBeVisible();
   // Readable without pointing at a column.
   await expect(server.getByText("5 min · min 23% · max 23%")).toBeVisible();
+  await expect(server.getByText("5 min · min 13 MB/s · max 13 MB/s")).toBeVisible();
   await expect(server.getByText("16 GB of 32 GB")).toBeVisible();
   await expect(server.getByText("On for 12 days")).toBeVisible();
 
@@ -84,6 +99,19 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   const saved = await (await page.request.get("/api/page")).text();
   expect(saved).toContain('"password":{"kind":"stored"}');
   expect(saved).not.toContain("secret");
+
+  // Sizes and speeds change together with the unit chosen in the Settings.
+  const settings = await (await page.request.get("/api/settings")).json();
+  const headers = { origin: new URL(page.url()).origin };
+  const saveUnit = (sizeUnit: string) =>
+    page.request.put("/api/settings", { headers, data: { ...settings, sizeUnit } });
+  expect((await saveUnit("binary")).ok()).toBe(true);
+  await page.reload();
+  await expect(server.getByText("16 GiB of 32 GiB")).toBeVisible();
+  await expect(server.getByText("12 MiB/s", { exact: true })).toBeVisible();
+  await saveUnit("automatic");
+  await page.reload();
+  await expect(server.getByText("16 GB of 32 GB")).toBeVisible();
 
   glances.stop();
   await expect(server).toHaveAttribute("data-status", "offline", { timeout: 20_000 });
@@ -418,7 +446,7 @@ test("figure row buttons stay inside the Server panel at 320px with 200% text", 
       ).toBeLessThanOrEqual(metrics.bodyClientWidth);
       expect(metrics.panelOverflowX, `${label}: panel overflow`).toBeLessThanOrEqual(0);
       expect(metrics.pageOverflowX, `${label}: page overflow`).toBeLessThanOrEqual(0);
-      expect(metrics.rows).toHaveLength(5);
+      expect(metrics.rows).toHaveLength(6);
 
       for (const row of metrics.rows) {
         expect(

@@ -8,6 +8,7 @@ import type {
   SearchEngine,
   Server,
   ServiceIntegration,
+  SizeUnit,
   Surface,
   TemperatureUnit,
   ThemeId,
@@ -88,6 +89,7 @@ export const server = sqliteTable("server", {
     .notNull()
     .default([]),
   disks: text({ mode: "json" }).$type<Server["disks"]>().notNull(),
+  adapters: text({ mode: "json" }).$type<Server["adapters"]>().notNull().default([]),
   position: integer().notNull(),
 });
 
@@ -162,6 +164,7 @@ export const settings = sqliteTable(
     integrationIntervalInSeconds: integer("integration_interval_in_seconds").notNull().default(30),
     searchEngine: text("search_engine").$type<SearchEngine>().notNull().default("google"),
     temperatureUnit: text("temperature_unit").$type<TemperatureUnit>().notNull().default("celsius"),
+    sizeUnit: text("size_unit").$type<SizeUnit>().notNull().default("automatic"),
     openNetworks: text("open_networks", { mode: "json" }).$type<string[]>().notNull().default([]),
     trustedProxies: text("trusted_proxies", { mode: "json" })
       .$type<string[]>()

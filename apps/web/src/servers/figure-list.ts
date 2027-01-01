@@ -10,22 +10,29 @@ import {
 /** One line of a server's Block. */
 export type Figure = {
   id: string;
-  kind: "processor" | "memory" | "gpu" | "disk";
+  kind: "processor" | "memory" | "gpu" | "disk" | "adapter";
+  /** Only for an adapter, which has a figure for each. */
+  direction?: "received" | "sent";
   /** Null to use the usual one for its kind. */
   name: string | null;
   shownAs: FigureStyle;
-  /** Of the hardware, shown under the name. */
+  /** Of the hardware, or the name of the adapter, shown under the name. */
   model?: string | null;
   usedPercent: number | null;
+  /** In place of the share in use, for an adapter. */
+  bytesPerSecond?: number | null;
   temperatureInCelsius?: number | null;
   memoryUsedPercent?: number | null;
   amount?: { usedBytes: number; totalBytes: number } | null;
   isAlmostFull: boolean;
   /** Finds it in the history, when it has one. */
-  usedAt?: (moment: UsageMoment) => number | null;
+  valueAt?: (moment: UsageMoment) => number | null;
 };
 
-type Choices = Pick<Server, "figuresShownAs" | "figureChoices" | "almostFullPercent" | "disks">;
+type Choices = Pick<
+  Server,
+  "figuresShownAs" | "figureChoices" | "almostFullPercent" | "disks" | "adapters"
+>;
 
 /** What the Administrator wants to see, in the order it is shown. The uptime is not drawn. */
 export const figureList = (figures: Figures, choices: Choices): Figure[] =>
@@ -49,13 +56,14 @@ export function blockContent(figures: Figures, choices: Choices) {
   };
 }
 
-/** One, one for each GPU or disk, or none when the server does not say it. */
+/** One, one for each GPU or disk, two for each adapter, or none when the server does not say it. */
 function figuresOf(choice: FigureChoice, figures: Figures, choices: Choices): Figure[] {
   const { kind, label, hiddenDetails } = choice;
   const { processor, memory, gpus } = figures;
   const { styles } = figureOptions[kind];
   const chosenStyle = choice.shownAs ?? choices.figuresShownAs;
-  const shownAs = styles.includes(chosenStyle) ? chosenStyle : "meter";
+  const usualStyle = styles.includes("meter") ? "meter" : "number";
+  const shownAs = styles.includes(chosenStyle) ? chosenStyle : usualStyle;
   const detail = <Value>(name: FigureChoice["hiddenDetails"][number], value: Value) =>
     hiddenDetails.includes(name) ? null : value;
   const { almostFullPercent } = choices;
@@ -74,7 +82,7 @@ function figuresOf(choice: FigureChoice, figures: Figures, choices: Choices): Fi
         temperatureInCelsius: detail("temperature", processor.temperatureInCelsius),
         // Working hard for a while is what a processor is for.
         isAlmostFull: false,
-        usedAt: ({ processor }) => processor,
+        valueAt: ({ processor }) => processor,
       },
     ];
   }
@@ -87,7 +95,7 @@ function figuresOf(choice: FigureChoice, figures: Figures, choices: Choices): Fi
         usedPercent: memory.usedPercent,
         amount: detail("amount", memory.amount),
         isAlmostFull: isAlmostFull(memory.usedPercent),
-        usedAt: ({ memory }) => memory,
+        valueAt: ({ memory }) => memory,
       },
     ];
   }
@@ -101,7 +109,7 @@ function figuresOf(choice: FigureChoice, figures: Figures, choices: Choices): Fi
       memoryUsedPercent: detail("memory", gpu.memoryUsedPercent),
       temperatureInCelsius: detail("temperature", gpu.temperatureInCelsius),
       isAlmostFull: false,
-      usedAt: ({ gpus }) => gpus.find(({ id }) => id === gpu.id)?.usedPercent ?? null,
+      valueAt: ({ gpus }) => gpus.find(({ id }) => id === gpu.id)?.usedPercent ?? null,
     }));
   }
   if (kind === "disks") {
@@ -121,5 +129,34 @@ function figuresOf(choice: FigureChoice, figures: Figures, choices: Choices): Fi
       ];
     });
   }
+  if (kind === "adapters") {
+    return figures.adapters.flatMap((adapter): Figure[] => {
+      const own = choices.adapters.find(({ id }) => id === adapter.id);
+      if (own && !own.isShown) return [];
+      return directions.flatMap(({ direction, speed }) =>
+        // Null for a Visitor, who does not know that it was hidden.
+        hiddenDetails.includes(direction) || adapter[speed] === null
+          ? []
+          : {
+              ...common,
+              id: `adapter ${adapter.id} ${direction}`,
+              kind: "adapter",
+              direction,
+              name: null,
+              model: own?.name || label || adapter.name,
+              usedPercent: null,
+              bytesPerSecond: adapter[speed],
+              isAlmostFull: false,
+              valueAt: ({ adapters }) =>
+                adapters.find(({ id }) => id === adapter.id)?.[speed] ?? null,
+            },
+      );
+    });
+  }
   return [];
 }
+
+const directions = [
+  { direction: "received", speed: "receivedPerSecond" },
+  { direction: "sent", speed: "sentPerSecond" },
+] as const;

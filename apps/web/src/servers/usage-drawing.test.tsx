@@ -4,6 +4,7 @@ import { cleanup, render } from "@testing-library/react";
 import type { UsageMoment } from "@varanda/contract";
 import { afterEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "../query-client.ts";
+import type { Figure } from "./figure-list.ts";
 import { UsageDrawing } from "./usage-drawing.tsx";
 
 afterEach(() => {
@@ -16,19 +17,21 @@ const at = (seconds: number, processor: number | null): UsageMoment => ({
   processor,
   memory: null,
   gpus: [],
+  adapters: [{ id: "eth0", receivedPerSecond: processor, sentPerSecond: null }],
 });
 
-function draw(history: UsageMoment[]) {
+function draw(history: UsageMoment[], changes: Partial<Figure> = {}) {
   vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
-  const figure = {
+  const figure: Figure = {
     id: "processor",
     kind: "processor",
     name: null,
     isAlmostFull: false,
     shownAs: "history",
     usedPercent: 50,
-    usedAt: (moment: UsageMoment) => moment.processor,
-  } as const;
+    valueAt: (moment) => moment.processor,
+    ...changes,
+  };
   render(
     <QueryClientProvider client={createQueryClient()}>
       <dl>
@@ -61,6 +64,24 @@ test("a History chart says its lowest and highest to a screen reader as a senten
 
   expect(chart?.getAttribute("aria-hidden")).toBe("true");
   expect(read(summaryOf())).toBe("Lowest 12% and highest 80% in the last 5 minutes.");
+});
+
+test("a History chart of a speed is as tall as its highest column", () => {
+  const adapter: Partial<Figure> = {
+    kind: "adapter",
+    valueAt: ({ adapters }) => adapters[0]?.receivedPerSecond ?? null,
+  };
+  const heightsOf = (chart: Element | null) =>
+    [...(chart?.querySelectorAll<HTMLElement>("div > div") ?? [])].map(({ style }) => style.height);
+
+  const chart = draw([at(3, 500_000), at(13, 2_000_000)], adapter);
+  expect(heightsOf(chart)).toEqual(["25%", "100%"]);
+  expect(summaryOf()?.querySelector('[aria-hidden="true"]')?.textContent).toBe(
+    "5 min · min 500 kB/s · max 2 MB/s",
+  );
+  cleanup();
+
+  expect(heightsOf(draw([at(3, 0)], adapter))).toEqual(["0%"]);
 });
 
 test.each([

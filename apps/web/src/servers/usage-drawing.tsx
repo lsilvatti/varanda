@@ -6,8 +6,8 @@ import { historyColumns } from "./history-columns.ts";
 
 type Props = { figure: Figure; history: UsageMoment[] };
 
-/** The share in use, drawn. The number is always beside it, so only the History has more to say. */
-export function UsageDrawing({ figure: { usedPercent, usedAt, shownAs }, history }: Props) {
+/** The share in use, or the speed, drawn. The number is always beside it, so only the History has more to say. */
+export function UsageDrawing({ figure: { usedPercent, valueAt, shownAs, kind }, history }: Props) {
   const drawn = Math.min(100, usedPercent ?? 0);
   if (shownAs === "number") return null;
   if (shownAs === "ring") {
@@ -20,7 +20,9 @@ export function UsageDrawing({ figure: { usedPercent, usedAt, shownAs }, history
       </dd>
     );
   }
-  if (shownAs === "history" && usedAt) return <History history={history} usedAt={usedAt} />;
+  if (shownAs === "history" && valueAt) {
+    return <History history={history} valueAt={valueAt} isSpeed={kind === "adapter"} />;
+  }
   return (
     <dd aria-hidden="true" className="varanda-meter">
       <div style={{ width: `${drawn}%` }} />
@@ -28,19 +30,26 @@ export function UsageDrawing({ figure: { usedPercent, usedAt, shownAs }, history
   );
 }
 
-type HistoryProps = { history: UsageMoment[]; usedAt: NonNullable<Figure["usedAt"]> };
+type HistoryProps = {
+  history: UsageMoment[];
+  valueAt: NonNullable<Figure["valueAt"]>;
+  isSpeed: boolean;
+};
 
-function History({ history, usedAt }: HistoryProps) {
+function History({ history, valueAt, isSpeed }: HistoryProps) {
   const { t } = useTranslation();
   const measures = useMeasures();
-  const columns = historyColumns(history, usedAt);
-  const values = columns.map(({ usedPercent }) => usedPercent).filter((value) => value !== null);
+  const columns = historyColumns(history, valueAt);
+  const values = columns.map(({ value }) => value).filter((value) => value !== null);
+  const write = isSpeed ? measures.speed : measures.percent;
+  // A speed has no limit to be compared with, so its highest column fills the chart.
+  const full = (isSpeed && Math.max(...values)) || 100;
   const isCollecting = values.length === 0;
   const range = isCollecting
     ? null
     : {
-        lowest: measures.percent(Math.min(...values)),
-        highest: measures.percent(Math.max(...values)),
+        lowest: write(Math.min(...values)),
+        highest: write(Math.max(...values)),
         minutes: historyInMinutes,
       };
   return (
@@ -49,16 +58,14 @@ function History({ history, usedAt }: HistoryProps) {
         {isCollecting ? (
           <span>{t("server.historyCollecting", { minutes: historyInMinutes })}</span>
         ) : (
-          columns.map(({ startsAt, usedPercent }) => (
+          columns.map(({ startsAt, value }) => (
             <div
               key={startsAt}
-              title={
-                usedPercent === null
-                  ? undefined
-                  : `${measures.time(startsAt)}: ${measures.percent(usedPercent)}`
-              }
+              title={value === null ? undefined : `${measures.time(startsAt)}: ${write(value)}`}
             >
-              {usedPercent !== null && <div style={{ height: `${Math.min(100, usedPercent)}%` }} />}
+              {value !== null && (
+                <div style={{ height: `${Math.min(100, (value / full) * 100)}%` }} />
+              )}
             </div>
           ))
         )}

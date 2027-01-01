@@ -37,6 +37,7 @@ const baseServer: Server = {
   almostFullPercent: 90,
   figureChoices: usualFigureChoices,
   disks: [],
+  adapters: [],
 };
 
 const sampleFigures: Figures = {
@@ -44,6 +45,7 @@ const sampleFigures: Figures = {
   memory: { usedPercent: 50, amount: { usedBytes: 8e9, totalBytes: 16e9 } },
   gpus: [],
   disks: [],
+  adapters: [],
   uptimeInSeconds: 0,
 };
 
@@ -173,6 +175,7 @@ test("places the almostFull marker beside the figure name in ring mode", () => {
         memory: { usedPercent: 100, amount: { usedBytes: 16e9, totalBytes: 16e9 } },
         gpus: [],
         disks: [],
+        adapters: [],
         uptimeInSeconds: 60,
       },
       history: [],
@@ -206,6 +209,7 @@ test("keeps the almostFull marker inside the figure value outside ring mode", ()
         memory: { usedPercent: 93, amount: { usedBytes: 15e9, totalBytes: 16e9 } },
         gpus: [],
         disks: [],
+        adapters: [],
         uptimeInSeconds: 60,
       },
       history: [],
@@ -249,6 +253,7 @@ test("separates multiple figure detail items with a middle dot", () => {
           },
         ],
         disks: [],
+        adapters: [],
         uptimeInSeconds: 60,
       },
       history: [],

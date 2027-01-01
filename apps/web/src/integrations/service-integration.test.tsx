@@ -45,6 +45,7 @@ const baseSettings: Settings = {
   searchEngine: "google",
   opensInNewTab: false,
   temperatureUnit: "celsius",
+  sizeUnit: "automatic",
   openNetworks: [],
   trustedProxies: [],
 };

@@ -38,6 +38,7 @@ const baseServer: Server = {
   almostFullPercent: 90,
   figureChoices: usualFigureChoices,
   disks: [],
+  adapters: [],
 };
 const showing = (...kinds: FigureKind[]) =>
   usualFigureChoices.map((choice) => ({ ...choice, isShown: kinds.includes(choice.kind) }));
@@ -106,6 +107,7 @@ const online: ServerReport = {
         amount: { usedBytes: 3.72e12, totalBytes: 4e12 },
       },
     ],
+    adapters: [{ id: "eth0", name: "eth0", receivedPerSecond: 1, sentPerSecond: 2 }],
     uptimeInSeconds: null,
   },
 };
@@ -184,10 +186,10 @@ test("offers to accept an invalid certificate only where there can be one", () =
 
 test("labels each disk name visibly and says which disk it is", () => {
   renderFields({}, undefined, online);
-  openOptions("Disks");
+  const options = openOptions("Disks");
 
   const [field] = nameFields();
-  expect(screen.getByText("Display name", { selector: "label" })).toBeTruthy();
+  expect(options.getByText("Display name", { selector: "label" })).toBeTruthy();
   const described = field?.getAttribute("aria-describedby") ?? "";
   expect(document.getElementById(described)?.textContent).toBe("/mnt/films");
 });
@@ -201,12 +203,12 @@ test("shows the size and usage of a disk that answers", () => {
 
 test("keeps the saved disks editable while the server does not answer", () => {
   renderFields({ disks: savedDisks }, undefined, offline);
-  openOptions("Disks");
+  const options = openOptions("Disks");
 
   expect(screen.getByRole("checkbox", { name: "System disk" })).toBeTruthy();
   expect(screen.getByRole("checkbox", { name: "/mnt/films" })).toBeTruthy();
   expect(nameFields()).toHaveLength(1);
-  expect(screen.getByText(/server is not answering/i)).toBeTruthy();
+  expect(options.getByText(/server is not answering/i)).toBeTruthy();
 });
 
 test("names a disk that does not answer as the server is known to", () => {
@@ -334,6 +336,7 @@ test("summarizes detected resources in role=status after a successful connection
             amount: { usedBytes: 300e9, totalBytes: 1000e9 },
           },
         ],
+        adapters: [{ id: "eth0", name: "eth0", receivedPerSecond: 1, sentPerSecond: 2 }],
         uptimeInSeconds: 3600,
       },
     },
@@ -342,7 +345,9 @@ test("summarizes detected resources in role=status after a successful connection
   fireEvent.click(screen.getByRole("button", { name: "Test connection" }));
 
   const status = await screen.findByRole("status");
-  expect(status.textContent).toBe("Connected: Processor, Memory, 1 GPU, 2 disks.");
+  expect(status.textContent).toBe(
+    "Connected: Processor, Memory, 1 GPU, 2 disks, 1 network adapter.",
+  );
 });
 
 test("shows invalid-certificate error without spatial wording", async () => {
@@ -378,6 +383,7 @@ test("lists the figures in the order that was chosen", () => {
   const list = within(screen.getByRole("list", { name: "Figures, in order" }));
   expect(checkboxesOf(list)).toEqual([
     "Time since it started",
+    "Network",
     "Disks",
     "GPU",
     "Memory",
@@ -411,6 +417,37 @@ test.each([
   const history = name === "Disks" ? [] : ["History"];
   expect(optionsOf(options)).toEqual(["Follow block style", "Bar", ...history, "Ring", "Number"]);
   expect(checkboxesOf(options)).toEqual(details);
+});
+
+test("offers only the styles and directions that the network has", () => {
+  renderFields();
+  const options = openOptions("Network");
+
+  expect(optionsOf(options)).toEqual(["Follow block style", "History", "Number"]);
+  expect(checkboxesOf(options)).toEqual(["Received (RX)", "Sent (TX)"]);
+  expect(options.getByText("Test the connection to choose the adapters.")).toBeTruthy();
+});
+
+test("names and hides an adapter, and says why one may be missing", () => {
+  renderFields({}, undefined, online);
+  const options = openOptions("Network");
+  expect(options.getByText(/network_mode: host/)).toBeTruthy();
+
+  const field = options.getByRole<HTMLInputElement>("textbox", { name: "Display name" });
+  fireEvent.change(field, { target: { value: "Internet" } });
+  expect(field.value).toBe("Internet");
+  fireEvent.click(options.getByRole("checkbox", { name: "eth0" }));
+  expect(options.queryByRole("textbox", { name: "Display name" })).toBeNull();
+  expect(summaryOf("What to show")).toContain("(customized)");
+});
+
+test("keeps the saved adapters editable while the server does not answer", () => {
+  const adapters = [{ id: "eth0", name: "Internet", isShown: true }];
+  renderFields({ adapters }, undefined, offline);
+  const options = openOptions("Network");
+
+  expect(options.getByRole("checkbox", { name: "eth0" })).toBeTruthy();
+  expect(options.getByText(/server is not answering/i)).toBeTruthy();
 });
 
 test("the uptime has a place and can be hidden, but has no options", () => {
@@ -493,7 +530,14 @@ test("keeps the Test button focusable and ignores extra clicks while the connect
 
   resolveTest({
     isReachable: true,
-    figures: { processor: null, memory: null, gpus: [], disks: [], uptimeInSeconds: null },
+    figures: {
+      processor: null,
+      memory: null,
+      gpus: [],
+      disks: [],
+      adapters: [],
+      uptimeInSeconds: null,
+    },
   });
   expect(await screen.findByRole("status")).toBeTruthy();
   expect(button.getAttribute("aria-disabled")).toBeNull();

@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { formatFigureValue, formatProgressPercent } from "./format-figure.ts";
+import {
+  type FigureValue,
+  formatFigureValue as format,
+  formatProgressPercent,
+} from "./format-figure.ts";
+
+const formatFigureValue = (figure: FigureValue, language: string) =>
+  format(figure, language, "automatic");
 
 describe("formatFigureValue", () => {
   test("returns an en-dash when value is null", () => {
@@ -45,6 +52,14 @@ describe("formatFigureValue", () => {
     );
     expect(formatFigureValue({ unit: "bytes-per-second", value: 2_500_000 }, "pt")).toBe(
       "2,5 MB/s",
+    );
+  });
+
+  test("follows the unit of sizes chosen in the Settings", () => {
+    const mebibyte = 1024 ** 2;
+    expect(format({ unit: "bytes", value: mebibyte }, "en", "binary")).toBe("1\u00a0MiB");
+    expect(format({ unit: "bytes-per-second", value: mebibyte }, "en", "binary")).toBe(
+      "1\u00a0MiB/s",
     );
   });
 

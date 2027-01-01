@@ -153,6 +153,7 @@ test("the Settings say how often Integrations are asked, never more than every 1
     searchEngine: "google",
     opensInNewTab: false,
     temperatureUnit: "celsius",
+    sizeUnit: "automatic",
     openNetworks: [],
     trustedProxies: [],
   };

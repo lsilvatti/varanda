@@ -36,6 +36,7 @@ const server = (overrides: Partial<Server> = {}): Server => ({
   almostFullPercent: 90,
   figureChoices: usualFigureChoices,
   disks: [],
+  adapters: [],
   ...overrides,
 });
 
@@ -46,6 +47,7 @@ const baseSettings: Settings = {
   searchEngine: "google",
   opensInNewTab: false,
   temperatureUnit: "celsius",
+  sizeUnit: "automatic",
   openNetworks: [],
   trustedProxies: [],
 };

@@ -442,6 +442,11 @@
     grid-column-start: 1;
   }
 
+  /* What an adapter receives and sends belong together. */
+  .varanda-figure[data-direction="received"]:has(+ [data-direction="sent"]) {
+    grid-column-start: 1;
+  }
+
   /* Keep track opacity in sync with meterTrackShare in surface/surface.ts. */
   .varanda-ring {
     & circle {
@@ -592,6 +597,15 @@
         grid-area: 4 / 1;
       }
     }
+  }
+
+  /* A speed has no bar or ring, and among them it takes no more room than their numbers. */
+  .varanda-server:is([data-shown-as="meter"], [data-shown-as="ring"])
+    .varanda-figure[data-kind="adapter"]
+    .varanda-figure-value {
+    grid-row: 1;
+    grid-column: -2;
+    font-size: 1.125rem;
   }
 
   .varanda-services {

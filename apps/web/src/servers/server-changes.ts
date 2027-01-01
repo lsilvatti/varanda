@@ -13,15 +13,19 @@ export function withAddress({ address, password }: Server, changed: string): Par
   return { address: changed, password: isKept ? password : { kind: "none" } };
 }
 
-/** Remembers only the disks something was chosen for. */
-export function withDisk(
-  disks: Server["disks"],
+/** What was chosen for each disk or network adapter. */
+export type PartChoices = Server["disks"];
+
+/** Remembers only the disks or adapters something was chosen for. */
+export function withPart(
+  choices: PartChoices,
   id: string,
-  values: Partial<Server["disks"][number]>,
-) {
-  const disk = { id, name: "", isShown: true, ...disks.find((disk) => disk.id === id), ...values };
-  const others = disks.filter((disk) => disk.id !== id);
-  return disk.isShown && disk.name === "" ? others : [...others, disk];
+  values: Partial<PartChoices[number]>,
+): PartChoices {
+  const usual = { id, name: "", isShown: true };
+  const part = { ...usual, ...choices.find((choice) => choice.id === id), ...values };
+  const others = choices.filter((choice) => choice.id !== id);
+  return part.isShown && part.name === "" ? others : [...others, part];
 }
 
 export const withFigureChoice = (

@@ -99,8 +99,8 @@ const FigureItems = ({ figures, history }: FiguresProps) =>
 type FigureProps = { figure: Figure; history: UsageMoment[] };
 
 function FigureItem({ figure, history }: FigureProps) {
-  const { kind, name, shownAs, model, usedPercent, isAlmostFull, amount } = figure;
-  const { temperatureInCelsius: temperature, memoryUsedPercent: memory } = figure;
+  const { kind, direction, name, shownAs, model, usedPercent, isAlmostFull, amount } = figure;
+  const { temperatureInCelsius: temperature, memoryUsedPercent: memory, bytesPerSecond } = figure;
   const { t } = useTranslation();
   const measures = useMeasures();
   const step = kind === "memory" ? 1024 : 1000;
@@ -121,19 +121,24 @@ function FigureItem({ figure, history }: FigureProps) {
       <span className="sr-only"> ({t("server.almostFull")})</span>
     </>
   ) : null;
+  const value =
+    typeof bytesPerSecond === "number"
+      ? measures.speed(bytesPerSecond)
+      : usedPercent !== null && measures.percent(usedPercent);
   return (
     <div
       className="varanda-figure"
       data-kind={kind}
+      data-direction={direction}
       data-shown-as={shownAs}
       data-is-almost-full={isAlmostFull || undefined}
     >
       <dt className="varanda-figure-name">
-        {name ?? t(`server.figures.${kind}`)}
+        {name ?? t(`server.figures.${direction ?? kind}`)}
         {shownAs === "ring" && almostFullMark}
       </dt>
       <dd className="varanda-figure-value">
-        {usedPercent === null ? "–" : measures.percent(usedPercent)}
+        {value || "–"}
         {shownAs !== "ring" && almostFullMark}
       </dd>
       {model && <dd className="varanda-figure-model">{model}</dd>}

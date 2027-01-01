@@ -156,11 +156,12 @@ const drawsHistory = ({ figuresShownAs, figureChoices }: Server) =>
 const recent = (history: UsageMoment[], now: Date) =>
   history.filter(({ readAt }) => now.getTime() - Date.parse(readAt) < historyInMinutes * 60 * 1000);
 
-const usageOf = ({ processor, memory, gpus }: Figures, readAt: Date): UsageMoment => ({
+const usageOf = ({ processor, memory, gpus, adapters }: Figures, readAt: Date): UsageMoment => ({
   readAt: readAt.toISOString(),
   processor: processor?.usedPercent ?? null,
   memory: memory?.usedPercent ?? null,
   gpus: gpus.map(({ id, usedPercent }) => ({ id, usedPercent })),
+  adapters: adapters.map(({ name, ...speeds }) => speeds),
 });
 
 const nothingRead = { figures: null, readAt: 0, history: [], failures: 0, failingSince: null };

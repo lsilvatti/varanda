@@ -53,6 +53,7 @@ export const newServer = (): Server => ({
   almostFullPercent: usualAlmostFullPercent,
   figureChoices: usualFigureChoices,
   disks: [],
+  adapters: [],
 });
 
 export const newService = (): Service => ({

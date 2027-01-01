@@ -32,6 +32,7 @@ const baseDraft: Draft = {
   checkInterval: "60",
   opensInNewTab: false,
   temperatureUnit: "celsius",
+  sizeUnit: "automatic",
   openNetworks: { listed: [], typed: "" },
   trustedProxies: { listed: [], typed: "" },
   customCss: [],

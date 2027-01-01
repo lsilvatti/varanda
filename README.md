@@ -9,7 +9,7 @@ A homepage for your homelab: your services on one page, with their status.
 - Links to your services, organized in groups
 - Online/offline status and latency
 - Icons found by name in [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons), or your own
-- Processor, memory, GPU and disks of each server, through [Glances](https://glances.readthedocs.io)
+- Processor, memory, GPU, disks and network of each server, through [Glances](https://glances.readthedocs.io)
 - Weather of your city, from [Open-Meteo](https://open-meteo.com), without a key
 - Private by default: the page opens without a password only on the networks you list, such as home or Tailscale
 - Setup entirely in the browser

@@ -31,6 +31,10 @@ const report: ServerReport = {
       { id: "/rootfs", name: null, usedPercent: 4, amount },
       { id: "/rootfs/mnt/films", name: "/mnt/films", usedPercent: 5, amount },
     ],
+    adapters: [
+      { id: "eth0", name: "eth0", receivedPerSecond: 10, sentPerSecond: 20 },
+      { id: "wg-private", name: "wg-private", receivedPerSecond: 30, sentPerSecond: 40 },
+    ],
     uptimeInSeconds: 60,
   },
   history: [],
@@ -40,7 +44,11 @@ type Values = Partial<Omit<FigureChoice, "kind">>;
 const choicesWith = (changed: Partial<Record<FigureKind, Values>>) =>
   usualFigureChoices.map((choice) => ({ ...choice, ...changed[choice.kind] }));
 const seenWith = (changed: Partial<Record<FigureKind, Values>>, disks: Server["disks"] = []) =>
-  reportForVisitors(report, { figureChoices: choicesWith(changed), disks }).figures;
+  reportForVisitors(report, {
+    figureChoices: choicesWith(changed),
+    disks,
+    adapters: [],
+  }).figures;
 
 test.each([
   ["processor", "Ryzen"],
@@ -80,12 +88,42 @@ test("the label of the disks takes the place of where they are mounted", () => {
   expect(JSON.stringify(seen)).not.toContain("mnt");
 });
 
+test("a hidden adapter, or direction, does not reach a Visitor, nor through the history", () => {
+  const moment = { readAt: "2030-01-01T00:00:00.000Z", processor: null, memory: null, gpus: [] };
+  const measured = (report.figures?.adapters ?? []).map(({ name, ...speeds }) => speeds);
+  const withHistory: ServerReport = {
+    ...report,
+    history: [{ ...moment, adapters: measured.toReversed() }],
+  };
+  const choices = {
+    figureChoices: choicesWith({ adapters: { hiddenDetails: ["sent"] } }),
+    disks: [],
+    adapters: [
+      { id: "wg-private", name: "Tunnel", isShown: false },
+      { id: "eth0", name: "Internet", isShown: true },
+    ],
+  };
+  const speeds = { receivedPerSecond: 10, sentPerSecond: null };
+
+  const seen = reportForVisitors(withHistory, choices);
+  expect(seen.figures?.adapters).toEqual([{ id: "0", name: "Internet", ...speeds }]);
+  expect(seen.history[0]?.adapters).toEqual([{ id: "0", ...speeds }]);
+
+  const hidden = reportForVisitors(withHistory, {
+    ...choices,
+    figureChoices: choicesWith({ adapters: { isShown: false } }),
+  });
+  expect(hidden.figures?.adapters).toEqual([]);
+  expect(hidden.history[0]?.adapters).toEqual([]);
+});
+
 test("a Visitor receives the choices for what is shown, in order, and none of the others", () => {
-  const [processor, memory, gpu, disks, uptime] = choicesWith({
+  const [processor, memory, gpu, disks, adapters, uptime] = choicesWith({
     processor: { label: "Chip", shownAs: "ring", hiddenDetails: ["temperature"] },
     memory: { isShown: false, label: "Secret memory", shownAs: "number" },
     disks: { label: "Storage", shownAs: "number" },
-  }) as [FigureChoice, FigureChoice, FigureChoice, FigureChoice, FigureChoice];
+    adapters: { label: "Cable" },
+  }) as [FigureChoice, FigureChoice, FigureChoice, FigureChoice, FigureChoice, FigureChoice];
   const server: Server = {
     kind: "server",
     id: "3f2b8c1e-5d4a-4f6b-8a7c-000000000003",
@@ -101,8 +139,9 @@ test("a Visitor receives the choices for what is shown, in order, and none of th
     figuresShownAs: "meter",
     layout: "compact",
     almostFullPercent: 75,
-    figureChoices: [disks, memory, uptime, gpu, processor],
+    figureChoices: [disks, memory, uptime, gpu, processor, adapters],
     disks: [],
+    adapters: [{ id: "wg-private", name: "", isShown: false }],
   };
 
   const seen = pageForVisitors({ width: "normal", header: defaultHeader, blocks: [server] });
@@ -113,7 +152,7 @@ test("a Visitor receives the choices for what is shown, in order, and none of th
       url: "https://nas.local",
       layout: "compact",
       almostFullPercent: 75,
-      figureChoices: [{ ...disks, label: "" }, uptime, gpu, processor],
+      figureChoices: [{ ...disks, label: "" }, uptime, gpu, processor, { ...adapters, label: "" }],
     },
   ]);
   expect(visitorPageSchema.parse(seen)).toEqual(seen);

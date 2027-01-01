@@ -1,7 +1,7 @@
 import { type Language, maximumIntegrationFigures, type Service, textIn } from "@varanda/contract";
 import { useTranslation } from "react-i18next";
 import { LoadingText } from "../components/index.ts";
-import { formatFigureValue } from "./format-figure.ts";
+import { useMeasures } from "../use-measures.ts";
 import { IntegrationRows } from "./integration-rows.tsx";
 import { useIntegrationReport } from "./use-integration-report.ts";
 
@@ -17,6 +17,7 @@ type Props = {
  */
 export function ServiceIntegration({ service, isSaved = true }: Props) {
   const { t, i18n } = useTranslation();
+  const measures = useMeasures();
   const result = useIntegrationReport(service, isSaved);
 
   if (!isSaved) {
@@ -56,9 +57,7 @@ export function ServiceIntegration({ service, isSaved = true }: Props) {
               <dt className="varanda-service-figure-name">
                 {textIn(figure.description, baseLanguage)}
               </dt>
-              <dd className="varanda-service-figure-value">
-                {formatFigureValue(figure, language)}
-              </dd>
+              <dd className="varanda-service-figure-value">{measures.figure(figure)}</dd>
             </div>
           ))}
         </dl>

@@ -49,8 +49,8 @@ export function createGlances({ timeoutInMilliseconds = 5_000 } = {}): ReadFigur
       const memory = memorySchema.safeParse(await get(target, api, "mem"));
       if (!memory.success) continue;
       knownApis.set(target.address, api);
-      const [processor, quicklook, gpus, disks, sensors, uptime] = await Promise.all(
-        ["cpu", "quicklook", "gpu", "fs", "sensors", "uptime"].map((plugin) =>
+      const [processor, quicklook, gpus, disks, network, sensors, uptime] = await Promise.all(
+        ["cpu", "quicklook", "gpu", "fs", "network", "sensors", "uptime"].map((plugin) =>
           get(target, api, plugin),
         ),
       );
@@ -73,6 +73,7 @@ export function createGlances({ timeoutInMilliseconds = 5_000 } = {}): ReadFigur
           temperatureInCelsius: temperature,
         })),
         disks: toDisks(listOf(fileSystemSchema, disks)),
+        adapters: toAdapters(listOf(adapterSchema, network)),
         uptimeInSeconds: toSeconds(uptime),
       };
     }
@@ -122,6 +123,15 @@ const fileSystemSchema = z.object({
   used: amount,
   percent: amount,
 });
+/** In version 5 "bytes_recv" is already a speed. In version 4 it is a count, beside the speed. */
+const adapterSchema = z.object({
+  interface_name: z.string().min(1),
+  bytes_recv: amount,
+  bytes_sent: amount,
+  bytes_recv_rate_per_sec: optionalAmount,
+  bytes_sent_rate_per_sec: optionalAmount,
+  is_up: z.boolean().catch(true),
+});
 const sensorSchema = z.object({ label: z.string(), value: z.number(), unit: z.string() });
 
 /** Version 5 wraps every list. What is not in the expected form is left out. */
@@ -154,6 +164,23 @@ function toDisks(fileSystems: z.infer<typeof fileSystemSchema>[]): Figures["disk
 
 /** The shortest path is the one that shows the whole disk. */
 const preference = (path: string) => path.length + (insideContainer.test(path) ? 10_000 : 0);
+
+/**
+ * What a server uses to talk to itself, and what containers and virtual machines are plugged into.
+ * They come and go, and repeat what passes through the real adapters.
+ */
+const internalAdapter =
+  /^(lo\d*$|loopback|veth|docker\d|br-[0-9a-f]{12}$|virbr|vnet|tap|fwbr|fwln|fwpr|cali|cni|flannel)/i;
+
+const toAdapters = (adapters: z.infer<typeof adapterSchema>[]): Figures["adapters"] =>
+  adapters
+    .filter(({ interface_name, is_up }) => is_up && !internalAdapter.test(interface_name))
+    .map((adapter) => ({
+      id: adapter.interface_name,
+      name: adapter.interface_name,
+      receivedPerSecond: adapter.bytes_recv_rate_per_sec ?? adapter.bytes_recv,
+      sentPerSecond: adapter.bytes_sent_rate_per_sec ?? adapter.bytes_sent,
+    }));
 
 /** Of the whole processor when there is one, or of its first core. */
 function processorTemperature(answer: unknown) {

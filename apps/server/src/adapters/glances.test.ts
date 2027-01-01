@@ -27,6 +27,26 @@ const sensors = [
   { label: "Core 0", value: 60, unit: "C" },
   { label: "Package id 0", value: 62, unit: "C" },
 ];
+const adapterNames = ["lo", "eth0", "docker0", "br-0123456789ab", "vetha6a3e81", "br-lan"];
+/** The speed has another name in each version, and in version 4 "bytes_recv" is a count. */
+const networkInVersion5 = {
+  data: [
+    ...adapterNames.map((interface_name) => ({
+      interface_name,
+      bytes_recv: 1_500.5,
+      bytes_sent: 0,
+      is_up: true,
+    })),
+    { interface_name: "eth1", bytes_recv: 0, bytes_sent: 0, is_up: false },
+  ],
+};
+const networkInVersion4 = adapterNames.map((interface_name) => ({
+  interface_name,
+  bytes_recv: 12_004,
+  bytes_sent: 0,
+  bytes_recv_rate_per_sec: 1_500.5,
+  bytes_sent_rate_per_sec: 0,
+}));
 const memory = { percent: 50, used: 8, total: 16 };
 const inVersion5: Record<string, unknown> = {
   "/api/5/mem": memory,
@@ -34,6 +54,7 @@ const inVersion5: Record<string, unknown> = {
   "/api/5/quicklook": { cpu_name: "Intel(R) Core(TM) i5-8500T CPU @ 2.10GHz" },
   "/api/5/gpu": { data: [gpu] },
   "/api/5/fs": { data: disks },
+  "/api/5/network": networkInVersion5,
   "/api/5/sensors": { data: sensors },
   "/api/5/uptime": { seconds: 93_784 },
 };
@@ -43,6 +64,7 @@ const inVersion4: Record<string, unknown> = {
   "/api/4/quicklook": { cpu_name: "Intel(R) Core(TM) i5-8500T CPU @ 2.10GHz" },
   "/api/4/gpu": [gpu],
   "/api/4/fs": disks,
+  "/api/4/network": networkInVersion4,
   "/api/4/sensors": sensors,
   "/api/4/uptime": "1 day, 2:03:04",
 };
@@ -115,20 +137,24 @@ test.each([
           amount: { usedBytes: 1e12, totalBytes: 4e12 },
         },
       ],
+      adapters: [
+        { id: "eth0", name: "eth0", receivedPerSecond: 1_500.5, sentPerSecond: 0 },
+        { id: "br-lan", name: "br-lan", receivedPerSecond: 1_500.5, sentPerSecond: 0 },
+      ],
       uptimeInSeconds: 93_784,
     },
   });
   // From then on it knows which version answers there.
   paths = [];
   await read(target);
-  expect(paths).toHaveLength(7);
+  expect(paths).toHaveLength(8);
 });
 
 test("leaves out what a server does not say", async () => {
   answers = { "/api/5/mem": memory };
   expect(await read(target)).toMatchObject({
     isReachable: true,
-    figures: { processor: null, gpus: [], disks: [], uptimeInSeconds: null },
+    figures: { processor: null, gpus: [], disks: [], adapters: [], uptimeInSeconds: null },
   });
 });
 

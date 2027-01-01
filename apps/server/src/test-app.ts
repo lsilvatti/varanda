@@ -72,6 +72,9 @@ const fakeGlances: ReadFigures = async ({ password }) =>
               amount: { usedBytes: 2, totalBytes: 100 },
             },
           ],
+          adapters: [
+            { id: "private-eth0", name: "private-eth0", receivedPerSecond: 5, sentPerSecond: 6 },
+          ],
           uptimeInSeconds: 60,
         },
       }

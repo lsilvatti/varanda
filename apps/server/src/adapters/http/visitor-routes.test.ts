@@ -93,6 +93,7 @@ const server = (name: string): Server => ({
     { id: "/rootfs", name: "private-disk", isShown: false },
     { id: "/mnt/films", name: "Films", isShown: true },
   ],
+  adapters: [{ id: "private-eth0", name: "private-cable", isShown: false }],
 });
 const [media, nas] = [group("media"), server("nas")];
 const city = { name: "Santos", region: null, country: null, latitude: -23.96, longitude: -46.33 };
@@ -146,6 +147,7 @@ test("a Visitor receives the Page, and nothing private", async () => {
     memory: null,
     gpus: [],
     disks: [{ id: "0", name: "Films", usedPercent: 2, amount: { usedBytes: 2, totalBytes: 100 } }],
+    adapters: [],
     uptimeInSeconds: null,
   });
   expect(report.history).toMatchObject([{ processor: 12, memory: null }]);

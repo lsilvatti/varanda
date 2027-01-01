@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   type Export,
   exportFormat,
+  type FigureChoice,
   groupsOf,
   integrationsSchema,
   mapSecrets,
@@ -23,12 +24,35 @@ const format3 = readFormat(3);
 const format4 = readFormat(4);
 const format5 = readFormat(5);
 const format6 = readFormat(6);
-const example: Export = readFormat(7);
+const format7 = readFormat(7);
+const example: Export = readFormat(8);
 
 type OlderFile = Omit<Export, "page" | "settings" | "integrations"> & {
   page: { blocks: { services?: object[] }[] };
   settings: object;
 };
+
+/** The network came in format 8, hidden and before the uptime. */
+const hiddenAdapters = usualFigureChoices
+  .filter(({ kind }) => kind === "adapters")
+  .map((choice) => ({ ...choice, isShown: false }));
+const withAdapters = (block: object) => {
+  if (!("figureChoices" in block)) return block;
+  const figureChoices = block.figureChoices as FigureChoice[];
+  const uptime = figureChoices.findIndex(({ kind }) => kind === "uptime");
+  return {
+    ...block,
+    figureChoices: figureChoices.toSpliced(uptime, 0, ...hiddenAdapters),
+    adapters: [],
+  };
+};
+const upgraded = (file: Export) => ({
+  ...file,
+  format: exportFormat,
+  page: { ...file.page, blocks: file.page.blocks.map(withAdapters) },
+  settings: { ...file.settings, sizeUnit: "automatic" },
+  images: expect.any(Array),
+});
 
 /** What an Import fills in, for a file that did not have it yet. */
 const withIntegrations = <File extends OlderFile>(file: File) => ({
@@ -41,10 +65,10 @@ const withIntegrations = <File extends OlderFile>(file: File) => ({
             ...block,
             services: block.services.map((service) => ({ ...service, integration: null })),
           }
-        : block,
+        : withAdapters(block),
     ),
   },
-  settings: { ...file.settings, integrationIntervalInSeconds: 30 },
+  settings: { ...file.settings, integrationIntervalInSeconds: 30, sizeUnit: "automatic" },
 });
 
 let context: ReturnType<typeof createTestApp>;
@@ -70,7 +94,7 @@ const withServerChoices = (page: { blocks: { kind: string; hiddenFigures?: strin
     expect(hiddenFigures).toEqual(["uptime"]);
     const figureChoices = usualFigureChoices.map((choice) => ({
       ...choice,
-      isShown: choice.kind !== "uptime",
+      isShown: choice.kind !== "uptime" && choice.kind !== "adapters",
     }));
     return {
       ...block,
@@ -79,6 +103,7 @@ const withServerChoices = (page: { blocks: { kind: string; hiddenFigures?: strin
       figureChoices,
       layout: "grid",
       almostFullPercent: 90,
+      adapters: [],
     };
   }),
 });
@@ -162,7 +187,7 @@ test("an Export of format 5 still imports, and its Integrations have no login", 
       (integration) => integration && { ...integration, credentials: {} },
     ),
   );
-  expect(exported.settings).toEqual(format5.settings);
+  expect(exported.settings).toEqual(upgraded(format5).settings);
 });
 
 test("an Export of format 6 still imports, and brings no Integrations of its own", async () => {
@@ -170,12 +195,13 @@ test("an Export of format 6 still imports, and brings no Integrations of its own
   await importFile(format6).expect(200, { integrations: 0 });
 
   const exported = await readExport();
-  expect(exported).toMatchObject({
-    ...format6,
-    format: exportFormat,
-    integrations: [],
-    images: expect.any(Array),
-  });
+  expect(exported).toMatchObject({ ...upgraded(format6), integrations: [] });
+});
+
+test("an Export of format 7 still imports, and its servers do not show the network", async () => {
+  await importFile(format7).expect(200, { integrations: 2 });
+
+  expect(await readExport()).toMatchObject(upgraded(format7));
 });
 
 test("the Administrator's own Integrations come back with the Services that use them", async () => {

@@ -1,15 +1,19 @@
-import type { IntegrationUnit } from "@varanda/contract";
+import type { IntegrationUnit, SizeUnit } from "@varanda/contract";
+import { formatBytes } from "../format-bytes.ts";
 
-type FigureValue =
+export type FigureValue =
   | { unit: "text"; value: string | null }
   | { unit: Exclude<IntegrationUnit, "text">; value: number | null };
 
-const byteUnits = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte", "petabyte"] as const;
 const secondUnit = ["second", 1] as const;
 const durationUnits = [["day", 86_400], ["hour", 3_600], ["minute", 60], secondUnit] as const;
 
 /** Formats one figure of an Integration, or an en-dash when it has no current value. */
-export function formatFigureValue(figure: FigureValue, language: string): string {
+export function formatFigureValue(
+  figure: FigureValue,
+  language: string,
+  sizeUnit: SizeUnit,
+): string {
   if (figure.value === null) return "–";
   if (figure.unit === "text") return figure.value;
 
@@ -24,9 +28,9 @@ export function formatFigureValue(figure: FigureValue, language: string): string
     case "fraction":
       return formatPercent(figure.value * 100, write);
     case "bytes":
-      return formatBytes(figure.value, false, write);
+      return formatBytes(figure.value, { sizeUnit }, write);
     case "bytes-per-second":
-      return formatBytes(figure.value, true, write);
+      return formatBytes(figure.value, { sizeUnit, isPerSecond: true }, write);
     case "duration":
       return formatDuration(figure.value, write);
   }
@@ -46,24 +50,6 @@ type Writer = (value: number, options: Intl.NumberFormatOptions) => string;
 function formatPercent(value: number, write: Writer) {
   const shown = value < 100 ? Math.min(value, 99) : value;
   return write(shown / 100, { style: "percent", maximumFractionDigits: shown < 10 ? 1 : 0 });
-}
-
-function formatBytes(value: number, perSecond: boolean, write: Writer) {
-  const magnitude = Math.abs(value);
-  const power =
-    magnitude > 0
-      ? Math.min(
-          byteUnits.length - 1,
-          Math.max(0, Math.floor(Math.log(magnitude) / Math.log(1000))),
-        )
-      : 0;
-  const amount = value / 1000 ** power;
-  const baseUnit = byteUnits[power] ?? "byte";
-  return write(amount, {
-    style: "unit",
-    unit: perSecond ? `${baseUnit}-per-second` : baseUnit,
-    maximumFractionDigits: Math.abs(amount) < 10 ? 1 : 0,
-  });
 }
 
 function formatDuration(seconds: number, write: Writer) {

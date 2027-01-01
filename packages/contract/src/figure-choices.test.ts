@@ -25,6 +25,7 @@ const server: Server = {
   almostFullPercent: 90,
   figureChoices: usualFigureChoices,
   disks: [],
+  adapters: [],
 };
 const withChoice = (kind: FigureChoice["kind"], values: Partial<FigureChoice>) => ({
   ...server,
@@ -48,6 +49,10 @@ test.each<[string, FigureChoice["kind"], Partial<FigureChoice>, boolean]>([
   ["a History of the processor", "processor", { shownAs: "history" }, true],
   ["a History of the disks", "disks", { shownAs: "history" }, false],
   ["a ring for the disks", "disks", { shownAs: "ring" }, true],
+  ["a History of the network", "adapters", { shownAs: "history" }, true],
+  ["a bar for the network", "adapters", { shownAs: "meter" }, false],
+  ["only what the network sends", "adapters", { hiddenDetails: ["received"] }, true],
+  ["what a processor sends", "processor", { hiddenDetails: ["sent"] }, false],
   ["a style for the uptime", "uptime", { shownAs: "ring" }, false],
   ["a label for the uptime", "uptime", { label: "Awake" }, false],
   ["the temperature of a GPU", "gpu", { hiddenDetails: ["model", "temperature", "memory"] }, true],
@@ -91,6 +96,7 @@ const {
   figureChoices: _,
   layout: _layout,
   almostFullPercent: _percent,
+  adapters: _adapters,
   ...older
 } = server;
 /** As it was before figures had choices of their own. */
@@ -148,13 +154,16 @@ const choicesAfter = (file: unknown) => {
 };
 
 test.each([1, 2, 3])("an Export of format %i keeps what its servers showed", (format) => {
-  expect(choicesAfter(olderExport(format, []))).toEqual(usualFigureChoices);
+  expect(choicesAfter(olderExport(format, []))).toEqual(
+    // The network came later, and does not appear by itself on a Page that was finished.
+    usualFigureChoices.map((choice) => ({ ...choice, isShown: choice.kind !== "adapters" })),
+  );
 
   const choices = choicesAfter(olderExport(format, ["memory", "temperature", "uptime"]));
   expect(choices).toEqual(
     figureKinds.map((kind) => ({
       kind,
-      isShown: kind !== "memory" && kind !== "uptime",
+      isShown: kind !== "memory" && kind !== "uptime" && kind !== "adapters",
       label: "",
       shownAs: null,
       hiddenDetails: kind === "processor" || kind === "gpu" ? ["temperature"] : [],

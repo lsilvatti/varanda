@@ -7,6 +7,7 @@ import { type Ref, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, ErrorText, Icon, SelectField } from "../components/index.ts";
 import { MoveButtons } from "../page/move-buttons.tsx";
+import { useMeasures } from "../use-measures.ts";
 import { useReorder } from "../use-reorder.ts";
 import { asCode, CheckedInput, CheckedTextArea } from "./checked-text.tsx";
 import { type DefinitionFieldsProps, useWritten, withRow } from "./connection-fields.tsx";
@@ -26,7 +27,8 @@ type Props = DefinitionFieldsProps & {
 
 /** What the Integration reads, in the order in which a Banner shows it. */
 export function FigureDrafts({ draft, onChange, problemAt, missing, addRef, preview }: Props) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const measures = useMeasures();
   const written = useWritten();
   const helpId = useId();
   const missingId = useId();
@@ -102,7 +104,7 @@ export function FigureDrafts({ draft, onChange, problemAt, missing, addRef, prev
               action && `figure ${action} ${figure.id}`,
             );
           const feedback = figure.expression.trim()
-            ? figureFeedbackOf(preview, figure.id, i18n.language)
+            ? figureFeedbackOf(preview, figure.id, measures.figure)
             : undefined;
           const feedbackId = feedback ? `${feedbackBaseId}-${figure.id}` : undefined;
           return (

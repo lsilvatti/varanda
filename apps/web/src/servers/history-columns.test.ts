@@ -8,11 +8,11 @@ const at = (second: number, processor: number | null): UsageMoment => ({
   processor,
   memory: null,
   gpus: [],
+  adapters: [],
 });
 const columnsOf = (...history: UsageMoment[]) =>
   historyColumns(history, ({ processor }) => processor);
-const values = (columns: ReturnType<typeof columnsOf>) =>
-  columns.map(({ usedPercent }) => usedPercent);
+const values = (columns: ReturnType<typeof columnsOf>) => columns.map(({ value }) => value);
 
 test("averages each stretch of time, and keeps the empty ones", () => {
   const columns = columnsOf(at(0, 10), at(5, 20), at(10, null), at(31, 40));

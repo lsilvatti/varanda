@@ -4,7 +4,7 @@ const columnInMilliseconds = 10_000;
 const columnCount = (historyInMinutes * 60_000) / columnInMilliseconds;
 
 /** Null where nothing was asked, or nothing answered. */
-export type HistoryColumn = { startsAt: number; usedPercent: number | null };
+export type HistoryColumn = { startsAt: number; value: number | null };
 
 /**
  * The averages of equal stretches of time, up to the last reading. They start at round times, so a
@@ -12,7 +12,7 @@ export type HistoryColumn = { startsAt: number; usedPercent: number | null };
  */
 export function historyColumns(
   history: UsageMoment[],
-  usedAt: (moment: UsageMoment) => number | null,
+  valueAt: (moment: UsageMoment) => number | null,
 ): HistoryColumn[] {
   const columnOf = ({ readAt }: UsageMoment) =>
     Math.floor(Date.parse(readAt) / columnInMilliseconds);
@@ -22,12 +22,12 @@ export function historyColumns(
     const column = columnOf(last) - columnCount + 1 + index;
     const values = history
       .filter((moment) => columnOf(moment) === column)
-      .map(usedAt)
+      .map(valueAt)
       .filter((value) => value !== null);
     const total = values.reduce((sum, value) => sum + value, 0);
     return {
       startsAt: column * columnInMilliseconds,
-      usedPercent: values.length > 0 ? total / values.length : null,
+      value: values.length > 0 ? total / values.length : null,
     };
   });
 }

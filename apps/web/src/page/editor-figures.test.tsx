@@ -48,8 +48,8 @@ const order = () =>
     .getAllByRole("button", { name: /^Move .*(?<!earlier|later)$/ })
     .map((grip) => grip.getAttribute("aria-label")?.replace("Move ", ""));
 
-const usual = ["Processor", "Memory", "GPU", "Disks", "Time since it started"];
-const memoryFirst = ["Memory", "Processor", "GPU", "Disks", "Time since it started"];
+const usual = ["Processor", "Memory", "GPU", "Disks", "Network", "Time since it started"];
+const memoryFirst = ["Memory", "Processor", "GPU", "Disks", "Network", "Time since it started"];
 
 test("moves a figure with its buttons or the arrow keys, and says where it went", () => {
   expect(order()).toEqual(usual);
@@ -89,7 +89,14 @@ test("moves a figure by dragging, which is undone as one move", () => {
   drag(rows[1]);
   drag(rows[2]);
   fireEvent.pointerUp(window);
-  expect(order()).toEqual(["Memory", "GPU", "Processor", "Disks", "Time since it started"]);
+  expect(order()).toEqual([
+    "Memory",
+    "GPU",
+    "Processor",
+    "Disks",
+    "Network",
+    "Time since it started",
+  ]);
 
   undo();
   expect(order()).toEqual(usual);

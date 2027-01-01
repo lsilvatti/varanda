@@ -73,13 +73,13 @@ test("a figure of one server is moved, but not past the ends", () => {
     page.blocks.map(
       (block) => block.kind === "server" && block.figureChoices.map(({ kind }) => kind),
     );
-  const usual = ["processor", "memory", "gpu", "disks", "uptime"];
+  const usual = ["processor", "memory", "gpu", "disks", "adapters", "uptime"];
 
   expect(kinds(withFigureMoved(both, nas.id, "disks", 0))).toEqual([
-    ["disks", "processor", "memory", "gpu", "uptime"],
+    ["disks", "processor", "memory", "gpu", "adapters", "uptime"],
     usual,
   ]);
-  expect(withFigureMoved(both, nas.id, "uptime", 5)).toBe(both);
+  expect(withFigureMoved(both, nas.id, "uptime", 6)).toBe(both);
   expect(withFigureMoved(both, nas.id, "processor", -1)).toBe(both);
   expect(withFigureMoved(both, nas.id, "processor", 0)).toBe(both);
 });

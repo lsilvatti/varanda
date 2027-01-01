@@ -17,6 +17,7 @@ const figures: Figures = {
     { id: "/", name: null, usedPercent: 90, ...disk },
     { id: "/films", name: "/films", usedPercent: 40, ...disk },
   ],
+  adapters: [{ id: "eth0", name: "eth0", receivedPerSecond: 10, sentPerSecond: 20 }],
   uptimeInSeconds: 1,
 };
 const everything: Parameters<typeof figureList>[1] = {
@@ -24,6 +25,7 @@ const everything: Parameters<typeof figureList>[1] = {
   figureChoices: usualFigureChoices,
   almostFullPercent: 90,
   disks: [],
+  adapters: [],
 };
 type Changes = Partial<Record<FigureKind, Partial<FigureChoice>>>;
 const choicesWith = (changes: Changes) =>
@@ -39,6 +41,8 @@ test("shows everything until something is hidden", () => {
     "gpu 0",
     "disk /",
     "disk /films",
+    "adapter eth0 received",
+    "adapter eth0 sent",
   ]);
   const chosen = figureList(figures, {
     ...everything,
@@ -46,6 +50,7 @@ test("shows everything until something is hidden", () => {
       processor: { hiddenDetails: ["temperature"] },
       memory: { isShown: false },
       gpu: { isShown: false },
+      adapters: { isShown: false },
     }),
     disks: [
       { id: "/", name: "", isShown: false },
@@ -101,7 +106,15 @@ test("follows the order that was chosen, with the GPUs and the disks together", 
     ...everything,
     figureChoices: usualFigureChoices.toReversed(),
   });
-  expect(idsOf(list)).toEqual(["disk /", "disk /films", "gpu 0", "memory", "processor"]);
+  expect(idsOf(list)).toEqual([
+    "adapter eth0 received",
+    "adapter eth0 sent",
+    "disk /",
+    "disk /films",
+    "gpu 0",
+    "memory",
+    "processor",
+  ]);
 });
 
 test("follows the style of the Block, except where a figure has its own", () => {
@@ -118,6 +131,8 @@ test("follows the style of the Block, except where a figure has its own", () => 
     ["gpu 0", "ring"],
     ["disk /", "ring"],
     ["disk /films", "ring"],
+    ["adapter eth0 received", "number"],
+    ["adapter eth0 sent", "number"],
   ]);
   // Disks have no history.
   expect(stylesOf("history", {})).toContainEqual(["disk /", "meter"]);
@@ -132,6 +147,7 @@ test("a label takes the place of the usual name, but not of the name of a disk",
       memory: { label: "RAM" },
       gpu: { label: "Graphics" },
       disks: { label: "Storage" },
+      adapters: { isShown: false },
     }),
     disks: [{ id: "/films", name: "Films", isShown: true }],
   });
@@ -159,15 +175,24 @@ test("the uptime stands between the figures where it was put", () => {
     const { above, uptimeInSeconds, below } = blockContent(value, { ...everything, figureChoices });
     return [idsOf(above), uptimeInSeconds, idsOf(below)];
   };
-  const all = ["processor", "memory", "gpu 0", "disk /", "disk /films"];
-  const [processor, memory, card, disks, uptime] = usualFigureChoices as [
+  const all = [
+    "processor",
+    "memory",
+    "gpu 0",
+    "disk /",
+    "disk /films",
+    "adapter eth0 received",
+    "adapter eth0 sent",
+  ];
+  const [processor, memory, card, disks, adapters, uptime] = usualFigureChoices as [
+    FigureChoice,
     FigureChoice,
     FigureChoice,
     FigureChoice,
     FigureChoice,
     FigureChoice,
   ];
-  const second = [processor, uptime, memory, card, disks];
+  const second = [processor, uptime, memory, card, disks, adapters];
 
   expect(contentWith(usualFigureChoices)).toEqual([all, 1, []]);
   expect(contentWith(second)).toEqual([["processor"], 1, all.slice(1)]);
@@ -175,4 +200,39 @@ test("the uptime stands between the figures where it was put", () => {
   expect(contentWith(second, { ...figures, uptimeInSeconds: null })).toEqual([all, null, []]);
   const hidden = second.map((choice) => ({ ...choice, isShown: choice !== uptime }));
   expect(contentWith(hidden)).toEqual([all, null, []]);
+});
+
+test("an adapter has a speed for each direction, under the name that was chosen", () => {
+  const adapters = (changes: Partial<FigureChoice>, own: typeof everything.adapters = []) =>
+    figureList(figures, {
+      ...everything,
+      figureChoices: choicesWith({ adapters: changes }),
+      adapters: own,
+    })
+      .filter(({ kind }) => kind === "adapter")
+      .map(({ direction, model, bytesPerSecond }) => [direction, model, bytesPerSecond]);
+
+  expect(adapters({})).toEqual([
+    ["received", "eth0", 10],
+    ["sent", "eth0", 20],
+  ]);
+  expect(adapters({ label: "Cable", hiddenDetails: ["sent"] })).toEqual([
+    ["received", "Cable", 10],
+  ]);
+  expect(adapters({ label: "Cable" }, [{ id: "eth0", name: "Internet", isShown: true }])).toEqual([
+    ["received", "Internet", 10],
+    ["sent", "Internet", 20],
+  ]);
+  expect(adapters({}, [{ id: "eth0", name: "", isShown: false }])).toEqual([]);
+});
+
+test("an adapter is a number where the Block has a bar or a ring", () => {
+  const styleIn = (figuresShownAs: typeof everything.figuresShownAs) =>
+    figureList(figures, { ...everything, figuresShownAs }).at(-1)?.shownAs;
+  expect((["meter", "ring", "number", "history"] as const).map(styleIn)).toEqual([
+    "number",
+    "number",
+    "number",
+    "history",
+  ]);
 });

@@ -60,6 +60,7 @@ export function ServerFields(props: Props) {
   const isShownCustomized =
     hasFigureChoices(figureChoices) ||
     server.disks.length > 0 ||
+    server.adapters.length > 0 ||
     almostFullPercent !== usualAlmostFullPercent;
   const hasAuth = Boolean(username) || password.kind !== "none";
   return (
@@ -302,6 +303,7 @@ function connectionSummary(figures: Figures, t: ReturnType<typeof useTranslation
     figures.memory && t("server.kinds.memory"),
     figures.gpus.length > 0 && t("server.gpuCount", { count: figures.gpus.length }),
     figures.disks.length > 0 && t("server.diskCount", { count: figures.disks.length }),
+    figures.adapters.length > 0 && t("server.adapterCount", { count: figures.adapters.length }),
   ].filter(Boolean);
   if (resources.length === 0) return t("server.connected");
   return t("server.connectedSummary", { resources: resources.join(", ") });

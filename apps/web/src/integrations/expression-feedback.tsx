@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ErrorText } from "../components/index.ts";
 import type { DefinitionDraft } from "./definition-draft.ts";
-import { formatFigureValue, formatProgressPercent } from "./format-figure.ts";
+import { type FigureValue, formatProgressPercent } from "./format-figure.ts";
 
 /** Said to whoever writes the Integration, and not to whoever only uses it. */
 const failuresOfWriting = [
@@ -30,18 +30,18 @@ export function FailureText({ reason }: { reason: IntegrationFailure }) {
 export type FieldFeedback =
   { value: string; error?: undefined } | { value?: undefined; error: IntegrationFailure };
 
-/** Live evaluation feedback for one figure's expression, formatted for the active locale. */
+/** Live evaluation feedback for one figure's expression, written as on the Page. */
 export function figureFeedbackOf(
   preview: IntegrationPreview | undefined,
   figureId: string,
-  language: string,
+  write: (figure: FigureValue) => string,
 ): FieldFeedback | undefined {
   if (!preview || preview.failure) return undefined;
   const error = preview.figureFailures[figureId];
   if (error) return { error };
   const figure = preview.figures.find((item) => item.id === figureId);
   if (!figure) return undefined;
-  return { value: formatFigureValue(figure, language) };
+  return { value: write(figure) };
 }
 
 /** Live evaluation feedback for one list expression field, using the evaluated rows. */

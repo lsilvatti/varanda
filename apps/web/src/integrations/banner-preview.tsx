@@ -1,10 +1,10 @@
 import type { IntegrationPreview } from "@varanda/contract";
 import { useTranslation } from "react-i18next";
 import { HelpText } from "../components/index.ts";
+import { useMeasures } from "../use-measures.ts";
 import { useWritten } from "./connection-fields.tsx";
 import type { DefinitionDraft } from "./definition-draft.ts";
 import { FailureText } from "./expression-feedback.tsx";
-import { formatFigureValue } from "./format-figure.ts";
 import { IntegrationRows } from "./integration-rows.tsx";
 
 type Props = {
@@ -17,7 +17,8 @@ type Props = {
  * figures, progress rows and "+ N more" before saving.
  */
 export function BannerPreview({ draft, preview }: Props) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const measures = useMeasures();
   const written = useWritten();
   const { figures, figureFailures, list, listFailure, failure } = preview;
 
@@ -73,9 +74,7 @@ export function BannerPreview({ draft, preview }: Props) {
                   {shownFigures.map((figure) => (
                     <div key={figure.id} className="varanda-service-figure">
                       <dt className="varanda-service-figure-name">{figure.label}</dt>
-                      <dd className="varanda-service-figure-value">
-                        {formatFigureValue(figure, i18n.language)}
-                      </dd>
+                      <dd className="varanda-service-figure-value">{measures.figure(figure)}</dd>
                     </div>
                   ))}
                 </dl>

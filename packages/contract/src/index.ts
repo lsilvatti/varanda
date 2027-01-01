@@ -181,7 +181,7 @@ export const headerSchema = z.object({
 export const pageWidthSchema = z.enum(["normal", "wide", "full"]);
 
 /** What a Block of a server can show. */
-export const figureKinds = ["processor", "memory", "gpu", "disks", "uptime"] as const;
+export const figureKinds = ["processor", "memory", "gpu", "disks", "adapters", "uptime"] as const;
 
 /** How the share in use is drawn. */
 export const figureStyles = ["meter", "history", "ring", "number"] as const;
@@ -195,7 +195,7 @@ export const maximumAlmostFullPercent = 99;
 export const usualAlmostFullPercent = 90;
 
 /** What a figure says besides the share in use. The memory is that of a GPU. */
-const figureDetails = ["model", "temperature", "memory", "amount"] as const;
+const figureDetails = ["model", "temperature", "memory", "amount", "received", "sent"] as const;
 
 type FigureOptions = {
   styles: readonly (typeof figureStyles)[number][];
@@ -209,6 +209,8 @@ export const figureOptions: Record<(typeof figureKinds)[number], FigureOptions> 
   gpu: { styles: figureStyles, details: ["model", "temperature", "memory"] },
   // Without a history, because a disk hardly changes in minutes.
   disks: { styles: ["meter", "ring", "number"], details: ["amount"] },
+  // Without a bar or a ring, because a speed is not a share of anything.
+  adapters: { styles: ["history", "number"], details: ["received", "sent"] },
   // A sentence, with nothing to draw or to name.
   uptime: { styles: [], details: [] },
 };
@@ -235,6 +237,17 @@ const figureChoiceSchema = z
     );
   });
 
+/** Of each disk or network adapter, by what the server calls it. */
+const partChoicesSchema = z
+  .array(
+    z.object({
+      id: z.string().min(1).max(500),
+      name: z.string().trim().max(100),
+      isShown: z.boolean(),
+    }),
+  )
+  .max(200);
+
 export const serverSchema = z.object({
   kind: z.literal("server"),
   ...blockFields,
@@ -254,15 +267,9 @@ export const serverSchema = z.object({
   /** One for each kind, in the order they are shown. Those that are hidden keep their place. */
   figureChoices: z.array(figureChoiceSchema).length(figureKinds.length).refine(areOfDifferentKinds),
   /** Only those the Administrator named or hid. The others are shown as they come. */
-  disks: z
-    .array(
-      z.object({
-        id: z.string().min(1).max(500),
-        name: z.string().trim().max(100),
-        isShown: z.boolean(),
-      }),
-    )
-    .max(200),
+  disks: partChoicesSchema,
+  /** The same for the network adapters. */
+  adapters: partChoicesSchema,
 });
 
 /** Something with a place and a width of its own on the Page. */
@@ -328,13 +335,15 @@ export const visitorPageSchema = z.object({
         figureChoices: z
           .array(
             figureChoiceSchema.refine(
-              // The name of a disk is already applied to the figures they receive.
-              ({ kind, isShown, label }) => isShown && (kind !== "disks" || label === ""),
+              // The name of a disk or an adapter is already applied to the figures they receive.
+              ({ kind, isShown, label }) =>
+                isShown && ((kind !== "disks" && kind !== "adapters") || label === ""),
             ),
           )
           .refine(areOfDifferentKinds),
         // Already applied too.
         disks: z.tuple([]),
+        adapters: z.tuple([]),
       }),
     ]),
   ),
@@ -358,6 +367,8 @@ export const statusesSchema = z.object({
 
 const usageSchema = z.number().min(0);
 const temperatureSchema = z.number().nullable();
+/** In bytes. Null for a Visitor when the Administrator hides it. */
+const speedSchema = z.number().min(0).nullable();
 
 /** Null for a Visitor when the Administrator hides it. */
 const amountSchema = z.object({ usedBytes: z.number(), totalBytes: z.number() }).nullable();
@@ -392,17 +403,29 @@ export const figuresSchema = z.object({
       amount: amountSchema,
     }),
   ),
+  /** Of the network. */
+  adapters: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      receivedPerSecond: speedSchema,
+      sentPerSecond: speedSchema,
+    }),
+  ),
   uptimeInSeconds: z.number().nullable(),
 });
 
 export const historyInMinutes = 5;
 
-/** The share in use at one moment. */
+/** The share in use, and the speed of the network, at one moment. */
 export const usageMomentSchema = z.object({
   readAt: z.iso.datetime(),
   processor: usageSchema.nullable(),
   memory: usageSchema.nullable(),
   gpus: z.array(z.object({ id: z.string(), usedPercent: usageSchema.nullable() })),
+  adapters: z.array(
+    z.object({ id: z.string(), receivedPerSecond: speedSchema, sentPerSecond: speedSchema }),
+  ),
 });
 
 export const serverReportSchema = z.object({
@@ -524,6 +547,11 @@ export const weatherRequestSchema = z.object({
 export const weatherSchema = z.object({ forecast: forecastSchema.nullable() });
 
 export const temperatureUnits = ["celsius", "fahrenheit"] as const;
+/**
+ * Whether sizes and speeds grow in steps of 1000 (MB) or of 1024 (MiB). When automatic, memory is
+ * counted as it is made and everything else as it is sold.
+ */
+export const sizeUnits = ["automatic", "decimal", "binary"] as const;
 
 /** One address, or a range such as 192.168.1.0/24. */
 export const networkSchema = z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]);
@@ -542,6 +570,7 @@ export const settingsSchema = z.object({
   opensInNewTab: z.boolean(),
   /** For every temperature Varanda shows. */
   temperatureUnit: z.enum(temperatureUnits),
+  sizeUnit: z.enum(sizeUnits),
   /** From where Visitors see the Page without logging in. */
   openNetworks: networksSchema,
   /** Those that may tell on behalf of whom they ask. Anyone else who does so has to log in. */
@@ -678,7 +707,7 @@ export const iconRequestSchema = z.object({ name: z.string().min(1).max(200) });
 export const storedIconSchema = z.object({ imageIds: z.array(idSchema).min(1).max(2) });
 
 /** Raise it whenever the Configuration changes. See docs/development.md. */
-export const exportFormat = 7;
+export const exportFormat = 8;
 export const maximumExportBytes = 200 * 1024 * 1024;
 
 /** The whole Configuration in one file, without any password or key. */
@@ -739,7 +768,37 @@ function upgradeExport(file: unknown, format: number | undefined): unknown {
   const integrated = format < 5 ? withoutIntegrations(chosen) : chosen;
   const loggedIn = format === 5 ? withoutCredentials(integrated) : integrated;
   // Format 7 added the Integrations of the Administrator.
-  return { ...loggedIn, integrations: [], format: exportFormat };
+  const owned = format < 7 ? { ...loggedIn, integrations: [] } : loggedIn;
+  return { ...withoutAdapters(owned), format: exportFormat };
+}
+
+/**
+ * Format 8 added the network adapters, hidden so that a Page stays as it was, and the unit of
+ * sizes. They go before the uptime, as in the migration of the database.
+ */
+function withoutAdapters(file: Record<string, unknown>) {
+  const page = isRecord(file.page) ? file.page : null;
+  const settings = isRecord(file.settings) ? file.settings : null;
+  if (!page || !settings || !Array.isArray(page.blocks)) return file;
+  const hidden = usualFigureChoices
+    .filter(({ kind }) => kind === "adapters")
+    .map((choice) => ({ ...choice, isShown: false }));
+  const blocks = page.blocks.map((block) => {
+    if (!isRecord(block) || block.kind !== "server" || !Array.isArray(block.figureChoices)) {
+      return block;
+    }
+    const uptime = block.figureChoices.findIndex(
+      (choice) => isRecord(choice) && choice.kind === "uptime",
+    );
+    const place = uptime < 0 ? block.figureChoices.length : uptime;
+    const figureChoices = block.figureChoices.toSpliced(place, 0, ...hidden);
+    return { ...block, figureChoices, adapters: [] };
+  });
+  return {
+    ...file,
+    page: { ...page, blocks },
+    settings: { ...settings, sizeUnit: "automatic" },
+  };
 }
 
 /** Format 2 gave each element of the Page a Surface of its own, and an image a way to fill. */
@@ -768,7 +827,8 @@ function withElementSurfaces(file: Record<string, unknown>) {
   return { ...file, appearance: { ...appearance, themes } };
 }
 
-const olderHiddenFiguresSchema = z.array(z.enum([...figureKinds, "temperature"]));
+const olderFigureKinds = figureKinds.filter((kind) => kind !== "adapters");
+const olderHiddenFiguresSchema = z.array(z.enum([...olderFigureKinds, "temperature"]));
 
 /**
  * Format 4 gave each figure choices of its own. Before, some were hidden, or all temperatures. It
@@ -784,12 +844,12 @@ function withServerChoices(file: Record<string, unknown>) {
     const { data: hidden } = olderHiddenFiguresSchema.safeParse(hiddenFigures);
     if (!hidden) return block;
     const hiddenDetails = hidden.includes("temperature") ? (["temperature"] as const) : [];
-    const figureChoices = usualFigureChoices.map((choice) => ({
-      ...choice,
-      isShown: !hidden.includes(choice.kind),
-      hiddenDetails: hiddenDetails.filter((detail) =>
-        figureOptions[choice.kind].details.includes(detail),
-      ),
+    const figureChoices = olderFigureKinds.map((kind) => ({
+      kind,
+      isShown: !hidden.includes(kind),
+      label: "",
+      shownAs: null,
+      hiddenDetails: hiddenDetails.filter((detail) => figureOptions[kind].details.includes(detail)),
     }));
     return {
       ...rest,
@@ -982,6 +1042,7 @@ export type City = z.infer<typeof citySchema>;
 export type Forecast = z.infer<typeof forecastSchema>;
 export type WeatherCondition = (typeof weatherConditions)[number];
 export type TemperatureUnit = (typeof temperatureUnits)[number];
+export type SizeUnit = (typeof sizeUnits)[number];
 export type Settings = z.infer<typeof settingsSchema>;
 export type ThemeRequest = z.infer<typeof themeRequestSchema>;
 export type Theme = z.infer<typeof themeSchema>;

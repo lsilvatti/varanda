@@ -118,11 +118,14 @@ test("a server keeps showing what it did before its figures had choices of their
   after.$client.close();
   const choices = new Map(servers.map(({ id, figureChoices }) => [id, figureChoices]));
 
-  expect(choices.get("untouched")).toEqual(usualFigureChoices);
+  // The network came later, and does not appear by itself on a Page that was finished.
+  expect(choices.get("untouched")).toEqual(
+    usualFigureChoices.map((choice) => ({ ...choice, isShown: choice.kind !== "adapters" })),
+  );
   expect(choices.get("chosen")).toEqual(
     usualFigureChoices.map((choice) => ({
       ...choice,
-      isShown: choice.kind !== "gpu" && choice.kind !== "uptime",
+      isShown: !["gpu", "uptime", "adapters"].includes(choice.kind),
       hiddenDetails: ["processor", "gpu"].includes(choice.kind) ? ["temperature"] : [],
     })),
   );

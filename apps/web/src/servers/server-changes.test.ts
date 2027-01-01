@@ -5,8 +5,8 @@ import {
   hasFigureChoices,
   withAddress,
   withDetail,
-  withDisk,
   withFigureChoice,
+  withPart,
 } from "./server-changes.ts";
 
 const server = {
@@ -24,11 +24,11 @@ test("a stored password is given up for another address, and one just typed is n
 });
 
 test("remembers a disk only while something is chosen for it", () => {
-  const named = withDisk([], "/films", { name: "Films" });
+  const named = withPart([], "/films", { name: "Films" });
   expect(named).toEqual([{ id: "/films", name: "Films", isShown: true }]);
-  const hidden = withDisk(named, "/films", { isShown: false, name: "" });
+  const hidden = withPart(named, "/films", { isShown: false, name: "" });
   expect(hidden).toEqual([{ id: "/films", name: "", isShown: false }]);
-  expect(withDisk(hidden, "/films", { isShown: true })).toEqual([]);
+  expect(withPart(hidden, "/films", { isShown: true })).toEqual([]);
 });
 
 test("changes the choices for one figure without affecting the others", () => {
