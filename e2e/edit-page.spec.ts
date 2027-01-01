@@ -39,15 +39,23 @@ test("the Administrator builds the page and opens Services from it", async ({ pa
   await page.keyboard.type("Media");
   await expect(page.getByRole("region", { name: "Media" })).toBeVisible();
   await page.getByRole("button", { name: "Add Block" }).click();
+  const catalog = page.getByRole("dialog");
+  await catalog.getByRole("button", { name: /Service Group/ }).click();
+  await expect(catalog.getByLabel("Group name")).toBeFocused();
   await page.keyboard.type("Network");
+  await catalog.getByRole("button", { name: "Add Group" }).click();
+  await expect(catalog).toHaveCount(0);
 
   const panel = page.locator(".varanda-editor-panel");
   for (const name of ["Plex", "Jellyfin", "Router"]) {
     await page.getByRole("button", { name: "Add Service to Media" }).click();
-    await expect(panel.getByLabel("Name")).toBeFocused();
+    await catalog.getByRole("button", { name: /Plain Service/ }).click();
+    await expect(catalog.getByLabel("Name")).toBeFocused();
     await page.keyboard.type(name);
-    await panel.getByLabel("Link").fill(`http://localhost:3100/api/health?${name}`);
-    await page.keyboard.press("Enter");
+    await catalog.getByLabel("Link").fill(`http://localhost:3100/api/health?${name}`);
+    await catalog.getByRole("button", { name: "Add Service" }).click();
+    await expect(panel).toBeVisible();
+    await panel.getByRole("button", { name: "Done" }).click();
     await expect(panel).toHaveCount(0);
   }
 
@@ -160,13 +168,15 @@ test("the Administrator builds the page and opens Services from it", async ({ pa
   await page.keyboard.press("Escape");
 
   // Something unfinished is pointed out instead of saved.
-  await page.getByRole("button", { name: "Add Service to Network" }).click();
+  await page.getByRole("button", { name: "Edit Network" }).click();
+  await panel.getByLabel("Group name").fill("");
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(panel.getByLabel("Name")).toBeFocused();
-  await expect(panel.getByLabel("Name")).toHaveValue("");
-  await panel.getByRole("button", { name: "Delete Service" }).click();
+  await expect(panel.getByLabel("Group name")).toBeFocused();
+  await expect(panel.getByLabel("Group name")).toHaveValue("");
+  await panel.getByLabel("Group name").fill("Network");
+  await panel.getByRole("button", { name: "Done" }).click();
 
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("searchbox")).toBeVisible();

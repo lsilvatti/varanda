@@ -11,6 +11,13 @@ import { newGroup, newServer, newService } from "./page-changes.ts";
 
 window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
 Element.prototype.scrollIntoView ??= () => {};
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function () {
+  this.open = false;
+  this.dispatchEvent(new Event("close"));
+};
 
 afterEach(() => {
   cleanup();
@@ -60,26 +67,42 @@ const nameError = "Enter a name.";
 const addressError =
   "Enter an address that starts with http:// or https://, such as http://192.168.1.20:8096.";
 
+const openPlainServiceDialog = () => {
+  press("Add Service to Media");
+  fireEvent.click(screen.getByRole("button", { name: /Plain Service/ }));
+};
+const dialog = () => within(screen.getByRole("dialog"));
+const dialogErrors = () => dialog().queryAllByRole("alert");
+const dialogErrorOf = (label: string) => {
+  const field = dialog().getByLabelText(label);
+  if (field.getAttribute("aria-invalid") !== "true") return undefined;
+  const ids = field.getAttribute("aria-describedby")?.split(" ") ?? [];
+  return dialogErrors().find(({ id }) => ids.includes(id))?.textContent;
+};
+
 test("a new Service shows what is missing only in a field that was left", () => {
   showEditor(mediaWith({ name: "Plex", url: "http://plex" }));
-  press("Add Service to Media");
-  expect(errors()).toEqual([]);
+  openPlainServiceDialog();
+  expect(dialogErrors()).toEqual([]);
 
-  leave("Name");
-  expect(errorOf("Name")).toBe(nameError);
-  expect(errorOf("Link")).toBeUndefined();
+  act(() => {
+    dialog().getByLabelText("Name").focus();
+    dialog().getByLabelText("Name").blur();
+  });
+  expect(dialogErrorOf("Name")).toBe(nameError);
+  expect(dialogErrorOf("Link")).toBeUndefined();
 
-  type("Name", "Jellyfin");
-  expect(errors()).toEqual([]);
+  fireEvent.change(dialog().getByLabelText("Name"), { target: { value: "Jellyfin" } });
+  expect(dialogErrors()).toEqual([]);
 });
 
 test("switching to another window does not count as leaving the field", () => {
   showEditor(mediaWith({ name: "Plex", url: "http://plex" }));
-  press("Add Service to Media");
+  openPlainServiceDialog();
 
   // The field keeps the focus inside its document.
-  fireEvent.blur(panel().getByLabelText("Name"));
-  expect(errors()).toEqual([]);
+  fireEvent.blur(dialog().getByLabelText("Name"));
+  expect(dialogErrors()).toEqual([]);
 });
 
 test("the error of an address stays until it is corrected", () => {
@@ -105,8 +128,9 @@ test("the error of an address stays until it is corrected", () => {
 
 test("Save opens the first incomplete item, with its errors, and focuses the first invalid field", () => {
   showEditor(mediaWith({ name: "Plex", url: "" }));
-  press("Add Block");
-  press("Close");
+  press("Edit Media");
+  type("Group name", "Movies");
+  press("Done");
   press("Save");
 
   expect(screen.getByRole("form", { name: "Plex" })).toBeTruthy();
@@ -116,8 +140,8 @@ test("Save opens the first incomplete item, with its errors, and focuses the fir
 });
 
 test("Enter in an incomplete panel shows its errors instead of closing it", () => {
-  showEditor(mediaWith({ name: "Plex", url: "http://plex" }));
-  press("Add Service to Media");
+  showEditor(mediaWith({ name: "", url: "" }));
+  press("Edit New Service");
 
   const form = screen.getByRole<HTMLFormElement>("form");
   // Or the browser would show its own message.
@@ -145,7 +169,7 @@ test("the connection test says why it is not available until there is an address
   showEditor({ ...samplePage, blocks: [{ ...newServer(), name: "NAS" }] });
   press("Edit NAS");
   const hint = "Fill in the address of Glances to test the connection.";
-  const button = panel().getByRole<HTMLButtonElement>("button", { name: "Test the connection" });
+  const button = panel().getByRole<HTMLButtonElement>("button", { name: "Test connection" });
 
   expect(button.disabled).toBe(true);
   expect(button.getAttribute("aria-describedby")).toBe(panel().getByText(hint).id);

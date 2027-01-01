@@ -88,7 +88,7 @@ async function typeAddress(value: string) {
 }
 
 async function testConnection(answerTest: () => void) {
-  fireEvent.click(screen.getByRole("button", { name: "Test the connection" }));
+  fireEvent.click(screen.getByRole("button", { name: "Test connection" }));
   await wait();
   answerTest();
   await wait();
@@ -137,7 +137,7 @@ test("editing again drops what was found, and Undo to the saved connection resum
 test("a test answered after more typing is not shown for the new address", async () => {
   const { answerTest } = await openServer();
   await typeAddress(newAddress);
-  fireEvent.click(screen.getByRole("button", { name: "Test the connection" }));
+  fireEvent.click(screen.getByRole("button", { name: "Test connection" }));
   await wait();
   await typeAddress("http://192.168.1.30:61208");
 

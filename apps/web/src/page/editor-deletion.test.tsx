@@ -11,6 +11,13 @@ import { newGroup, newServer, newService } from "./page-changes.ts";
 
 window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
 Element.prototype.scrollIntoView ??= () => {};
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function () {
+  this.open = false;
+  this.dispatchEvent(new Event("close"));
+};
 
 afterEach(() => {
   cleanup();
@@ -84,10 +91,20 @@ test("names the deleted Group or server, also one that has no name yet", () => {
   remove("Network", "Delete Group");
   expect(status().textContent).toContain("Deleted Network");
 
-  press("Add Block");
-  fireEvent.click(screen.getByRole("radio", { name: "Server" }));
+  press("Edit NAS");
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "" } });
   press("Delete server");
   expect(status().textContent).toContain("Deleted New server");
+});
+
+test("connects Delete Group help text with aria-describedby when the Group has Services", () => {
+  showEditor();
+  press("Edit Media");
+
+  const deleteButton = button("Delete Group");
+  expect(deleteButton.disabled).toBe(true);
+  const helpId = deleteButton.getAttribute("aria-describedby") ?? "";
+  expect(document.getElementById(helpId)?.textContent).toBe("Only an empty Group can be deleted.");
 });
 
 test("the status goes away by itself, but not while it is focused or hovered", () => {

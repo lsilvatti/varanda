@@ -13,23 +13,24 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Edit page" }).click();
   await page.getByRole("button", { name: "Add Block" }).click();
-
-  const panel = page.locator(".varanda-editor-panel");
-  await expect(panel.getByLabel("Group name")).toBeFocused();
-  await panel.getByRole("radio", { name: "Server" }).check();
-  const server = page.getByRole("region", { name: "NAS" });
-  await panel.getByLabel("Name").fill("NAS");
-  await panel.getByLabel("Link (optional)").fill("https://nas.example.com");
-  await expect(server.getByRole("link", { name: "NAS" })).toHaveCount(0);
-  await panel.getByLabel("Glances address").fill(glances.address);
-  await panel.getByRole("button", { name: "Test the connection" }).click();
-  await expect(panel.getByRole("alert")).toHaveText("Glances refused the user or the password.");
-  await panel.getByText("Glances authentication").click();
-  await panel.getByLabel("Password", { exact: true }).fill("secret");
-  await panel.getByRole("button", { name: "Test the connection" }).click();
-  await expect(panel.getByRole("status")).toHaveText(
+  const catalog = page.getByRole("dialog");
+  await catalog.getByRole("button", { name: /Server \(Glances\)/ }).click();
+  await catalog.getByLabel("Name").fill("NAS");
+  await catalog.getByLabel("Glances address").fill(glances.address);
+  await catalog.getByRole("button", { name: "Test connection" }).click();
+  await expect(catalog.getByRole("alert")).toHaveText("Glances refused the user or the password.");
+  await catalog.getByText("Glances authentication").click();
+  await catalog.getByLabel("Password", { exact: true }).fill("secret");
+  await catalog.getByRole("button", { name: "Test connection" }).click();
+  await expect(catalog.getByRole("status")).toHaveText(
     "Connected: Processor, Memory, 1 GPU, 2 disks.",
   );
+  await catalog.getByRole("button", { name: "Add Server" }).click();
+
+  const panel = page.locator(".varanda-editor-panel");
+  const server = page.getByRole("region", { name: "NAS" });
+  await panel.getByLabel("Link (optional)").fill("https://nas.example.com");
+  await expect(server.getByRole("link", { name: "NAS" })).toHaveCount(0);
   await expect(server.getByText("23%")).toBeVisible();
 
   // Just added, so it is the last Block.
@@ -99,15 +100,17 @@ test("Server ring figures stay readable at 200% text on narrow screens", async (
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Edit page" }).click();
     await page.getByRole("button", { name: "Add Block" }).click();
+    const catalog = page.getByRole("dialog");
+    await catalog.getByRole("button", { name: /Server \(Glances\)/ }).click();
+    await catalog.getByLabel("Name").fill("Ring host");
+    await catalog.getByLabel("Glances address").fill(glances.address);
+    await catalog.getByText("Glances authentication").click();
+    await catalog.getByLabel("Password", { exact: true }).fill("secret");
+    await catalog.getByRole("button", { name: "Test connection" }).click();
+    await catalog.getByRole("button", { name: "Add Server" }).click();
 
     const panel = page.locator(".varanda-editor-panel");
-    await panel.getByRole("radio", { name: "Server" }).check();
     const server = page.getByRole("region", { name: "Ring host" });
-    await panel.getByLabel("Name").fill("Ring host");
-    await panel.getByLabel("Glances address").fill(glances.address);
-    await panel.getByText("Glances authentication").click();
-    await panel.getByLabel("Password", { exact: true }).fill("secret");
-    await panel.getByRole("button", { name: "Test the connection" }).click();
     await expect(server.getByText("23%")).toBeVisible();
     await panel.getByRole("radio", { name: "Ring" }).check();
     await page.getByRole("button", { name: "Save" }).click();
@@ -248,15 +251,17 @@ test("long disk paths wrap inside the Server editor panel without widening it", 
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Edit page" }).click();
     await page.getByRole("button", { name: "Add Block" }).click();
+    const catalog = page.getByRole("dialog");
+    await catalog.getByRole("button", { name: /Server \(Glances\)/ }).click();
+    await catalog.getByLabel("Name").fill("Long disk host");
+    await catalog.getByLabel("Glances address").fill(glances.address);
+    await catalog.getByText("Glances authentication").click();
+    await catalog.getByLabel("Password", { exact: true }).fill("secret");
+    await catalog.getByRole("button", { name: "Test connection" }).click();
+    await expect(catalog.getByRole("status")).toContainText("2 disks");
+    await catalog.getByRole("button", { name: "Add Server" }).click();
 
     const panel = page.locator(".varanda-editor-panel");
-    await panel.getByRole("radio", { name: "Server" }).check();
-    await panel.getByLabel("Name").fill("Long disk host");
-    await panel.getByLabel("Glances address").fill(glances.address);
-    await panel.getByText("Glances authentication").click();
-    await panel.getByLabel("Password", { exact: true }).fill("secret");
-    await panel.getByRole("button", { name: "Test the connection" }).click();
-    await expect(panel.getByRole("status")).toContainText("2 disks");
 
     await panel.getByText("What to show").click();
     await panel.getByRole("button", { name: "Options for Disks" }).click();
@@ -342,11 +347,13 @@ test("figure row buttons stay inside the Server panel at 320px with 200% text", 
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Edit page" }).click();
     await page.getByRole("button", { name: "Add Block" }).click();
+    const catalog = page.getByRole("dialog");
+    await catalog.getByRole("button", { name: /Server \(Glances\)/ }).click();
+    await catalog.getByLabel("Name").fill("Zoom host");
+    await catalog.getByLabel("Glances address").fill(glances.address);
+    await catalog.getByRole("button", { name: "Add Server" }).click();
 
     const panel = page.locator(".varanda-editor-panel");
-    await panel.getByRole("radio", { name: "Server" }).check();
-    await panel.getByLabel("Name").fill("Zoom host");
-    await panel.getByLabel("Glances address").fill(glances.address);
     await panel.getByText("What to show").click();
 
     const measure = () =>

@@ -51,7 +51,10 @@ export function IconField({ service, onChange }: Props) {
           {t("icon.useSuggestion", { name: titleOf(suggestion) })}
         </Button>
       )}
-      <Disclosure label={t("icon.title")}>
+      <Disclosure
+        label={t("icon.title")}
+        mark={icon || hasIconBackground ? t("server.customized") : undefined}
+      >
         <InputField
           type="search"
           {...ownUndo}

@@ -374,7 +374,7 @@ test("tests at an address with a key of its own, and shows the answers and what 
       },
     },
   );
-  press("Test");
+  press("Test connection");
   expect(screen.getByRole("alert").textContent).toContain("Enter an address");
   expect(sent).toEqual([]);
 
@@ -382,7 +382,7 @@ test("tests at an address with a key of its own, and shows the answers and what 
   type("Test key", "a-secret");
   type("Shelf (test value)", "3");
   fireEvent.click(screen.getByLabelText(/^Accept an invalid certificate/));
-  press("Test");
+  press("Test connection");
   expect(await screen.findByText("1,250")).toBeTruthy();
   expect(screen.getByRole("alert").textContent).toContain("There is no such value");
   expect(item(/^count 1250/)).toBeTruthy();
@@ -411,17 +411,17 @@ test("tests with pasted JSON, before there is a name, an address or a key", asyn
   choose("Answers come from", "Pasted JSON");
   expect(screen.queryByLabelText("Test address")).toBeNull();
 
-  press("Test");
+  press("Test connection");
   expect(screen.getByRole("alert").textContent).toContain("Paste the answer");
   type("Answer of data", '{ "count": ');
   expect(screen.getByRole("alert").textContent).toContain("not complete JSON");
-  press("Test");
+  press("Test connection");
   expect(sent).toEqual([]);
 
   type("Answer of data", '{ "count": 3 }');
   openTab("Figures");
   type("Expression", "data.count");
-  press("Test");
+  press("Test connection");
   expect(await screen.findByText("Banner preview")).toBeTruthy();
   expect(sent).toEqual([
     {
@@ -529,7 +529,7 @@ test("the answers of a test have the same tree as pasted ones", async () => {
   );
   type("Test address", "http://nas:8080");
   type("Shelf (test value)", "3");
-  press("Test");
+  press("Test connection");
   await screen.findByRole("tree", { name: "Fields in the answer of books" });
   chooseItem(/^count 12/);
   openTab("Figures");
@@ -753,7 +753,7 @@ test("does not fall back to stale figures or disabled list in Banner preview aft
   type("Rows", "books.items");
   type("Title", "title");
   type("Test address", "http://nas:8080");
-  press("Test");
+  press("Test connection");
 
   await waitFor(() => {
     const banner = document.querySelector(".varanda-integration-reading");

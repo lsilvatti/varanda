@@ -10,7 +10,10 @@ async function editNewGroup(page: Page, name: string) {
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Edit page" }).click();
   await page.getByRole("button", { name: "Add Block" }).click();
+  const catalog = page.getByRole("dialog");
+  await catalog.getByRole("button", { name: /Service Group/ }).click();
   await page.keyboard.type(name);
+  await catalog.getByRole("button", { name: "Add Group" }).click();
   await page.keyboard.press("Escape");
 }
 

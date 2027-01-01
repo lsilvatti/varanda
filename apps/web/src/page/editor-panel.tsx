@@ -26,12 +26,15 @@ type Props = {
   opens: boolean;
   onSettle: () => void;
   onClose: () => void;
+  /** Optional footer kept in sight at the bottom of the panel (e.g. Delete + Done). */
+  footer?: ReactNode;
   children: ReactNode;
 };
 
 /** Beside what is being edited and never over it. Below it on a phone. Give it a key per subject. */
 export function EditorPanel(props: Props) {
-  const { title, subjectId, isIncomplete, complaints, startsInField, opens, children } = props;
+  const { title, subjectId, isIncomplete, complaints, startsInField, opens, footer, children } =
+    props;
   const { onComplain, onSettle, onClose } = props;
   const { t } = useTranslation();
   const form = useRef<HTMLFormElement>(null);
@@ -72,7 +75,12 @@ export function EditorPanel(props: Props) {
     form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [complaints]);
 
-  const onKeyDown = useEffectEvent(({ key }: KeyboardEvent) => key === "Escape" && onClose());
+  const onKeyDown = useEffectEvent(({ key }: KeyboardEvent) => {
+    if (key !== "Escape") return;
+    // Let an open modal dialog (such as the catalog) handle Escape on its own.
+    if (document.querySelector("dialog[open]")) return;
+    onClose();
+  });
   useEffect(() => {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -147,8 +155,15 @@ export function EditorPanel(props: Props) {
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto scroll-py-3 px-5 pt-4 pb-5">
         <IsComplaining value={complaints > 0}>{children}</IsComplaining>
       </div>
-      {/* Without one, browsers ignore Enter in a form with several fields. */}
-      <button type="submit" hidden />
+      {footer ? (
+        <div className="varanda-editor-panel-footer">{footer}</div>
+      ) : (
+        <div className="varanda-editor-panel-footer justify-end">
+          <Button type="submit" variant="primary">
+            {t("actions.done")}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

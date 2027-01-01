@@ -10,6 +10,13 @@ import { createQueryClient } from "./query-client.ts";
 
 // Missing from the test environment.
 Element.prototype.scrollIntoView = () => {};
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function () {
+  this.open = false;
+  this.dispatchEvent(new Event("close"));
+};
 window.matchMedia ??= () =>
   Object.assign(new EventTarget(), { matches: false }) as unknown as MediaQueryList;
 
@@ -146,7 +153,9 @@ test("returns to login when the session ends while the page is open", async () =
   // Hidden, because the test environment does not open popovers.
   fireEvent.click(await screen.findByRole("link", { name: "Edit page", hidden: true }));
   fireEvent.click(screen.getByRole("button", { name: "Add Block" }));
+  fireEvent.click(screen.getByRole("button", { name: /Service Group/ }));
   fireEvent.change(screen.getByLabelText("Group name"), { target: { value: "Media" } });
+  fireEvent.click(screen.getByRole("button", { name: "Add Group" }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
   expect(await screen.findByLabelText("Password")).toBeTruthy();

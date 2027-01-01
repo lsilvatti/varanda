@@ -652,7 +652,7 @@
     overflow: auto;
     padding: 0.25rem;
     border: 1px solid var(--varanda-line);
-    border-radius: var(--varanda-radius);
+    border-radius: var(--varanda-control-radius);
     font-size: 0.875rem;
 
     & [role="group"] {

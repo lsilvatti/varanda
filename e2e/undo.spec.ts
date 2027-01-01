@@ -13,11 +13,17 @@ test("undoing in a search box leaves the Page alone", async ({ page }) => {
   const panel = page.locator(".varanda-editor-panel");
   const announced = page.getByRole("status").filter({ hasText: /^Change (undone|redone)$/ });
 
+  const catalog = page.getByRole("dialog");
   await page.getByRole("button", { name: "Add Block" }).click();
+  await catalog.getByRole("button", { name: /Service Group/ }).click();
   await page.keyboard.type("Undone");
+  await catalog.getByRole("button", { name: "Add Group" }).click();
   const group = page.getByRole("region", { name: "Undone" });
   await page.getByRole("button", { name: "Add Service to Undone" }).click();
+  await catalog.getByRole("button", { name: /Plain Service/ }).click();
   await page.keyboard.type("Vault");
+  await catalog.getByLabel("Link").fill("http://localhost:3100/api/health");
+  await catalog.getByRole("button", { name: "Add Service" }).click();
   await panel.getByText("Icon", { exact: true }).click();
 
   /** The browser undoes the text of the box, even when it has nothing left of its own to undo. */
@@ -38,11 +44,12 @@ test("undoing in a search box leaves the Page alone", async ({ page }) => {
   await undoesOnlyTextOf("Search the collection");
 
   // Elsewhere the shortcuts undo the Page, and say so.
+  await panel.getByLabel("Name", { exact: true }).fill("Vaulted");
   await panel.getByLabel("Name", { exact: true }).press("Control+z");
-  await expect(group.locator(".varanda-service-name")).not.toHaveText("Vault");
+  await expect(group.locator(".varanda-service-name")).toHaveText("Vault");
   await expect(announced).toHaveText("Change undone");
   await page.keyboard.press("Control+y");
-  await expect(group.locator(".varanda-service-name")).toHaveText("Vault");
+  await expect(group.locator(".varanda-service-name")).toHaveText("Vaulted");
   await expect(announced).toHaveText("Change redone");
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(announced).toHaveText("Change undone");
@@ -56,7 +63,10 @@ test("the City search has its own undo too", async ({ page }) => {
   await page.getByRole("link", { name: "Edit page" }).click();
   const panel = page.locator(".varanda-editor-panel");
   await page.getByRole("button", { name: "Add Block" }).click();
+  const catalog = page.getByRole("dialog");
+  await catalog.getByRole("button", { name: /Service Group/ }).click();
   await page.keyboard.type("Kept");
+  await catalog.getByRole("button", { name: "Add Group" }).click();
   await page.getByRole("button", { name: "Header", exact: true }).click();
   await panel.getByRole("checkbox", { name: "Weather" }).click();
 

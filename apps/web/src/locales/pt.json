@@ -90,10 +90,61 @@
     "kinds": {
       "group": "Grupo",
       "server": "Servidor"
+    },
+    "positionAndWidth": "Posição e largura",
+    "catalog": {
+      "title": "Adicionar bloco",
+      "titleForGroup": "Adicionar serviço a {{group}}",
+      "titleSwap": "Escolher integração",
+      "step": "Passo {{current}} de {{total}}",
+      "back": "Voltar",
+      "searchLabel": "Buscar",
+      "searchPlaceholder": "Buscar por nome ou categoria",
+      "clearSearch": "Limpar busca",
+      "noMatch": "Nenhuma opção encontrada para “{{query}}”.",
+      "noMatchHelp": "Você pode criar uma integração personalizada ou importar um arquivo de integração em Configurações.",
+      "settingsHint": "Crie ou importe integrações em <settings>Configurações</settings>.",
+      "categories": {
+        "structure": "Estrutura",
+        "basic": "Básico",
+        "media": "Mídia e jogos",
+        "downloads": "Automação e downloads",
+        "network": "Rede e infraestrutura",
+        "own": "Suas integrações"
+      },
+      "defaultGroups": {
+        "media": "Mídia",
+        "downloads": "Mídia",
+        "network": "Rede",
+        "own": "Serviços"
+      },
+      "groupName": "Grupo de serviços",
+      "groupDescription": "Organiza links, mosaicos e banners na grade",
+      "serverName": "Servidor (Glances)",
+      "serverDescription": "Processador, memória, GPUs, discos e tempo ligado via Glances",
+      "plainServiceName": "Serviço simples",
+      "plainServiceDescription": "Link com ícone e verificação opcional de status online",
+      "noneName": "Nenhuma (remover integração)",
+      "noneDescription": "Mantém o serviço como link com verificação opcional de status",
+      "listSummary": "lista",
+      "configure": "Configurar {{name}}",
+      "prefilledHelp": "Nome e ícone seguem {{name}} automaticamente. Você pode renomear.",
+      "targetGroup": "Grupo",
+      "createNewGroup": "+ Criar novo grupo…",
+      "newGroupName": "Nome do novo grupo",
+      "firstGroupHelp": "Ainda não há grupos na página, então este serviço será criado dentro deste novo grupo.",
+      "advancedConnection": "Opções de conexão avançadas",
+      "addGroup": "Adicionar grupo",
+      "addServer": "Adicionar servidor",
+      "addService": "Adicionar serviço",
+      "addToPage": "Adicionar à página",
+      "addToGroup": "Adicionar a {{group}}"
     }
   },
   "group": {
     "name": "Nome do grupo",
+    "serviceCount_one": "{{count}} serviço",
+    "serviceCount_other": "{{count}} serviços",
     "deleteHelp": "Só é possível excluir um grupo vazio.",
     "width": "Largura",
     "widthHelp": "Vale em telas largas. Telas menores empilham ou alargam os blocos.",
@@ -117,6 +168,10 @@
   "service": {
     "add": "Adicionar serviço",
     "addTo": "Adicionar serviço a {{group}}",
+    "plain": "Serviço simples",
+    "identity": "Identidade",
+    "connectionAndCheck": "Conexão e verificação",
+    "displayAndPosition": "Exibição e posição",
     "name": "Nome",
     "link": "Link",
     "group": "Grupo",
@@ -136,9 +191,20 @@
     "more": "+ {{count}} mais",
     "label": "Integração",
     "none": "Nenhuma",
+    "change": "Trocar",
+    "addAction": "Integrar",
+    "switchToBanner": "Mudar para Banner",
     "asks": "Consulta {{address}}",
     "onlyBanner": "Os números aparecem só em um Banner.",
     "afterSaving": "Os números voltam a ser consultados depois de salvar.",
+    "summaryFigures_one": "{{count}} número",
+    "summaryFigures_other": "{{count}} números",
+    "summaryWithList_one": "{{count}} número + lista",
+    "summaryWithList_other": "{{count}} números + lista",
+    "summaryListOnly": "Só a lista",
+    "summaryAllHidden": "Tudo oculto",
+    "storedKey": "Chave guardada",
+    "storedLogin": "Login guardado",
     "key": "Chave",
     "keyHelp": {
       "none": "A chave que o {{name}} dá a outros programas.",
@@ -164,11 +230,11 @@
     },
     "removeLogin": "Remover login",
     "noLogin": "Continuar sem login",
-    "test": "Testar",
+    "test": "Testar conexão",
     "testing": "Testando…",
     "testHelp": "Preencha os endereços corretamente para testar.",
     "answered": "Respondeu. Cada valor está ao lado do que o mostra.",
-    "shown": "Mostrado no Banner",
+    "shown": "O que mostrar",
     "list": "Lista",
     "failures": {
       "missing-key": "É preciso uma chave. Digite-a e teste de novo.",
@@ -180,14 +246,14 @@
       "busy": "O Serviço não consegue responder agora, talvez por receber pedidos demais. Espere um pouco e teste de novo.",
       "invalid-certificate": "O certificado não é válido. Se você confia neste Serviço, aceite um certificado inválido e teste de novo.",
       "not-json": "A resposta não eram dados, muitas vezes a tela de login de um proxy. Defina um Endereço de verificação que chegue direto ao Serviço.",
-      "answer-too-large": "A resposta é maior do que o Varanda lê. Veja se o endereço é o certo.",
-      "answer-changed": "A resposta não traz o que era esperado. Veja a versão do Serviço e os valores acima.",
-      "invalid-expression": "Esta Integração não conseguiu ler a resposta. Por favor, avise o problema.",
+      "answer-too-large": "A resposta é maior do que a Varanda lê. Veja se o endereço é o certo.",
+      "answer-changed": "A resposta não traz o que era esperado. Veja a versão do serviço e os valores acima.",
+      "invalid-expression": "Esta integração não conseguiu ler a resposta. Por favor, avise o problema.",
       "expression-timeout": "Ler a resposta demorou demais. Tente de novo daqui a pouco."
     },
     "loginFailures": {
       "missing-key": "É preciso um login. Preencha os campos acima e teste de novo.",
-      "wrong-key": "O login foi recusado, e a Varanda não tenta de novo sozinho. Veja o que você digitou, e se a autenticação em dois fatores está ligada, e teste de novo."
+      "wrong-key": "O login foi recusado, e a Varanda não tenta de novo sozinha. Veja o que você digitou, e se a autenticação em dois fatores está ligada, e teste de novo."
     }
   },
   "server": {
@@ -206,7 +272,7 @@
     "passwordMissing": "O Glances precisa da senha de novo. Digite em Menu → Editar página.",
     "removePassword": "Remover a senha",
     "noPassword": "Usar sem senha",
-    "test": "Testar a conexão",
+    "test": "Testar conexão",
     "testHelp": "Preencha o endereço do Glances para testar a conexão.",
     "testing": "Testando…",
     "connected": "Conectado.",
@@ -374,7 +440,8 @@
       "undo": "Alteração desfeita",
       "redo": "Alteração refeita"
     },
-    "close": "Fechar"
+    "close": "Fechar",
+    "done": "Concluir"
   },
   "leave": {
     "title": "Sair sem salvar as mudanças?",

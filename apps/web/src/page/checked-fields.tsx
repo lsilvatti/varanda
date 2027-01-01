@@ -14,6 +14,7 @@ export const IsComplaining = createContext(false);
 
 type Props = {
   label: string;
+  help?: string | undefined;
   value: string;
   onChange: ChangeEventHandler<HTMLInputElement>;
 };

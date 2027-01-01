@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { expect } from "@playwright/test";
 import { password } from "./administrator.ts";
 import { openSection } from "./settings.ts";
-import { test } from "./test.ts";
+import { serveIcons, test } from "./test.ts";
 
 async function startJellyfin() {
   let acceptsKey = false;
@@ -115,7 +115,7 @@ test("Service panel explains a refused Integration key before Test is pressed", 
     // clears the failure and updates the Banner at once.
     standIn.acceptKey();
     standIn.delay(300);
-    const testButton = panel.getByRole("button", { name: "Test" });
+    const testButton = panel.getByRole("button", { name: "Test connection" });
     await testButton.focus();
     await testButton.press("Enter");
     const testingButton = panel.getByRole("button", { name: "Testing…" });
@@ -183,7 +183,7 @@ test("an Integration is written from pasted JSON, tried for real and saved witho
     const first = form.getByRole("group", { name: "Figure 1" });
     await first.getByLabel("Expression").fill("shelf.count");
     await first.getByLabel("Description").fill("Books");
-    await tester.getByRole("button", { name: "Test" }).click();
+    await tester.getByRole("button", { name: "Test connection" }).click();
     const reading = tester.locator(".varanda-integration-reading");
     await expect(reading.getByText("12", { exact: true })).toBeVisible();
 
@@ -223,7 +223,7 @@ test("an Integration is written from pasted JSON, tried for real and saved witho
     await tester.getByLabel("Test key").press("Enter");
     await expect(tester.getByRole("alert")).toContainText("The key was refused");
     await tester.getByLabel("Test key").fill("typed-to-test");
-    await tester.getByRole("button", { name: "Test" }).click();
+    await tester.getByRole("button", { name: "Test connection" }).click();
     await expect(reading.getByText("1,250", { exact: true })).toBeVisible();
     await expect(tester.getByText("Dune", { exact: true })).toBeVisible();
     await expect(tester.getByRole("alert")).toContainText("There is no such value");
@@ -592,5 +592,71 @@ test("keyboard focus returns to the trigger after closing Integration dialogs", 
     for (const id of createdIds) {
       await page.request.delete(`/api/integrations/${id}`);
     }
+  }
+});
+
+test("Add Block searches the Integration catalog, tests in step 2, and opens the summary panel", async ({
+  page,
+}) => {
+  await serveIcons(page, { jellyfin: ["#00a4dc"] });
+  const standIn = await startJellyfin();
+  standIn.acceptKey();
+  let before: unknown;
+  try {
+    await page.goto("/");
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+    before = await (await page.request.get("/api/page")).json();
+
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("link", { name: "Edit page" }).click();
+    await page.getByRole("button", { name: "Add Block" }).click();
+
+    const catalog = page.getByRole("dialog", { name: "Add Block" });
+    const search = catalog.getByRole("searchbox", { name: "Search" });
+    await expect(search).toBeFocused();
+    const jellyfinOption = catalog.getByRole("button", { name: /Jellyfin/ });
+    await expect(jellyfinOption.locator(".varanda-catalog-icon")).toHaveAttribute(
+      "data-has-image",
+      "true",
+    );
+    await expect(
+      catalog.getByRole("button", { name: /Service Group/ }).locator(".varanda-catalog-icon"),
+    ).not.toHaveAttribute("data-has-image");
+    await search.fill("jelly");
+    await expect(catalog.getByRole("button", { name: /Pi-hole/ })).toHaveCount(0);
+    await jellyfinOption.click();
+
+    const config = page.getByRole("dialog", { name: "Configure Jellyfin" });
+    await expect(config.getByLabel("Name")).toHaveValue("Jellyfin");
+    await config.getByLabel("Name").fill("Catalog Jellyfin");
+    await config.getByLabel("Group").selectOption("__new__");
+    await config.getByLabel("New Group name").fill("Catalog Media");
+    await config.getByLabel("Link").fill(standIn.address);
+    await config.getByLabel("Key").fill("wrong");
+    await config.getByRole("button", { name: "Test connection" }).click();
+    await expect(config.getByText(/It answered/)).toBeVisible();
+    await expect(config.getByText("142")).toBeVisible();
+
+    await config.getByRole("button", { name: "Add to page" }).click();
+    await expect(config).toHaveCount(0);
+
+    const panel = page.locator(".varanda-editor-panel");
+    await expect(panel).toBeVisible();
+    await expect(panel.locator(".varanda-panel-summary")).toContainText("Jellyfin");
+    await panel.getByRole("button", { name: "Done" }).click();
+    await expect(panel).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("searchbox")).toBeVisible();
+    const banner = page.locator('.varanda-service[data-name="Catalog Jellyfin"]');
+    await expect(banner.getByText("142")).toBeVisible();
+  } finally {
+    if (before) {
+      const current = await (await page.request.get("/api/page")).json();
+      await page.request.put("/api/page", { data: { before: current, after: before } });
+    }
+    standIn.stop();
   }
 });

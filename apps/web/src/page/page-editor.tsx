@@ -96,7 +96,13 @@ export function PageEditor(props: Props) {
           onMove={(offset) => moveWithKeys(id, (page) => withBlockMoved(page, id, offset))}
         />
         <h3 id={headingId(id)} className={isGroup ? "varanda-group-name" : "varanda-server-name"}>
-          {name}
+          <button
+            type="button"
+            className="varanda-block-title"
+            onClick={() => onSelect({ kind, id })}
+          >
+            {name}
+          </button>
         </h3>
         <Button
           shape="square"

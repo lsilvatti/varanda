@@ -5,13 +5,19 @@ import {
   type HeaderPartKind,
   type Page,
 } from "@varanda/contract";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { Button, ChoiceField, Icon, LinkButton } from "../components/index.ts";
+import { Button, Icon, LinkButton } from "../components/index.ts";
 import { useAutomaticIcons } from "../icons/use-automatic-icons.ts";
+import { chosenIntegration } from "../integrations/service-connection.ts";
 import { ServerFields } from "../servers/server-fields.tsx";
 import { HistoryButtons, LeaveGuard, Screen, TitleBar } from "../shell/index.ts";
+import {
+  BlockCatalogDialog,
+  type CatalogRequest,
+  type CatalogResult,
+} from "./block-catalog-dialog.tsx";
 import { DeletedStatus, type Deletion } from "./deleted-status.tsx";
 import { GroupFields, PageFields, ServiceFields } from "./editor-fields.tsx";
 import { EditorPanel } from "./editor-panel.tsx";
@@ -29,7 +35,6 @@ import {
   pageForSaving,
   type Selection,
   withBlockAdded,
-  withBlockKindChanged,
   withFigureMoved,
   withGroupChanged,
   withHeaderChanged,
@@ -66,6 +71,7 @@ export function EditorScreen({ page: saved, adding }: Props) {
   const [newId, setNewId] = useState(first?.selection.id);
   const [opensPanel, setOpensPanel] = useState(true);
   const [complaints, setComplaints] = useState(0);
+  const [catalog, setCatalog] = useState<CatalogRequest>();
   const save = usePageSave();
   const [announcement, setAnnouncement] = useState({ text: "", count: 0 });
   /** With the Page as it left it. Only while that is current does Undo take back the deletion. */
@@ -117,6 +123,47 @@ export function EditorScreen({ page: saved, adding }: Props) {
     draft.change(change);
     select({ kind, id });
     setNewId(id);
+  }
+  function completeCatalog(result: CatalogResult) {
+    setCatalog(undefined);
+    if (result.kind === "group") {
+      add(result.group.id, "group", (current) => withBlockAdded(current, result.group));
+      return;
+    }
+    if (result.kind === "server") {
+      add(result.server.id, "server", (current) => withBlockAdded(current, result.server));
+      return;
+    }
+    if (result.kind === "service") {
+      add(result.service.id, "service", (current) =>
+        result.newGroup
+          ? withBlockAdded(current, { ...result.newGroup, services: [result.service] })
+          : withServiceAdded(current, result.groupId, result.service),
+      );
+      return;
+    }
+    if (result.kind === "swap") {
+      const currentService = groupsOf(page)
+        .flatMap(({ services }) => services)
+        .find(({ id }) => id === result.serviceId);
+      if (!currentService) return;
+      const savedService = groupsOf(before)
+        .flatMap(({ services }) => services)
+        .find(({ id }) => id === result.serviceId);
+      const nextIntegration = result.integration
+        ? chosenIntegration(
+            currentService,
+            savedService,
+            result.integration.id,
+            result.integration.definition,
+          )
+        : null;
+      draft.change(
+        (current) =>
+          withServiceChanged(current, result.serviceId, { integration: nextIntegration }),
+        `${result.serviceId} integration`,
+      );
+    }
   }
   const complain = () => setComplaints((count) => count + 1);
   function remove({ id, name }: Deletion, without: (page: Page, id: string) => Page) {
@@ -199,14 +246,8 @@ export function EditorScreen({ page: saved, adding }: Props) {
         selectedId={selection && "id" in selection ? selection.id : undefined}
         onSelect={select}
         onMoved={announceMove}
-        onAddBlock={() => {
-          const block = newGroup();
-          add(block.id, block.kind, (page) => withBlockAdded(page, block));
-        }}
-        onAddService={(groupId) => {
-          const service = newService();
-          add(service.id, "service", (page) => withServiceAdded(page, groupId, service));
-        }}
+        onAddBlock={() => setCatalog({ mode: "block" })}
+        onAddService={(groupId) => setCatalog({ mode: "service", groupId })}
       />
       {selection && (
         <SelectionPanel
@@ -222,7 +263,18 @@ export function EditorScreen({ page: saved, adding }: Props) {
           onMoved={announceMove}
           onPartMoved={announcePartMove}
           onFigureMoved={announceFigureMove}
+          onChooseIntegration={(serviceId, currentIntegrationId) =>
+            setCatalog({ mode: "swap", serviceId, currentIntegrationId })
+          }
           onDelete={remove}
+        />
+      )}
+      {catalog && (
+        <BlockCatalogDialog
+          request={catalog}
+          groups={groupsOf(page)}
+          onComplete={completeCatalog}
+          onClose={() => setCatalog(undefined)}
         />
       )}
       <DeletedStatus
@@ -259,14 +311,25 @@ type PanelProps = {
   onMoved: (moved: Page, id: string) => void;
   onPartMoved: (moved: Page, kind: HeaderPartKind) => void;
   onFigureMoved: (kind: FigureKind, to: number) => void;
+  onChooseIntegration: (serviceId: string, currentIntegrationId: string | null) => void;
   onDelete: (deletion: Deletion, without: (page: Page, id: string) => Page) => void;
 };
 
 /** Nothing when what was selected no longer exists, as after undoing its creation. */
 function SelectionPanel(props: PanelProps) {
   const { draft, selection, isNew, opens, complaints } = props;
-  const { onComplain, onSelect, onClose, onMoved, onPartMoved, onFigureMoved, onDelete } = props;
+  const {
+    onComplain,
+    onSelect,
+    onClose,
+    onMoved,
+    onPartMoved,
+    onFigureMoved,
+    onChooseIntegration,
+    onDelete,
+  } = props;
   const { t } = useTranslation();
+  const groupDeleteHelpId = useId();
   const { page, change, settle } = draft;
   const panel = { complaints, onComplain, startsInField: isNew, opens, onSettle: settle, onClose };
 
@@ -341,14 +404,12 @@ function SelectionPanel(props: PanelProps) {
     },
   });
   if (selection.kind !== "service") {
-    // Its kind comes from the Page, because Undo can change it while it is selected.
     const block = page.blocks.find((block) => block.id === id);
     if (!block) return null;
     const name = block.name || t(`${block.kind}.new`);
-    const common = {
-      moves: movesWith(withBlockMoved),
-      onDelete: () => onDelete({ id, name }, withoutBlock),
-    };
+    const isGroup = block.kind === "group";
+    const hasServices = isGroup && block.services.length > 0;
+    const removeBlock = () => onDelete({ id, name }, withoutBlock);
     return (
       <EditorPanel
         {...panel}
@@ -356,30 +417,34 @@ function SelectionPanel(props: PanelProps) {
         isIncomplete={isBlockIncomplete(block)}
         // Not only the name, which the Block's own heading already is.
         title={t("actions.editNamed", { name })}
+        footer={
+          <>
+            <Button
+              variant="subtle-danger"
+              disabled={hasServices}
+              aria-describedby={hasServices ? groupDeleteHelpId : undefined}
+              onClick={removeBlock}
+            >
+              {t(isGroup ? "group.delete" : "server.delete")}
+            </Button>
+            <Button type="submit" variant="primary">
+              {t("actions.done")}
+            </Button>
+          </>
+        }
       >
-        {canChangeKind(draft.before, block) && (
-          <ChoiceField
-            label={t("block.kind")}
-            options={(["group", "server"] as const).map((value) => ({
-              value,
-              label: t(`block.kinds.${value}`),
-            }))}
-            value={block.kind}
-            // Without an action, so that it is undone by itself.
-            onChange={(kind) => change((page) => withBlockKindChanged(page, id, kind))}
-          />
-        )}
-        {block.kind === "group" ? (
+        {isGroup ? (
           <GroupFields
-            {...common}
+            moves={movesWith(withBlockMoved)}
             group={block}
+            deleteHelpId={groupDeleteHelpId}
             onChange={(values, action) =>
               change((page) => withGroupChanged(page, id, values), `${id} ${action}`)
             }
           />
         ) : (
           <ServerFields
-            {...common}
+            moves={movesWith(withBlockMoved)}
             server={block}
             onChange={(values, action) =>
               change((page) => withServerChanged(page, id, values), `${id} ${action}`)
@@ -406,7 +471,22 @@ function SelectionPanel(props: PanelProps) {
   if (!group || !service) return null;
   const name = service.name || t("service.new");
   return (
-    <EditorPanel {...panel} subjectId={id} isIncomplete={isIncomplete(service)} title={name}>
+    <EditorPanel
+      {...panel}
+      subjectId={id}
+      isIncomplete={isIncomplete(service)}
+      title={name}
+      footer={
+        <>
+          <Button variant="subtle-danger" onClick={() => onDelete({ id, name }, withoutService)}>
+            {t("service.delete")}
+          </Button>
+          <Button type="submit" variant="primary">
+            {t("actions.done")}
+          </Button>
+        </>
+      }
+    >
       <ServiceFields
         service={service}
         saved={groupsOf(draft.before)
@@ -421,16 +501,13 @@ function SelectionPanel(props: PanelProps) {
         onChooseGroup={(groupId) =>
           change((page) => withServicePlaced(page, id, { id: groupId, side: "end" }))
         }
-        onDelete={() => onDelete({ id, name }, withoutService)}
+        onChooseIntegration={() =>
+          onChooseIntegration(id, service.integration?.integrationId ?? null)
+        }
       />
     </EditorPanel>
   );
 }
-
-/** Until it is saved or holds a Service, so that nothing the Administrator relies on is lost. */
-const canChangeKind = (before: Page, block: Block) =>
-  !before.blocks.some(({ id }) => id === block.id) &&
-  (block.kind === "server" || block.services.length === 0);
 
 /** A Server, the first Group, or the first Service when there is already a Group for it. */
 function withFirstStep(page: Page, adding: FirstStep) {

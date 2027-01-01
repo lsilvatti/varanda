@@ -8,10 +8,21 @@ const drawing = (color: string) =>
  * the colors of its images, and what is chosen is really stored.
  */
 export async function serveIcons(page: Page, collection: Record<string, string[]>) {
-  await page.route(/\/api\/icons\b/, async (route) => {
+  await page.route(/\/api\/icons(\/|\?|$)/, async (route) => {
     const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "GET" && url.pathname.startsWith("/api/icons/")) {
+      const wanted = decodeURIComponent(url.pathname.slice("/api/icons/".length)).toLowerCase();
+      const colors = collection[wanted];
+      if (!colors?.[0]) return route.fulfill({ status: 404, json: { error: "not-found" } });
+      return route.fulfill({
+        status: 200,
+        contentType: "image/svg+xml",
+        body: drawing(colors[0]),
+      });
+    }
     if (request.method() === "GET") {
-      const text = (new URL(request.url()).searchParams.get("search") ?? "").toLowerCase();
+      const text = (url.searchParams.get("search") ?? "").toLowerCase();
       const names = Object.keys(collection).filter((name) => name.includes(text));
       return route.fulfill({ json: { exact: names.find((name) => name === text) ?? null, names } });
     }

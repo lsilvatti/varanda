@@ -76,12 +76,13 @@ services:
       - /:/rootfs:ro
 ```
 
-Then edit the Page, choose "Add Block", set its type to "Server", and enter `http://<machine>:61208`.
+Then edit the Page, choose "Add Block", pick "Server (Glances)", and enter `http://<machine>:61208`.
 
 - **Disks**: Glances only sees what is mounted into its container. `/:/rootfs:ro` shows the system disk and those mounted when the container starts. To add one by itself, mount it too, such as `/mnt/films:/rootfs/mnt/films:ro`. Glances leaves out some types of file system, such as those of network shares. Its configuration file adds them, with `allow=nfs` under `[fs]`, for example.
 - **GPU**: AMD and Intel are read from the system, and an Intel or AMD card may need `devices: ["/dev/dri:/dev/dri"]`. NVIDIA needs the image `nicolargo/glances:ubuntu-latest-full`, because the usual one is based on Alpine and cannot load NVIDIA's library, together with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) and `gpus: all`. A figure the card does not give is left out.
 - **Docker**: examples of Glances often mount the Docker socket. Leave it out: Varanda does not use it, and it gives control over the whole machine.
 - **Access**: without a password, anyone on the network can read the figures and the list of processes. Keep the port closed to the internet. Glances can ask for a password, which goes in the panel of the Server. In version 5, `glances --set-password` prints the line's value for `password=` under `[outputs]` in its configuration file.
+- **Chart of the last 5 minutes**: while a Server shows one, Varanda asks its Glances every 8 seconds, even when nobody has the Page open. With the other styles it asks only while someone looks.
 - **Same machine as Varanda**: `localhost` is Varanda's own container. Use the machine's network address or, on a shared Docker network, `http://glances:61208`.
 
 Varanda stores that password in its database as it is, because it has to send it. Keep the database and its copies private.

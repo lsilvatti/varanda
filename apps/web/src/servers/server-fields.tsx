@@ -6,13 +6,14 @@ import {
   historyInMinutes,
   maximumAlmostFullPercent,
   minimumAlmostFullPercent,
+  pageColumns,
   type Server,
   type ServerTest,
   serverLayouts,
   serverTestRequestSchema,
   usualAlmostFullPercent,
 } from "@varanda/contract";
-import { useId } from "react";
+import { type ReactNode, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { testServer } from "../api.ts";
 import {
@@ -24,6 +25,7 @@ import {
   HelpText,
   InputField,
 } from "../components/index.ts";
+import { CatalogIcon } from "../icons/catalog-icon.tsx";
 import { AddressField, NameField } from "../page/checked-fields.tsx";
 import { CollapsibleField } from "../page/collapsible-field.tsx";
 import { MoveButtons, type Moves } from "../page/move-buttons.tsx";
@@ -44,23 +46,13 @@ type Props = {
   onMoveFigure: (kind: FigureKind, to: number) => void;
   /** Called for every place passed on the way. */
   onDragFigure: (kind: FigureKind, to: number) => void;
-  onDelete: () => void;
+  onDelete?: () => void;
 };
 
 export function ServerFields(props: Props) {
   const { server, onChange, moves, onMoveFigure, onDragFigure, onDelete } = props;
-  const {
-    name,
-    url,
-    address,
-    columns,
-    surface,
-    figuresShownAs,
-    figureChoices,
-    layout,
-    almostFullPercent,
-    acceptsInvalidCertificate,
-  } = server;
+  const { name, url, columns, surface, figuresShownAs, figureChoices, layout, almostFullPercent } =
+    server;
   const { t } = useTranslation();
   const { look, palette } = useCurrentTheme();
   const { username, password } = server;
@@ -69,8 +61,21 @@ export function ServerFields(props: Props) {
     hasFigureChoices(figureChoices) ||
     server.disks.length > 0 ||
     almostFullPercent !== usualAlmostFullPercent;
+  const hasAuth = Boolean(username) || password.kind !== "none";
   return (
     <>
+      <div className="varanda-panel-summary">
+        <div className="varanda-panel-summary-head">
+          <CatalogIcon iconQuery="glances" fallback="server" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold leading-tight">{t("block.catalog.serverName")}</p>
+            <p className="varanda-help">
+              {t(`server.layouts.${layout}`)} · {t(`server.styles.${figuresShownAs}`)} ·{" "}
+              {t("group.columns", { columns, pageColumns })}
+            </p>
+          </div>
+        </div>
+      </div>
       <NameField
         label={t("server.name")}
         value={name}
@@ -82,61 +87,17 @@ export function ServerFields(props: Props) {
         value={url ?? ""}
         onChange={(event) => onChange({ url: event.target.value || null }, "url")}
       />
-      <AddressField
-        label={t("server.address")}
-        help={t("server.addressHelp")}
-        example="http://192.168.1.10:61208"
-        value={address}
-        required
-        onChange={(event) => onChange(withAddress(server, event.target.value), "address")}
+      <ServerConnectionFields
+        server={server}
+        onChange={onChange}
+        afterAddress={
+          <ServerAuthFields
+            server={server}
+            onChange={onChange}
+            mark={hasAuth ? customized : undefined}
+          />
+        }
       />
-      <Disclosure
-        label={t("server.login")}
-        mark={username || password.kind !== "none" ? customized : undefined}
-      >
-        <InputField
-          label={t("server.username")}
-          value={username}
-          placeholder="glances"
-          maxLength={100}
-          autoComplete="off"
-          onChange={(event) => onChange({ username: event.target.value }, "username")}
-        />
-        <InputField
-          label={t("server.password")}
-          help={t(`server.passwordHelp.${password.kind === "typed" ? "none" : password.kind}`)}
-          type="password"
-          value={password.kind === "typed" ? password.text : ""}
-          placeholder={password.kind === "stored" ? "••••••••" : undefined}
-          maxLength={200}
-          autoComplete="new-password"
-          onChange={({ target: { value: text } }) =>
-            onChange({ password: text ? { kind: "typed", text } : { kind: "none" } }, "password")
-          }
-        />
-        {(password.kind === "stored" || password.kind === "missing") && (
-          <Button
-            className="self-start"
-            onClick={() => onChange({ password: { kind: "none" } }, "noPassword")}
-          >
-            {t(password.kind === "stored" ? "server.removePassword" : "server.noPassword")}
-          </Button>
-        )}
-      </Disclosure>
-      {/* Only https has a certificate. One already accepted stays in sight, to be undone. */}
-      {(/^\s*https:/i.test(address) || acceptsInvalidCertificate) && (
-        <CheckboxField
-          label={t("service.acceptsInvalidCertificate")}
-          checked={acceptsInvalidCertificate}
-          onChange={(event) =>
-            onChange(
-              { acceptsInvalidCertificate: event.target.checked },
-              "acceptsInvalidCertificate",
-            )
-          }
-        />
-      )}
-      <ConnectionTest server={server} />
       <ChoiceField
         label={t("server.shownAs")}
         help={
@@ -184,6 +145,7 @@ export function ServerFields(props: Props) {
           />
         )}
       </Disclosure>
+      <p className="varanda-panel-section">{t("block.positionAndWidth")}</p>
       <WidthSlider columns={columns} onChange={(columns) => onChange({ columns }, "columns")} />
       <MoveButtons {...moves} />
       <CollapsibleField block={server} onChange={onChange} />
@@ -198,10 +160,104 @@ export function ServerFields(props: Props) {
           onChange={(surface, field) => onChange({ surface }, `surface ${field}`)}
         />
       </Disclosure>
-      <Button variant="subtle-danger" className="self-start" onClick={onDelete}>
-        {t("server.delete")}
-      </Button>
+      {onDelete && (
+        <Button variant="subtle-danger" className="self-start" onClick={onDelete}>
+          {t("server.delete")}
+        </Button>
+      )}
     </>
+  );
+}
+
+/** Glances address, optional authentication, certificate toggle and live connection test. */
+export function ServerConnectionFields({
+  server,
+  onChange,
+  afterAddress,
+}: {
+  server: Server;
+  onChange: (values: Partial<Server>, action: string) => void;
+  afterAddress?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const { address, acceptsInvalidCertificate } = server;
+  return (
+    <>
+      <AddressField
+        label={t("server.address")}
+        help={t("server.addressHelp")}
+        example="http://192.168.1.10:61208"
+        value={address}
+        required
+        onChange={(event) => onChange(withAddress(server, event.target.value), "address")}
+      />
+      {afterAddress ?? <ServerAuthFields server={server} onChange={onChange} />}
+      {/* Only https has a certificate. One already accepted stays in sight, to be undone. */}
+      {(/^\s*https:/i.test(address) || acceptsInvalidCertificate) && (
+        <CheckboxField
+          label={t("service.acceptsInvalidCertificate")}
+          checked={acceptsInvalidCertificate}
+          onChange={(event) =>
+            onChange(
+              { acceptsInvalidCertificate: event.target.checked },
+              "acceptsInvalidCertificate",
+            )
+          }
+        />
+      )}
+      <ConnectionTest server={server} />
+    </>
+  );
+}
+
+function ServerAuthFields({
+  server,
+  onChange,
+  mark,
+}: {
+  server: Server;
+  onChange: (values: Partial<Server>, action: string) => void;
+  mark?: string | undefined;
+}) {
+  const { t } = useTranslation();
+  const { username, password } = server;
+  const passwordField = useRef<HTMLInputElement>(null);
+
+  function removePassword() {
+    // The button goes away with the password, and would take the focus with it.
+    passwordField.current?.focus();
+    onChange({ password: { kind: "none" } }, "noPassword");
+  }
+
+  return (
+    <Disclosure label={t("server.login")} mark={mark}>
+      <InputField
+        label={t("server.username")}
+        value={username}
+        placeholder="glances"
+        maxLength={100}
+        autoComplete="off"
+        onChange={(event) => onChange({ username: event.target.value }, "username")}
+      />
+      <InputField
+        ref={passwordField}
+        label={t("server.password")}
+        help={t(`server.passwordHelp.${password.kind === "typed" ? "none" : password.kind}`)}
+        type="password"
+        value={password.kind === "typed" ? password.text : ""}
+        placeholder={password.kind === "stored" ? "••••••••" : undefined}
+        maxLength={200}
+        autoComplete="new-password"
+        onChange={({ target: { value: text } }) =>
+          onChange({ password: text ? { kind: "typed", text } : { kind: "none" } }, "password")
+        }
+      />
+      {(password.kind === "stored" || password.kind === "missing") && (
+        <Button className="self-start" onClick={removePassword}>
+          {t(password.kind === "stored" ? "server.removePassword" : "server.noPassword")}
+        </Button>
+      )}
+    </Disclosure>
   );
 }
 

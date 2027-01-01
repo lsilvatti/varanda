@@ -104,7 +104,10 @@ export function HeaderFields(props: HeaderProps) {
         />
         <HelpText>{t("header.staysAtTopHelp")}</HelpText>
       </div>
-      <Disclosure label={t("header.background")}>
+      <Disclosure
+        label={t("header.background")}
+        mark={background !== null ? t("server.customized") : undefined}
+      >
         <CheckboxField
           label={t("header.hasBackground")}
           checked={background !== null}
@@ -143,7 +146,10 @@ export function HeaderFields(props: HeaderProps) {
           </>
         )}
       </Disclosure>
-      <Disclosure label={t("header.partSurface")}>
+      <Disclosure
+        label={t("header.partSurface")}
+        mark={Object.keys(header.partSurface).length > 0 ? t("server.customized") : undefined}
+      >
         <SurfaceFields
           surface={header.partSurface}
           inherited={[look.headerSurface]}

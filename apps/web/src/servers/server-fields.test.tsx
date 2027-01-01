@@ -137,7 +137,7 @@ test("orders the fields: name, optional link, connection, content, then width an
     screen.getByRole("textbox", { name: "Name" }),
     screen.getByRole("textbox", { name: "Link (optional)" }),
     screen.getByRole("textbox", { name: "Glances address" }),
-    screen.getByRole("button", { name: "Test the connection" }),
+    screen.getByRole("button", { name: "Test connection" }),
     screen.getByRole("group", { name: "Display style" }),
     screen.getByRole("group", { name: "Layout" }),
     screen.getByText("What to show"),
@@ -281,11 +281,26 @@ test("does not show the all-hidden notice when at least one item is checked", ()
   ).toBeNull();
 });
 
-test("uses an action verb to dismiss a missing password", () => {
+test("uses an action verb to dismiss a missing password and moves focus to Password", () => {
   renderFields({ password: { kind: "missing" } });
 
   fireEvent.click(screen.getByText("Glances authentication"));
-  expect(screen.getByRole("button", { name: "Use without a password" })).toBeTruthy();
+  const dismiss = screen.getByRole("button", { name: "Use without a password" });
+  dismiss.focus();
+  fireEvent.click(dismiss);
+  expect(dismiss.isConnected).toBe(false);
+  expect(document.activeElement).toBe(screen.getByLabelText("Password"));
+});
+
+test("moves focus to Password when removing a stored Glances password", () => {
+  renderFields({ password: { kind: "stored" } });
+
+  fireEvent.click(screen.getByText("Glances authentication"));
+  const remove = screen.getByRole("button", { name: "Remove the password" });
+  remove.focus();
+  fireEvent.click(remove);
+  expect(remove.isConnected).toBe(false);
+  expect(document.activeElement).toBe(screen.getByLabelText("Password"));
 });
 
 test("summarizes detected resources in role=status after a successful connection test", async () => {
@@ -324,7 +339,7 @@ test("summarizes detected resources in role=status after a successful connection
     },
   );
 
-  fireEvent.click(screen.getByRole("button", { name: "Test the connection" }));
+  fireEvent.click(screen.getByRole("button", { name: "Test connection" }));
 
   const status = await screen.findByRole("status");
   expect(status.textContent).toBe("Connected: Processor, Memory, 1 GPU, 2 disks.");
@@ -333,7 +348,7 @@ test("summarizes detected resources in role=status after a successful connection
 test("shows invalid-certificate error without spatial wording", async () => {
   renderFields({}, { isReachable: false, reason: "invalid-certificate" });
 
-  fireEvent.click(screen.getByRole("button", { name: "Test the connection" }));
+  fireEvent.click(screen.getByRole("button", { name: "Test connection" }));
 
   const error = await screen.findByText(/certificate at this address is not valid/i);
   expect(error.textContent?.toLowerCase()).not.toContain("above");
@@ -464,7 +479,7 @@ test("keeps the Test button focusable and ignores extra clicks while the connect
   });
   const { testRequests } = renderFields({}, pending);
 
-  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Test the connection" });
+  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Test connection" });
   button.focus();
   fireEvent.click(button);
 

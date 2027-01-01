@@ -1,6 +1,6 @@
 import "../i18n.ts";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import {
   defaultHeader,
   type IntegrationReport,
@@ -20,6 +20,13 @@ import { createQueryClient } from "../query-client.ts";
 window.matchMedia ??= () => ({ matches: false }) as MediaQueryList;
 // Not in the simulated browser, which has no layout.
 Element.prototype.scrollIntoView ??= () => {};
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function () {
+  this.open = false;
+  this.dispatchEvent(new Event("close"));
+};
 
 afterEach(async () => {
   cleanup();
@@ -38,6 +45,7 @@ const integrations: Integrations["integrations"] = [
   {
     id: "portainer",
     testedVersion: "2",
+    category: "network",
     definition: {
       integrationFormat: 1,
       origin: "builtin",
@@ -59,6 +67,7 @@ const integrations: Integrations["integrations"] = [
   ...(["pi-hole", "nginx-proxy-manager"] as const).map((login) => ({
     id: login,
     testedVersion: "1",
+    category: "network" as const,
     definition: {
       integrationFormat: 1 as const,
       origin: "builtin" as const,
@@ -72,6 +81,7 @@ const integrations: Integrations["integrations"] = [
   {
     id: "open",
     testedVersion: "1",
+    category: "network",
     definition: {
       integrationFormat: 1,
       origin: "builtin",
@@ -159,7 +169,9 @@ async function edit(
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit Containers" }));
   });
-  await screen.findByRole("option", { name: "Portainer" });
+  if (overrides.integration) {
+    await screen.findByRole("button", { name: "Test connection" });
+  }
   const figurePolls = () => requests.filter(({ path }) => path.endsWith("/figures")).length;
   return { requests, figurePolls, service };
 }
@@ -167,7 +179,16 @@ async function edit(
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const choose = (id: string) => type("Integration", id);
+async function choose(name: string) {
+  const trigger =
+    screen.queryByRole("button", { name: "Change" }) ??
+    screen.getByRole("button", { name: "Add Integration" });
+  fireEvent.click(trigger);
+  const dialog = within(screen.getByRole("dialog", { name: "Choose Integration" }));
+  const option = await dialog.findByRole("button", { name: new RegExp(name) });
+  fireEvent.click(option);
+}
+const openShown = () => fireEvent.click(screen.getByText(/^What to show \(/));
 const undo = () => fireEvent.keyDown(window, { key: "z", ctrlKey: true });
 const redo = () => fireEvent.keyDown(window, { key: "z", ctrlKey: true, shiftKey: true });
 const fieldValue = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value;
@@ -178,7 +199,7 @@ test("attaches an Integration, says where it asks, and Undo and Redo follow", as
   await edit();
   expect(screen.queryByLabelText("Key")).toBeNull();
 
-  choose("portainer");
+  await choose("Portainer");
 
   expect(screen.getByText("Asks http://nas:9000")).toBeTruthy();
   expect(screen.getByLabelText("Key")).toBeTruthy();
@@ -199,7 +220,7 @@ test("keeps the Check Address and the certificate choice while Checks are off", 
   await edit({ isChecked: false });
   expect(screen.queryByLabelText("Check Address")).toBeNull();
 
-  choose("open");
+  await choose("Open");
 
   expect(screen.getByLabelText("Check Address")).toBeTruthy();
   expect(box("Accept an invalid certificate, such as a self-signed one")).toBeTruthy();
@@ -216,8 +237,8 @@ test("explains that a stored key does not follow to another address, until it is
   undo();
   expect(screen.queryByText(movedKey)).toBeNull();
 
-  choose("open");
-  choose("portainer");
+  await choose("Open");
+  await choose("Portainer");
   expect(screen.getByText("One is stored. Type to replace it.")).toBeTruthy();
 });
 
@@ -233,12 +254,12 @@ test("removes a stored key, and explains one that is missing", async () => {
   expect(screen.queryByText(/has to be typed again/)).toBeNull();
 });
 
-test("tests what is typed, and lets what is shown be chosen beside its value", async () => {
+test("tests what is typed, opens What to show with values beside each option, and tracks changes", async () => {
   const { requests, service } = await edit({ integration: portainer });
   type("Key", "secret");
   type("Environment", "2");
 
-  click("Test");
+  click("Test connection");
   expect(await screen.findByText("7")).toBeTruthy();
 
   expect(requests.find(({ path }) => path === "/api/integration-tests")?.body).toMatchObject({
@@ -272,18 +293,19 @@ test("says why a test failed and what to do", async () => {
     { testResult: { isSuccessful: false, reason: "wrong-key" } },
   );
 
-  click("Test");
+  click("Test connection");
 
   expect(await screen.findByText(/The key was refused/)).toBeTruthy();
 });
 
-test("explains why saved figures failed before Test is pressed, and clears while edited", async () => {
+test("explains why saved figures failed before Test connection is pressed, and clears while edited", async () => {
   const { figurePolls } = await edit({ integration: portainer }, { report: refusedReport });
 
   expect(await screen.findByText(/The key was refused/)).toBeTruthy();
   expect(figurePolls()).toBe(1);
 
   // Hiding a figure does not change the saved connection, so the reason stays.
+  openShown();
   fireEvent.click(box("Total"));
   expect(screen.getByText(/The key was refused/)).toBeTruthy();
   undo();
@@ -300,13 +322,13 @@ test("explains why saved figures failed before Test is pressed, and clears while
   expect(screen.getByText(/The key was refused/)).toBeTruthy();
 });
 
-test("replaces a saved failure and updates the Banner when Test succeeds on the saved connection", async () => {
+test("replaces a saved failure and updates the Banner when Test connection succeeds on the saved connection", async () => {
   await edit({ integration: portainer }, { report: refusedReport, testResult: success });
 
   expect(await screen.findByText(/The key was refused/)).toBeTruthy();
   expect(screen.getAllByText("–")).toHaveLength(2);
 
-  click("Test");
+  click("Test connection");
   expect(await screen.findByText(/It answered/)).toBeTruthy();
   expect(screen.queryByText(/The key was refused/)).toBeNull();
   // Both the Banner and the checkbox beside it now show the value, with no dashes left.
@@ -316,11 +338,11 @@ test("replaces a saved failure and updates the Banner when Test succeeds on the 
   // Closing and reopening the panel keeps the cleared failure instead of reviving the old one.
   click("Close");
   click("Edit Containers");
-  await screen.findByRole("option", { name: "Portainer" });
+  await screen.findByRole("button", { name: "Test connection" });
   expect(screen.queryByText(/The key was refused/)).toBeNull();
 });
 
-test("updates the cached failure when Test fails differently on the saved connection", async () => {
+test("updates the cached failure when Test connection fails differently on the saved connection", async () => {
   await edit(
     { integration: portainer },
     { report: refusedReport, testResult: { isSuccessful: false, reason: "unreachable" } },
@@ -328,13 +350,13 @@ test("updates the cached failure when Test fails differently on the saved connec
 
   expect(await screen.findByText(/The key was refused/)).toBeTruthy();
 
-  click("Test");
+  click("Test connection");
   expect(await screen.findByText(/The Service did not answer/)).toBeTruthy();
   expect(screen.queryByText(/The key was refused/)).toBeNull();
 
   click("Close");
   click("Edit Containers");
-  await screen.findByRole("option", { name: "Portainer" });
+  await screen.findByRole("button", { name: "Test connection" });
   expect(screen.getByText(/The Service did not answer/)).toBeTruthy();
 });
 
@@ -344,7 +366,7 @@ test("points at the values and the address when the Service answers without the 
     { testResult: { isSuccessful: false, reason: "route-refused" } },
   );
 
-  click("Test");
+  click("Test connection");
   expect(await screen.findByText(/The Service answered.*Check the values above/)).toBeTruthy();
   expect(screen.queryByText(/did not answer/)).toBeNull();
 });
@@ -352,18 +374,20 @@ test("points at the values and the address when the Service answers without the 
 test("asks to wait, and to correct nothing, when the Service cannot answer right now", async () => {
   await edit({ integration: portainer }, { testResult: { isSuccessful: false, reason: "busy" } });
 
-  click("Test");
+  click("Test connection");
   expect(await screen.findByText(/cannot answer right now/)).toBeTruthy();
   expect(screen.queryByText(/Check (that|the values)/)).toBeNull();
 });
 
-test("keeps everything on a Tile, and says that figures appear on a Banner", async () => {
+test("keeps everything on a Tile, explains that figures appear on a Banner, and offers Switch to Banner", async () => {
   await edit({ integration: { ...portainer, extraFields: { environment: "4" } } });
 
   fireEvent.click(screen.getByRole("radio", { name: "Tile" }));
   expect(screen.getByText("Figures appear only on a Banner.")).toBeTruthy();
-  fireEvent.click(screen.getByRole("radio", { name: "Banner" }));
+  click("Switch to Banner");
 
+  expect(screen.getByRole<HTMLInputElement>("radio", { name: "Banner" }).checked).toBe(true);
+  expect(screen.queryByText("Figures appear only on a Banner.")).toBeNull();
   expect(fieldValue("Environment")).toBe("4");
 });
 
@@ -378,14 +402,14 @@ test("stops asking for figures while what reaches the Service is not saved", asy
   expect(screen.queryByText("Figures are asked again once saved.")).toBeNull();
 });
 
-test("keeps the Test button focusable and ignores extra clicks while the test is running", async () => {
+test("keeps the Test connection button focusable and ignores extra clicks while the test is running", async () => {
   let resolveTest!: (result: IntegrationTest) => void;
   const pending = new Promise<IntegrationTest>((resolve) => {
     resolveTest = resolve;
   });
   const { requests } = await edit({ integration: portainer }, { testResult: pending });
 
-  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Test" });
+  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Test connection" });
   button.focus();
   fireEvent.click(button);
 
@@ -406,27 +430,27 @@ test("keeps the Test button focusable and ignores extra clicks while the test is
 test("asks for what each login needs, in place of a key", async () => {
   await edit();
 
-  choose("pi-hole");
+  await choose("Pi-hole");
   expect(screen.getByLabelText("Password").getAttribute("type")).toBe("password");
   expect(screen.queryByLabelText("Email")).toBeNull();
   expect(screen.queryByLabelText("Key")).toBeNull();
 
-  choose("nginx-proxy-manager");
+  await choose("Nginx Proxy Manager");
   expect(screen.getByLabelText("Email").getAttribute("type")).toBe("text");
   expect(screen.getByLabelText("Password")).toBeTruthy();
 
-  choose("portainer");
+  await choose("Portainer");
   expect(screen.getByLabelText("Key")).toBeTruthy();
   expect(screen.queryByLabelText("Password")).toBeNull();
 });
 
 test("tests a login that is typed, and says what to do when it is refused", async () => {
   const { requests } = await edit({}, { testResult: { isSuccessful: false, reason: "wrong-key" } });
-  choose("nginx-proxy-manager");
+  await choose("Nginx Proxy Manager");
   type("Email", "me@example.test");
   type("Password", "secret");
 
-  click("Test");
+  click("Test connection");
 
   expect(await screen.findByText(/The login was refused/)).toBeTruthy();
   expect(screen.queryByText(/The key was refused/)).toBeNull();
@@ -449,7 +473,7 @@ test("one stored credential can be replaced without the other, until the login i
 
   type("Password", "secret");
   expect(screen.getAllByText("One is stored. Type to replace it.")).toHaveLength(1);
-  click("Test");
+  click("Test connection");
   await screen.findByText(/It answered/);
   expect(requests.find(({ path }) => path === "/api/integration-tests")?.body).toMatchObject({
     integration: {
@@ -482,7 +506,7 @@ test("a stored login does not follow to another address or Integration, until it
   type("Link", "http://other:9000");
   expect(screen.getAllByText(movedKey)).toHaveLength(2);
 
-  click("Test");
+  click("Test connection");
   await screen.findByText(/It answered/);
   expect(requests.find(({ path }) => path === "/api/integration-tests")?.body).toMatchObject({
     integration: { credentials: { email: { kind: "missing" }, password: { kind: "missing" } } },
@@ -490,9 +514,9 @@ test("a stored login does not follow to another address or Integration, until it
   undo();
   expect(screen.queryByText(movedKey)).toBeNull();
 
-  choose("pi-hole");
+  await choose("Pi-hole");
   expect(screen.getAllByText(movedKey)).toHaveLength(1);
-  choose("nginx-proxy-manager");
+  await choose("Nginx Proxy Manager");
   expect(screen.getAllByText("One is stored. Type to replace it.")).toHaveLength(2);
 });
 
@@ -531,6 +555,6 @@ test("the login is in Portuguese too", async () => {
   });
   expect(screen.getByLabelText("E-mail")).toBeTruthy();
   expect(screen.getByLabelText("Senha")).toBeTruthy();
-  click("Testar");
+  click("Testar conexão");
   expect(await screen.findByText(/O login foi recusado/)).toBeTruthy();
 });

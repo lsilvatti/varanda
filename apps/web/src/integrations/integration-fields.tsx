@@ -1,5 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import {
+  hasSecret,
+  type Integration,
   type IntegrationDefinition,
   type IntegrationTest,
   integrationTestRequestSchema,
@@ -10,26 +12,25 @@ import {
   sessionLogins,
   textIn,
 } from "@varanda/contract";
-import { type Ref, useId, useRef } from "react";
+import { type Ref, useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { testIntegration } from "../api.ts";
 import {
   Button,
   CheckboxField,
+  Disclosure,
   ErrorText,
   HelpText,
   InputField,
-  SelectField,
 } from "../components/index.ts";
+import { CatalogIcon } from "../icons/catalog-icon.tsx";
+import { integrationIconOf, integrationIconQueryOf } from "../page/block-catalog.ts";
 import { ErrorMessage, QueryStatus } from "../shell/index.ts";
+import { textOn } from "../theme/color.ts";
+import { useCurrentTheme } from "../theme/use-appearance.ts";
 import { formatFigureValue } from "./format-figure.ts";
 import { IntegrationRows } from "./integration-rows.tsx";
-import {
-  askedAddressOf,
-  chosenIntegration,
-  integrationToSend,
-  isSavedConnection,
-} from "./service-connection.ts";
+import { askedAddressOf, integrationToSend, isSavedConnection } from "./service-connection.ts";
 import { useIntegrationFailure, useRecordIntegrationTest } from "./use-integration-report.ts";
 import { useIntegrations } from "./use-integrations.ts";
 
@@ -41,60 +42,125 @@ type Props = {
   onChange: (values: Partial<Service>, action: string) => void;
 };
 
-/** Which Integration the Service has, and where it is asked. */
-export function IntegrationPicker({ service, saved, onChange }: Props) {
+type SummaryProps = {
+  service: Service;
+  saved: Service | undefined;
+  groupName: string;
+  onChange: (values: Partial<Service>, action: string) => void;
+  onChooseIntegration: () => void;
+};
+
+/**
+ * Compact summary of the Service at the top of its panel: Integration identity, Group/mode,
+ * stored-secret badge, and a button to open the searchable Integration catalog.
+ */
+export function ServiceSummaryCard({
+  service,
+  saved,
+  groupName,
+  onChange,
+  onChooseIntegration,
+}: SummaryProps) {
   const { t } = useTranslation();
+  const { palette } = useCurrentTheme();
   const query = useIntegrations();
-  const integrations = query.data?.integrations ?? [];
-  const chosenId = service.integration?.integrationId ?? "";
-  const isListed = integrations.some(({ id }) => id === chosenId);
-  const address = askedAddressOf(service);
+  const integration = service.integration;
+  const matched = integration
+    ? query.data?.integrations.find(({ id }) => id === integration.integrationId)
+    : undefined;
+  const name = matched?.definition.name ?? integration?.integrationId ?? t("service.plain");
+  const modeLabel = t(service.shownAs === "banner" ? "service.banner" : "service.tile");
+  const icon = matched
+    ? integrationIconOf(matched.id, matched.definition.origin)
+    : integration
+      ? "puzzle"
+      : "link";
+  const iconQuery = matched ? integrationIconQueryOf(matched) : integration?.integrationId;
+  const isOnDark = textOn(palette.panel) === "#ffffff";
+
+  const sent = integration ? integrationToSend(service, integration, saved) : undefined;
+  const showsStoredBadge =
+    sent &&
+    matched &&
+    hasSecret(sent) &&
+    (matched.definition.key.kind === "session"
+      ? Object.values(sent.credentials).some(({ kind }) => kind === "stored")
+      : sent.key.kind === "stored");
+
+  const shownSummary =
+    integration && matched ? figuresSummaryChip(integration, matched.definition, t) : undefined;
+
   return (
     <>
-      <SelectField
-        label={t("integration.label")}
-        help={service.integration && address ? t("integration.asks", { address }) : undefined}
-        value={chosenId}
-        onChange={({ target }) => {
-          const chosen = integrations.find(({ id }) => id === target.value);
-          const integration = chosen
-            ? chosenIntegration(service, saved, chosen.id, chosen.definition)
-            : null;
-          onChange({ integration }, "integration");
-        }}
-      >
-        <option value="">{t("integration.none")}</option>
-        {/* Until the list arrives, or when this Varanda no longer has it. */}
-        {chosenId && !isListed && <option value={chosenId}>{chosenId}</option>}
-        {integrations.map(({ id, definition }) => (
-          <option key={id} value={id}>
-            {definition.name}
-          </option>
-        ))}
-      </SelectField>
-      {!query.data && <QueryStatus query={query} />}
+      <div className="varanda-panel-summary">
+        <div className="varanda-panel-summary-head">
+          <CatalogIcon
+            storedIcon={service.icon}
+            iconQuery={iconQuery}
+            fallback={icon}
+            isOnDark={isOnDark}
+          />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold leading-tight">{name}</p>
+            <p className="varanda-help">
+              {groupName} · {modeLabel}
+            </p>
+          </div>
+          <Button onClick={onChooseIntegration}>
+            {t(integration ? "integration.change" : "integration.addAction")}
+          </Button>
+        </div>
+        {(showsStoredBadge || shownSummary) && (
+          <div className="varanda-panel-chips">
+            {showsStoredBadge && matched && (
+              <span className="varanda-panel-chip">
+                {t(
+                  matched.definition.key.kind === "session"
+                    ? "integration.storedLogin"
+                    : "integration.storedKey",
+                )}
+              </span>
+            )}
+            {shownSummary && <span className="varanda-panel-chip">{shownSummary}</span>}
+          </div>
+        )}
+      </div>
+      {integration && service.shownAs === "tile" && (
+        <div className="varanda-panel-notice">
+          <p>{t("integration.onlyBanner")}</p>
+          <Button onClick={() => onChange({ shownAs: "banner" }, "shownAs")}>
+            {t("integration.switchToBanner")}
+          </Button>
+        </div>
+      )}
+      {!query.data && integration && <QueryStatus query={query} />}
     </>
   );
 }
 
 /** What the chosen Integration needs, what it shows, and a way to try it before saving. */
-export function IntegrationFields({ service, saved, onChange }: Props) {
+export function IntegrationFields({
+  service,
+  saved,
+  onChange,
+  definition: providedDefinition,
+}: Props & { definition?: Integration["definition"] }) {
   const { t, i18n } = useTranslation();
   const { integration } = service;
-  const definition = useIntegrations().data?.integrations.find(
-    ({ id }) => id === integration?.integrationId,
-  )?.definition;
-  if (!integration) return null;
-  const note = service.shownAs === "tile" && <HelpText>{t("integration.onlyBanner")}</HelpText>;
-  if (!definition) return note;
+  const query = useIntegrations();
+  const definition =
+    providedDefinition ??
+    query.data?.integrations.find(({ id }) => id === integration?.integrationId)?.definition;
+  if (!integration || !definition) return null;
   const language: Language = i18n.language.startsWith("pt") ? "pt" : "en";
   const change = (values: Partial<ServiceIntegration>, action: string) =>
     onChange({ integration: { ...integration, ...values } }, action);
   const sent = integrationToSend(service, integration, saved);
+  const address = askedAddressOf(service);
   const { key } = definition;
   return (
     <>
-      {note}
+      {address && <HelpText>{t("integration.asks", { address })}</HelpText>}
       {key.kind === "session" ? (
         <LoginFields
           login={key.login}
@@ -301,10 +367,12 @@ function TestedFigures({ service, saved, integration, definition, onChange }: Te
   const request = integrationTestRequestSchema.safeParse({ ...service, integration }).data;
   const savedFailure = useIntegrationFailure(service, isSavedConnection(service, saved));
   const recordTest = useRecordIntegrationTest();
+  const shownDetails = useRef<HTMLDetailsElement>(null);
   const { mutate, data, variables, isPending, error } = useMutation({
     mutationFn: testIntegration,
     onSuccess: (testResult, tested) => {
       if (isSavedConnection(tested, saved)) recordTest(tested, testResult);
+      if (testResult.isSuccessful && shownDetails.current) shownDetails.current.open = true;
     },
   });
   // What was found is about what was tested, not about what was typed since.
@@ -320,6 +388,13 @@ function TestedFigures({ service, saved, integration, definition, onChange }: Te
       ? null
       : savedFailure;
   const { hiddenFigures, hidesList } = integration;
+  const isCustomized = hiddenFigures.length > 0 || hidesList;
+  const summary = figuresSummaryChip(integration, definition, t);
+
+  useEffect(() => {
+    if (found && shownDetails.current) shownDetails.current.open = true;
+  }, [found]);
+
   return (
     <>
       <Button
@@ -342,44 +417,67 @@ function TestedFigures({ service, saved, integration, definition, onChange }: Te
         </ErrorText>
       )}
       <ErrorMessage error={testError} />
-      <fieldset className="varanda-field varanda-integration-choices">
-        <legend className="varanda-label">{t("integration.shown")}</legend>
-        {definition.figures.map((figure) => {
-          const value = found?.figures.find(({ id }) => id === figure.id);
-          const valueId = `${id}${figure.id}`;
-          return (
-            <div key={figure.id} className="flex items-center justify-between gap-3">
-              <CheckboxField
-                label={textIn(figure.description, language)}
-                checked={!hiddenFigures.includes(figure.id)}
-                aria-describedby={value && valueId}
-                onChange={({ target }) =>
-                  onChange(
-                    {
-                      // In the order of the definition, so the same choice is saved the same way.
-                      hiddenFigures: definition.figures
-                        .map((other) => other.id)
-                        .filter((other) =>
-                          other === figure.id ? !target.checked : hiddenFigures.includes(other),
-                        ),
-                    },
-                    `integration figure ${figure.id}`,
-                  )
-                }
-              />
-              {value && <span id={valueId}>{formatFigureValue(value, i18n.language)}</span>}
-            </div>
-          );
-        })}
-        {definition.list && (
-          <CheckboxField
-            label={t("integration.list")}
-            checked={!hidesList}
-            onChange={({ target }) => onChange({ hidesList: !target.checked }, "integration list")}
-          />
-        )}
-        {found?.list && <IntegrationRows {...found.list} />}
-      </fieldset>
+      <Disclosure
+        ref={shownDetails}
+        label={`${t("integration.shown")} (${summary})`}
+        mark={isCustomized ? t("server.customized") : undefined}
+      >
+        <fieldset className="varanda-field varanda-integration-choices">
+          <legend className="sr-only">{t("integration.shown")}</legend>
+          {definition.figures.map((figure) => {
+            const value = found?.figures.find(({ id }) => id === figure.id);
+            const valueId = `${id}${figure.id}`;
+            return (
+              <div key={figure.id} className="flex items-center justify-between gap-3">
+                <CheckboxField
+                  label={textIn(figure.description, language)}
+                  checked={!hiddenFigures.includes(figure.id)}
+                  aria-describedby={value && valueId}
+                  onChange={({ target }) =>
+                    onChange(
+                      {
+                        // In the order of the definition, so the same choice is saved the same way.
+                        hiddenFigures: definition.figures
+                          .map((other) => other.id)
+                          .filter((other) =>
+                            other === figure.id ? !target.checked : hiddenFigures.includes(other),
+                          ),
+                      },
+                      `integration figure ${figure.id}`,
+                    )
+                  }
+                />
+                {value && <span id={valueId}>{formatFigureValue(value, i18n.language)}</span>}
+              </div>
+            );
+          })}
+          {definition.list && (
+            <CheckboxField
+              label={t("integration.list")}
+              checked={!hidesList}
+              onChange={({ target }) =>
+                onChange({ hidesList: !target.checked }, "integration list")
+              }
+            />
+          )}
+          {found?.list && <IntegrationRows {...found.list} />}
+        </fieldset>
+      </Disclosure>
     </>
   );
+}
+
+function figuresSummaryChip(
+  integration: ServiceIntegration,
+  definition: IntegrationDefinition,
+  t: ReturnType<typeof useTranslation>["t"],
+): string {
+  const shownCount = definition.figures.filter(
+    ({ id }) => !integration.hiddenFigures.includes(id),
+  ).length;
+  const showsList = Boolean(definition.list) && !integration.hidesList;
+  if (shownCount === 0 && !showsList) return t("integration.summaryAllHidden");
+  if (shownCount === 0 && showsList) return t("integration.summaryListOnly");
+  if (showsList) return t("integration.summaryWithList", { count: shownCount });
+  return t("integration.summaryFigures", { count: shownCount });
 }
