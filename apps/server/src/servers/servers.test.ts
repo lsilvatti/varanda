@@ -1,4 +1,11 @@
-import type { Figures, ServerTest } from "@varanda/contract";
+import {
+  defaultHeader,
+  type Figures,
+  type Page,
+  type Server,
+  type ServerTest,
+  usualFigureChoices,
+} from "@varanda/contract";
 import { beforeEach, expect, test } from "vitest";
 import type { ServerTarget } from "./ports.ts";
 import { createServers } from "./servers.ts";
@@ -17,6 +24,8 @@ let seconds: number;
 let requests: number;
 let isUp: boolean;
 let target: ServerTarget;
+let block: Server;
+let page: Page;
 let servers: ReturnType<typeof createServers>;
 
 beforeEach(() => {
@@ -29,7 +38,27 @@ beforeEach(() => {
     password: "secret",
     acceptsInvalidCertificate: false,
   };
+  block = {
+    kind: "server",
+    id: "nas",
+    name: "NAS",
+    url: null,
+    columns: 6,
+    isCollapsible: false,
+    surface: {},
+    address: target.address,
+    username: "",
+    password: { kind: "stored" },
+    acceptsInvalidCertificate: false,
+    figuresShownAs: "history",
+    layout: "grid",
+    almostFullPercent: null,
+    figureChoices: usualFigureChoices,
+    disks: [],
+  };
+  page = { width: "normal", header: defaultHeader, blocks: [block] };
   servers = createServers({
+    pages: { read: async () => page },
     serverStore: { find: async (id) => (id === "nas" ? target : undefined) },
     readFigures: async () => {
       requests += 1;
@@ -109,4 +138,73 @@ test("remembers the last minutes, and leaves a gap where there was no answer", a
     ["00:20", 3],
     ["05:10", 4],
   ]);
+});
+
+const collectAt = async (second: number) => {
+  seconds = second;
+  await servers.collectHistories();
+  // Collecting does not wait for the answers.
+  await new Promise(setImmediate);
+};
+
+test("whoever arrives finds the minutes when nobody was looking", async () => {
+  await collectAt(0);
+  await collectAt(8);
+  await collectAt(16);
+  expect((await reportAt(17)).history.map(({ processor }) => processor)).toEqual([1, 2, 3]);
+  expect(requests).toBe(3);
+});
+
+test("a server that stopped answering while nobody was looking is offline at once", async () => {
+  await collectAt(0);
+  isUp = false;
+  await collectAt(8);
+  await collectAt(16);
+  expect(await reportAt(17)).toMatchObject({
+    state: "offline",
+    offlineSince: "2030-01-01T00:00:08.000Z",
+  });
+});
+
+test("collecting shares the requests of those who are looking", async () => {
+  await reportAt(0);
+  await collectAt(2);
+  expect(requests).toBe(1);
+});
+
+const withStyle = (
+  kind: Server["figureChoices"][number]["kind"],
+  choice: Partial<Server["figureChoices"][number]>,
+) => usualFigureChoices.map((usual) => (usual.kind === kind ? { ...usual, ...choice } : usual));
+
+test.each<[string, Partial<Server>, number]>([
+  ["the Block", { figuresShownAs: "history" }, 1],
+  [
+    "one figure",
+    { figuresShownAs: "ring", figureChoices: withStyle("memory", { shownAs: "history" }) },
+    1,
+  ],
+  [
+    "only a hidden figure",
+    {
+      figuresShownAs: "ring",
+      figureChoices: withStyle("memory", { shownAs: "history", isShown: false }),
+    },
+    0,
+  ],
+  ["nothing", { figuresShownAs: "meter" }, 0],
+])("with a history in %s, collects as needed", async (_, choices, expected) => {
+  page = { ...page, blocks: [{ ...block, ...choices }] };
+  await collectAt(0);
+  expect(requests).toBe(expected);
+});
+
+test("a history of disks alone is not collected, because they have none", async () => {
+  const figureChoices = usualFigureChoices.map((choice) => ({
+    ...choice,
+    isShown: choice.kind === "disks",
+  }));
+  page = { ...page, blocks: [{ ...block, figureChoices }] };
+  await collectAt(0);
+  expect(requests).toBe(0);
 });

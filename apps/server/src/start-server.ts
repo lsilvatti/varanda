@@ -23,7 +23,7 @@ import { createIntegrationDrafts } from "./integrations/drafts.ts";
 import { createIntegrations } from "./integrations/integrations.ts";
 import { createVisits } from "./network/visits.ts";
 import type { PageStore } from "./page/ports.ts";
-import { createServers } from "./servers/servers.ts";
+import { collectionIntervalInMilliseconds, createServers } from "./servers/servers.ts";
 import type { SettingsStore } from "./settings/ports.ts";
 import { readSettings } from "./settings/settings.ts";
 import { createMonitor } from "./status/monitor.ts";
@@ -53,6 +53,13 @@ export async function startServer({ host, adaptAuth = (auth) => auth }: Options 
     readDelay: async () =>
       (await readSettings(storage.settingsStore)).checkIntervalInSeconds * 1000,
     onError: reportCheckFailure,
+  });
+
+  const servers = createServers({ ...storage, readFigures: createGlances(), clock });
+  const collection = repeat({
+    task: servers.collectHistories,
+    readDelay: async () => collectionIntervalInMilliseconds,
+    onError: (err) => logger.error({ err }, "Collecting the history of Servers failed"),
   });
 
   const pages: PageStore = {
@@ -94,7 +101,7 @@ export async function startServer({ host, adaptAuth = (auth) => auth }: Options 
     configurations: createConfigurations({ configurationStore, clock }),
     icons: createIcons({ ...storage, iconSource: createDashboardIcons(), clock }),
     monitor,
-    servers: createServers({ ...storage, readFigures: createGlances(), clock }),
+    servers,
     integrations: createIntegrations({
       ...storage,
       ...createSessionLogins({ logger }),
@@ -119,6 +126,7 @@ export async function startServer({ host, adaptAuth = (auth) => auth }: Options 
     process.once(signal, () => {
       logger.info(`Received ${signal}, shutting down`);
       checks.stop();
+      collection.stop();
       server.close(() => {
         storage.close();
         // Checks still waiting for an answer would otherwise delay the exit.

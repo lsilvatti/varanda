@@ -1,13 +1,16 @@
 import { isDeepStrictEqual } from "node:util";
 import {
   type Figures,
+  figureOptions,
   historyInMinutes,
+  type Server,
   type ServerReport,
   type ServerTestRequest,
   type UsageMoment,
 } from "@varanda/contract";
 import type { Clock } from "../clock.ts";
 import { RefusedError } from "../errors.ts";
+import type { PageStore } from "../page/ports.ts";
 import { isSameOrigin } from "./address.ts";
 import type { ReadFigures, ServerStore, ServerTarget } from "./ports.ts";
 
@@ -17,7 +20,15 @@ const freshForInMilliseconds = 4_000;
 const staleAfterInMilliseconds = 15_000;
 const failuresUntilOffline = 2;
 
-type Dependencies = { serverStore: ServerStore; readFigures: ReadFigures; clock: Clock };
+/** Shorter than a column of the chart, so that none is left empty. */
+export const collectionIntervalInMilliseconds = 8_000;
+
+type Dependencies = {
+  pages: Pick<PageStore, "read">;
+  serverStore: ServerStore;
+  readFigures: ReadFigures;
+  clock: Clock;
+};
 
 type Reading = {
   target: ServerTarget;
@@ -33,10 +44,10 @@ type Reading = {
 export type Servers = ReturnType<typeof createServers>;
 
 /**
- * Asks a server for its figures only when someone wants to see them, once for everybody. They stay
- * in memory: saving them would wear out SD cards.
+ * Asks a server for its figures when someone wants to see them, once for everybody, and all the
+ * time when it has a history to draw. They stay in memory: saving them would wear out SD cards.
  */
-export function createServers({ serverStore, readFigures, clock }: Dependencies) {
+export function createServers({ pages, serverStore, readFigures, clock }: Dependencies) {
   const readings = new Map<string, Reading>();
 
   /** What another address or login said is not about this one. */
@@ -73,6 +84,16 @@ export function createServers({ serverStore, readFigures, clock }: Dependencies)
     }
   }
 
+  /** Waits for a question that is already on its way instead of asking again. */
+  async function askWhenDue(reading: Reading) {
+    if (clock().getTime() - reading.askedAt >= freshForInMilliseconds) {
+      reading.pending ??= ask(reading).finally(() => {
+        reading.pending = undefined;
+      });
+    }
+    await reading.pending;
+  }
+
   function report({ figures, readAt, history, failures, failingSince }: Reading): ServerReport {
     if (failures >= failuresUntilOffline) {
       const offlineSince = failingSince?.toISOString() ?? null;
@@ -92,13 +113,21 @@ export function createServers({ serverStore, readFigures, clock }: Dependencies)
         throw new RefusedError("not-found");
       }
       const reading = readingOf(id, target);
-      if (clock().getTime() - reading.askedAt >= freshForInMilliseconds) {
-        reading.pending ??= ask(reading).finally(() => {
-          reading.pending = undefined;
-        });
-      }
-      await reading.pending;
+      await askWhenDue(reading);
       return report(reading);
+    },
+
+    /**
+     * Keeps the last minutes of each server that draws them, for whoever arrives later. Does not
+     * wait for the answers, so that a slow server leaves no gaps in the history of the others.
+     */
+    async collectHistories() {
+      const { blocks } = await pages.read();
+      for (const block of blocks) {
+        if (block.kind !== "server" || !drawsHistory(block)) continue;
+        const target = await serverStore.find(block.id);
+        if (target) void askWhenDue(readingOf(block.id, target));
+      }
     },
 
     /** Before saving, so the password may be typed or already stored for the same address. */
@@ -115,6 +144,14 @@ export function createServers({ serverStore, readFigures, clock }: Dependencies)
     },
   };
 }
+
+const drawsHistory = ({ figuresShownAs, figureChoices }: Server) =>
+  figureChoices.some(
+    ({ kind, isShown, shownAs }) =>
+      isShown &&
+      figureOptions[kind].styles.includes("history") &&
+      (shownAs ?? figuresShownAs) === "history",
+  );
 
 const recent = (history: UsageMoment[], now: Date) =>
   history.filter(({ readAt }) => now.getTime() - Date.parse(readAt) < historyInMinutes * 60 * 1000);

@@ -3,7 +3,7 @@ import { historyInMinutes, type UsageMoment } from "@varanda/contract";
 const columnInMilliseconds = 10_000;
 const columnCount = (historyInMinutes * 60_000) / columnInMilliseconds;
 
-/** Null where nobody was looking, or nothing answered. */
+/** Null where nothing was asked, or nothing answered. */
 export type HistoryColumn = { startsAt: number; usedPercent: number | null };
 
 /**
