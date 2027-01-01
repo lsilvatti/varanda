@@ -182,6 +182,20 @@
     "shownAs": "Mostrar como",
     "banner": "Banner",
     "tile": "Mosaico",
+    "size": "Tamanho",
+    "sizes": {
+      "automatic": "Automático ({{size}})",
+      "small": "Pequeno",
+      "medium": "Médio",
+      "large": "Grande",
+      "wide": "Largo"
+    },
+    "sizeHelp": {
+      "small": "Só o nome e o Status. Os números não são consultados.",
+      "medium": "Os números e, quando há espaço, o primeiro item da lista.",
+      "large": "Os números e a lista.",
+      "wide": "Os números ao lado da lista, em duas colunas."
+    },
     "new": "Novo serviço",
     "delete": "Excluir serviço",
     "surface": "Aparência"

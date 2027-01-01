@@ -99,13 +99,16 @@ function targetAt({ kind }: Dragged, point: Point): Target | undefined {
 }
 
 /** Before or after it, by the half the pointer is on. */
-function besides(element: HTMLElement, { x, y }: Point): Target {
+export function besides(element: HTMLElement, { x, y }: Point): Target {
   const { left, top, width, height } = element.getBoundingClientRect();
+  // In the matrix of a Group, Services are also piled beside a taller one. See page.css.
+  const isStacked = getComputedStyle(element).getPropertyValue("--service-flow") === "stacked";
   // When nothing fits beside it, the others come above and below.
   const isAlone = width > (element.parentElement?.offsetWidth ?? 0) * 0.75;
-  const isPast = isAlone ? y > top + height / 2 : x > left + width / 2;
+  const isVertical = isStacked || isAlone;
+  const isPast = isVertical ? y > top + height / 2 : x > left + width / 2;
   return {
     place: { id: element.dataset.id ?? "", side: isPast ? "after" : "before" },
-    line: isAlone ? (isPast ? "below" : "above") : isPast ? "right" : "left",
+    line: isVertical ? (isPast ? "below" : "above") : isPast ? "right" : "left",
   };
 }

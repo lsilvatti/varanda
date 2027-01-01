@@ -1,9 +1,11 @@
 import {
   type Group,
+  offeredSizes,
   type Page,
   type PageWidth,
   pageColumns,
   type Service,
+  shownSize,
 } from "@varanda/contract";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,6 +20,7 @@ import {
 } from "../components/index.ts";
 import { IconField } from "../icons/icon-field.tsx";
 import { IntegrationFields, ServiceSummaryCard } from "../integrations/integration-fields.tsx";
+import { useServiceSizes } from "../integrations/use-service-sizes.ts";
 import { initialBackground } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
@@ -246,6 +249,7 @@ export function ServiceFields(props: ServiceProps) {
         value={service.shownAs}
         onChange={(shownAs) => onChange({ shownAs }, "shownAs")}
       />
+      <SizeField service={service} onChange={onChange} />
       <SelectField
         label={t("service.group")}
         value={group.id}
@@ -273,5 +277,35 @@ export function ServiceFields(props: ServiceProps) {
         </Button>
       )}
     </>
+  );
+}
+
+/** Of a Banner that has more than one to choose from. */
+function SizeField({ service, onChange }: Pick<ServiceProps, "service" | "onChange">) {
+  const { t } = useTranslation();
+  const { contentOf, sizeOf } = useServiceSizes([service]);
+  const content = contentOf(service);
+  const sizes = offeredSizes(content);
+  if (service.shownAs === "tile" || sizes.length < 2) return null;
+  const shown = sizeOf(service);
+  return (
+    <SelectField
+      label={t("service.size")}
+      help={t(`service.sizeHelp.${shown}`)}
+      // A stored size that no longer fits stays until another is chosen, in case it fits again.
+      value={service.size ? shown : ""}
+      onChange={({ target }) =>
+        onChange({ size: sizes.find((size) => size === target.value) ?? null }, "size")
+      }
+    >
+      <option value="">
+        {t("service.sizes.automatic", { size: t(`service.sizes.${shownSize(null, content)}`) })}
+      </option>
+      {sizes.map((size) => (
+        <option key={size} value={size}>
+          {t(`service.sizes.${size}`)}
+        </option>
+      ))}
+    </SelectField>
   );
 }

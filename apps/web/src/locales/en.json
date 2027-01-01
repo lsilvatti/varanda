@@ -182,6 +182,20 @@
     "shownAs": "Show as",
     "banner": "Banner",
     "tile": "Tile",
+    "size": "Size",
+    "sizes": {
+      "automatic": "Automatic ({{size}})",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large",
+      "wide": "Wide"
+    },
+    "sizeHelp": {
+      "small": "Only the name and the Status. Figures are not asked for.",
+      "medium": "The figures, and the first item of the list when there is room.",
+      "large": "The figures and the list.",
+      "wide": "The figures beside the list, across two columns."
+    },
     "new": "New Service",
     "delete": "Delete Service",
     "surface": "Look"

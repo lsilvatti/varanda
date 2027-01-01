@@ -8,7 +8,8 @@ type Point = { x: number; y: number };
 type Places = Map<string, Point>;
 
 /**
- * Holds the Blocks, and slides them and their Services to their new place when their order changes.
+ * Holds the Blocks, and slides them and their Services to their new place when their order
+ * or their sizes change.
  * A class, because only a class can look at the document right before React changes it.
  */
 export class SlidingBlocks extends Component<Props> {
@@ -16,7 +17,8 @@ export class SlidingBlocks extends Component<Props> {
   private slides: Animation[] = [];
 
   override getSnapshotBeforeUpdate({ page }: Props) {
-    if (orderOf(page) === orderOf(this.props.page) || motionTime("normal") === 0) return null;
+    if (arrangementOf(page) === arrangementOf(this.props.page) || motionTime("normal") === 0)
+      return null;
     // While something still slides, this is where it is seen.
     return this.places();
   }
@@ -72,10 +74,12 @@ export class SlidingBlocks extends Component<Props> {
 
 const idOf = (item: HTMLElement) => item.dataset.id ?? "";
 
-const orderOf = ({ blocks }: Page) =>
+const arrangementOf = ({ blocks }: Page) =>
   JSON.stringify(
     blocks.map((block) => [
       block.id,
-      block.kind === "group" ? block.services.map(({ id }) => id) : [],
+      block.kind === "group"
+        ? block.services.map(({ id, size, shownAs }) => [id, size, shownAs])
+        : [],
     ]),
   );

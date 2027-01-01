@@ -48,7 +48,9 @@ function SearchablePage({ page }: { page: Page | undefined }) {
   const settings = useSettings();
   const { city, showsCityName } = useHeader().weather;
 
-  const { isPending } = useServiceSizes(page);
+  const { isPending } = useServiceSizes(
+    page ? groupsOf(page).flatMap(({ services }) => services) : [],
+  );
 
   const found = withServicesMatching(page ?? emptyPage, query);
   const firstService = groupsOf(found)[0]?.services[0];

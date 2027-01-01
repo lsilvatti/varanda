@@ -144,3 +144,14 @@ test("nothing slides for whoever wants less motion", async () => {
   });
   expect(slides).toEqual({});
 });
+
+test.each([{ size: "large" }, { shownAs: "tile" }] as const)(
+  "a Service that becomes %o lets the others slide",
+  async (change_) => {
+    spots = { ...spots, a: { left: 0, top: 0 }, x: { left: 0, top: 0 }, y: { left: 100, top: 0 } };
+    const [before, after] = [group("a", "x", "y"), group("a", "x", "y")];
+    after.services = after.services.map((one) => (one.id === "x" ? { ...one, ...change_ } : one));
+    await change(pageOf(before), pageOf(after), { y: { left: 0, top: 50 } });
+    expect(slides).toEqual({ y: "100px -50px" });
+  },
+);
