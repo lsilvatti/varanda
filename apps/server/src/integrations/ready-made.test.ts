@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import {
+  integrationCategories,
   integrationDefinitionSchema,
   type LocalizedText,
   parseCustomIntegration,
@@ -52,8 +53,8 @@ test("allows session logins only for ready-made definitions", () => {
 });
 
 test.each(readyMadeIntegrations)(
-  "$id validates strictly, records its tested version and includes EN + PT texts",
-  ({ id, testedVersion, definition }) => {
+  "$id validates strictly, records its tested version and category, and includes EN + PT texts",
+  ({ id, testedVersion, category, definition }) => {
     const raw = JSON.parse(
       readFileSync(new URL(`./ready-made/${id}.json`, import.meta.url), "utf8"),
     );
@@ -61,6 +62,7 @@ test.each(readyMadeIntegrations)(
     expect(definition.origin).toBe("builtin");
     expect(id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
     expect(testedVersion).toMatch(/^\d+\.\d+(?:\.\d+)?$/);
+    expect(integrationCategories).toContain(category);
 
     for (const figure of definition.figures) {
       expect(isFullyLocalized(figure.description)).toBe(true);

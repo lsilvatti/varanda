@@ -276,10 +276,16 @@ const integrationIdSchema = z
   .max(64)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
+/** Groups ready-made Integrations in the Block catalog. The Administrator's own appear together. */
+export const integrationCategories = ["media", "downloads", "network"] as const;
+const integrationCategorySchema = z.enum(integrationCategories);
+
 export const integrationSchema = z.object({
   id: integrationIdSchema,
   /** The version of the program it was tried with. Null for the Administrator's own. */
   testedVersion: z.string().nullable(),
+  /** Only for ready-made Integrations; omitted for the Administrator's own. */
+  category: integrationCategorySchema.optional(),
   definition: z.discriminatedUnion("origin", [
     builtInIntegrationSchema,
     storedCustomIntegrationSchema,
@@ -527,6 +533,7 @@ export const integrationDraftTestSchema = z.discriminatedUnion("isSuccessful", [
 ]);
 
 export type IntegrationDefinition = z.infer<typeof integrationDefinitionSchema>;
+export type IntegrationCategory = (typeof integrationCategories)[number];
 export type Integration = z.infer<typeof integrationSchema>;
 export type StoredIntegration = z.infer<typeof storedIntegrationSchema>;
 export type IntegrationExampleTestRequest = z.infer<typeof integrationExampleTestRequestSchema>;
