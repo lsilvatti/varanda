@@ -175,6 +175,7 @@ test("a Visitor learns that a Service has an Integration, and nothing private ab
         name: "Portainer",
         url: "https://portainer.example.com",
         shownAs: "banner",
+        size: null,
         surface: {},
         isChecked: true,
         isShortcut: false,

@@ -8,6 +8,7 @@ const service = (name: string) => ({
   name,
   url: "http://service",
   shownAs: "banner" as const,
+  size: null,
   surface: {},
   isChecked: true,
   isShortcut: false,

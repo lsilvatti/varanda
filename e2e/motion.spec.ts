@@ -11,6 +11,7 @@ const service = (name: string) => ({
   name,
   url: "http://localhost:3100/api/health",
   shownAs: "banner",
+  size: null,
   surface: {},
   isChecked: false,
   isShortcut: false,

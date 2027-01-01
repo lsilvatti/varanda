@@ -22,6 +22,7 @@ const service = (values: Partial<Service> = {}): Service => ({
   name: "Plex",
   url: "https://plex.example.com",
   shownAs: "banner",
+  size: null,
   surface: {},
   isChecked: true,
   isShortcut: false,

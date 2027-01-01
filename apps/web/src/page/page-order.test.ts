@@ -13,6 +13,7 @@ const service = (id: string) => ({
   name: `Service ${id}`,
   url: "http://service",
   shownAs: "banner" as const,
+  size: null,
   surface: {},
   isChecked: true,
   isShortcut: false,

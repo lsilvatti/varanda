@@ -53,6 +53,7 @@ const serviceWith = (name: string, integration: Partial<ServiceIntegration>): Se
   name,
   url: `https://${name.toLowerCase()}.example.com`,
   shownAs: "banner",
+  size: null,
   surface: {},
   isChecked: false,
   isShortcut: false,

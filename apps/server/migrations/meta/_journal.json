@@ -239,6 +239,13 @@
       "when": 1798818593106,
       "tag": "0033_hidden_network_adapters",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1798820278648,
+      "tag": "0034_service_size",
+      "breakpoints": true
     }
   ]
 }

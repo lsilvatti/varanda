@@ -23,6 +23,7 @@ test("reports the status of a Service, and remembers it", async () => {
     name: "Plex",
     url: "http://plex",
     shownAs: "banner",
+    size: null,
     surface: {},
     isChecked: true,
     isShortcut: false,

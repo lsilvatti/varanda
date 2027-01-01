@@ -25,7 +25,8 @@ const format4 = readFormat(4);
 const format5 = readFormat(5);
 const format6 = readFormat(6);
 const format7 = readFormat(7);
-const example: Export = readFormat(8);
+const format8 = readFormat(8);
+const example: Export = readFormat(9);
 
 type OlderFile = Omit<Export, "page" | "settings" | "integrations"> & {
   page: { blocks: { services?: object[] }[] };
@@ -46,10 +47,15 @@ const withAdapters = (block: object) => {
     adapters: [],
   };
 };
+/** The size came in format 9, chosen by Varanda until the Administrator does. */
+const withSizes = <Block extends { services?: object[] }>(block: Block) =>
+  block.services
+    ? { ...block, services: block.services.map((service) => ({ ...service, size: null })) }
+    : block;
 const upgraded = (file: Export) => ({
   ...file,
   format: exportFormat,
-  page: { ...file.page, blocks: file.page.blocks.map(withAdapters) },
+  page: { ...file.page, blocks: file.page.blocks.map(withAdapters).map(withSizes) },
   settings: { ...file.settings, sizeUnit: "automatic" },
   images: expect.any(Array),
 });
@@ -63,7 +69,11 @@ const withIntegrations = <File extends OlderFile>(file: File) => ({
       block.services
         ? {
             ...block,
-            services: block.services.map((service) => ({ ...service, integration: null })),
+            services: block.services.map((service) => ({
+              ...service,
+              integration: null,
+              size: null,
+            })),
           }
         : withAdapters(block),
     ),
@@ -202,6 +212,15 @@ test("an Export of format 7 still imports, and its servers do not show the netwo
   await importFile(format7).expect(200, { integrations: 2 });
 
   expect(await readExport()).toMatchObject(upgraded(format7));
+});
+
+test("an Export of format 8 still imports, and Varanda chooses the sizes of its Services", async () => {
+  await importFile(format8).expect(200, { integrations: 2 });
+
+  expect((await readExport()).page).toEqual({
+    ...format8.page,
+    blocks: format8.page.blocks.map(withSizes),
+  });
 });
 
 test("the Administrator's own Integrations come back with the Services that use them", async () => {

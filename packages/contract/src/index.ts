@@ -9,10 +9,12 @@ import {
   usualIntegrationIntervalInSeconds,
   visitorIntegrationSchema,
 } from "./integrations.ts";
+import { serviceSizes } from "./service-size.ts";
 
 export { insideContainer, nameOfDisk } from "./disks.ts";
 export * from "./integrations.ts";
 export { isPrivate, isSameNetwork, tailscaleNetworks } from "./networks.ts";
+export * from "./service-size.ts";
 
 export const minimumPasswordLength = 12;
 
@@ -86,6 +88,8 @@ export const serviceSchema = z.object({
   name: nameSchema,
   url: webAddressSchema,
   shownAs: z.enum(["banner", "tile"]),
+  /** How much room its Banner takes. Null for the one Varanda chooses. A Tile keeps it. */
+  size: z.enum(serviceSizes).nullable(),
   isChecked: z.boolean(),
   /** Where Checks go when that differs from the link. */
   checkAddress: webAddressSchema.nullable(),
@@ -707,7 +711,7 @@ export const iconRequestSchema = z.object({ name: z.string().min(1).max(200) });
 export const storedIconSchema = z.object({ imageIds: z.array(idSchema).min(1).max(2) });
 
 /** Raise it whenever the Configuration changes. See docs/development.md. */
-export const exportFormat = 8;
+export const exportFormat = 9;
 export const maximumExportBytes = 200 * 1024 * 1024;
 
 /** The whole Configuration in one file, without any password or key. */
@@ -769,7 +773,25 @@ function upgradeExport(file: unknown, format: number | undefined): unknown {
   const loggedIn = format === 5 ? withoutCredentials(integrated) : integrated;
   // Format 7 added the Integrations of the Administrator.
   const owned = format < 7 ? { ...loggedIn, integrations: [] } : loggedIn;
-  return { ...withoutAdapters(owned), format: exportFormat };
+  const networked = format < 8 ? withoutAdapters(owned) : owned;
+  return { ...withoutSizes(networked), format: exportFormat };
+}
+
+/** Format 9 added the size of a Service, which Varanda chooses until the Administrator does. */
+function withoutSizes(file: Record<string, unknown>) {
+  const page = isRecord(file.page) ? file.page : null;
+  if (!page || !Array.isArray(page.blocks)) return file;
+  const blocks = page.blocks.map((block) =>
+    isRecord(block) && Array.isArray(block.services)
+      ? {
+          ...block,
+          services: block.services.map((service) =>
+            isRecord(service) ? { ...service, size: null } : service,
+          ),
+        }
+      : block,
+  );
+  return { ...file, page: { ...page, blocks } };
 }
 
 /**

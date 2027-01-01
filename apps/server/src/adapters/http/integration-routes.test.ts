@@ -37,6 +37,7 @@ const portainer: Service = {
   name: "Portainer",
   url: "https://portainer.example.com",
   shownAs: "banner",
+  size: null,
   surface: {},
   isChecked: false,
   isShortcut: false,

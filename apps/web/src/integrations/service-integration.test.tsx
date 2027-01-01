@@ -25,6 +25,7 @@ const baseService = (overrides: Partial<Service> = {}): Service => ({
   checkAddress: null,
   acceptsInvalidCertificate: false,
   shownAs: "banner",
+  size: null,
   isShortcut: false,
   surface: {},
   integration: {

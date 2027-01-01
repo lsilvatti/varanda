@@ -19,6 +19,7 @@ const service = (name: string, values: Partial<Service> = {}): Service => ({
   name,
   url: `http://${name.toLowerCase()}:8080`,
   shownAs: "banner",
+  size: null,
   surface: {},
   isChecked: true,
   isShortcut: false,
@@ -75,7 +76,7 @@ test("keeps everything about the page, in the same order", async () => {
     },
     blocks: [
       {
-        ...group("Media", [service("Plex"), jellyfin], 6),
+        ...group("Media", [service("Plex", { size: "wide" }), jellyfin], 6),
         background: { opacityInPercent: 50, shadow: "soft" },
         hasNameBackground: false,
         serviceSurface: { color: "accent", borderInPixels: 2, borderColor: "primary" },
@@ -87,6 +88,12 @@ test("keeps everything about the page, in the same order", async () => {
   await save(empty, page).expect(200);
 
   expect(await getPage()).toEqual(page);
+});
+
+test("refuses a size that does not exist", async () => {
+  const plex = { ...service("Plex"), size: "huge" };
+  const after = { ...empty, blocks: [{ ...group("Media"), services: [plex] }] };
+  await save(empty, after).expect(400);
 });
 
 test("adds, moves and removes in one request", async () => {

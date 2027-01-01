@@ -1,17 +1,18 @@
-import type {
-  CredentialName,
-  CustomIntegration,
-  Header,
-  ImageType,
-  Language,
-  PageWidth,
-  SearchEngine,
-  Server,
-  ServiceIntegration,
-  SizeUnit,
-  Surface,
-  TemperatureUnit,
-  ThemeId,
+import {
+  type CredentialName,
+  type CustomIntegration,
+  type Header,
+  type ImageType,
+  type Language,
+  type PageWidth,
+  type SearchEngine,
+  type Server,
+  type ServiceIntegration,
+  type SizeUnit,
+  type Surface,
+  serviceSizes,
+  type TemperatureUnit,
+  type ThemeId,
 } from "@varanda/contract";
 import { sql } from "drizzle-orm";
 import { blob, check, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
@@ -103,6 +104,8 @@ export const service = sqliteTable("service", {
   shownAs: text("shown_as", { enum: ["banner", "tile"] })
     .notNull()
     .default("banner"),
+  /** Null for the one Varanda chooses. */
+  size: text({ enum: serviceSizes }),
   surface: surface("surface").notNull().default({}),
   isShortcut: integer("is_shortcut", { mode: "boolean" }).notNull().default(false),
   isChecked: integer("is_checked", { mode: "boolean" }).notNull().default(true),

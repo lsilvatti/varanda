@@ -61,6 +61,7 @@ export const newService = (): Service => ({
   name: "",
   url: "",
   shownAs: "banner",
+  size: null,
   surface: {},
   isChecked: true,
   isShortcut: false,

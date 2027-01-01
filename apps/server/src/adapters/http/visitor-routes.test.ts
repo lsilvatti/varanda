@@ -45,6 +45,7 @@ const service = (name: string): Service => ({
   name,
   url: `http://${name}`,
   shownAs: "banner",
+  size: null,
   surface: {},
   isChecked: true,
   isShortcut: true,

@@ -48,6 +48,7 @@ test("custom code changes the Page and stays out of where it could do harm", asy
     name: "Touched",
     url: "http://localhost:3100/api/health",
     shownAs: "banner",
+    size: null,
     surface: {},
     isChecked: false,
     isShortcut: false,
