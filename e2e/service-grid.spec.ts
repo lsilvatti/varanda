@@ -50,7 +50,12 @@ type Service = ReturnType<typeof service>;
 const readPage = async (page: Page) => (await page.request.get("/api/page")).json();
 
 /** A Page with only this Group, until the test ends. */
-async function withServices(page: Page, services: Service[], run: () => Promise<void>) {
+async function withServices(
+  page: Page,
+  services: Service[],
+  run: () => Promise<void>,
+  values: object = {},
+) {
   await page.route(/\/api\/services\/[^/]+\/figures/, (route) => route.fulfill({ json: report }));
   await page.goto("/");
   await page.getByLabel("Password").fill(password);
@@ -67,6 +72,7 @@ async function withServices(page: Page, services: Service[], run: () => Promise<
     hasNameBackground: true,
     serviceSurface: {},
     services,
+    ...values,
   };
   const after = { ...before, width: "full", blocks: [group] };
   const saved = await page.request.put("/api/page", { data: { before, after } });
@@ -139,6 +145,33 @@ test("the size chosen for a Service is kept", async ({ page }) => {
     expect(wide.width).toBeGreaterThan(small.width * 1.9);
   });
 });
+
+for (const width of [1200, 1280]) {
+  test(`a Wide Service has its list beside the figures in a ${width}px window`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const isSideBySide = async () => {
+      const sonarr = serviceIn(page, "Sonarr");
+      await expect(sonarr.getByText("+ 5 more")).toBeVisible();
+      const figures = await sonarr.locator(".varanda-service-figures").boundingBox();
+      const list = await sonarr.locator(".varanda-service-list").boundingBox();
+      expect(list?.x).toBeGreaterThan((figures?.x ?? 0) + (figures?.width ?? 0));
+      expect(await problems(page)).toEqual([]);
+    };
+    await withServices(
+      page,
+      [service("Sonarr", { integration, size: "wide" })],
+      async () => {
+        await isSideBySide();
+        await edit(page);
+        await isSideBySide();
+      },
+      // The least room that two columns have.
+      { columns: 6, background: { opacityInPercent: 55 } },
+    );
+  });
+}
 
 test("Small Services pile beside a Large one, and change order by dragging up and down", async ({
   page,

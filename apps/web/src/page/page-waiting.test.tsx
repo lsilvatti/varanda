@@ -1,6 +1,6 @@
 import "../i18n.ts";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { focusManager, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { type Access, defaultHeader, type Page } from "@varanda/contract";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
@@ -14,6 +14,7 @@ window.matchMedia ??= () =>
 
 afterEach(() => {
   cleanup();
+  focusManager.setFocused(undefined);
   vi.unstubAllGlobals();
 });
 
@@ -90,3 +91,37 @@ test("a Visitor uses the sizes received, without asking for the Integrations", (
   expect(link.closest<HTMLElement>(".varanda-service")?.dataset.size).toBe("large");
   expect(asked()).toBe(0);
 });
+
+test.each([
+  ["an error that is tried again", "internal-error", 500],
+  ["an error that is not", "integration-not-found", 404],
+])(
+  "keeps the Page in sight after %s, also when the window gets the focus back",
+  async (_, error, status) => {
+    vi.useFakeTimers();
+    try {
+      let isHanging = false;
+      const asked = show("administrator", page, () =>
+        isHanging
+          ? new Promise<Response>(() => {})
+          : Promise.resolve(Response.json({ error }, { status })),
+      );
+      // Long enough for every new try.
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      expect(screen.getByRole("link", { name: "Sonarr" })).toBeTruthy();
+      expect(asked()).toBeLessThan(10);
+
+      isHanging = true;
+      const before = asked();
+      await act(async () => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(asked()).toBeGreaterThan(before);
+      expect(screen.getByRole("link", { name: "Sonarr" })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);

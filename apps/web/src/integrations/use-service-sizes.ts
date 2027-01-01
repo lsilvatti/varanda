@@ -11,7 +11,7 @@ const needsDefinition = ({ shownAs, integration }: Service) =>
  */
 export function useServiceSizes(services: Service[]) {
   const isVisitor = useIsVisitor();
-  const { data, isLoading, failureCount } = useIntegrations(
+  const { data, isLoading, failureCount, errorUpdateCount } = useIntegrations(
     !isVisitor && services.some(needsDefinition),
   );
   const contentOfService = ({ integration }: Service) =>
@@ -20,8 +20,11 @@ export function useServiceSizes(services: Service[]) {
       data?.integrations.find(({ id }) => id === integration?.integrationId)?.definition,
     );
   return {
-    /** Ends at the first failure, as the Page is worth more than the right sizes. */
-    isPending: isLoading && failureCount === 0,
+    /**
+     * Ends at the first failure, as the Page is worth more than the right sizes. Asking again counts
+     * the failures from zero, and must not take away the Page already in sight.
+     */
+    isPending: isLoading && failureCount === 0 && errorUpdateCount === 0,
     contentOf: contentOfService,
     sizeOf: (service: Service) => shownSize(service.size, contentOfService(service)),
   };

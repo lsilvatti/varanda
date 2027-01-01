@@ -805,18 +805,21 @@
     }
   }
 
-  /* What fits only in some rooms names them. See rows-for.ts. */
+  /*
+   * What fits only in some rooms names them. See rows-for.ts. The widest starts below the least that
+   * two columns leave inside a Banner: in the editor, in a Group with a background.
+   */
   @container banner (width < 19.5rem) {
     .varanda-service [data-at]:not([data-at~="narrow"]) {
       display: none;
     }
   }
-  @container banner (19.5rem <= width < 33rem) {
+  @container banner (19.5rem <= width < 27rem) {
     .varanda-service [data-at]:not([data-at~="roomy"]) {
       display: none;
     }
   }
-  @container banner (width >= 33rem) {
+  @container banner (width >= 27rem) {
     .varanda-service [data-at]:not([data-at~="wide"]) {
       display: none;
     }
@@ -858,7 +861,7 @@
   }
 
   /* Side by side: the figures below the name, and the list along the whole height. */
-  @container banner (width >= 33rem) {
+  @container banner (width >= 27rem) {
     [data-size="wide"] > .varanda-service-integration {
       display: contents;
 
