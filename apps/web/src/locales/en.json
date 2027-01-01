@@ -484,6 +484,7 @@
   "status": {
     "unknown": "Checking…",
     "online": "Online",
+    "latency": "{{latency}} ms",
     "onlineWithLatency": "Online, {{latency}} ms",
     "offline": "Offline since {{since}}",
     "offlineShort": "Offline",
@@ -532,8 +533,18 @@
     "generalDescription": "Installation name, language and visual identity shown on the page, login screen and browser tab.",
     "identityGroup": "Identity & language",
     "brandingGroup": "Logo & browser icon",
-    "pageDescription": "Search, link behavior, units and how often services are refreshed.",
+    "pageDescription": "Search, link behavior, Status, units and how often services are refreshed.",
     "navigationGroup": "Navigation",
+    "servicesGroup": "Services",
+    "statusShownAs": "Status",
+    "statusStyles": {
+      "text": "Text",
+      "dot": "Dot"
+    },
+    "statusStyleHelp": {
+      "text": "A Service that is online says so, with its latency. A Tile has room for a problem only.",
+      "dot": "Green when online, with the latency. Offline is still written out. On a Banner it is across from the icon, and on a Tile on the icon."
+    },
     "unitsGroup": "Units",
     "monitoringGroup": "Monitoring & refresh",
     "monitoringGroupHelp": "Each cadence has a distinct role: status checks run continuously on the server, while Integrations only query data while the page is open.",

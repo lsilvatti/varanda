@@ -37,6 +37,7 @@ const settings: Settings = {
   opensInNewTab: false,
   temperatureUnit: "celsius",
   sizeUnit: "automatic",
+  statusShownAs: "text",
   openNetworks: ["192.168.1.0/24"],
   trustedProxies: [],
   customJavaScript: [],
@@ -53,6 +54,7 @@ test("a draft that would save something else is a change", () => {
   expect(isSaved({ openNetworks: { ...saved.openNetworks, typed: "home" } })).toBe(false);
   expect(isSaved({ logo: { id: null, file: new File([], "logo.png") } })).toBe(false);
   expect(isSaved({ customCss: [] })).toBe(false);
+  expect(isSaved({ statusShownAs: "dot" })).toBe(false);
 });
 
 test("what would be saved the same is not a change", () => {

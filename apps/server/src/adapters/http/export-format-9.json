@@ -283,7 +283,8 @@
     "temperatureUnit": "fahrenheit",
     "openNetworks": ["192.168.1.0/24"],
     "trustedProxies": ["172.18.0.2"],
-    "sizeUnit": "binary"
+    "sizeUnit": "binary",
+    "statusShownAs": "dot"
   },
   "appearance": {
     "identity": {

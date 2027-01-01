@@ -47,7 +47,7 @@ const withAdapters = (block: object) => {
     adapters: [],
   };
 };
-/** The size came in format 9, chosen by Varanda until the Administrator does. */
+/** The size came in format 9, chosen by Varanda until the Administrator does, as did the dot. */
 const withSizes = <Block extends { services?: object[] }>(block: Block) =>
   block.services
     ? { ...block, services: block.services.map((service) => ({ ...service, size: null })) }
@@ -56,7 +56,7 @@ const upgraded = (file: Export) => ({
   ...file,
   format: exportFormat,
   page: { ...file.page, blocks: file.page.blocks.map(withAdapters).map(withSizes) },
-  settings: { ...file.settings, sizeUnit: "automatic" },
+  settings: { ...file.settings, sizeUnit: "automatic", statusShownAs: "text" },
   images: expect.any(Array),
 });
 
@@ -78,7 +78,12 @@ const withIntegrations = <File extends OlderFile>(file: File) => ({
         : withAdapters(block),
     ),
   },
-  settings: { ...file.settings, integrationIntervalInSeconds: 30, sizeUnit: "automatic" },
+  settings: {
+    ...file.settings,
+    integrationIntervalInSeconds: 30,
+    sizeUnit: "automatic",
+    statusShownAs: "text",
+  },
 });
 
 let context: ReturnType<typeof createTestApp>;

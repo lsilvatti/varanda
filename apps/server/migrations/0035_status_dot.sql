@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `status_shown_as` text DEFAULT 'text' NOT NULL;

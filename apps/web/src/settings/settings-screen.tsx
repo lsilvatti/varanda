@@ -11,6 +11,7 @@ import {
   type Settings,
   searchEngineSchema,
   sizeUnits,
+  statusStyles,
   type Theme,
   type ThemeId,
   temperatureUnits,
@@ -489,6 +490,20 @@ function SettingsForm({ settings, appearance }: FormProps) {
                   label={t("settings.opensInNewTab")}
                   checked={draft.opensInNewTab}
                   onChange={(event) => update({ opensInNewTab: event.target.checked })}
+                />
+              </div>
+              <div className="varanda-settings-group">
+                <p className="varanda-settings-heading">{t("settings.servicesGroup")}</p>
+                <ChoiceField
+                  className="max-w-sm"
+                  label={t("settings.statusShownAs")}
+                  help={t(`settings.statusStyleHelp.${draft.statusShownAs}`)}
+                  options={statusStyles.map((value) => ({
+                    value,
+                    label: t(`settings.statusStyles.${value}`),
+                  }))}
+                  value={draft.statusShownAs}
+                  onChange={(statusShownAs) => update({ statusShownAs })}
                 />
               </div>
               <div className="varanda-settings-group">

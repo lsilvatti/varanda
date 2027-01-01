@@ -719,6 +719,14 @@
       background-color: var(--surface-icon, var(--varanda-accent));
       color: var(--surface-on-icon, var(--varanda-on-accent));
     }
+    /* Cut around the dot, so that it stands out on any icon and any surface. */
+    :where([data-shown-as="tile"][data-has-dot]) > & {
+      mask-image: radial-gradient(
+        circle 0.5rem at calc(100% - 0.125rem) calc(100% - 0.125rem),
+        transparent 96%,
+        #000
+      );
+    }
   }
 
   .varanda-service-image {
@@ -774,10 +782,13 @@
       color: inherit;
     }
     [data-shown-as="tile"] & {
+      overflow: hidden;
       font-size: 0.75rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
-    /* A Tile has room for a problem only. Screen readers still get the rest. */
-    [data-shown-as="tile"]:not([data-status="offline"]) & {
+    /* Without a dot, a Tile shows a problem only. Screen readers still get the rest. */
+    [data-shown-as="tile"]:not([data-status="offline"], [data-has-dot]) & {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -785,6 +796,50 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
+  }
+
+  /* Across from the icon on a Banner, and over its corner on a Tile. */
+  .varanda-service-dot {
+    --dot: 0.75rem;
+    box-sizing: border-box;
+    flex: none;
+    width: var(--dot);
+    height: var(--dot);
+    border-radius: 50%;
+    background-color: var(--varanda-online);
+    forced-color-adjust: none;
+    pointer-events: none;
+
+    [data-status="offline"] > & {
+      background-color: var(--varanda-on-offline);
+    }
+    /* Told apart by its shape too. */
+    [data-status="unknown"] > & {
+      border: 2px solid var(--surface-muted, var(--varanda-muted));
+      background-color: transparent;
+    }
+    [data-shown-as="banner"] > & {
+      grid-area: 1 / 2;
+      justify-self: end;
+    }
+    /* Over the gap of the column for the list, which is empty while the list is below. */
+    [data-size="wide"] > & {
+      @container banner (width < 27rem) {
+        margin-right: -0.875rem;
+      }
+    }
+    [data-shown-as="tile"] > & {
+      /* Back over the icon, leaving the name where it was. */
+      margin-block: -0.75rem -0.25rem;
+      translate: 1.25rem;
+    }
+  }
+
+  .varanda-service[data-has-dot][data-shown-as="banner"]
+    > .varanda-service-icon
+    ~ div:first-of-type {
+    grid-area: 1 / 2;
+    margin-right: 1.5rem;
   }
 
   .varanda-service-integration {
@@ -1544,8 +1599,16 @@
     [data-screen="editor"] .varanda-service[data-shown-as="banner"] {
       padding-right: 1.125rem;
 
-      & > .varanda-service-icon + div {
+      & > .varanda-service-icon ~ div:first-of-type {
         grid-column: 1 / -1;
+      }
+      &[data-has-dot] > .varanda-service-icon ~ div:first-of-type {
+        grid-row: 2;
+        margin-right: 0;
+      }
+      /* Beside the grip, which takes the corner. */
+      & > .varanda-service-dot {
+        margin-right: 2.25rem;
       }
       & .varanda-grip {
         inset-block: 1.125rem auto;

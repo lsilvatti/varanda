@@ -484,6 +484,7 @@
   "status": {
     "unknown": "Verificando…",
     "online": "Online",
+    "latency": "{{latency}} ms",
     "onlineWithLatency": "Online, {{latency}} ms",
     "offline": "Offline desde {{since}}",
     "offlineShort": "Offline",
@@ -532,8 +533,18 @@
     "generalDescription": "Nome, idioma e identidade visual exibidos na página, no login e na aba do navegador.",
     "identityGroup": "Identidade e idioma",
     "brandingGroup": "Logo e ícone da aba",
-    "pageDescription": "Busca, abertura de links, unidades e frequência de atualização dos serviços.",
+    "pageDescription": "Busca, abertura de links, Status, unidades e frequência de atualização dos serviços.",
     "navigationGroup": "Navegação",
+    "servicesGroup": "Serviços",
+    "statusShownAs": "Status",
+    "statusStyles": {
+      "text": "Texto",
+      "dot": "Bolinha"
+    },
+    "statusStyleHelp": {
+      "text": "Um Serviço online diz isso por escrito, com a latência. Um Mosaico só tem espaço para um problema.",
+      "dot": "Verde quando online, com a latência. Offline continua por escrito. No Banner fica do lado oposto ao ícone, e no Mosaico sobre o ícone."
+    },
     "unitsGroup": "Unidades",
     "monitoringGroup": "Atualização e monitoramento",
     "monitoringGroupHelp": "Cada cadência tem um papel diferente: a verificação de status roda continuamente no servidor, enquanto as integrações só consultam dados com a página aberta.",

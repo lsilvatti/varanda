@@ -8,6 +8,7 @@ export const defaultSettings: Settings = {
   opensInNewTab: false,
   temperatureUnit: "celsius",
   sizeUnit: "automatic",
+  statusShownAs: "text",
   openNetworks: [],
   trustedProxies: [],
   customJavaScript: [],

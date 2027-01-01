@@ -85,6 +85,7 @@ Pieces share the same global names, as scripts of any page do. Two of them canno
 | `--varanda-error`          | Error messages, and the bar of what is almost full                               |
 | `--varanda-offline`        | Services and servers that are offline, and the button that confirms a deletion   |
 | `--varanda-on-offline`     | Text on the offline color                                                        |
+| `--varanda-online`         | The dot of a Service that is online                                              |
 | `--varanda-font`           | Font of the whole page                                                           |
 | `--varanda-width`          | Greatest width of the content, which follows the page width chosen in the editor |
 | `--varanda-gap`            | Space between panels                                                             |
@@ -157,12 +158,13 @@ The last three take a time in `ms` or `s`, and `0s` turns that motion off. They 
 | `varanda-group-background`         | Background of a Group that has one                                                                    |                                                                                     |
 | `varanda-group-name`               | Name of the Group                                                                                     |                                                                                     |
 | `varanda-services`                 | The Services of a Group                                                                               |                                                                                     |
-| `varanda-service`                  | One Service                                                                                           | `data-id`, `data-name`, `data-shown-as`, `data-size`, `data-status`                 |
+| `varanda-service`                  | One Service                                                                                           | `data-id`, `data-name`, `data-shown-as`, `data-size`, `data-status`, `data-has-dot` |
 | `varanda-surface`                  | What a server, a Service, a part of the top, or the background of either the top or a Group stands on |                                                                                     |
 | `varanda-service-icon`             | Icon of the Service, or its first letter                                                              | `data-has-background`                                                               |
 | `varanda-service-image`            | Image inside it                                                                                       |                                                                                     |
 | `varanda-service-name`             | Name of the Service, which is also its link                                                           |                                                                                     |
 | `varanda-service-status`           | Text of its Status                                                                                    |                                                                                     |
+| `varanda-service-dot`              | Dot with the color of its Status, when the Settings show it so                                        |                                                                                     |
 | `varanda-service-integration`      | Figures and optional list of a Service's Integration, on a Banner                                     |                                                                                     |
 | `varanda-service-note`             | Note on a Service Banner, such as while waiting for its first figures                                 |                                                                                     |
 | `varanda-service-figures`          | Figures of a Service's Integration                                                                    |                                                                                     |
@@ -268,6 +270,7 @@ The last three take a time in `ms` or `s`, and `0s` turns that motion off. They 
 - `data-has-background` marks a Group with a background of its own, or the icon of a Service with the colored square behind it. `data-has-bare-name` marks a Group without a background behind its name.
 - The look chosen in the editor for the top, a Block or a Service reaches `varanda-surface` as variables, so a rule of yours for that class, `varanda-header-part`, `varanda-server` or `varanda-service`, wins over it.
 - `data-status` is `online`, `offline` or `unknown`. It is absent when the Service is not checked.
+- `data-has-dot` marks a Service whose Status is shown as a dot.
 - `data-kind` is `processor`, `memory`, `gpu`, `disk` or `adapter`. An `adapter` also has `data-direction`, which is `received` or `sent`. `data-is-almost-full` marks memory or a disk from the use chosen for its server, 90% at first, and is never there when the marking is off.
 - `data-id` never changes, while `data-name` follows the name.
 - The `html` element has `data-width`, which is `normal`, `wide` or `full`, `data-scheme`, which is `light` or `dark`, and `data-theme`: `morning`, `afternoon-light`, `afternoon-dark`, `night`, or the identifier of a Theme the Administrator created.

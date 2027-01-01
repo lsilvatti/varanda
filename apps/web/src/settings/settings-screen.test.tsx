@@ -68,6 +68,7 @@ const savedSettings: Settings = {
   opensInNewTab: false,
   temperatureUnit: "celsius",
   sizeUnit: "automatic",
+  statusShownAs: "text",
   openNetworks: [],
   trustedProxies: [],
   customJavaScript: [],

@@ -36,6 +36,9 @@
     --varanda-offline: #b93a26;
     --varanda-on-offline: #ffffff;
 
+    /* Of the dot of a Service. Seen on white and on black alike. */
+    --varanda-online: #1c9d55;
+
     --varanda-width: 85rem;
     --varanda-gap: 1.5rem;
     --varanda-service-row: 3.9375rem;

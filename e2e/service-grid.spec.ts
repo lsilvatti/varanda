@@ -316,3 +316,74 @@ test("a Banner is only as tall as its figures while its list is empty", async ({
     await expect(serviceIn(page, "Queue")).toHaveAttribute("data-size", "medium");
   });
 });
+
+test("the Status as a dot is by the icon of a Tile, and across from it on a Banner", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1700, height: 900 });
+  const services = [
+    service("Banner", { isChecked: true }),
+    service("Figures", { isChecked: true, integration }),
+    service("Wide", { isChecked: true, integration, size: "wide" }),
+    service("Tile", { isChecked: true, shownAs: "tile" }),
+    service("Broken", { isChecked: true, shownAs: "tile" }),
+  ];
+  const statuses = services.map(({ id, name }) => ({
+    serviceId: id,
+    state: name === "Broken" ? "offline" : "online",
+    since: null,
+    latencyInMilliseconds: name === "Broken" ? null : 7,
+  }));
+  await page.route("**/api/statuses", (route) => route.fulfill({ json: { statuses } }));
+
+  await withServices(page, services, async () => {
+    await expect(serviceIn(page, "Banner").getByText("Online, 7 ms")).toBeVisible();
+    await expect(page.locator(".varanda-service-dot")).toHaveCount(0);
+
+    await page.goto("/settings/page");
+    await page.getByRole("radio", { name: "Dot" }).check({ force: true });
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+    try {
+      await page.goto("/");
+      const partOf = async (name: string, part: string) => {
+        const box = await serviceIn(page, name).locator(`.varanda-service-${part}`).boundingBox();
+        if (!box) throw new Error(`${name} has no ${part}`);
+        return { ...box, right: box.x + box.width, middle: box.y + box.height / 2 };
+      };
+      for (const name of ["Banner", "Figures", "Wide"]) {
+        await expect(serviceIn(page, name).getByText("7 ms", { exact: true })).toBeVisible();
+        const [icon, dot, title] = await Promise.all(
+          ["icon", "dot", "name"].map((part) => partOf(name, part)),
+        );
+        if (!icon || !dot || !title) throw new Error("unreachable");
+        expect(Math.abs(icon.middle - dot.middle), name).toBeLessThan(1.5);
+        expect(dot.x, name).toBeGreaterThan(title.right);
+      }
+      const banner = await boxOf(page, "Banner");
+      const atTheEnd = await partOf("Banner", "dot");
+      expect(banner.x + banner.width - atTheEnd.right).toBeLessThan(20);
+
+      await expect(serviceIn(page, "Tile").getByText("7 ms", { exact: true })).toBeVisible();
+      await expect(serviceIn(page, "Broken").getByText("Offline")).toBeVisible();
+      for (const name of ["Tile", "Broken"]) {
+        const [icon, dot] = [await partOf(name, "icon"), await partOf(name, "dot")];
+        // Over the corner at the bottom right.
+        expect(Math.abs(dot.x + dot.width / 2 - icon.right), name).toBeLessThan(5);
+        expect(Math.abs(dot.middle - icon.y - icon.height), name).toBeLessThan(5);
+      }
+      expect(await problems(page)).toEqual([]);
+      // Without room for the list beside the rest, a Wide one looks as the others do.
+      await page.setViewportSize({ width: 390, height: 900 });
+      const ends = [await partOf("Banner", "dot"), await partOf("Wide", "dot")];
+      expect(ends[1]?.right).toBe(ends[0]?.right);
+      await page.setViewportSize({ width: 1700, height: 900 });
+      await edit(page);
+      await expect(page.locator(".varanda-service-dot")).toHaveCount(services.length);
+      expect(await problems(page)).toEqual([]);
+    } finally {
+      const settings = await (await page.request.get("/api/settings")).json();
+      await page.request.put("/api/settings", { data: { ...settings, statusShownAs: "text" } });
+    }
+  });
+});

@@ -6,6 +6,7 @@ import {
   type Page,
   type Server,
   type Settings,
+  type Status,
   usualFigureChoices,
 } from "@varanda/contract";
 import { afterEach, expect, test, vi } from "vitest";
@@ -49,14 +50,20 @@ const baseSettings: Settings = {
   opensInNewTab: false,
   temperatureUnit: "celsius",
   sizeUnit: "automatic",
+  statusShownAs: "text",
   openNetworks: [],
   trustedProxies: [],
 };
 
-function renderPage(blocks: Page["blocks"], opensInNewTab = false) {
+function renderPage(
+  blocks: Page["blocks"],
+  opensInNewTab = false,
+  values: { settings?: Partial<Settings>; statuses?: Status[] } = {},
+) {
   vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
   const queryClient = createQueryClient();
-  queryClient.setQueryData(["settings"], { ...baseSettings, opensInNewTab });
+  queryClient.setQueryData(["settings"], { ...baseSettings, opensInNewTab, ...values.settings });
+  queryClient.setQueryData(["statuses"], values.statuses && { statuses: values.statuses });
   const page: Page = { width: "normal", header: defaultHeader, blocks };
   return render(
     <QueryClientProvider client={queryClient}>
@@ -131,4 +138,58 @@ test("gives each Service of a Group its place and its size", () => {
   expect(first?.style.getPropertyValue("--wide-area")).toBe("1 / 1 / span 1 / span 3");
   expect(second?.style.getPropertyValue("--wide-area")).toBe("1 / 4 / span 1 / span 3");
   expect(second?.dataset.size).toBe("small");
+});
+
+const shown = (
+  statusShownAs: Settings["statusShownAs"],
+  shownAs: "banner" | "tile",
+  values: Partial<Status>,
+) => {
+  const service = { ...newService(), name: "Plex", shownAs };
+  const status: Status = {
+    serviceId: service.id,
+    state: "online",
+    since: null,
+    latencyInMilliseconds: 12,
+    ...values,
+  };
+  const { container } = renderPage([{ ...newGroup(), services: [service] }], false, {
+    settings: { statusShownAs },
+    statuses: [status],
+  });
+  const text = container.querySelector(".varanda-service-status");
+  return {
+    dot: container.querySelector(".varanda-service-dot"),
+    seen: [...(text?.childNodes ?? [])]
+      .filter((node) => !(node instanceof Element && node.classList.contains("sr-only")))
+      .map(({ textContent }) => textContent)
+      .join(""),
+    heard: [...(text?.childNodes ?? [])]
+      .filter((node) => !(node instanceof Element && node.ariaHidden === "true"))
+      .map(({ textContent }) => textContent)
+      .join(""),
+  };
+};
+
+test.each(["banner", "tile"] as const)("a %s shows its Status as text at first", (shownAs) => {
+  const { dot, seen } = shown("text", shownAs, {});
+  expect(dot).toBeNull();
+  expect(seen).toBe("Online, 12 ms");
+});
+
+test.each(["banner", "tile"] as const)("a dot on a %s leaves only the latency", (shownAs) => {
+  const { dot, seen, heard } = shown("dot", shownAs, {});
+  expect(dot?.getAttribute("aria-hidden")).toBe("true");
+  expect(seen).toBe("12 ms");
+  expect(heard).toBe("Online, 12 ms");
+});
+
+test.each<[Partial<Status>, string]>([
+  [{ latencyInMilliseconds: null }, "Online"],
+  [{ state: "unknown", latencyInMilliseconds: null }, "Checking…"],
+  [{ state: "offline", latencyInMilliseconds: null }, "Offline"],
+])("keeps the words beside a dot for %o", (values, words) => {
+  const { dot, seen } = shown("dot", "tile", values);
+  expect(dot).not.toBeNull();
+  expect(seen).toBe(words);
 });

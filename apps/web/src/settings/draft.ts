@@ -25,6 +25,7 @@ export type Draft = {
   opensInNewTab: boolean;
   temperatureUnit: Settings["temperatureUnit"];
   sizeUnit: Settings["sizeUnit"];
+  statusShownAs: Settings["statusShownAs"];
   openNetworks: NetworkList;
   trustedProxies: NetworkList;
   customCss: CodeRow[];
@@ -52,6 +53,7 @@ export function draftOf({ identity, customCss, choice }: Appearance, settings: S
     opensInNewTab: settings.opensInNewTab,
     temperatureUnit: settings.temperatureUnit,
     sizeUnit: settings.sizeUnit,
+    statusShownAs: settings.statusShownAs,
     openNetworks: savedNetworks(settings.openNetworks),
     trustedProxies: savedNetworks(settings.trustedProxies),
     customCss: customCss.map((code, key) => ({ ...code, key })),
@@ -73,6 +75,7 @@ export function valuesOf(draft: Draft) {
       opensInNewTab: draft.opensInNewTab,
       temperatureUnit: draft.temperatureUnit,
       sizeUnit: draft.sizeUnit,
+      statusShownAs: draft.statusShownAs,
       openNetworks: networksOf(draft.openNetworks),
       trustedProxies: networksOf(draft.trustedProxies),
       customJavaScript: draft.customJavaScript.map(savedCode),
@@ -109,6 +112,7 @@ const sectionOf: { [Name in Part]: Record<keyof Values[Name], Section> } = {
     opensInNewTab: "page",
     temperatureUnit: "page",
     sizeUnit: "page",
+    statusShownAs: "page",
     checkIntervalInSeconds: "page",
     integrationIntervalInSeconds: "page",
     openNetworks: "networks",

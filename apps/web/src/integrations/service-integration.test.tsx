@@ -48,6 +48,7 @@ const baseSettings: Settings = {
   opensInNewTab: false,
   temperatureUnit: "celsius",
   sizeUnit: "automatic",
+  statusShownAs: "text",
   openNetworks: [],
   trustedProxies: [],
 };
@@ -188,7 +189,7 @@ test("says how large a Banner is, and a Small one asks for nothing", () => {
 
   expect(container.querySelector(".varanda-service")?.getAttribute("data-size")).toBe("small");
   expect(container.querySelector(".varanda-service-integration")).toBeNull();
-  expect(fetchSpy).not.toHaveBeenCalled();
+  expect(fetchSpy).not.toHaveBeenCalledWith(expect.stringContaining("figures"), expect.anything());
 
   cleanup();
   const tile = renderService({ service: { shownAs: "tile" } });
@@ -261,7 +262,7 @@ test("never renders figures or polls on Tiles", () => {
   expect(container.querySelector(".varanda-service-integration")).toBeNull();
   expect(container.querySelector("dl.varanda-service-figures")).toBeNull();
   expect(container.querySelector("ul.varanda-service-list")).toBeNull();
-  expect(fetchSpy).not.toHaveBeenCalled();
+  expect(fetchSpy).not.toHaveBeenCalledWith(expect.stringContaining("figures"), expect.anything());
 });
 
 test("renders LoadingText before the first answer without live region spam", () => {

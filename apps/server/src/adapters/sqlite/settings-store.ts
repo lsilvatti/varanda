@@ -27,6 +27,7 @@ export function readSettings(transaction: Transaction): Settings | undefined {
       opensInNewTab: settings.opensInNewTab,
       temperatureUnit: settings.temperatureUnit,
       sizeUnit: settings.sizeUnit,
+      statusShownAs: settings.statusShownAs,
       openNetworks: settings.openNetworks,
       trustedProxies: settings.trustedProxies,
     })

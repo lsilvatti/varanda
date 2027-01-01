@@ -561,6 +561,9 @@ export const temperatureUnits = ["celsius", "fahrenheit"] as const;
  * Whether sizes and speeds grow in steps of 1000 (MB) or of 1024 (MiB). When automatic, memory is
  * counted as it is made and everything else as it is sold.
  */
+/** Online said in words, or as a dot with only the latency in words. The rest is always written. */
+export const statusStyles = ["text", "dot"] as const;
+
 export const sizeUnits = ["automatic", "decimal", "binary"] as const;
 
 /** One address, or a range such as 192.168.1.0/24. */
@@ -581,6 +584,8 @@ export const settingsSchema = z.object({
   /** For every temperature Varanda shows. */
   temperatureUnit: z.enum(temperatureUnits),
   sizeUnit: z.enum(sizeUnits),
+  /** On every Service of the Page. */
+  statusShownAs: z.enum(statusStyles),
   /** From where Visitors see the Page without logging in. */
   openNetworks: networksSchema,
   /** Those that may tell on behalf of whom they ask. Anyone else who does so has to log in. */
@@ -780,7 +785,13 @@ function upgradeExport(file: unknown, format: number | undefined): unknown {
   // Format 7 added the Integrations of the Administrator.
   const owned = format < 7 ? { ...loggedIn, integrations: [] } : loggedIn;
   const networked = format < 8 ? withoutAdapters(owned) : owned;
-  return { ...withoutSizes(networked), format: exportFormat };
+  return { ...withoutDots(withoutSizes(networked)), format: exportFormat };
+}
+
+/** Format 9 also added how the Status is shown, which was in words until then. */
+function withoutDots(file: Record<string, unknown>) {
+  if (!isRecord(file.settings)) return file;
+  return { ...file, settings: { ...file.settings, statusShownAs: "text" } };
 }
 
 /** Format 9 added the size of a Service, which Varanda chooses until the Administrator does. */
@@ -1070,6 +1081,7 @@ export type City = z.infer<typeof citySchema>;
 export type Forecast = z.infer<typeof forecastSchema>;
 export type WeatherCondition = (typeof weatherConditions)[number];
 export type TemperatureUnit = (typeof temperatureUnits)[number];
+export type StatusStyle = (typeof statusStyles)[number];
 export type SizeUnit = (typeof sizeUnits)[number];
 export type Settings = z.infer<typeof settingsSchema>;
 export type ThemeRequest = z.infer<typeof themeRequestSchema>;

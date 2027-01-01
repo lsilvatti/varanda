@@ -33,6 +33,7 @@ const baseDraft: Draft = {
   opensInNewTab: false,
   temperatureUnit: "celsius",
   sizeUnit: "automatic",
+  statusShownAs: "text",
   openNetworks: { listed: [], typed: "" },
   trustedProxies: { listed: [], typed: "" },
   customCss: [],

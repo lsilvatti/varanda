@@ -246,6 +246,13 @@
       "when": 1798820278648,
       "tag": "0034_service_size",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1798838795034,
+      "tag": "0035_status_dot",
+      "breakpoints": true
     }
   ]
 }

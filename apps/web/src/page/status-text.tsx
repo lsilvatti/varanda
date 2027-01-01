@@ -5,9 +5,22 @@ type Props = {
   status: Status;
   /** Leaves out since when a Service is offline. */
   isShort?: boolean | undefined;
+  /** Leaves out what the color of the dot tells, except for screen readers. */
+  hasDot?: boolean | undefined;
 };
 
-export const StatusText = ({ status, isShort }: Props) => useStatusText()(status, isShort);
+export function StatusText({ status, isShort, hasDot }: Props) {
+  const { t } = useTranslation();
+  const text = useStatusText()(status, isShort);
+  const { state, latencyInMilliseconds: latency } = status;
+  if (!hasDot || state !== "online" || latency === null) return text;
+  return (
+    <>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">{t("status.latency", { latency })}</span>
+    </>
+  );
+}
 
 /** For where only text fits, such as an attribute. */
 export function useStatusText() {
