@@ -7,8 +7,13 @@ import { integrationReportsQueryKey } from "./use-integration-report.ts";
 export const integrationsQueryKey = ["integrations"];
 
 /** Ready-made and Administrator Integrations, refreshed whenever one changes. */
-export const useIntegrations = () =>
-  useQuery({ queryKey: integrationsQueryKey, queryFn: fetchIntegrations, staleTime: Infinity });
+export const useIntegrations = (enabled = true) =>
+  useQuery({
+    queryKey: integrationsQueryKey,
+    queryFn: fetchIntegrations,
+    staleTime: Infinity,
+    enabled,
+  });
 
 /** Runs a change to the Integration list and refreshes the cached list afterwards. */
 export function useIntegrationChange<Values, Result>(request: (values: Values) => Promise<Result>) {

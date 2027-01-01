@@ -57,6 +57,7 @@ export function BannerPreview({ draft, preview }: Props) {
       <div className="varanda-integration-reading">
         <div
           data-shown-as="banner"
+          data-size="large"
           data-status="online"
           className="varanda-service varanda-surface"
         >
@@ -79,7 +80,9 @@ export function BannerPreview({ draft, preview }: Props) {
                   ))}
                 </dl>
               )}
-              {shownList && <IntegrationRows {...shownList} />}
+              {shownList && (
+                <IntegrationRows {...shownList} size="large" figures={shownFigures.length} />
+              )}
             </div>
           )}
         </div>

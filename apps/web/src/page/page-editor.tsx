@@ -26,6 +26,7 @@ import { ServiceItem } from "./service-item.tsx";
 import { SlidingBlocks } from "./sliding-blocks.tsx";
 import type { DraftPage } from "./use-draft-page.ts";
 import { type Drag, useDrag } from "./use-drag.ts";
+import { useServiceGrid } from "./use-service-grid.ts";
 import { useStatusOf } from "./use-statuses.ts";
 import { WidthHandle } from "./width-handle.tsx";
 
@@ -47,6 +48,7 @@ export function PageEditor(props: Props) {
   const movedId = useRef<string>(undefined);
   const statusOf = useStatusOf();
   const surfaces = useSurfaces();
+  const placed = useServiceGrid(page);
   const savedServices = new Map(
     groupsOf(before).flatMap(({ services }) => services.map((service) => [service.id, service])),
   );
@@ -163,7 +165,7 @@ export function PageEditor(props: Props) {
                 {...common}
                 heading={toolsOf(block, name, groupSurface.nameSurface)}
               >
-                {group.services.map((service) => {
+                {placed(group).map(({ service, size, place }) => {
                   const { id } = service;
                   const name = service.name || t("service.new");
                   return (
@@ -173,6 +175,8 @@ export function PageEditor(props: Props) {
                       status={statusOf(id)}
                       isSaved={isSavedConnection(service, savedServices.get(id))}
                       surface={surfaces.ofService(group, service)}
+                      size={size}
+                      place={place}
                       {...stateOf(id)}
                       data-incomplete={isIncomplete(service) || undefined}
                     >

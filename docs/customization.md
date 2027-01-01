@@ -88,6 +88,7 @@ Pieces share the same global names, as scripts of any page do. Two of them canno
 | `--varanda-font`           | Font of the whole page                                                           |
 | `--varanda-width`          | Greatest width of the content, which follows the page width chosen in the editor |
 | `--varanda-gap`            | Space between panels                                                             |
+| `--varanda-service-row`    | Least height of a row in the matrix of a Group. A Banner takes 1, 2 or 4         |
 | `--varanda-bar-height`     | Height of the top: name, search and menu button                                  |
 | `--varanda-panel-radius`   | Corners of panels, Services, dialogs and the menu                                |
 | `--varanda-control-height` | Height of buttons and fields                                                     |
@@ -156,7 +157,7 @@ The last three take a time in `ms` or `s`, and `0s` turns that motion off. They 
 | `varanda-group-background`         | Background of a Group that has one                                                                    |                                                                                     |
 | `varanda-group-name`               | Name of the Group                                                                                     |                                                                                     |
 | `varanda-services`                 | The Services of a Group                                                                               |                                                                                     |
-| `varanda-service`                  | One Service                                                                                           | `data-id`, `data-name`, `data-shown-as`, `data-status`                              |
+| `varanda-service`                  | One Service                                                                                           | `data-id`, `data-name`, `data-shown-as`, `data-size`, `data-status`                 |
 | `varanda-surface`                  | What a server, a Service, a part of the top, or the background of either the top or a Group stands on |                                                                                     |
 | `varanda-service-icon`             | Icon of the Service, or its first letter                                                              | `data-has-background`                                                               |
 | `varanda-service-image`            | Image inside it                                                                                       |                                                                                     |
@@ -168,11 +169,12 @@ The last three take a time in `ms` or `s`, and `0s` turns that motion off. They 
 | `varanda-service-figure`           | One figure of a Service's Integration                                                                 |                                                                                     |
 | `varanda-service-figure-name`      | Label of that figure                                                                                  |                                                                                     |
 | `varanda-service-figure-value`     | Current value of that figure, or a dash when unavailable                                              |                                                                                     |
-| `varanda-service-list`             | List of items from a Service's Integration, with its top divider                                      |                                                                                     |
+| `varanda-service-list-part`        | List of an Integration with its note, set apart from the figures                                      | `data-at`                                                                           |
+| `varanda-service-list`             | List of items from a Service's Integration, one below the other                                       |                                                                                     |
 | `varanda-service-list-row`         | One item of that list                                                                                 |                                                                                     |
+| `varanda-service-list-line`        | Title, detail and percentage of an item, above its bar                                                |                                                                                     |
 | `varanda-service-list-title`       | Title of that item                                                                                    |                                                                                     |
 | `varanda-service-list-detail`      | Secondary detail of that item                                                                         |                                                                                     |
-| `varanda-service-progress`         | Progress bar and percentage of an item                                                                |                                                                                     |
 | `varanda-service-progress-bar`     | Semantic progress bar of an item                                                                      |                                                                                     |
 | `varanda-service-progress-value`   | Numeric percentage beside the progress bar                                                            |                                                                                     |
 | `varanda-service-list-more`        | Count of items beyond those shown in the list                                                         |                                                                                     |

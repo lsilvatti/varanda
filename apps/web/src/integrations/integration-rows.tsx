@@ -1,50 +1,80 @@
-import { type IntegrationReport, maximumListRows } from "@varanda/contract";
+import { type IntegrationReport, maximumListRows, type ServiceSize } from "@varanda/contract";
 import { useTranslation } from "react-i18next";
 import { formatProgressPercent } from "./format-figure.ts";
+import { type Room, rooms, rowsFor, shownIn } from "./rows-for.ts";
 
 type List = NonNullable<IntegrationReport["list"]>;
 type ListRow = List["rows"][number];
+type Props = List & {
+  size: ServiceSize;
+  /** How many there are above the list. */
+  figures: number;
+};
 
-/** The list of an Integration, and how many more there are. */
-export function IntegrationRows({ rows, remainingCount }: List) {
-  const { t, i18n } = useTranslation();
+/** The rows of a list that fit in its Banner, and how many more there are. */
+export function IntegrationRows({ rows, remainingCount, size, figures }: Props) {
+  const { t } = useTranslation();
   if (rows.length === 0) return null;
+  const all = rows.length + remainingCount;
+  const limits = rowsFor(size, figures, all);
+  const leftOutIn = (room: Room) => {
+    // A list that is only a hint of itself does not say how much is missing.
+    const isWhole = size === "large" || (size === "wide" && room === "wide");
+    return isWhole ? all - Math.min(rows.length, limits[room]) : 0;
+  };
+  const counts = [...new Set(rooms.map(leftOutIn))].filter((count) => count > 0);
+  const most = Math.min(maximumListRows, Math.max(...Object.values(limits)));
   return (
-    <>
+    <div data-at={shownIn((room) => limits[room] > 0)} className="varanda-service-list-part">
       <ul className="varanda-service-list">
-        {withStableKeys(rows.slice(0, maximumListRows)).map(({ key, row }) => {
-          const progress =
-            row.progressPercent === null ? null : Math.min(100, Math.max(0, row.progressPercent));
-          const formattedProgress =
-            progress === null ? null : formatProgressPercent(progress, i18n.language);
-          return (
-            <li key={key} className="varanda-service-list-row">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 min-w-0">
-                <span className="varanda-service-list-title">{row.title}</span>
-                {row.detail && <span className="varanda-service-list-detail">{row.detail}</span>}
-              </div>
-              {progress !== null && formattedProgress !== null && (
-                <div className="varanda-service-progress">
-                  <progress
-                    className="varanda-service-progress-bar"
-                    value={progress}
-                    max={100}
-                    aria-label={row.title}
-                    aria-valuetext={formattedProgress}
-                  />
-                  <span className="varanda-service-progress-value">{formattedProgress}</span>
-                </div>
-              )}
-            </li>
-          );
-        })}
+        {withStableKeys(rows.slice(0, most)).map(({ key, row }, index) => (
+          <Row key={key} row={row} shownIn={shownIn((room) => index < limits[room])} />
+        ))}
       </ul>
-      {remainingCount > 0 && (
-        <p className="varanda-service-list-more">
-          {t("integration.more", { count: remainingCount })}
+      {counts.map((count) => (
+        <p
+          key={count}
+          data-at={shownIn((room) => leftOutIn(room) === count)}
+          className="varanda-service-list-more"
+        >
+          {t("integration.more", { count })}
         </p>
+      ))}
+    </div>
+  );
+}
+
+function Row({ row, shownIn }: { row: ListRow; shownIn: string | undefined }) {
+  const { i18n } = useTranslation();
+  const { title, detail, progressPercent } = row;
+  const progress = progressPercent === null ? null : Math.min(100, Math.max(0, progressPercent));
+  const written = progress === null ? undefined : formatProgressPercent(progress, i18n.language);
+  return (
+    <li data-at={shownIn} className="varanda-service-list-row">
+      <div className="varanda-service-list-line">
+        <span title={title} className="varanda-service-list-title">
+          {title}
+        </span>
+        {detail && (
+          <span title={detail} className="varanda-service-list-detail">
+            {detail}
+          </span>
+        )}
+        {written && <span className="varanda-service-progress-value">{written}</span>}
+      </div>
+      {progress === null ? (
+        // So that every row is as tall, and nothing moves when one starts.
+        <div aria-hidden="true" className="varanda-service-progress-bar" />
+      ) : (
+        <progress
+          className="varanda-service-progress-bar"
+          value={progress}
+          max={100}
+          aria-label={title}
+          aria-valuetext={written}
+        />
       )}
-    </>
+    </li>
   );
 }
 

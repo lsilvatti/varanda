@@ -1,11 +1,12 @@
 import "../i18n.ts";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import type { IntegrationReport, Service, Settings, Status } from "@varanda/contract";
+import type { IntegrationReport, Service, ServiceSize, Settings, Status } from "@varanda/contract";
 import i18next from "i18next";
 import { afterEach, expect, test, vi } from "vitest";
 import { ServiceItem } from "../page/service-item.tsx";
 import { createQueryClient } from "../query-client.ts";
+import { rowsFor } from "./rows-for.ts";
 import { integrationReportQueryKey } from "./use-integration-report.ts";
 
 afterEach(async () => {
@@ -91,6 +92,7 @@ const sampleReport: IntegrationReport = {
 
 function renderService(options: {
   service?: Partial<Service>;
+  size?: ServiceSize;
   status?: Status;
   report?: IntegrationReport;
   settings?: Partial<Settings>;
@@ -112,6 +114,7 @@ function renderService(options: {
         <ServiceItem
           service={service}
           status={options.status}
+          size={options.size ?? "large"}
           surface={{ style: {}, icon: { isSurfaceDark: false, isBackgroundDark: true } }}
         >
           <a href={service.url} className="varanda-service-name">
@@ -168,12 +171,87 @@ test("omits list and + N more when list is null or empty", () => {
   });
   expect(container.querySelector("ul.varanda-service-list")).toBeNull();
   expect(container.querySelector(".varanda-service-list-more")).toBeNull();
+  expect(screen.getByText("Nothing here now")).toBeTruthy();
 
   cleanup();
   const second = renderService({
+    size: "medium",
     report: { ...sampleReport, list: null },
   });
   expect(second.container.querySelector("ul.varanda-service-list")).toBeNull();
+  expect(screen.queryByText("The list is not available now")).toBeNull();
+});
+
+test("says how large a Banner is, and a Small one asks for nothing", () => {
+  const fetchSpy = vi.fn(() => new Promise<Response>(() => {}));
+  const { container } = renderService({ size: "small", report: sampleReport, fetch: fetchSpy });
+
+  expect(container.querySelector(".varanda-service")?.getAttribute("data-size")).toBe("small");
+  expect(container.querySelector(".varanda-service-integration")).toBeNull();
+  expect(fetchSpy).not.toHaveBeenCalled();
+
+  cleanup();
+  const tile = renderService({ service: { shownAs: "tile" } });
+  expect(tile.container.querySelector("[data-size]")).toBeNull();
+});
+
+test.each([
+  // size, figures, all rows, and how many of them are shown in each room
+  ["large", 4, 8, { narrow: 4, roomy: 5, wide: 5 }],
+  ["large", 2, 8, { narrow: 5, roomy: 5, wide: 5 }],
+  ["medium", 4, 8, { narrow: 0, roomy: 1, wide: 1 }],
+  ["medium", 2, 8, { narrow: 1, roomy: 1, wide: 1 }],
+  ["medium", 0, 8, { narrow: 2, roomy: 2, wide: 2 }],
+  ["wide", 4, 4, { narrow: 0, roomy: 1, wide: 4 }],
+  ["wide", 4, 5, { narrow: 0, roomy: 1, wide: 3 }],
+] as const)("a %s Banner with %s figures and a list of %s", (size, figures, all, shown) => {
+  expect(rowsFor(size, figures, all)).toEqual(shown);
+});
+
+test("counts what is left out in each room", () => {
+  const row = { title: "Ubuntu", detail: null, progressPercent: 1 };
+  const report = { ...sampleReport, list: { rows: Array(5).fill(row), remainingCount: 2 } };
+  const { container } = renderService({ report });
+  const roomsOf = (selector: string) =>
+    [...container.querySelectorAll(selector)].map((element) => [
+      element.textContent,
+      element.getAttribute("data-at"),
+    ]);
+
+  expect(roomsOf(".varanda-service-list-row").map(([, rooms]) => rooms)).toEqual([
+    null,
+    null,
+    null,
+    null,
+    "roomy wide",
+  ]);
+  expect(roomsOf(".varanda-service-list-more")).toEqual([
+    ["+ 3 more", "narrow"],
+    ["+ 2 more", "roomy wide"],
+  ]);
+
+  cleanup();
+  const wide = renderService({ size: "wide", report });
+  expect(
+    [...wide.container.querySelectorAll(".varanda-service-list-more")].map((more) => [
+      more.textContent,
+      more.getAttribute("data-at"),
+    ]),
+  ).toEqual([["+ 4 more", "wide"]]);
+
+  cleanup();
+  const medium = renderService({ size: "medium", report });
+  expect(medium.container.querySelector(".varanda-service-list-more")).toBeNull();
+});
+
+test("a row without progress keeps an empty track, and a cut title can be read whole", () => {
+  renderService({ report: sampleReport });
+  const row = screen.getByText("Arch Linux").closest("li");
+  expect(row?.querySelector("progress")).toBeNull();
+  expect(row?.querySelector(".varanda-service-progress-bar")?.getAttribute("aria-hidden")).toBe(
+    "true",
+  );
+  expect(screen.getByText("Arch Linux").getAttribute("title")).toBe("Arch Linux");
 });
 
 test("never renders figures or polls on Tiles", () => {
@@ -200,28 +278,40 @@ test("renders LoadingText before the first answer without live region spam", () 
   expect(container.querySelector('[role="status"]')).toBeNull();
 });
 
-test("renders en-dashes on offline Banners when figures are stale or unavailable, including for Visitors", () => {
-  const offlineStatus: Status = {
-    serviceId: "00000000-0000-4000-8000-000000000010",
-    state: "offline",
-    since: "2026-12-30T20:00:00.000Z",
-    latencyInMilliseconds: null,
-  };
-  const { container } = renderService({
-    status: offlineStatus,
-    report: {
-      figures: sampleReport.figures.map((figure) => ({ ...figure, value: null })),
-      list: null,
-      failure: null,
-    },
-  });
+const offlineStatus: Status = {
+  serviceId: "00000000-0000-4000-8000-000000000010",
+  state: "offline",
+  since: "2026-12-30T20:00:00.000Z",
+  latencyInMilliseconds: null,
+};
+const nothingCurrent: IntegrationReport = {
+  figures: sampleReport.figures.map((figure) => ({ ...figure, value: null })),
+  list: null,
+  failure: null,
+};
+
+test.each([
+  ["large", "Figures and list return when the Service answers."],
+  ["wide", "Figures and list return when the Service answers."],
+  ["medium", "Figures return when the Service answers."],
+] as const)("an offline %s Banner says what comes back, in place of dashes", (size, note) => {
+  const { container } = renderService({ size, status: offlineStatus, report: nothingCurrent });
 
   expect(container.querySelector(".varanda-service")?.getAttribute("data-status")).toBe("offline");
-  const values = [...container.querySelectorAll("dd.varanda-service-figure-value")].map(
-    (node) => node.textContent,
-  );
-  expect(values).toEqual(["–", "–", "–", "–"]);
+  expect(screen.getByText(note)).toBeTruthy();
+  expect(container.querySelector(".varanda-service-figures")).toBeNull();
   expect(container.querySelector("ul.varanda-service-list")).toBeNull();
+});
+
+test("keeps what an offline Service still answers, and dashes while it is not offline", () => {
+  const { container } = renderService({ status: offlineStatus, report: sampleReport });
+  expect(screen.getByText("1,234")).toBeTruthy();
+  expect(container.querySelectorAll("li.varanda-service-list-row")).toHaveLength(3);
+
+  cleanup();
+  renderService({ report: nothingCurrent });
+  expect(screen.getAllByText("–")).toHaveLength(4);
+  expect(screen.getByText("The list is not available now")).toBeTruthy();
 });
 
 test("localizes labels, numbers and + N more in Portuguese", async () => {

@@ -10,6 +10,7 @@ import { CollapsibleHeading } from "./collapsible-heading.tsx";
 import { GroupBlock } from "./group-block.tsx";
 import { ServiceItem } from "./service-item.tsx";
 import { useCollapsed } from "./use-collapsed.ts";
+import { useServiceGrid } from "./use-service-grid.ts";
 import { useStatusOf } from "./use-statuses.ts";
 
 type Props = {
@@ -21,6 +22,7 @@ type Props = {
 export function PageView({ page, isSearching = false }: Props) {
   const statusOf = useStatusOf();
   const surfaces = useSurfaces();
+  const placed = useServiceGrid(page);
   const opensInNewTab = useSettings().data?.opensInNewTab;
   const collapsed = useCollapsed();
 
@@ -53,12 +55,14 @@ export function PageView({ page, isSearching = false }: Props) {
               isCollapsed={collapse?.isCollapsed}
               heading={<GroupHeading group={block} surface={groupSurface} collapse={collapse} />}
             >
-              {block.services.map((service) => (
+              {placed(block).map(({ service, size, place }) => (
                 <ServiceItem
                   key={service.id}
                   service={service}
                   status={statusOf(service.id)}
                   surface={surfaces.ofService(block, service)}
+                  size={size}
+                  place={place}
                 >
                   <a
                     href={service.url}

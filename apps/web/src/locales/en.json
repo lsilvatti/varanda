@@ -189,6 +189,10 @@
   "integration": {
     "waiting": "Waiting for the figures…",
     "more": "+ {{count}} more",
+    "emptyList": "Nothing here now",
+    "listUnavailable": "The list is not available now",
+    "offlineFigures": "Figures return when the Service answers.",
+    "offlineFiguresAndList": "Figures and list return when the Service answers.",
     "label": "Integration",
     "none": "None",
     "change": "Change",

@@ -10,6 +10,7 @@ import {
 } from "@varanda/contract";
 import { afterEach, expect, test, vi } from "vitest";
 import { createQueryClient } from "../query-client.ts";
+import { newGroup, newService } from "./page-changes.ts";
 import { PageEditor } from "./page-editor.tsx";
 import { PageView } from "./page-view.tsx";
 import { useDraftPage } from "./use-draft-page.ts";
@@ -120,4 +121,14 @@ test("keeps a Server heading non-navigable in PageEditor even when url is set", 
   const heading = screen.getByRole("heading", { level: 3, name: "Proxmox" });
   expect(heading.querySelector("a")).toBeNull();
   expect(screen.queryByRole("link", { name: "Proxmox" })).toBeNull();
+});
+
+test("gives each Service of a Group its place and its size", () => {
+  const services = ["A", "B"].map((name) => ({ ...newService(), name }));
+  const { container } = renderPage([{ ...newGroup(), name: "Media", columns: 12, services }]);
+
+  const [first, second] = container.querySelectorAll<HTMLElement>(".varanda-service");
+  expect(first?.style.getPropertyValue("--wide-area")).toBe("1 / 1 / span 1 / span 3");
+  expect(second?.style.getPropertyValue("--wide-area")).toBe("1 / 4 / span 1 / span 3");
+  expect(second?.dataset.size).toBe("small");
 });

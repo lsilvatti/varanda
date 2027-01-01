@@ -5,6 +5,8 @@ import { useLocation, useNavigate } from "react-router";
 import { useIsVisitor } from "../access.ts";
 import { Actions, Button, Panel, Plate } from "../components/index.ts";
 import { CustomJavaScript } from "../custom-code/custom-javascript.tsx";
+import { useIntegrations } from "../integrations/use-integrations.ts";
+import { useServiceSizes } from "../integrations/use-service-sizes.ts";
 import { useSettings } from "../settings/use-settings.ts";
 import { QueryStatus, Screen, useHeader } from "../shell/index.ts";
 import { Weather } from "../weather/weather.tsx";
@@ -27,11 +29,16 @@ export function PageScreen() {
   return <SearchablePage page={page} />;
 }
 
-const PageStatus = () => (
-  <Panel>
-    <QueryStatus query={usePage()} />
-  </Panel>
-);
+/** What the Page still waits for. Without the sizes, its Services would move once they arrived. */
+function PageStatus({ hasPage }: { hasPage: boolean }) {
+  const page = usePage();
+  const integrations = useIntegrations(false);
+  return (
+    <Panel>
+      <QueryStatus query={hasPage ? integrations : page} />
+    </Panel>
+  );
+}
 
 const emptyPage: Page = { width: "normal", header: defaultHeader, blocks: [] };
 
@@ -40,6 +47,8 @@ function SearchablePage({ page }: { page: Page | undefined }) {
   const [query, setQuery] = useState("");
   const settings = useSettings();
   const { city, showsCityName } = useHeader().weather;
+
+  const { isPending } = useServiceSizes(page);
 
   const found = withServicesMatching(page ?? emptyPage, query);
   const firstService = groupsOf(found)[0]?.services[0];
@@ -74,10 +83,10 @@ function SearchablePage({ page }: { page: Page | undefined }) {
         },
       }}
     >
-      {page ? <CustomJavaScript /> : <PageStatus />}
+      {page && !isPending ? <CustomJavaScript /> : <PageStatus hasPage={page !== undefined} />}
       {isSearching && !firstService && <Plate role="status">{t("search.noMatch")}</Plate>}
       {page && found.blocks.length === 0 && !isSearching && <Invitation page={page} />}
-      {found.blocks.length > 0 && <PageView page={found} isSearching={isSearching} />}
+      {found.blocks.length > 0 && !isPending && <PageView page={found} isSearching={isSearching} />}
       {webUrl && (
         <Plate>
           <a href={webUrl} className="underline">

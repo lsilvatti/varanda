@@ -461,7 +461,7 @@ function TestedFigures({ service, saved, integration, definition, onChange }: Te
               }
             />
           )}
-          {found?.list && <IntegrationRows {...found.list} />}
+          {found?.list && <IntegrationRows {...found.list} size="large" figures={0} />}
         </fieldset>
       </Disclosure>
     </>

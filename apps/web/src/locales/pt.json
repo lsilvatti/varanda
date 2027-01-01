@@ -189,6 +189,10 @@
   "integration": {
     "waiting": "Aguardando os números…",
     "more": "+ {{count}} mais",
+    "emptyList": "Nada aqui agora",
+    "listUnavailable": "A lista não está disponível agora",
+    "offlineFigures": "Os números voltam quando o Serviço responder.",
+    "offlineFiguresAndList": "Os números e a lista voltam quando o Serviço responder.",
     "label": "Integração",
     "none": "Nenhuma",
     "change": "Trocar",

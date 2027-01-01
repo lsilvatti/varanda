@@ -1,4 +1,10 @@
-import { type Language, maximumIntegrationFigures, type Service, textIn } from "@varanda/contract";
+import {
+  type Language,
+  maximumIntegrationFigures,
+  type Service,
+  type ServiceSize,
+  textIn,
+} from "@varanda/contract";
 import { useTranslation } from "react-i18next";
 import { LoadingText } from "../components/index.ts";
 import { useMeasures } from "../use-measures.ts";
@@ -7,15 +13,17 @@ import { useIntegrationReport } from "./use-integration-report.ts";
 
 type Props = {
   service: Service;
+  size: ServiceSize;
+  isOffline: boolean;
   /** False while what reaches the Service is not saved, so there is nothing to ask. */
   isSaved?: boolean;
 };
 
 /**
- * Figures and optional progress list of a Service's Integration. Rendered only on Banners, never
- * inside the Service link, and with silent background refreshes.
+ * Figures and optional progress list of a Service's Integration. Rendered only on Banners larger than
+ * Small, never inside the Service link, and with silent background refreshes.
  */
-export function ServiceIntegration({ service, isSaved = true }: Props) {
+export function ServiceIntegration({ service, size, isOffline, isSaved = true }: Props) {
   const { t, i18n } = useTranslation();
   const measures = useMeasures();
   const result = useIntegrationReport(service, isSaved);
@@ -46,7 +54,20 @@ export function ServiceIntegration({ service, isSaved = true }: Props) {
     .slice(0, maximumIntegrationFigures);
   const list = hidesList ? null : result.report.list;
 
-  if (figures.length === 0 && !list?.rows.length) return null;
+  // Only these leave room for the list, so its absence has to be explained.
+  const isForList = size === "large" || size === "wide";
+  const isNothingCurrent = !list && figures.every(({ value }) => value === null);
+
+  if (isOffline && isNothingCurrent) {
+    return (
+      <div className="varanda-service-integration">
+        <p className="varanda-service-note">
+          {t(isForList ? "integration.offlineFiguresAndList" : "integration.offlineFigures")}
+        </p>
+      </div>
+    );
+  }
+  if (figures.length === 0 && !list?.rows.length && !isForList) return null;
 
   return (
     <div className="varanda-service-integration">
@@ -62,7 +83,12 @@ export function ServiceIntegration({ service, isSaved = true }: Props) {
           ))}
         </dl>
       )}
-      {list && <IntegrationRows {...list} />}
+      {list && <IntegrationRows {...list} size={size} figures={figures.length} />}
+      {isForList && !list?.rows.length && (
+        <p className="varanda-service-list-part varanda-service-note">
+          {t(list ? "integration.emptyList" : "integration.listUnavailable")}
+        </p>
+      )}
     </div>
   );
 }
