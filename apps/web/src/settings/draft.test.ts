@@ -36,6 +36,7 @@ const settings: Settings = {
   searchEngine: "google",
   opensInNewTab: false,
   temperatureUnit: "celsius",
+  sizeUnit: "automatic",
   openNetworks: ["192.168.1.0/24"],
   trustedProxies: [],
   customJavaScript: [],
@@ -96,12 +97,7 @@ test("the sections come in the order they have on the screen", () => {
     openNetworks: { listed: ["10.0.0.0/8"], typed: "" },
     checkInterval: "30",
   };
-  expect(unsavedSections("settings", draft, saved)).toEqual([
-    "page",
-    "networks",
-    "integrations",
-    "customCode",
-  ]);
+  expect(unsavedSections("settings", draft, saved)).toEqual(["page", "networks", "customCode"]);
 });
 
 test("the changed sections are those of every request, also by what is typed but not added", () => {
@@ -118,9 +114,8 @@ test("the changed sections are those of every request, also by what is typed but
   expect(changedSections(draft, saved)).toEqual([
     "general",
     "page",
-    "networks",
     "theme",
-    "integrations",
+    "networks",
     "customCode",
   ]);
 });
@@ -153,5 +148,5 @@ test("a failure points at the section the answer is about, or else at all that w
       { ...saved, integrationInterval: 5 },
       saved,
     ),
-  ).toEqual(["integrations"]);
+  ).toEqual(["page"]);
 });

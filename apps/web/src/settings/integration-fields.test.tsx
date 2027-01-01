@@ -5,36 +5,14 @@ import { afterEach, expect, test, vi } from "vitest";
 import { ApiError } from "../api.ts";
 import en from "../locales/en.json" with { type: "json" };
 import pt from "../locales/pt.json" with { type: "json" };
-import type { Draft } from "./draft.ts";
 import { IntegrationFields } from "./integration-fields.tsx";
 
 afterEach(cleanup);
 
-const baseDraft: Draft = {
-  name: "Varanda",
-  language: null,
-  logo: { id: null },
-  favicon: { id: null },
-  searchEngine: "google",
-  checkInterval: "60",
-  integrationInterval: 30,
-  opensInNewTab: false,
-  temperatureUnit: "celsius",
-  openNetworks: { listed: [], typed: "" },
-  trustedProxies: { listed: [], typed: "" },
-  customCss: [],
-  customJavaScript: [],
-  themeId: "morning",
-  changesWithTime: false,
-  changes: [
-    { key: 0, startsAt: "06:00", themeId: "morning" },
-    { key: 1, startsAt: "18:00", themeId: "night" },
-  ],
-};
-
 const builtIn: Integration = {
   id: "jellyfin",
   testedVersion: "10.10.0",
+  category: "media",
   definition: {
     integrationFormat: 1,
     origin: "builtin",
@@ -83,7 +61,6 @@ const imported: Integration = {
 
 function renderFields(overrides?: Partial<Parameters<typeof IntegrationFields>[0]>) {
   const handlers = {
-    onChange: vi.fn(),
     onCreateIntegration: vi.fn(),
     onViewIntegration: vi.fn(),
     onEditIntegration: vi.fn(),
@@ -94,7 +71,6 @@ function renderFields(overrides?: Partial<Parameters<typeof IntegrationFields>[0
   };
   render(
     <IntegrationFields
-      draft={baseDraft}
       integrations={[builtIn, created, imported]}
       servicesByIntegration={new Map()}
       {...handlers}
@@ -109,7 +85,7 @@ test("offers View and Duplicate for ready-made Integrations and Edit, Duplicate,
 
   const readyMade = within(screen.getByRole("list", { name: "Ready-made" }));
   expect(readyMade.getByText("Jellyfin")).toBeTruthy();
-  expect(readyMade.getByText("Varanda")).toBeTruthy();
+  expect(readyMade.getByText("Movies")).toBeTruthy();
   fireEvent.click(readyMade.getByRole("button", { name: "View Jellyfin" }));
   expect(handlers.onViewIntegration).toHaveBeenCalledWith(builtIn);
   fireEvent.click(readyMade.getByRole("button", { name: "Duplicate Jellyfin" }));
@@ -168,26 +144,63 @@ test("shows an empty state when the Administrator has no custom Integrations yet
   expect(handlers.onCreateIntegration).toHaveBeenCalledOnce();
 });
 
-test("changes the global Integration update interval and notes immediate saving for Integrations", () => {
-  const { onChange } = renderFields();
+test("filters ready-made Integrations by search query and category, and notes immediate saving", () => {
+  const extraBuiltIns: Integration[] = [
+    builtIn,
+    {
+      ...builtIn,
+      id: "sonarr",
+      category: "downloads",
+      definition: { ...builtIn.definition, name: "Sonarr" },
+    },
+    {
+      ...builtIn,
+      id: "radarr",
+      category: "downloads",
+      definition: { ...builtIn.definition, name: "Radarr" },
+    },
+    {
+      ...builtIn,
+      id: "pi-hole",
+      category: "network",
+      definition: { ...builtIn.definition, name: "Pi-hole" },
+    },
+  ];
+  renderFields({ integrations: extraBuiltIns });
 
   expect(
     screen.getByText(
       "Integrations you create, import, edit, duplicate or delete here are saved immediately.",
     ),
   ).toBeTruthy();
-  fireEvent.click(screen.getByRole("radio", { name: "1 min" }));
-  expect(onChange).toHaveBeenCalledWith({ integrationInterval: 60 });
+
+  const readyList = () => within(screen.getByRole("list", { name: "Ready-made" }));
+  expect(readyList().getAllByRole("listitem")).toHaveLength(4);
+
+  fireEvent.click(screen.getByRole("button", { name: /^Automation and downloads/ }));
+  expect(readyList().getAllByRole("listitem")).toHaveLength(2);
+  expect(readyList().getByText("Sonarr")).toBeTruthy();
+  expect(readyList().queryByText("Jellyfin")).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: /^All \(4\)/ }));
+  fireEvent.change(screen.getByRole("searchbox", { name: "Filter ready-made" }), {
+    target: { value: "pihole" },
+  });
+  // Matches Pi-hole via accent/case-insensitive search on name ("pi-hole" -> wait: hyphen stays, search "pi-hole").
+  fireEvent.change(screen.getByRole("searchbox", { name: "Filter ready-made" }), {
+    target: { value: "pi-hole" },
+  });
+  expect(readyList().getAllByRole("listitem")).toHaveLength(1);
+  expect(readyList().getByText("Pi-hole")).toBeTruthy();
 });
 
-test("renders error and status messages next to Your Integrations instead of above Ready-made and scrolls them into view", () => {
+test("renders Your Integrations above Ready-made with action feedback next to Your Integrations and scrolls it into view", () => {
   const scrollIntoView = vi.fn();
   const original = Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView = scrollIntoView;
 
   try {
     const handlers = {
-      onChange: vi.fn(),
       onCreateIntegration: vi.fn(),
       onViewIntegration: vi.fn(),
       onEditIntegration: vi.fn(),
@@ -198,7 +211,6 @@ test("renders error and status messages next to Your Integrations instead of abo
     };
     const { rerender } = render(
       <IntegrationFields
-        draft={baseDraft}
         integrations={[builtIn, created]}
         servicesByIntegration={new Map()}
         {...handlers}
@@ -211,7 +223,6 @@ test("renders error and status messages next to Your Integrations instead of abo
 
     rerender(
       <IntegrationFields
-        draft={baseDraft}
         integrations={[builtIn, created]}
         servicesByIntegration={new Map()}
         error={new ApiError("integration-file-not-accepted")}
@@ -224,15 +235,14 @@ test("renders error and status messages next to Your Integrations instead of abo
     const ownList = screen.getByRole("list", { name: "Your Integrations" });
     const alert = screen.getByRole("alert");
 
-    expect(isBefore(readyMadeList, alert)).toBe(true);
     expect(isBefore(importButton, alert)).toBe(true);
     expect(isBefore(alert, ownList)).toBe(true);
+    expect(isBefore(ownList, readyMadeList)).toBe(true);
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
 
     scrollIntoView.mockClear();
     rerender(
       <IntegrationFields
-        draft={baseDraft}
         integrations={[builtIn, created]}
         servicesByIntegration={new Map()}
         importedName="Imported NAS"
@@ -249,7 +259,6 @@ test("renders error and status messages next to Your Integrations instead of abo
     scrollIntoView.mockClear();
     rerender(
       <IntegrationFields
-        draft={baseDraft}
         integrations={[builtIn, created]}
         servicesByIntegration={new Map()}
         duplicatedName="Jellyfin copy"

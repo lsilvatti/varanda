@@ -5,9 +5,9 @@ test("every section has an address that leads back to it", () => {
   expect(sections.map(addressOf)).toEqual([
     "/settings/general",
     "/settings/page",
-    "/settings/access",
     "/settings/themes",
     "/settings/integrations",
+    "/settings/access",
     "/settings/code",
     "/settings/export",
   ]);

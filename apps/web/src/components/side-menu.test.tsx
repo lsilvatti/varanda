@@ -46,3 +46,25 @@ test("a click opens the part, and one meant for a new tab is left to the browser
   fireEvent.click(second);
   expect(onOpen).toHaveBeenCalledExactlyOnceWith("second");
 });
+
+test("groups links under optional headings and renders leading icons without changing accessible names", () => {
+  render(
+    <MemoryRouter>
+      <SideMenu
+        label="Sections"
+        links={[
+          { id: "general", label: "General", to: "/general", icon: "home", group: "Appearance" },
+          { id: "page", label: "Page", to: "/page", icon: "header", group: "Appearance" },
+          { id: "export", label: "Export", to: "/export", icon: "download", group: "Advanced" },
+        ]}
+        openId="general"
+        onOpen={() => {}}
+      />
+    </MemoryRouter>,
+  );
+
+  expect(screen.getByText("Appearance")).toBeTruthy();
+  expect(screen.getByText("Advanced")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "General" }).querySelector("svg")).not.toBeNull();
+  expect(screen.getByRole("link", { name: "Export" })).toBeTruthy();
+});

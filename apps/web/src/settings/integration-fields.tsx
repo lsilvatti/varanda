@@ -2,27 +2,33 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import {
   groupsOf,
   type Integration,
-  integrationIntervalChoices,
+  type IntegrationCategory,
+  integrationCategories,
+  type Language,
   type Page,
 } from "@varanda/contract";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Button,
-  ChoiceField,
   FileButton,
   HelpText,
+  InputField,
   ItemList,
   ItemRow,
+  ownUndo,
   Title,
 } from "../components/index.ts";
+import { CatalogIcon } from "../icons/catalog-icon.tsx";
+import {
+  categoryOfIntegration,
+  integrationFiguresSummary,
+  integrationIconOf,
+  integrationIconQueryOf,
+  normalizeForSearch,
+} from "../page/block-catalog.ts";
 import { ErrorMessage, QueryStatus } from "../shell/index.ts";
-import type { Draft } from "./draft.ts";
 import { jsonFileTypes } from "./json-file.ts";
-
-/** Those offered, and the saved one when an Import brought another. */
-const intervalOptions = (chosen: number) =>
-  [...new Set([...integrationIntervalChoices, chosen])].sort((one, other) => one - other);
 
 /** Names of the Services using each Integration, in the order they appear on the Page. */
 export function servicesUsingIntegrations(page: Page | undefined): Map<string, string[]> {
@@ -40,8 +46,9 @@ export function servicesUsingIntegrations(page: Page | undefined): Map<string, s
   return byIntegration;
 }
 
+type CategoryFilter = "all" | IntegrationCategory;
+
 type Props = {
-  draft: Draft;
   integrations: Integration[] | undefined;
   query?: UseQueryResult;
   servicesByIntegration: ReadonlyMap<string, readonly string[]>;
@@ -55,7 +62,6 @@ type Props = {
   isDeleting?: boolean;
   isExporting?: boolean;
   isReadingFile?: boolean;
-  onChange: (values: Partial<Draft>) => void;
   onCreateIntegration: () => void;
   onViewIntegration: (integration: Integration) => void;
   onEditIntegration: (integration: Integration) => void;
@@ -66,7 +72,6 @@ type Props = {
 };
 
 export function IntegrationFields({
-  draft,
   integrations,
   query,
   servicesByIntegration,
@@ -77,7 +82,6 @@ export function IntegrationFields({
   isDeleting = false,
   isExporting = false,
   isReadingFile = false,
-  onChange,
   onCreateIntegration,
   onViewIntegration,
   onEditIntegration,
@@ -86,160 +90,250 @@ export function IntegrationFields({
   onImportIntegrationFile,
   onDeleteIntegration,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language: Language = i18n.language.startsWith("pt") ? "pt" : "en";
   const idPrefix = useId();
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState<CategoryFilter>("all");
   const readyMade = integrations?.filter(({ definition }) => definition.origin === "builtin") ?? [];
   const own = integrations?.filter(({ definition }) => definition.origin !== "builtin") ?? [];
   const hasFeedback = Boolean(error) || duplicatedName !== undefined || importedName !== undefined;
   const feedbackRef = useRef<HTMLDivElement>(null);
 
-  // Keep action feedback in view even when triggered from Ready-made or lower in the list.
+  // Keep action feedback in view even when triggered from Ready-made lower on the screen.
   useEffect(() => {
     if (!error && duplicatedName === undefined && importedName === undefined) return;
     feedbackRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [error, duplicatedName, importedName]);
 
+  const categoriesPresent = integrationCategories.filter((cat) =>
+    readyMade.some((item) => categoryOfIntegration(item) === cat),
+  );
+  const needle = normalizeForSearch(search);
+  const filteredReadyMade = readyMade.filter((integration) => {
+    const matchesCategory = category === "all" || categoryOfIntegration(integration) === category;
+    if (!matchesCategory) return false;
+    if (!needle) return true;
+    const summary = integrationFiguresSummary(
+      integration,
+      language,
+      t("block.catalog.listSummary"),
+    );
+    const catName = t(`block.catalog.categories.${categoryOfIntegration(integration)}`);
+    return normalizeForSearch(`${integration.definition.name} ${summary} ${catName}`).includes(
+      needle,
+    );
+  });
+
+  if (!integrations && query) {
+    return (
+      <>
+        <HelpText>{t("integrations.ownHelp")}</HelpText>
+        <QueryStatus query={query} />
+      </>
+    );
+  }
+
   return (
     <>
-      <ChoiceField
-        className="max-w-xs"
-        label={t("settings.integrationInterval")}
-        help={t("settings.integrationIntervalHelp")}
-        options={intervalOptions(draft.integrationInterval).map((seconds) => ({
-          value: String(seconds),
-          label:
-            seconds < 60 || seconds % 60 !== 0
-              ? t("settings.seconds", { seconds })
-              : t("settings.minutes", { minutes: seconds / 60 }),
-        }))}
-        value={String(draft.integrationInterval)}
-        onChange={(seconds) => onChange({ integrationInterval: Number(seconds) })}
-      />
-      <div className="flex flex-col gap-5 border-line border-t pt-5">
-        <HelpText>{t("integrations.ownHelp")}</HelpText>
-        {!integrations && query ? (
-          <QueryStatus query={query} />
+      <HelpText>{t("integrations.ownHelp")}</HelpText>
+      <div className="varanda-settings-group">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <Title as="h4" size="small">
+            {t("integrations.own")}
+          </Title>
+          <div className="flex flex-wrap items-center gap-2">
+            <FileButton
+              accept={jsonFileTypes}
+              isBusy={isReadingFile}
+              onFile={onImportIntegrationFile}
+            >
+              {t("integrations.import")}
+            </FileButton>
+            <Button variant="primary" onClick={onCreateIntegration}>
+              {t("integrations.create")}
+            </Button>
+          </div>
+        </div>
+        {hasFeedback && (
+          <div ref={feedbackRef} className="flex flex-col gap-2 scroll-mb-6">
+            <ErrorMessage error={error} />
+            {duplicatedName !== undefined && (
+              <HelpText role="status">
+                {t("integrations.duplicated", { name: duplicatedName })}
+              </HelpText>
+            )}
+            {importedName !== undefined && (
+              <HelpText role="status">
+                {t("integrations.imported", { name: importedName })}
+              </HelpText>
+            )}
+          </div>
+        )}
+        {own.length === 0 ? (
+          <div className="varanda-settings-empty">
+            <HelpText>{t("integrations.ownEmpty")}</HelpText>
+          </div>
         ) : (
-          <>
-            <div className="flex flex-col gap-3">
-              <Title as="h4" size="small">
-                {t("integrations.readyMade")}
-              </Title>
-              <ItemList aria-label={t("integrations.readyMade")}>
-                {readyMade.map((integration) => {
-                  const { name } = integration.definition;
+          <ItemList aria-label={t("integrations.own")}>
+            {own.map((integration) => {
+              const { name, origin } = integration.definition;
+              const usedBy = servicesByIntegration.get(integration.id) ?? [];
+              const isInUse = usedBy.length > 0;
+              const inUseId = isInUse ? `${idPrefix}-in-use-${integration.id}` : undefined;
+              const summary = integrationFiguresSummary(
+                integration,
+                language,
+                t("block.catalog.listSummary"),
+              );
+              return (
+                <ItemRow
+                  key={integration.id}
+                  name={name}
+                  icon={
+                    <CatalogIcon
+                      iconQuery={integrationIconQueryOf(integration)}
+                      fallback={integrationIconOf(integration.id, origin)}
+                    />
+                  }
+                  note={t(`integrations.origins.${origin}`)}
+                  detail={
+                    isInUse ? (
+                      <span id={inUseId}>{t("integrations.inUseBy", { services: usedBy })}</span>
+                    ) : (
+                      summary || undefined
+                    )
+                  }
+                >
+                  <Button
+                    aria-label={t("actions.editNamed", { name })}
+                    onClick={() => onEditIntegration(integration)}
+                  >
+                    {t("actions.edit")}
+                  </Button>
+                  <Button
+                    aria-label={t("integrations.duplicateNamed", { name })}
+                    disabled={isDuplicating}
+                    onClick={() => onDuplicateIntegration(integration)}
+                  >
+                    {t("integrations.duplicate")}
+                  </Button>
+                  <Button
+                    aria-label={t("integrations.exportNamed", { name })}
+                    disabled={isExporting}
+                    onClick={() => onExportIntegration(integration)}
+                  >
+                    {t("integrations.export")}
+                  </Button>
+                  <Button
+                    variant="subtle-danger"
+                    aria-label={t("actions.delete", { name })}
+                    aria-describedby={inUseId}
+                    disabled={isInUse || isDeleting}
+                    onClick={() => onDeleteIntegration(integration)}
+                  >
+                    {t("actions.confirm")}
+                  </Button>
+                </ItemRow>
+              );
+            })}
+          </ItemList>
+        )}
+      </div>
+
+      <div className="varanda-settings-group">
+        <div>
+          <Title as="h4" size="small">
+            {t("integrations.readyMade")}
+          </Title>
+          <HelpText>{t("integrations.readyMadeHelp")}</HelpText>
+        </div>
+        {readyMade.length > 3 && (
+          <div className="varanda-settings-toolbar">
+            <InputField
+              type="search"
+              {...ownUndo}
+              label={t("integrations.filter")}
+              placeholder={t("integrations.filterPlaceholder")}
+              value={search}
+              autoComplete="off"
+              className="max-w-xs"
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            {categoriesPresent.length > 1 && (
+              <fieldset className="varanda-settings-filters">
+                <legend className="sr-only">{t("integrations.filterCategory")}</legend>
+                <Button aria-pressed={category === "all"} onClick={() => setCategory("all")}>
+                  {t("integrations.allCategories", { count: readyMade.length })}
+                </Button>
+                {categoriesPresent.map((cat) => {
+                  const count = readyMade.filter(
+                    (item) => categoryOfIntegration(item) === cat,
+                  ).length;
                   return (
-                    <ItemRow
-                      key={integration.id}
-                      name={name}
-                      note={t("integrations.origins.builtin")}
+                    <Button
+                      key={cat}
+                      aria-pressed={category === cat}
+                      onClick={() => setCategory(cat)}
                     >
-                      <Button
-                        aria-label={t("integrations.viewNamed", { name })}
-                        onClick={() => onViewIntegration(integration)}
-                      >
-                        {t("integrations.view")}
-                      </Button>
-                      <Button
-                        aria-label={t("integrations.duplicateNamed", { name })}
-                        disabled={isDuplicating}
-                        onClick={() => onDuplicateIntegration(integration)}
-                      >
-                        {t("integrations.duplicate")}
-                      </Button>
-                    </ItemRow>
+                      {t(`block.catalog.categories.${cat}`)} ({count})
+                    </Button>
                   );
                 })}
-              </ItemList>
-            </div>
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-                <Title as="h4" size="small">
-                  {t("integrations.own")}
-                </Title>
-                <div className="flex flex-wrap items-center gap-2">
-                  <FileButton
-                    accept={jsonFileTypes}
-                    isBusy={isReadingFile}
-                    onFile={onImportIntegrationFile}
+              </fieldset>
+            )}
+          </div>
+        )}
+        {filteredReadyMade.length === 0 ? (
+          <div className="varanda-settings-empty">
+            <HelpText>{t("integrations.noFilterMatch", { query: search.trim() })}</HelpText>
+            <Button
+              onClick={() => {
+                setSearch("");
+                setCategory("all");
+              }}
+            >
+              {t("block.catalog.clearSearch")}
+            </Button>
+          </div>
+        ) : (
+          <ItemList aria-label={t("integrations.readyMade")}>
+            {filteredReadyMade.map((integration) => {
+              const { name } = integration.definition;
+              const summary = integrationFiguresSummary(
+                integration,
+                language,
+                t("block.catalog.listSummary"),
+              );
+              return (
+                <ItemRow
+                  key={integration.id}
+                  name={name}
+                  icon={
+                    <CatalogIcon
+                      iconQuery={integrationIconQueryOf(integration)}
+                      fallback={integrationIconOf(integration.id, "builtin")}
+                    />
+                  }
+                  detail={summary || undefined}
+                >
+                  <Button
+                    aria-label={t("integrations.viewNamed", { name })}
+                    onClick={() => onViewIntegration(integration)}
                   >
-                    {t("integrations.import")}
-                  </FileButton>
-                  <Button onClick={onCreateIntegration}>{t("integrations.create")}</Button>
-                </div>
-              </div>
-              {hasFeedback && (
-                <div ref={feedbackRef} className="flex flex-col gap-2 scroll-mb-6">
-                  <ErrorMessage error={error} />
-                  {duplicatedName !== undefined && (
-                    <HelpText role="status">
-                      {t("integrations.duplicated", { name: duplicatedName })}
-                    </HelpText>
-                  )}
-                  {importedName !== undefined && (
-                    <HelpText role="status">
-                      {t("integrations.imported", { name: importedName })}
-                    </HelpText>
-                  )}
-                </div>
-              )}
-              {own.length === 0 ? (
-                <HelpText>{t("integrations.ownEmpty")}</HelpText>
-              ) : (
-                <ItemList aria-label={t("integrations.own")}>
-                  {own.map((integration) => {
-                    const { name, origin } = integration.definition;
-                    const usedBy = servicesByIntegration.get(integration.id) ?? [];
-                    const isInUse = usedBy.length > 0;
-                    const inUseId = isInUse ? `${idPrefix}-in-use-${integration.id}` : undefined;
-                    return (
-                      <ItemRow
-                        key={integration.id}
-                        name={name}
-                        note={t(`integrations.origins.${origin}`)}
-                        detail={
-                          isInUse ? (
-                            <span id={inUseId}>
-                              {t("integrations.inUseBy", { services: usedBy })}
-                            </span>
-                          ) : undefined
-                        }
-                      >
-                        <Button
-                          aria-label={t("actions.editNamed", { name })}
-                          onClick={() => onEditIntegration(integration)}
-                        >
-                          {t("actions.edit")}
-                        </Button>
-                        <Button
-                          aria-label={t("integrations.duplicateNamed", { name })}
-                          disabled={isDuplicating}
-                          onClick={() => onDuplicateIntegration(integration)}
-                        >
-                          {t("integrations.duplicate")}
-                        </Button>
-                        <Button
-                          aria-label={t("integrations.exportNamed", { name })}
-                          disabled={isExporting}
-                          onClick={() => onExportIntegration(integration)}
-                        >
-                          {t("integrations.export")}
-                        </Button>
-                        <Button
-                          aria-label={t("actions.delete", { name })}
-                          aria-describedby={inUseId}
-                          disabled={isInUse || isDeleting}
-                          onClick={() => onDeleteIntegration(integration)}
-                        >
-                          {t("actions.confirm")}
-                        </Button>
-                      </ItemRow>
-                    );
-                  })}
-                </ItemList>
-              )}
-            </div>
-          </>
+                    {t("integrations.view")}
+                  </Button>
+                  <Button
+                    aria-label={t("integrations.duplicateNamed", { name })}
+                    disabled={isDuplicating}
+                    onClick={() => onDuplicateIntegration(integration)}
+                  >
+                    {t("integrations.duplicate")}
+                  </Button>
+                </ItemRow>
+              );
+            })}
+          </ItemList>
         )}
       </div>
     </>

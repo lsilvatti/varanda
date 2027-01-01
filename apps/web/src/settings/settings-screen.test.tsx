@@ -67,6 +67,7 @@ const savedSettings: Settings = {
   searchEngine: "google",
   opensInNewTab: false,
   temperatureUnit: "celsius",
+  sizeUnit: "automatic",
   openNetworks: [],
   trustedProxies: [],
   customJavaScript: [],
@@ -521,15 +522,20 @@ test("the unsaved state stays visible and is announced in a polite live region",
   expect(live?.textContent).toBe("");
 });
 
-test("says that custom Themes need no saving, and what to do before an Export", async () => {
+test("says that custom Themes need no saving, and names unsaved sections before an Export", async () => {
   const { type } = await showSettings();
   expect(
     screen.getByText("Themes you create, import, edit or delete here are saved immediately."),
   ).toBeTruthy();
 
   type("Home");
+  openSection("Export and Import");
 
-  expect(screen.getByText("Save or discard your changes first.")).toBeTruthy();
+  expect(
+    screen.getByText("Save or discard your changes in General before exporting or importing."),
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Go to General" }));
+  expect(openRegions()).toEqual(["General"]);
 });
 
 const openRegions = () =>
@@ -548,9 +554,9 @@ test("shows one section at a time, each at its own address", async () => {
   ).toEqual([
     "General",
     "Page",
-    "Access without login",
     "Theme",
     "Integrations",
+    "Access without login",
     "Custom code",
     "Export and Import",
   ]);
@@ -758,8 +764,8 @@ test("the menu marks the sections with unsaved changes", async () => {
   expect(marked()).toEqual([
     "General (not saved)",
     "Page (not saved)",
-    "Access without login (not saved)",
     "Theme (not saved)",
+    "Access without login (not saved)",
     "Custom code (not saved)",
   ]);
 
@@ -1130,24 +1136,29 @@ test.each([
   expect(server.requests).toEqual([]);
 });
 
-test("chooses how often Integrations are asked, marks Integrations unsaved and saves it with the single Save", async () => {
+test("chooses status check presets and Integration update interval together in Page, and saves with the single Save", async () => {
   const server = createServer();
   const { address } = await showSettings(server);
 
-  const integrationsSection = openSection("Integrations");
-  expect(address()).toBe("/settings/integrations");
+  const pageSection = openSection("Page");
+  expect(address()).toBe("/settings/page");
 
-  const interval = integrationsSection.getByRole("group", { name: "Integration update interval" });
+  fireEvent.click(pageSection.getByRole("button", { name: "2 min" }));
+  expect(pageSection.getByLabelText<HTMLInputElement>("Seconds between Checks").value).toBe("120");
+
+  const interval = pageSection.getByRole("group", { name: "Integration update interval" });
   const chosen = () => within(interval).getByRole<HTMLInputElement>("radio", { checked: true });
   expect(chosen().parentElement?.textContent).toBe("30 s");
 
   fireEvent.click(within(interval).getByRole("radio", { name: "5 min" }));
-  expect(menuLink("Integrations").textContent).toBe("Integrations (not saved)");
+  expect(menuLink("Page").textContent).toBe("Page (not saved)");
+  expect(menuLink("Integrations").textContent).toBe("Integrations");
 
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
 
+  expect(server.settings().checkIntervalInSeconds).toBe(120);
   expect(server.settings().integrationIntervalInSeconds).toBe(300);
-  expect(menuLink("Integrations").textContent).toBe("Integrations");
+  expect(menuLink("Page").textContent).toBe("Page");
 });
 
 test("views and duplicates a ready-made Integration without losing unsaved Settings", async () => {

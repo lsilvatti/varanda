@@ -33,8 +33,8 @@ test("the Administrator gives the installation its own name, logo and favicon", 
   await page.getByLabel("Installation name").fill("Beach house");
   // Logo and Favicon share the same picker layout and stay aligned, even on a 320px screen.
   const identity = page.getByRole("region", { name: "General" });
-  const logoField = identity.locator(".varanda-field").nth(1);
-  const faviconField = identity.locator(".varanda-field").nth(2);
+  const logoField = identity.locator(".varanda-field", { hasText: "Logo (optional)" });
+  const faviconField = identity.locator(".varanda-field", { hasText: "Favicon (optional)" });
   const logoButton = logoField.getByRole("button", { name: "Choose image" });
   const faviconButton = faviconField.getByRole("button", { name: "Choose image" });
   await expect(logoButton).toBeVisible();

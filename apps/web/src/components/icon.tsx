@@ -15,6 +15,7 @@ const drawings = {
     </>
   ),
   close: <path d="m6 6 12 12M18 6 6 18" />,
+  code: <path d="m8 9-4 3 4 3M16 9l4 3-4 3M13 6l-2 12" />,
   cloud: <path d="M7 19a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 11.2 4 4 0 0 1 17.5 19Z" />,
   cloudMoon: (
     <path d="M9 21a4 4 0 0 1-.3-8 5 5 0 0 1 9.5 1.4A3.3 3.3 0 0 1 17.8 21ZM5.5 11A5 5 0 0 1 10 3a4 4 0 0 0 5.5 5" />
@@ -56,6 +57,7 @@ const drawings = {
     </>
   ),
   header: <path d="M4 5h16v14H4zM4 10h16M8 7.5v.01" />,
+  home: <path d="M3 10.5 12 3l9 7.5M5 10v10h14V10" />,
   left: <path d="m14 6-6 6 6 6" />,
   link: (
     <>
@@ -66,6 +68,14 @@ const drawings = {
   logOut: <path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   moon: <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5Z" />,
+  palette: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="9" cy="10" r="1" fill="currentColor" />
+      <circle cx="14" cy="9" r="1" fill="currentColor" />
+      <circle cx="15.5" cy="13.5" r="1" fill="currentColor" />
+    </>
+  ),
   panelLeft: <path d="M4 5h16v14H4zM10 5v14" />,
   panelRight: <path d="M4 5h16v14H4zM14 5v14" />,
   play: <polygon points="6 4 20 12 6 20 6 4" />,

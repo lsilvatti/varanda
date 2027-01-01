@@ -629,8 +629,8 @@ test("Add Block searches the Integration catalog, tests in step 2, and opens the
     await jellyfinOption.click();
 
     const config = page.getByRole("dialog", { name: "Configure Jellyfin" });
-    await expect(config.getByLabel("Name")).toHaveValue("Jellyfin");
-    await config.getByLabel("Name").fill("Catalog Jellyfin");
+    await expect(config.getByLabel("Name", { exact: true })).toHaveValue("Jellyfin");
+    await config.getByLabel("Name", { exact: true }).fill("Catalog Jellyfin");
     await config.getByLabel("Group").selectOption("__new__");
     await config.getByLabel("New Group name").fill("Catalog Media");
     await config.getByLabel("Link").fill(standIn.address);

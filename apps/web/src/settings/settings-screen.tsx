@@ -4,17 +4,19 @@ import {
   codeLength,
   type Integration,
   type IntegrationFile,
+  integrationIntervalChoices,
   type Language,
   languageSchema,
   maximumCodeLength,
   type Settings,
   searchEngineSchema,
+  sizeUnits,
   type Theme,
   type ThemeId,
   temperatureUnits,
 } from "@varanda/contract";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Navigate } from "react-router";
 import {
   ApiError,
@@ -29,10 +31,11 @@ import {
   Button,
   CheckboxField,
   ChoiceField,
-  Columns,
   ConfirmDialog,
   classes,
+  HelpText,
   Icon,
+  type IconName,
   InputField,
   Panel,
   SelectField,
@@ -95,6 +98,25 @@ const engineNames: Record<Settings["searchEngine"], string> = {
   bing: "Bing",
   brave: "Brave Search",
   startpage: "Startpage",
+};
+
+const statusCheckPresets = [30, 60, 120, 300] as const;
+
+/** Those offered, and the saved one when an Import brought another. */
+const intervalOptions = (chosen: number) =>
+  [...new Set([...integrationIntervalChoices, chosen])].sort((one, other) => one - other);
+
+const sectionMeta: Record<
+  Section,
+  { icon: IconName; group: "appearance" | "services" | "advanced" }
+> = {
+  general: { icon: "home", group: "appearance" },
+  page: { icon: "header", group: "appearance" },
+  theme: { icon: "palette", group: "appearance" },
+  integrations: { icon: "puzzle", group: "services" },
+  networks: { icon: "shield", group: "services" },
+  customCode: { icon: "code", group: "advanced" },
+  export: { icon: "download", group: "advanced" },
 };
 
 export function SettingsScreen() {
@@ -352,6 +374,8 @@ function SettingsForm({ settings, appearance }: FormProps) {
             id: section,
             label: sectionTitles[section],
             to: addressOf(section),
+            icon: sectionMeta[section].icon,
+            group: t(`settings.menuGroups.${sectionMeta[section].group}`),
             mark: isMarked(section) ? t("settings.notSaved") : undefined,
           }))}
           openId={openSection}
@@ -381,59 +405,73 @@ function SettingsForm({ settings, appearance }: FormProps) {
               }
             }}
           >
-            <Panel {...attributesOf("general")}>
+            <Panel {...attributesOf("general")} description={t("settings.generalDescription")}>
               {failureIn("general")}
-              <Columns count={3}>
-                <InputField
-                  label={t("identity.name")}
-                  value={draft.name}
-                  onChange={(event) => update({ name: event.target.value })}
-                  maxLength={40}
-                  required
-                  error={hasBlankName ? t("fields.onlySpaces") : undefined}
-                />
-                <ImageField
-                  label={t("identity.logo")}
-                  help={t("identity.logoHelp")}
-                  optional
-                  image={draft.logo}
-                  fallback={<CobogoBlock className="size-12 flex-none" />}
-                  onChange={(logo) => update({ logo })}
-                />
-                <ImageField
-                  label={t("identity.favicon")}
-                  help={t("identity.faviconHelp")}
-                  optional
-                  image={draft.favicon}
-                  fallback={
-                    logoUrl ? (
-                      <img src={logoUrl} alt="" className="size-12 flex-none object-contain" />
-                    ) : (
-                      <CobogoBlock className="size-12 flex-none" />
-                    )
-                  }
-                  onChange={(favicon) => update({ favicon })}
-                />
-                <SelectField
-                  label={t("settings.language")}
-                  value={draft.language ?? ""}
-                  onChange={({ target }) =>
-                    update({ language: target.value ? languageSchema.parse(target.value) : null })
-                  }
-                >
-                  <option value="">{t("settings.browserLanguage")}</option>
-                  {languageSchema.options.map((language) => (
-                    <option key={language} value={language} lang={language}>
-                      {languageNames[language]}
-                    </option>
-                  ))}
-                </SelectField>
-              </Columns>
+              <div className="varanda-settings-group">
+                <p className="varanda-settings-heading">{t("settings.identityGroup")}</p>
+                <div className="varanda-settings-pair">
+                  <InputField
+                    label={t("identity.name")}
+                    value={draft.name}
+                    onChange={(event) => update({ name: event.target.value })}
+                    maxLength={40}
+                    required
+                    error={hasBlankName ? t("fields.onlySpaces") : undefined}
+                  />
+                  <SelectField
+                    label={t("settings.language")}
+                    value={draft.language ?? ""}
+                    onChange={({ target }) =>
+                      update({ language: target.value ? languageSchema.parse(target.value) : null })
+                    }
+                  >
+                    <option value="">{t("settings.browserLanguage")}</option>
+                    {languageSchema.options.map((language) => (
+                      <option key={language} value={language} lang={language}>
+                        {languageNames[language]}
+                      </option>
+                    ))}
+                  </SelectField>
+                </div>
+              </div>
+              <div className="varanda-settings-group">
+                <p className="varanda-settings-heading">{t("settings.brandingGroup")}</p>
+                <div className="varanda-settings-pair">
+                  <div className="varanda-settings-card">
+                    <ImageField
+                      label={t("identity.logo")}
+                      help={t("identity.logoHelp")}
+                      optional
+                      image={draft.logo}
+                      fallback={<CobogoBlock className="size-12 flex-none" />}
+                      onChange={(logo) => update({ logo })}
+                    />
+                  </div>
+                  <div className="varanda-settings-card">
+                    <ImageField
+                      label={t("identity.favicon")}
+                      help={t("identity.faviconHelp")}
+                      optional
+                      image={draft.favicon}
+                      fallback={
+                        logoUrl ? (
+                          <img src={logoUrl} alt="" className="size-12 flex-none object-contain" />
+                        ) : (
+                          <CobogoBlock className="size-12 flex-none" />
+                        )
+                      }
+                      onChange={(favicon) => update({ favicon })}
+                    />
+                  </div>
+                </div>
+              </div>
             </Panel>
-            <Panel {...attributesOf("page")}>
+            <Panel {...attributesOf("page")} description={t("settings.pageDescription")}>
               {failureIn("page")}
-              <Columns count={3}>
+              <div className="varanda-settings-group">
+                <p className="varanda-settings-heading">{t("settings.navigationGroup")}</p>
                 <SelectField
+                  className="max-w-sm"
                   label={t("settings.searchEngine")}
                   help={t("settings.searchEngineHelp")}
                   value={draft.searchEngine}
@@ -447,42 +485,116 @@ function SettingsForm({ settings, appearance }: FormProps) {
                     </option>
                   ))}
                 </SelectField>
-                <InputField
-                  label={t("settings.checkInterval")}
-                  help={t("settings.checkIntervalHelp")}
-                  type="number"
-                  min={10}
-                  max={3600}
-                  className="max-w-36"
-                  value={draft.checkInterval}
-                  onChange={(event) => update({ checkInterval: event.target.value })}
-                  required
+                <CheckboxField
+                  label={t("settings.opensInNewTab")}
+                  checked={draft.opensInNewTab}
+                  onChange={(event) => update({ opensInNewTab: event.target.checked })}
                 />
-                <ChoiceField
-                  className="max-w-xs"
-                  label={t("settings.temperatureUnit")}
-                  options={temperatureUnits.map((value) => ({
-                    value,
-                    label: t(`settings.temperatureUnits.${value}`),
-                  }))}
-                  value={draft.temperatureUnit}
-                  onChange={(temperatureUnit) => update({ temperatureUnit })}
-                />
-              </Columns>
-              <CheckboxField
-                label={t("settings.opensInNewTab")}
-                checked={draft.opensInNewTab}
-                onChange={(event) => update({ opensInNewTab: event.target.checked })}
-              />
+              </div>
+              <div className="varanda-settings-group">
+                <p className="varanda-settings-heading">{t("settings.unitsGroup")}</p>
+                <div className="varanda-settings-pair">
+                  <ChoiceField
+                    className="max-w-xs"
+                    label={t("settings.temperatureUnit")}
+                    help={t("settings.temperatureUnitHelp")}
+                    options={temperatureUnits.map((value) => ({
+                      value,
+                      label: t(`settings.temperatureUnits.${value}`),
+                    }))}
+                    value={draft.temperatureUnit}
+                    onChange={(temperatureUnit) => update({ temperatureUnit })}
+                  />
+                  <ChoiceField
+                    className="max-w-sm"
+                    label={t("settings.sizeUnit")}
+                    help={t(`settings.sizeUnitHelp.${draft.sizeUnit}`)}
+                    options={sizeUnits.map((value) => ({
+                      value,
+                      label: t(`settings.sizeUnits.${value}`),
+                    }))}
+                    value={draft.sizeUnit}
+                    onChange={(sizeUnit) => update({ sizeUnit })}
+                  />
+                </div>
+              </div>
+              <div className="varanda-settings-group">
+                <p className="varanda-settings-heading">{t("settings.monitoringGroup")}</p>
+                <HelpText>{t("settings.monitoringGroupHelp")}</HelpText>
+                <div className="varanda-settings-card">
+                  <div className="varanda-settings-card-head">
+                    <h4 className="varanda-settings-card-title">
+                      {t("settings.statusChecksTitle")}
+                    </h4>
+                    <span className="varanda-settings-scope">
+                      {t("settings.statusChecksScope")}
+                    </span>
+                  </div>
+                  <HelpText>{t("settings.statusChecksHelp")}</HelpText>
+                  <div className="varanda-settings-presets">
+                    {statusCheckPresets.map((seconds) => {
+                      const label =
+                        seconds < 60 || seconds % 60 !== 0
+                          ? t("settings.seconds", { seconds })
+                          : t("settings.minutes", { minutes: seconds / 60 });
+                      return (
+                        <Button
+                          key={seconds}
+                          aria-pressed={draft.checkInterval === String(seconds)}
+                          onClick={() => update({ checkInterval: String(seconds) })}
+                        >
+                          {label}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                  <InputField
+                    label={t("settings.checkInterval")}
+                    help={t("settings.checkIntervalHelp")}
+                    type="number"
+                    min={10}
+                    max={3600}
+                    className="max-w-36"
+                    value={draft.checkInterval}
+                    onChange={(event) => update({ checkInterval: event.target.value })}
+                    required
+                  />
+                </div>
+                <div className="varanda-settings-card">
+                  <div className="varanda-settings-card-head">
+                    <h4 className="varanda-settings-card-title">
+                      {t("settings.integrationIntervalTitle")}
+                    </h4>
+                    <span className="varanda-settings-scope">
+                      {t("settings.integrationIntervalScope")}
+                    </span>
+                  </div>
+                  <ChoiceField
+                    className="max-w-sm"
+                    label={t("settings.integrationInterval")}
+                    help={t("settings.integrationIntervalHelp")}
+                    options={intervalOptions(draft.integrationInterval).map((seconds) => ({
+                      value: String(seconds),
+                      label:
+                        seconds < 60 || seconds % 60 !== 0
+                          ? t("settings.seconds", { seconds })
+                          : t("settings.minutes", { minutes: seconds / 60 }),
+                    }))}
+                    value={String(draft.integrationInterval)}
+                    onChange={(seconds) => update({ integrationInterval: Number(seconds) })}
+                  />
+                </div>
+              </div>
             </Panel>
             <NetworkFields
               {...attributesOf("networks")}
+              description={t("networks.help")}
               failure={failureIn("networks")}
               draft={draft}
               saved={saved}
               onChange={update}
             />
-            <Panel {...attributesOf("theme")}>
+            <Panel {...attributesOf("theme")} description={t("theme.description")} data-wide="true">
               {failureIn("theme")}
               <ThemeFields
                 draft={draft}
@@ -522,10 +634,28 @@ function SettingsForm({ settings, appearance }: FormProps) {
                 }}
               />
             </Panel>
-            <Panel {...attributesOf("integrations")}>
+            <Panel
+              {...attributesOf("integrations")}
+              description={
+                <Trans
+                  i18nKey="integrations.description"
+                  components={{
+                    page: (
+                      <button
+                        type="button"
+                        className="cursor-pointer font-medium underline"
+                        onClick={() => choose("page")}
+                      />
+                    ),
+                  }}
+                />
+              }
+              aside={
+                <span className="varanda-settings-badge">{t("settings.savedImmediately")}</span>
+              }
+            >
               {failureIn("integrations")}
               <IntegrationFields
-                draft={draft}
                 integrations={integrationsQuery.data?.integrations}
                 query={integrationsQuery}
                 servicesByIntegration={servicesByIntegration}
@@ -541,7 +671,6 @@ function SettingsForm({ settings, appearance }: FormProps) {
                 isDeleting={removeIntegration.isPending}
                 isExporting={exportIntegration.isPending}
                 isReadingFile={readIntegration.isPending}
-                onChange={update}
                 onCreateIntegration={() => {
                   clearIntegrationResults();
                   setOpenIntegrationForm({});
@@ -572,25 +701,33 @@ function SettingsForm({ settings, appearance }: FormProps) {
               />
             </Panel>
           </form>
-          <Panel {...attributesOf("customCode")}>
+          <Panel {...attributesOf("customCode")} description={t("customCode.description")}>
             {failureIn("customCode")}
-            <CodeList
-              language="css"
-              codes={draft.customCss}
-              onChange={(customCss) => update({ customCss })}
-              onTypedChange={setHasTypedCode}
-            />
-            <CodeList
-              language="javaScript"
-              codes={draft.customJavaScript}
-              onChange={(customJavaScript) => update({ customJavaScript })}
-              onTypedChange={setHasTypedCode}
-            />
+            <div className="varanda-settings-group">
+              <CodeList
+                language="css"
+                codes={draft.customCss}
+                onChange={(customCss) => update({ customCss })}
+                onTypedChange={setHasTypedCode}
+              />
+            </div>
+            <div className="varanda-settings-group">
+              <CodeList
+                language="javaScript"
+                codes={draft.customJavaScript}
+                onChange={(customJavaScript) => update({ customJavaScript })}
+                onTypedChange={setHasTypedCode}
+              />
+            </div>
           </Panel>
           <ExportPanel
             {...attributesOf("export")}
+            description={t("export.description")}
+            aside={<span className="varanda-settings-badge">{t("settings.immediateActions")}</span>}
             settings={settings}
             hasUnsavedChanges={isChanged}
+            unsavedSections={changed.map((id) => ({ id, title: sectionTitles[id] }))}
+            onOpenSection={choose}
           />
         </div>
       </div>

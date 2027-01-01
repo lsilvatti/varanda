@@ -281,6 +281,8 @@
     "gpuCount_other": "{{count}} GPUs",
     "diskCount_one": "{{count}} disco",
     "diskCount_other": "{{count}} discos",
+    "adapterCount_one": "{{count}} adaptador de rede",
+    "adapterCount_other": "{{count}} adaptadores de rede",
     "failures": {
       "unreachable": "Nada respondeu neste endereço. Verifique-o, e se o Glances está rodando como servidor web.",
       "invalid-certificate": "O certificado deste endereço não é válido. Marque “Aceitar certificado inválido” se confiar nele.",
@@ -302,7 +304,7 @@
     },
     "marksAlmostFull": "Destacar memória e discos quase cheios",
     "almostFullFrom": "Destacar a partir de {{value}}% em uso",
-    "historyHelp": "Os últimos {{minutes}} minutos, enquanto alguém estiver com a página aberta. Os discos continuam em barra, porque mudam devagar.",
+    "historyHelp": "Os últimos {{minutes}} minutos, guardados mesmo quando ninguém está com a página aberta. Os discos continuam em barra, porque mudam devagar.",
     "historyCaption": "{{minutes}} min · mín {{lowest}} · máx {{highest}}",
     "historyCollecting": "Coletando histórico ({{minutes}} min)…",
     "historySummary": "Mínimo de {{lowest}} e máximo de {{highest}} nos últimos {{minutes}} minutos.",
@@ -313,6 +315,8 @@
     "figureOptions": "Opções de {{name}}",
     "figureLabel": "Rótulo",
     "disksLabelHelp": "Substitui o nome de cada disco que você não nomear abaixo.",
+    "adaptersLabelHelp": "Substitui o nome de cada adaptador que você não nomear abaixo.",
+    "adaptersStyleHelp": "Velocidade de rede não tem barra nem anel. Onde o bloco usa um deles, aparece o número.",
     "figureStyle": "Estilo",
     "followsBlock": "Seguir o estilo do bloco",
     "details": "Detalhes",
@@ -320,25 +324,35 @@
       "model": "Modelo",
       "temperature": "Temperatura",
       "memory": "Memória da GPU",
-      "amount": "Quantidade em uso"
+      "amount": "Quantidade em uso",
+      "received": "Recebido (RX)",
+      "sent": "Enviado (TX)"
     },
     "kinds": {
       "processor": "Processador",
       "memory": "Memória",
       "gpu": "GPU",
       "disks": "Discos",
+      "adapters": "Rede",
       "uptime": "Tempo ligado"
     },
     "figures": {
       "processor": "Processador",
       "memory": "Memória",
       "gpu": "GPU",
-      "disk": "Disco do sistema"
+      "disk": "Disco do sistema",
+      "adapter": "Rede",
+      "received": "Recebido (RX)",
+      "sent": "Enviado (TX)"
     },
     "disksHelp": "Teste a conexão para escolher os discos.",
     "diskName": "Nome exibido",
     "diskUsage": "{{disk}} ({{size}} · {{percent}})",
     "disksOffline": "O servidor não está respondendo. Até voltar, só aparecem os discos que você renomeou ou ocultou.",
+    "adapters": "Adaptadores de rede",
+    "adaptersHelp": "Teste a conexão para escolher os adaptadores.",
+    "adaptersMissing": "Falta algum? No Docker, o Glances só enxerga os adaptadores do servidor com “network_mode: host”.",
+    "adaptersOffline": "O servidor não está respondendo. Até voltar, só aparecem os adaptadores que você renomeou ou ocultou.",
     "customized": "personalizado",
     "diskNamePlaceholder": "Outro nome",
     "amount": "{{used}} de {{total}}",
@@ -491,6 +505,26 @@
     "title": "Configurações",
     "sections": "Seções",
     "backToSections": "Voltar para as seções",
+    "menuGroups": {
+      "appearance": "Aparência e página",
+      "services": "Serviços e acesso",
+      "advanced": "Avançado"
+    },
+    "generalDescription": "Nome, idioma e identidade visual exibidos na página, no login e na aba do navegador.",
+    "identityGroup": "Identidade e idioma",
+    "brandingGroup": "Logo e ícone da aba",
+    "pageDescription": "Busca, abertura de links, unidades e frequência de atualização dos serviços.",
+    "navigationGroup": "Navegação",
+    "unitsGroup": "Unidades",
+    "monitoringGroup": "Atualização e monitoramento",
+    "monitoringGroupHelp": "Cada cadência tem um papel diferente: a verificação de status roda continuamente no servidor, enquanto as integrações só consultam dados com a página aberta.",
+    "statusChecksTitle": "Verificação de status (online/offline)",
+    "statusChecksScope": "24/7 em segundo plano",
+    "statusChecksHelp": "Checa periodicamente se cada serviço com monitoramento ativo está no ar e mede a latência.",
+    "integrationIntervalTitle": "Atualização dos números das integrações",
+    "integrationIntervalScope": "Só com a página aberta",
+    "savedImmediately": "Salvo na hora",
+    "immediateActions": "Ações imediatas",
     "searchEngine": "Busca na web",
     "searchEngineHelp": "Usada pelo campo de busca quando nenhum serviço corresponde.",
     "checkInterval": "Segundos entre as verificações",
@@ -504,9 +538,21 @@
     "language": "Idioma",
     "browserLanguage": "O mesmo do navegador",
     "temperatureUnit": "Temperatura",
+    "temperatureUnitHelp": "Usada na previsão do tempo e nos servidores.",
     "temperatureUnits": {
       "celsius": "Celsius",
       "fahrenheit": "Fahrenheit"
+    },
+    "sizeUnit": "Tamanhos e velocidades de dados",
+    "sizeUnits": {
+      "automatic": "Automático",
+      "decimal": "Decimal",
+      "binary": "Binário"
+    },
+    "sizeUnitHelp": {
+      "automatic": "Memória em passos de 1024, e discos e rede em passos de 1000, como costumam ser vendidos.",
+      "decimal": "1 MB são 1000 kB, como na etiqueta de um disco.",
+      "binary": "1 MiB são 1024 KiB, como muitos sistemas contam memória e arquivos."
     },
     "integrationInterval": "Intervalo de atualização das Integrações",
     "integrationIntervalHelp": "De quanto em quanto tempo um Serviço é consultado, enquanto os números estão à vista.",
@@ -568,6 +614,7 @@
   "theme": {
     "confirmDiscard": "Descartar as mudanças neste tema?",
     "title": "Tema",
+    "description": "Escolha as cores e o fundo da página, programe trocas por horário ou crie e importe seus próprios temas.",
     "choose": "Escolha um tema",
     "changesWithTime": "Mudar conforme o horário",
     "startsAt": "Começa às",
@@ -723,8 +770,15 @@
   },
   "integrations": {
     "title": "Integrações",
+    "description": "Gerencie modelos de integrações prontas e próprias. Para mudar a frequência de atualização dos números, abra <page>Página</page>.",
     "ownHelp": "As integrações que você criar, importar, editar, duplicar ou excluir aqui são salvas na hora.",
     "readyMade": "Prontas",
+    "readyMadeHelp": "Vêm com a Varanda (somente leitura). Duplique qualquer uma para criar uma cópia editável.",
+    "filter": "Filtrar prontas",
+    "filterPlaceholder": "Nome, número ou categoria…",
+    "filterCategory": "Filtrar por categoria",
+    "allCategories": "Todas ({{count}})",
+    "noFilterMatch": "Nenhuma integração pronta corresponde a \"{{query}}\".",
     "own": "Suas integrações",
     "ownEmpty": "Ainda não há integrações próprias. Crie uma, importe um arquivo de integração ou duplique uma pronta para personalizá-la.",
     "origins": {
@@ -946,6 +1000,7 @@
   },
   "customCode": {
     "title": "Código personalizado",
+    "description": "Adicione CSS ou JavaScript para ajustes que os temas não cobrem. Aplicado ao salvar.",
     "css": "CSS",
     "cssHelp": "Vale em todas as telas, menos nas configurações. Pode ser visto antes do login, então não coloque segredos nele.",
     "cssOrder": "Carrega nesta ordem.",
@@ -964,10 +1019,16 @@
   },
   "export": {
     "title": "Exportar e importar",
+    "description": "Faça backup completo da instalação em um único arquivo JSON ou restaure tudo a partir de um backup.",
+    "exportCardTitle": "Exportar backup",
+    "importCardTitle": "Importar backup",
     "help": "Exportar salva a página, as configurações, os temas, o código personalizado e as imagens em um arquivo. Ele inclui os endereços dos seus serviços e servidores, sua cidade e seu JavaScript, então mantenha-o privado. As senhas nunca são incluídas.",
+    "importHelp": "Substitui a página, as configurações, os temas, o código personalizado e as imagens atuais pelo arquivo escolhido. Você revisa o conteúdo antes de confirmar e pode manter as redes atuais.",
     "export": "Exportar",
     "import": "Importar",
-    "saveFirst": "Salve ou descarte as alterações primeiro."
+    "saveFirst": "Salve ou descarte as alterações primeiro.",
+    "saveFirstIn": "Salve ou descarte as alterações em {{sections, list}} antes de exportar ou importar.",
+    "openUnsaved": "Ir para {{section}}"
   },
   "import": {
     "title": "Substituir tudo por este arquivo?",

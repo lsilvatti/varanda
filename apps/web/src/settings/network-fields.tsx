@@ -3,7 +3,7 @@ import { maximumNetworks, type Visit as VisitInfo } from "@varanda/contract";
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fetchVisit } from "../api.ts";
-import { Button, Disclosure, HelpText, Panel } from "../components/index.ts";
+import { Button, Disclosure, HelpText, Icon, Panel } from "../components/index.ts";
 import type { Draft } from "./draft.ts";
 import { NetworkList } from "./network-list.tsx";
 import { isListed, networksOf } from "./networks.ts";
@@ -22,9 +22,8 @@ export function NetworkFields({ failure, draft, saved, onChange, ...props }: Pro
   const { t } = useTranslation();
   const visit = useQuery({ queryKey: visitQueryKey, queryFn: fetchVisit }).data;
   const proxiesDisclosure = useRef<HTMLDetailsElement>(null);
-  const [isProxiesOpen, setIsProxiesOpen] = useState(
-    () => networksOf(draft.trustedProxies).length > 0,
-  );
+  const hasProxies = networksOf(draft.trustedProxies).length > 0;
+  const [isProxiesOpen, setIsProxiesOpen] = useState(() => hasProxies);
   const isUnknownProxy = visit?.verdict === "unknown-proxy";
 
   useEffect(() => {
@@ -40,20 +39,23 @@ export function NetworkFields({ failure, draft, saved, onChange, ...props }: Pro
   return (
     <Panel {...props}>
       {failure}
-      <HelpText>{t("networks.help")}</HelpText>
+      {!props.description && <HelpText>{t("networks.help")}</HelpText>}
       <Visit visit={visit} draft={draft} onChange={onChange} onAddProxy={openProxies} />
-      <NetworkList
-        title={t("networks.open")}
-        emptyText={t("networks.openEmpty")}
-        fieldLabel={t("networks.newNetwork")}
-        addLabel={t("networks.addNetwork")}
-        list={draft.openNetworks}
-        saved={saved.openNetworks.listed}
-        onChange={(openNetworks) => onChange({ openNetworks })}
-      />
+      <div className="varanda-settings-group">
+        <NetworkList
+          title={t("networks.open")}
+          emptyText={t("networks.openEmpty")}
+          fieldLabel={t("networks.newNetwork")}
+          addLabel={t("networks.addNetwork")}
+          list={draft.openNetworks}
+          saved={saved.openNetworks.listed}
+          onChange={(openNetworks) => onChange({ openNetworks })}
+        />
+      </div>
       <Disclosure
         ref={proxiesDisclosure}
         label={t("networks.usesProxy")}
+        mark={hasProxies ? t("server.customized") : undefined}
         open={isProxiesOpen}
         onToggle={(event) => setIsProxiesOpen(event.currentTarget.open)}
       >
@@ -92,12 +94,18 @@ function Visit({
   // Saving would send a network left in the field, so it is not suggested again.
   const canAdd = suggestion && !isListed(networksOf(list), suggestion);
   return (
-    <div className="flex min-w-0 flex-col items-start gap-3">
-      <p className="min-w-0 max-w-full [overflow-wrap:anywhere]">
-        {t("networks.seenAt", { address })} {t(`networks.verdicts.${verdict}`)}
-      </p>
+    <div className="varanda-settings-callout">
+      <div className="varanda-settings-callout-body">
+        <span className="varanda-catalog-icon" aria-hidden="true">
+          <Icon name="shield" />
+        </span>
+        <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+          {t("networks.seenAt", { address })} {t(`networks.verdicts.${verdict}`)}
+        </p>
+      </div>
       {canAdd && list.listed.length < maximumNetworks && (
         <Button
+          variant="primary"
           onClick={() => {
             onChange({ [name]: { ...list, listed: [...list.listed, suggestion] } });
             if (name === "trustedProxies") onAddProxy();

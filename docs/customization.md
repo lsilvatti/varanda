@@ -179,10 +179,10 @@ The last three take a time in `ms` or `s`, and `0s` turns that motion off. They 
 | `varanda-server`                   | One server                                                                                            | `data-status`, `data-shown-as`, `data-layout`                                       |
 | `varanda-server-name`              | Name of the server                                                                                    |                                                                                     |
 | `varanda-figures`                  | Its figures                                                                                           |                                                                                     |
-| `varanda-figure`                   | One of them                                                                                           | `data-kind`, `data-shown-as`, `data-is-almost-full`                                 |
+| `varanda-figure`                   | One of them                                                                                           | `data-kind`, `data-direction`, `data-shown-as`, `data-is-almost-full`               |
 | `varanda-figure-name`              | What it measures                                                                                      |                                                                                     |
-| `varanda-figure-value`             | How much is in use                                                                                    |                                                                                     |
-| `varanda-figure-model`             | Model of the processor or of a GPU                                                                    |                                                                                     |
+| `varanda-figure-value`             | How much is in use, or the speed of an adapter                                                        |                                                                                     |
+| `varanda-figure-model`             | Model of the processor or of a GPU, or the name of a network adapter                                  |                                                                                     |
 | `varanda-meter`                    | The bar that shows the same                                                                           |                                                                                     |
 | `varanda-history`                  | Or the columns of the last minutes                                                                    |                                                                                     |
 | `varanda-history-summary`          | Window, lowest and highest of those columns                                                           |                                                                                     |
@@ -229,6 +229,21 @@ The last three take a time in `ms` or `s`, and `0s` turns that motion off. They 
 | `varanda-city-names`               | Editor: cities found                                                                                  |                                                                                     |
 | `varanda-icon-names`               | Editor: icons found in the collection                                                                 |                                                                                     |
 | `varanda-sections`                 | Settings: the menu and the open section, one at a time on narrow screens                              |                                                                                     |
+| `varanda-settings-group`           | Settings: semantic group of fields inside a section panel                                             |                                                                                     |
+| `varanda-settings-heading`         | Settings: uppercase heading of a group inside a section panel                                         |                                                                                     |
+| `varanda-settings-pair`            | Settings: symmetric two-column pair of fields or cards inside a section                               |                                                                                     |
+| `varanda-settings-card`            | Settings: framed sub-card for media uploads, monitoring intervals, or backup actions                  |                                                                                     |
+| `varanda-settings-card-head`       | Settings: title and scope badge row inside a Settings card                                            |                                                                                     |
+| `varanda-settings-card-title`      | Settings: title of a Settings card                                                                    |                                                                                     |
+| `varanda-settings-scope`           | Settings: scope pill explaining when an interval runs                                                 |                                                                                     |
+| `varanda-settings-badge`           | Settings: pill beside a section title indicating immediate saving                                     |                                                                                     |
+| `varanda-settings-presets`         | Settings: quick interval preset buttons inside a monitoring card                                      |                                                                                     |
+| `varanda-settings-callout`         | Settings: highlighted connection-status card in Access without login                                  |                                                                                     |
+| `varanda-settings-callout-body`    | Settings: icon and text column inside that status card                                                |                                                                                     |
+| `varanda-settings-notice`          | Settings: banner pointing to unsaved sections in Export and Import                                    |                                                                                     |
+| `varanda-settings-empty`           | Settings: dashed empty-state box inside a section                                                     |                                                                                     |
+| `varanda-settings-toolbar`         | Settings: search and category filter toolbar above ready-made Integrations                            |                                                                                     |
+| `varanda-settings-filters`         | Settings: category filter buttons inside that toolbar                                                 |                                                                                     |
 | `varanda-preview-bar`              | Settings: strip above the Theme form on narrow screens, or the preview beside it                      | `data-expanded`                                                                     |
 | `varanda-preview-target`           | Settings: part of the preview of a Theme that a click chooses                                         | `data-surface`, `data-selected`                                                     |
 | `varanda-preview-placeholder`      | Settings: preview of an image background before an image is picked                                    |                                                                                     |
@@ -248,7 +263,7 @@ The last three take a time in `ms` or `s`, and `0s` turns that motion off. They 
 - `data-has-background` marks a Group with a background of its own, or the icon of a Service with the colored square behind it. `data-has-bare-name` marks a Group without a background behind its name.
 - The look chosen in the editor for the top, a Block or a Service reaches `varanda-surface` as variables, so a rule of yours for that class, `varanda-header-part`, `varanda-server` or `varanda-service`, wins over it.
 - `data-status` is `online`, `offline` or `unknown`. It is absent when the Service is not checked.
-- `data-kind` is `processor`, `memory`, `gpu` or `disk`. `data-is-almost-full` marks memory or a disk from the use chosen for its server, 90% at first, and is never there when the marking is off.
+- `data-kind` is `processor`, `memory`, `gpu`, `disk` or `adapter`. An `adapter` also has `data-direction`, which is `received` or `sent`. `data-is-almost-full` marks memory or a disk from the use chosen for its server, 90% at first, and is never there when the marking is off.
 - `data-id` never changes, while `data-name` follows the name.
 - The `html` element has `data-width`, which is `normal`, `wide` or `full`, `data-scheme`, which is `light` or `dark`, and `data-theme`: `morning`, `afternoon-light`, `afternoon-dark`, `night`, or the identifier of a Theme the Administrator created.
 
@@ -294,12 +309,19 @@ The same pieces make up every screen, so changing one here changes it everywhere
 | `varanda-tree-label`          | The name                                                                     |                                               |
 | `varanda-tree-value`          | The value                                                                    |                                               |
 | `varanda-tree-mark`           | What else is known of it, as the array that is the list                      |                                               |
-| `varanda-panel`               | Surface around related things                                                | `hidden`                                      |
+| `varanda-panel`               | Surface around related things                                                | `hidden`, `data-wide`                         |
+| `varanda-panel-head`          | Header row of a panel with title, description and optional badge             |                                               |
+| `varanda-panel-description`   | Subtitle beneath a panel title                                               |                                               |
 | `varanda-plate`               | Small surface behind a short text, as a Group's name                         |                                               |
 | `varanda-bar`                 | Strip at the top, with the search or a screen's title                        |                                               |
 | `varanda-bar-note`            | Status and secondary action inside that strip                                | `data-empty`                                  |
 | `varanda-bar-tools`           | Tools inside that strip, such as in the editor                               |                                               |
 | `varanda-side-menu`           | Sections of the Settings: a list, or a menu beside them                      |                                               |
+| `varanda-side-menu-group`     | One titled group of links in the side menu                                   |                                               |
+| `varanda-side-menu-heading`   | Group heading inside the side menu                                           |                                               |
+| `varanda-side-menu-icon`      | Leading icon of a side menu link                                             |                                               |
+| `varanda-side-menu-label`     | Text label of a side menu link                                               |                                               |
+| `varanda-side-menu-arrow`     | Narrow-screen trailing arrow of a side menu link                             |                                               |
 | `varanda-side-menu-mark`      | Dot on a section with unsaved changes                                        |                                               |
 | `varanda-tabs`                | Parts of a form, of which one is shown                                       |                                               |
 | `varanda-tab-list`            | The row of their names                                                       |                                               |

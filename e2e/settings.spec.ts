@@ -647,7 +647,10 @@ test("fields, Theme cards and adding a network follow the width of the section",
   await page.goto("/settings/general");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
-  const fields = page.getByRole("region", { name: "General" }).locator(".varanda-columns");
+  const fields = page
+    .getByRole("region", { name: "General" })
+    .locator(".varanda-settings-pair")
+    .first();
   const cards = page
     .getByRole("group", { name: "Choose a theme" })
     .locator(".varanda-columns")
@@ -667,8 +670,8 @@ test("fields, Theme cards and adding a network follow the width of the section",
     [768, 2, 2, true],
     [1024, 2, 2, true],
     // A common laptop, which keeps the four Theme cards on a line.
-    [1280, 3, 4, true],
-    [1440, 3, 4, true],
+    [1280, 2, 4, true],
+    [1440, 2, 4, true],
   ] as const) {
     await page.setViewportSize({ width, height: 800 });
     // The arrow to the list comes and goes a moment after the window changes.

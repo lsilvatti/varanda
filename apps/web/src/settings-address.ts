@@ -9,9 +9,9 @@ export const settingsRoute = `${settingsAddress}/*`;
 const sectionNames = {
   general: "general",
   page: "page",
-  networks: "access",
   theme: "themes",
   integrations: "integrations",
+  networks: "access",
   customCode: "code",
   export: "export",
 } as const;
