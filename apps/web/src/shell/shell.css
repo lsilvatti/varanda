@@ -44,27 +44,28 @@
 
   .varanda-header-inner,
   .varanda-content {
-    width: 100%;
-    max-width: var(--varanda-width);
-    margin-inline: auto;
-    padding-inline: 1rem;
+    /*
+     * Centered in the whole window, scrollbar included, so that nothing moves when one appears or
+     * from a short screen to a long one. What the scrollbar covers comes out of the side space.
+     */
+    --room: 1rem;
+    --full-width: min(var(--varanda-width), 100vw);
+    --start: calc((100vw - var(--full-width)) / 2);
+    --covered: max(0px, var(--start) + var(--full-width) - 100%);
+    width: calc(var(--full-width) - var(--covered));
+    margin-left: var(--start);
+    padding-inline: var(--room) calc(var(--room) - var(--covered));
 
     @media (width >= 40rem) {
-      padding-inline: 2.5rem;
+      --room: 2.5rem;
     }
     /*
      * Room for the menu button beside the content, at any width of the page. Taken from the content
      * only when the window leaves none, and on both sides, so that everything stays centered. Starts
-     * where the 12 columns still fit beside it, with a scrollbar.
+     * where the 12 columns still fit beside it.
      */
     @media (width >= 79rem) {
-      padding-inline: clamp(
-        2.5rem,
-        var(--varanda-menu-room) -
-        (100vw - var(--varanda-width)) /
-        2,
-        var(--varanda-menu-room)
-      );
+      --room: clamp(2.5rem, var(--varanda-menu-room) - var(--start), var(--varanda-menu-room));
     }
   }
 
@@ -521,7 +522,8 @@
     justify-content: flex-end;
     height: var(--varanda-menu-room);
     --size: 3.25rem;
-    padding-inline: calc((var(--varanda-menu-room) - var(--size)) / 2);
+    /* Less what the scrollbar takes, so that the button stays still when one appears. */
+    padding-right: calc((var(--varanda-menu-room) - var(--size)) / 2 - (100vw - 100%));
     pointer-events: none;
 
     @media (width < 79rem) {

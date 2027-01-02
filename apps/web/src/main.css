@@ -67,7 +67,7 @@
     --varanda-width: 110rem;
   }
   :root[data-width="full"] {
-    --varanda-width: 100%;
+    --varanda-width: 100vw;
   }
 }
 
@@ -77,8 +77,12 @@
     color: var(--varanda-ink);
     font-family: var(--varanda-font);
     line-height: 1.5;
-    /* Keeps the width when a screen is short, so that nothing moves sideways between screens. */
-    scrollbar-gutter: stable;
+    /*
+     * Browsers paint only a color behind the scrollbar of the window, which cuts the wallpaper. So
+     * it is thin, and has no room of its own while there is nothing to scroll. What would move
+     * sideways when it appears measures the whole window instead. See `.varanda-content`.
+     */
+    scrollbar-width: thin;
     scrollbar-color: var(--varanda-control) transparent;
     /* Room for the top, so that what receives the focus does not end up behind it. */
     scroll-padding-top: calc(var(--varanda-bar-height) * 2 + 5rem);
@@ -103,6 +107,8 @@
     position: fixed;
     /* Reaches past the edges, which a blur would otherwise make transparent. */
     inset: calc(var(--varanda-wallpaper-blur) * -2);
+    /* And below the scrollbar, so that the wallpaper stays still when it appears. */
+    right: calc(var(--varanda-wallpaper-blur) * -2 - (100vw - 100%));
     z-index: -1;
     background: var(--varanda-wallpaper);
     filter: blur(var(--varanda-wallpaper-blur));
