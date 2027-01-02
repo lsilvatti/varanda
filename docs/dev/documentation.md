@@ -42,6 +42,16 @@ Each fact has one home within its audience. Link to it instead of repeating it w
 
 Create a new document only when a subject has its own readers or its own moment of use. Add any new `docs/wiki/` page to `docs/wiki/index.md` (and `README.md` if top-level), and add any new `docs/dev/` document to `AGENTS.md`, saying what it holds and when to read it.
 
+## Translations
+
+The product documents an ordinary user reads, `README.md` and `docs/wiki/`, also exist in Brazilian Portuguese. Developer documents stay in English only.
+
+- The README is `README.pt-BR.md`. Each Wiki page is `docs/wiki/pt-br/<same file name>.md`. This mirrors how Starlight, planned for the Wiki site, lays out locales: the default language at the root and each other language in a folder, with matching file names so the two versions share a slug.
+- Change both languages in the same change.
+- Link from a Portuguese document to the Portuguese version of a page. Anchors follow the translated headings.
+- Use the labels in `apps/web/src/locales/pt.json` for anything on screen, and these words for the terms in `GLOSSARY.md`: Administrador (Administrator), Rede sem login (Open Network), Senha de edição (Editing Password), Página (Page), Bloco (Block), Serviço (Service), Grupo (Group), Servidor (Server), Números (Figures), Cabeçalho (Header), Atalho (Shortcut), Aparência (Surface), Banner, Mosaico (Tile), Tamanho (Size), Integração (Integration), Verificação (Check), Endereço de verificação (Check Address), Configuração (Configuration), Configurações (Settings), Tema (Theme), Identidade (Identity), Código personalizado (Custom Code), Código de instalação (Setup Code), Exportação (Export), Importação (Import), arquivo de integração (Integration File), arquivo de tema (Theme File).
+- `apps/web/src/theme/customization.test.ts` checks only the English `customization.md`, so compare the names in the Portuguese one by hand.
+
 ## When to write an ADR
 
 Write one in `docs/dev/adr/` when all three are true:
@@ -59,7 +69,7 @@ When one of them is missing, a sentence in `docs/dev/architecture.md` is enough.
 
 ## How to write
 
-- Write in English, in short sentences and plain words, using the terms in `GLOSSARY.md`.
+- Write in English (translations aside, see "Translations"), in short sentences and plain words, using the terms in `GLOSSARY.md`.
 - Give the reason along with the rule. A reader who knows why can handle the case the rule did not foresee.
 - Describe the present. Mark anything not built yet as "Planned", and leave the history to Git.
 - In `docs/dev/`, write down what the code cannot show: reasons, limits, traps and steps outside the repository. Leave out what is quicker to read in the code, such as exhaustive lists of internal files or dependencies.

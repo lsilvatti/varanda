@@ -1,5 +1,7 @@
 # Varanda
 
+**English** | [Português (Brasil)](README.pt-BR.md)
+
 **Your homelab on one private, visual homepage**—Services, live figures, and server health arranged directly in the browser, with zero YAML files to maintain.
 
 _Varanda_ is Portuguese for _porch_: a calm, welcoming place at the entrance of your home network where you can see everything you run at a glance, check whether anything stopped, and open what you need in one click.
