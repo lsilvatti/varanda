@@ -1,6 +1,6 @@
 /*
  * One block for each component, in a layer below the utilities, so that a component can be adjusted
- * where it is used. Sizes and colors come from the variables listed in docs/customization.md.
+ * where it is used. Sizes and colors come from the variables listed in docs/wiki/customization.md.
  */
 
 /* Registered, so that it can fade. Browsers that do not know this change it at once. */

@@ -1,4 +1,4 @@
-/** What every screen shares, and what knows about Varanda itself. See docs/components.md. */
+/** What every screen shares, and what knows about Varanda itself. See docs/dev/components.md. */
 export { Brand, CobogoBlock } from "./brand.tsx";
 export { DeleteButton } from "./delete-button.tsx";
 export { EntryScreen } from "./entry-screen.tsx";

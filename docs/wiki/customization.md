@@ -2,7 +2,7 @@
 
 Varanda's look can be changed without changing its code. The names on this page are a public interface: they stay the same between versions, so that what people build on them keeps working. Anything not listed here, such as the other classes in the HTML, can change at any time.
 
-Start with a Theme, which covers colors, background and blur without any code. For anything else, the Settings take custom CSS and custom JavaScript, in as many pieces as you like. Each piece has a name and loads in the order of its list.
+Start with a [Theme](./header-and-themes.md), which covers colors, background, Surfaces and blur without any code. For anything else, **Menu → Settings → Custom code** (`/settings/code`) takes custom CSS and custom JavaScript, in as many pieces as you like. Each piece has a name and loads in the order of its list.
 
 ## Where custom code applies
 
@@ -371,6 +371,6 @@ The same pieces make up every screen, so changing one here changes it everywhere
 }
 ```
 
-## Changing these names
+## Stability guarantee
 
-Renaming or removing one breaks what people have built, so it needs a new major version. Adding one is always fine. `apps/web/src/theme/customization.test.ts` fails when the tables above and the code disagree.
+These variables, classes and attributes stay compatible across minor and patch updates, so custom stylesheets and scripts keep working when you update Varanda. Only a new major release may rename or remove a listed name.

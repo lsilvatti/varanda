@@ -8,7 +8,7 @@ const root = join(import.meta.dirname, "../../../..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const names = (text: string, pattern: RegExp) => [...new Set(text.match(pattern))].sort();
 
-const guide = read("docs/customization.md").replaceAll(/```[\s\S]*?```/g, "");
+const guide = read("docs/wiki/customization.md").replaceAll(/```[\s\S]*?```/g, "");
 
 test("the guide lists exactly the variables that exist", () => {
   const { look, palette } = builtInThemes.morning;

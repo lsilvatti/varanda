@@ -4,11 +4,11 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 
 ## Where things live
 
-| Folder                      | Holds                                                                          | May import                |
-| --------------------------- | ------------------------------------------------------------------------------ | ------------------------- |
-| `apps/web/src/components`   | Generic pieces: buttons, fields, panels, dialogs. They know nothing of Varanda | Only each other           |
-| `apps/web/src/shell`        | What every screen shares: frame, menu, bars, confirmations, error messages     | `components`, data, texts |
-| `entry`, `page`, `settings` | The screens                                                                    | `components`, `shell`     |
+| Folder                                      | Holds                                                                          | May import                |
+| ------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------- |
+| `apps/web/src/components`                   | Generic pieces: buttons, fields, panels, dialogs. They know nothing of Varanda | Only each other           |
+| `apps/web/src/shell`                        | What every screen shares: frame, menu, bars, confirmations, error messages     | `components`, data, texts |
+| `entry`, `page`, `settings`, `integrations` | The screens and feature panels                                                 | `components`, `shell`     |
 
 `components`, `shell` and `entry` each have an `index.ts`, which is the only way in: `import { Button } from "../components/index.ts"`. The files behind it can then be split, joined or renamed without touching a screen. Biome refuses other imports, and refuses a component that reaches outside its folder.
 
@@ -49,7 +49,7 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 ## Rules for a component
 
 - It accepts every attribute of the element it renders, `className` and `ref` included, and passes them on.
-- Its look is one block in `components.css` or `shell.css`, under a class that starts with `varanda-`. Variants are `data-` attributes, never more classes. The class and its attributes are public, so list them in [Customization](customization.md).
+- Its look is one block in `components.css` or `shell.css`, under a class that starts with `varanda-`. Variants are `data-` attributes, never more classes. The class and its attributes are public, so list them in [Customization](../wiki/customization.md).
 - Sizes, corners and colors that repeat come from the variables. A Tailwind class given by a screen wins over the component, so use one for what belongs to that place alone, such as a margin.
 - A duration is always `--varanda-motion-quick`, `--varanda-motion-normal` or `--varanda-motion-slow`, which are zero for whoever wants less motion. Animate `opacity`, `translate` and colors only, as the others make the browser lay out the page again at each step. What reacts to the pointer goes inside `@media (hover: hover)`. See [Motion](architecture.md#motion). What CSS cannot do alone, as `SlidingBlocks` in `page`, takes its time from `motionTime`.
 - Text comes from outside as properties. Only `shell` reads the translations.
@@ -68,9 +68,11 @@ The Settings declare theirs on the column beside the menu, which holds every sec
 
 A layout that follows the window keeps Tailwind classes of its own, such as the preview beside the fields of the Theme dialog, whose width comes from the window.
 
-## Dialog sizes
+## Dialog sizes and focus
 
 `Dialog` is `small` unless told otherwise, and `large` for long text, as custom code. `wide` is for an editor with a preview beside its fields. It also keeps the same height, so that changing tabs moves neither the tabs nor the buttons.
+
+A child's `useEffect` runs before `Dialog` calls `showModal()`, so a control inside a dialog that focuses itself on mount loses focus when the dialog opens. Focus the initial control from an effect of the component that renders the `Dialog`.
 
 ## Field errors
 
@@ -78,7 +80,7 @@ A layout that follows the window keeps Tailwind classes of its own, such as the 
 
 In the editor, use `NameField` and `AddressField` from `page/checked-fields.tsx`, which know what the server accepts. They show their error once the field was left or `EditorPanel` complains, and only after a press ends: an error pushes what is below it, and a button that moves while pressed is not clicked. The panel has `noValidate`, so another kind of field that can be wrong needs an `error` of its own.
 
-`CheckedInput` and `CheckedTextArea` in `integrations` do the same in a form that the browser validates, as inside `Tabs`: the `problem` keeps the form from being sent from the start, and is shown once the field was left or the form was tried.
+`CheckedInput` and `CheckedTextArea` in `integrations` do the same in a form that the browser validates, as inside `Tabs`: the `problem` keeps the form from being sent from the start, and is shown once the field was left or the form was tried. Live expression evaluation feedback (`ExpressionFeedback`) renders outside `Field`'s `error` prop so that `setCustomValidity` does not block saving a definition tested against incomplete or offline example answers.
 
 A field that adds to a list shows its error only after an attempt to add or to save, as `NetworkList` does. It still gives the message to `setCustomValidity` from the start, so that text left in it is not saved in silence.
 
@@ -101,13 +103,15 @@ An action that saves several sections, one request after the other, passes `unsa
 - `Panel` takes `titleId` when the screen leads the focus to its title.
 - A part is never hidden while a dialog is open. The dialog would vanish with it and still keep the rest of the screen from being used.
 
-## The frame
+## The frame and 200% text zoom
 
 `Screen` gives the Page, the editor and the Settings the same frame, with everything at the top as tall as `--varanda-bar-height`. Its `top` is one of two things: `parts`, which the Page passes and which go where the Administrator put them, or a `bar`, which always stands between the name and the menu, so that Save never moves. Both take the look of the Header. On a phone, a screen with a `bar` lets the name and the menu scroll away while the bar stays at the top, and `TitleBar` moves its `note` or `tools` to a strip below the title and main action on narrow screens so that long titles and actions stay whole. A title with a `note` may take two lines there, which fit in the height of the bar. `e2e/layout.spec.ts` compares the positions between screens, on a computer and on a phone, with real scrollbars.
 
 A new part of the Header needs its kind in `headerPartKinds`, its content in `page-screen.tsx` and `header-preview.tsx`, its name in both languages, and a migration that adds it to the saved Header, which must list every part.
 
 - Its greatest width is `--varanda-width`, which follows the page width chosen in the editor. A layout inside it must therefore ask how wide its container is (`@container`), not the window.
+- **`@media` and `@container` disagree at 200% text zoom**: when font size is scaled on `html`, `rem` in `@media` stays at the browser's initial size, whereas `rem` in `@container` follows `html`. At `640px` and `200%`, `@media (width >= 40rem)` still matches the wide layout. Use a container query for anything that depends on room for text.
+- **Paired `33rem` / `38rem` header threshold in `shell.css`**: `.varanda-header-inner` is the container `varanda-header`; below `33rem` (which leaves room for a visible scrollbar at `640px` and `100%` text), `TitleBar` drops to a line below the name and the menu. Because the sticky `.varanda-header` cannot query a container inside itself, its `top` compares `100vw` against `38rem` (`33rem` plus `2.5rem` of side padding on each side). Change the threshold and that padding together, and test scroll behavior by stretching `.varanda-screen` rather than `body`.
 - The window is what scrolls, on every screen, and the room for its scrollbar is always reserved. Otherwise a long screen would stand further left than a short one.
 - While the top stays in sight, `varanda-header-backdrop` draws the wallpaper again behind it, so the content fades away there instead of meeting a band.
 - Nothing announces a wait that is over at once: `LoadingText` appears only after a moment.

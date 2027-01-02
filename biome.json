@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!apps/server/migrations", "!ux-audit-*.md", "!.agentsroom", "!.worktrees"]
+    "includes": ["**", "!apps/server/migrations", "!.agentsroom", "!.worktrees"]
   },
   "formatter": {
     "indentStyle": "space",

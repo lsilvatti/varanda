@@ -6,7 +6,7 @@
 @import "./settings/settings.css";
 
 /*
- * Colors come from the Theme, through the variables listed in docs/customization.md. `inline` makes
+ * Colors come from the Theme, through the variables listed in docs/wiki/customization.md. `inline` makes
  * each element read them where it stands, so changing one on a part of the page affects that part.
  */
 @theme inline {

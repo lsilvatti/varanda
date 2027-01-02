@@ -721,7 +721,7 @@ export const iconRequestSchema = z.object({ name: z.string().min(1).max(200) });
 /** Two when there is one for light surfaces and one for dark ones, in no particular order. */
 export const storedIconSchema = z.object({ imageIds: z.array(idSchema).min(1).max(2) });
 
-/** Raise it whenever the Configuration changes. See docs/development.md. */
+/** Raise it whenever the Configuration changes. See docs/dev/development.md. */
 export const exportFormat = 9;
 export const maximumExportBytes = 200 * 1024 * 1024;
 
@@ -949,7 +949,7 @@ function withoutCredentials(file: Record<string, unknown>) {
   return { ...file, page: { ...page, blocks } };
 }
 
-/** Raise it whenever a Theme changes. See docs/development.md. */
+/** Raise it whenever a Theme changes. See docs/dev/development.md. */
 export const themeFileFormat = 1;
 /** Room for the largest image, which base64 makes a third longer, and for the rest of the Theme. */
 export const maximumThemeFileBytes = 14 * 1024 * 1024;

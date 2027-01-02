@@ -5,7 +5,7 @@ import { createPalette, type Look, type Palette } from "./palette.ts";
 
 /**
  * The variables a Theme sets. People rely on these names in their own CSS, so treat them as a
- * public interface: see docs/customization.md.
+ * public interface: see docs/wiki/customization.md.
  */
 export function themeVariables(look: Look, palette: Palette = createPalette(look)) {
   return {

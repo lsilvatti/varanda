@@ -1,6 +1,6 @@
 # Public names for customization
 
-Varanda will accept custom CSS and JavaScript, and its owners should be able to change it as far as they want. Code like that needs something steady to hold on to, while the classes in the HTML come from Tailwind and change with every adjustment. Varanda therefore keeps a separate set of names, all starting with `varanda`, as a public interface: CSS variables, classes for each part of the page, and a few `data-` attributes.
+Varanda accepts custom CSS and JavaScript, and its owners should be able to change it as far as they want. Code like that needs something steady to hold on to, while the classes in the HTML come from Tailwind and change with every adjustment. Varanda therefore keeps a separate set of names, all starting with `varanda`, as a public interface: CSS variables, classes for each part of the page, and a few `data-` attributes.
 
 ## Considered Options
 

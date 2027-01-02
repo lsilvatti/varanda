@@ -1,4 +1,4 @@
-/** The only way in, so that the files behind it can change freely. See docs/components.md. */
+/** The only way in, so that the files behind it can change freely. See docs/dev/components.md. */
 export { Actions } from "./actions.tsx";
 export { Bar } from "./bar.tsx";
 export { Button, LinkButton } from "./button.tsx";

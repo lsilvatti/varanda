@@ -21,7 +21,7 @@ A network, such as the one at home, from which the Page can be seen without logg
 _Avoid_: Trusted network, whitelist, LAN
 
 **Page**:
-The arrangement of the Header, Groups and Services that people see when they open Varanda. An installation has one.
+The arrangement of the Header, Groups, Services and Servers that people see when they open Varanda. An installation has one.
 _Avoid_: Dashboard, board, home
 
 **Service**:
