@@ -44,6 +44,7 @@ const builtInIcons: Record<string, IconName> = {
   romm: "gamepad",
   seerr: "spark",
   sonarr: "tv",
+  teamspeak: "server",
 };
 
 /** Line icon for any catalog entry or Integration, using only Varanda's built-in set. */

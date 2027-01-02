@@ -1,0 +1,16 @@
+{
+  "body": [
+    {
+      "instance_uptime": "432180",
+      "host_timestamp_utc": "1798800000",
+      "virtualservers_running_total": "1",
+      "virtualservers_total_maxclients": "32",
+      "virtualservers_total_clients_online": "3",
+      "virtualservers_total_channels_online": "4"
+    }
+  ],
+  "status": {
+    "code": 0,
+    "message": "ok"
+  }
+}

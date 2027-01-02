@@ -1,0 +1,53 @@
+{
+  "body": [
+    {
+      "cid": "1",
+      "clid": "1",
+      "client_away": "0",
+      "client_away_message": "",
+      "client_database_id": "1",
+      "client_nickname": "serveradmin",
+      "client_type": "1"
+    },
+    {
+      "cid": "4",
+      "clid": "7",
+      "client_away": "1",
+      "client_away_message": "",
+      "client_database_id": "5",
+      "client_nickname": "Carol",
+      "client_type": "0"
+    },
+    {
+      "cid": "2",
+      "clid": "5",
+      "client_away": "0",
+      "client_away_message": "",
+      "client_database_id": "3",
+      "client_nickname": "Alice",
+      "client_type": "0"
+    },
+    {
+      "cid": "2",
+      "clid": "6",
+      "client_away": "1",
+      "client_away_message": "Back in 10 minutes",
+      "client_database_id": "4",
+      "client_nickname": "Bob",
+      "client_type": "0"
+    },
+    {
+      "cid": "1",
+      "clid": "2",
+      "client_away": "0",
+      "client_away_message": "",
+      "client_database_id": "1",
+      "client_nickname": "serveradmin1",
+      "client_type": "1"
+    }
+  ],
+  "status": {
+    "code": 0,
+    "message": "ok"
+  }
+}

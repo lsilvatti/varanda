@@ -39,6 +39,7 @@ test("registers every ready-made JSON definition file with unique ids", () => {
     "romm",
     "seerr",
     "sonarr",
+    "teamspeak",
   ]);
 });
 
@@ -107,4 +108,27 @@ test("resolves Portainer routes with its default and custom environment extra fi
       extraFields: { environment: "3" },
     }).href,
   ).toBe("https://homelab.home/portainer/api/endpoints/3/docker/containers/json?all=true");
+});
+
+test("resolves TeamSpeak routes with its default and custom virtual server extra field", () => {
+  const teamspeak = findReadyMadeIntegration("teamspeak");
+  if (!teamspeak) throw new Error("Missing teamspeak ready-made Integration");
+  const [field] = teamspeak.definition.extraFields;
+  if (!field?.default) throw new Error("Missing TeamSpeak default field");
+  expect(field).toMatchObject({ name: "serverId", default: "1" });
+
+  const addressesOf = (address: string, serverId: string) =>
+    teamspeak.definition.routes.map(
+      ({ path }) => routeAddress({ address, path, extraFields: { serverId } }).href,
+    );
+  expect(addressesOf("http://teamspeak.home:10080", field.default)).toEqual([
+    "http://teamspeak.home:10080/hostinfo",
+    "http://teamspeak.home:10080/1/channellist",
+    "http://teamspeak.home:10080/1/clientlist?-away",
+  ]);
+  expect(addressesOf("https://homelab.home/teamspeak/", "3")).toEqual([
+    "https://homelab.home/teamspeak/hostinfo",
+    "https://homelab.home/teamspeak/3/channellist",
+    "https://homelab.home/teamspeak/3/clientlist?-away",
+  ]);
 });

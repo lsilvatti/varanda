@@ -592,6 +592,83 @@ test("RomM reads library totals and platforms sorted by game count", async () =>
   });
 });
 
+test("TeamSpeak reads its limits and lists the people online, without query clients", async () => {
+  expect(await evaluate("teamspeak")).toEqual({
+    isSuccessful: true,
+    figures: [
+      { id: "online", description: { en: "Online", pt: "Online" }, unit: "number", value: 3 },
+      { id: "slots", description: { en: "Max clients", pt: "Limite" }, unit: "number", value: 32 },
+      { id: "channels", description: { en: "Channels", pt: "Canais" }, unit: "number", value: 4 },
+      {
+        id: "uptime",
+        description: { en: "Uptime", pt: "Tempo ativo" },
+        unit: "duration",
+        value: 432_180,
+      },
+    ],
+    list: {
+      rows: [
+        { title: "Alice", detail: null, progressPercent: null },
+        { title: "Bob", detail: "Back in 10 minutes", progressPercent: null },
+        { title: "Carol", detail: "away", progressPercent: null },
+      ],
+      remainingCount: 0,
+    },
+  });
+});
+
+const teamspeakAnswer = (body: unknown) =>
+  JSON.stringify({ body, status: { code: 0, message: "ok" } });
+const teamspeakAnswers = {
+  host: teamspeakAnswer([{ instance_uptime: "60", virtualservers_total_maxclients: "32" }]),
+  channels: teamspeakAnswer([{ cid: "1", channel_name: "Default Channel" }]),
+};
+const teamspeakError = (code: number, message: string) =>
+  JSON.stringify({ status: { code, message } });
+
+test.each([
+  ["only query clients", teamspeakAnswer([{ client_nickname: "serveradmin", client_type: "1" }])],
+  ["an empty list", teamspeakAnswer([])],
+  ["a null body", teamspeakAnswer(null)],
+  ["the error for an empty result", teamspeakError(1281, "database empty result set")],
+])("TeamSpeak shows nobody online for %s", async (_case, clients) => {
+  expect(await evaluate("teamspeak", { ...teamspeakAnswers, clients })).toMatchObject({
+    isSuccessful: true,
+    figures: [{ value: 0 }, { value: 32 }, { value: 1 }, { value: 60 }],
+    list: { rows: [], remainingCount: 0 },
+  });
+});
+
+test("TeamSpeak also reads numbers that are not in text", async () => {
+  expect(
+    await evaluate("teamspeak", {
+      host: teamspeakAnswer([{ instance_uptime: 60, virtualservers_total_maxclients: 32 }]),
+      channels: teamspeakAnswers.channels,
+      clients: teamspeakAnswer([
+        { client_nickname: "Alice", client_type: 0, client_away: 1, client_away_message: "" },
+        { client_nickname: "serveradmin", client_type: 1 },
+      ]),
+    }),
+  ).toMatchObject({
+    figures: [{ value: 1 }, { value: 32 }, { value: 1 }, { value: 60 }],
+    list: { rows: [{ title: "Alice", detail: "away" }] },
+  });
+});
+
+test.each([
+  ["host", 2568, "insufficient client permissions"],
+  ["channels", 1024, "invalid serverID"],
+  ["clients", 5120, "out of scope"],
+])("TeamSpeak does not take a refused %s route for zeros", async (route, code, message) => {
+  expect(
+    await evaluate("teamspeak", {
+      ...teamspeakAnswers,
+      clients: teamspeakAnswer([]),
+      [route]: teamspeakError(code, message),
+    }),
+  ).toEqual({ isSuccessful: false, reason: "answer-changed" });
+});
+
 test.each<{
   id: string;
   answers: Answers;

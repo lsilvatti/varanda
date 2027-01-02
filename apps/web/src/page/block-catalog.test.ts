@@ -151,6 +151,13 @@ test("maps built-in and custom entries to built-in line icons", () => {
       integration: makeIntegration("recyclarr", "Recyclarr", { category: "downloads" }),
     }),
   ).toBe("settings");
+  expect(
+    catalogIconOf({
+      id: "teamspeak",
+      kind: "integration",
+      integration: makeIntegration("teamspeak", "TeamSpeak", { category: "network" }),
+    }),
+  ).toBe("server");
 });
 
 test("resolves Dashboard Icon lookup queries for applications and omits structural entries", () => {

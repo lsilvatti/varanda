@@ -46,6 +46,7 @@ export const readyMadeIntegrations: readonly ReadyMadeIntegration[] = [
   loadBuiltIn("romm", "5.5.2", "media"),
   loadBuiltIn("seerr", "3.5.2", "media"),
   loadBuiltIn("sonarr", "4.0.20", "downloads"),
+  loadBuiltIn("teamspeak", "6.0.0", "network"),
 ];
 
 const byId = new Map(readyMadeIntegrations.map((entry) => [entry.id, entry]));

@@ -112,6 +112,7 @@ test("lists the ready-made Integrations, with everything there is to read before
     "romm",
     "seerr",
     "sonarr",
+    "teamspeak",
   ]);
   expect(body.integrations.find(({ id }: { id: string }) => id === "portainer")).toMatchObject({
     testedVersion: expect.any(String),

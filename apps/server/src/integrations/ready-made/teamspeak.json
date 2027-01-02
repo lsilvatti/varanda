@@ -1,0 +1,81 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "TeamSpeak",
+  "key": {
+    "kind": "header",
+    "name": "X-Api-Key",
+    "pattern": "{key}"
+  },
+  "extraFields": [
+    {
+      "name": "serverId",
+      "label": {
+        "en": "Virtual server ID",
+        "pt": "ID do servidor virtual"
+      },
+      "help": {
+        "en": "Numeric ID of the virtual server (usually 1). Max clients and uptime are those of the whole TeamSpeak server.",
+        "pt": "ID numérico do servidor virtual (geralmente 1). O limite de clientes e o tempo ativo são os do servidor TeamSpeak inteiro."
+      },
+      "default": "1"
+    }
+  ],
+  "routes": [
+    {
+      "name": "host",
+      "path": "/hostinfo"
+    },
+    {
+      "name": "channels",
+      "path": "/{serverId}/channellist"
+    },
+    {
+      "name": "clients",
+      "path": "/{serverId}/clientlist?-away"
+    }
+  ],
+  "figures": [
+    {
+      "id": "online",
+      "description": {
+        "en": "Online",
+        "pt": "Online"
+      },
+      "expression": "length((clients.body || contains([`0`, `1281`], clients.status.code) && `[]`)[?to_string(client_type) == '0'])",
+      "unit": "number"
+    },
+    {
+      "id": "slots",
+      "description": {
+        "en": "Max clients",
+        "pt": "Limite"
+      },
+      "expression": "to_number(host.body[0].virtualservers_total_maxclients)",
+      "unit": "number"
+    },
+    {
+      "id": "channels",
+      "description": {
+        "en": "Channels",
+        "pt": "Canais"
+      },
+      "expression": "length(channels.body)",
+      "unit": "number"
+    },
+    {
+      "id": "uptime",
+      "description": {
+        "en": "Uptime",
+        "pt": "Tempo ativo"
+      },
+      "expression": "to_number(host.body[0].instance_uptime)",
+      "unit": "duration"
+    }
+  ],
+  "list": {
+    "rows": "sort_by((clients.body || contains([`0`, `1281`], clients.status.code) && `[]`)[?to_string(client_type) == '0'], &client_nickname)",
+    "title": "client_nickname",
+    "detail": "to_string(client_away) == '1' && (client_away_message || 'away')"
+  }
+}
