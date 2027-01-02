@@ -17,7 +17,7 @@ const at = (seconds: number, processor: number | null): UsageMoment => ({
   processor,
   memory: null,
   gpus: [],
-  adapters: [{ id: "eth0", receivedPerSecond: processor, sentPerSecond: null }],
+  adapters: [{ id: "eth0", receivedPerSecond: processor ?? 0, sentPerSecond: 0 }],
 });
 
 function draw(history: UsageMoment[], changes: Partial<Figure> = {}) {

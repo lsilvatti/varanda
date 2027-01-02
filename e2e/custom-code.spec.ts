@@ -1,12 +1,7 @@
 import { expect, type Page } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { editingHeaders, logIn } from "./administrator.ts";
 import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
-
-async function logIn(page: Page) {
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
-}
 
 async function add(page: Page, language: "CSS" | "JavaScript", name: string, content: string) {
   await page.getByRole("button", { name: `Add ${language}` }).click();
@@ -70,7 +65,10 @@ test("custom code changes the Page and stays out of where it could do harm", asy
     services: [service],
   };
   const after = { ...before, blocks: [...before.blocks, group] };
-  await page.request.put("/api/page", { data: { before, after } });
+  await page.request.put("/api/page", {
+    headers: await editingHeaders(page),
+    data: { before, after },
+  });
   await page.reload();
   await add(page, "CSS", "Final", code.css);
   await add(page, "CSS", "Draft", ".varanda-brand-name { color: black; } .unclosed {");
@@ -102,9 +100,16 @@ test("custom code changes the Page and stays out of where it could do harm", asy
 
   await page.goto("/");
   await expect.poll(runs).toBe(1);
-  await page.request.put("/api/page", { data: { before: after, after: before } });
+  await page.request.put("/api/page", {
+    headers: await editingHeaders(page),
+    data: { before: after, after: before },
+  });
   await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("button", { name: "Log out" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await openSection(page, "Access and editing");
+  await page.getByRole("button", { name: "End the login in this browser" }).click();
+  await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+  await page.goto("/");
   await expect(page.getByLabel("Password")).toBeVisible();
   await expect(name).toHaveCSS("color", color);
   await expect.poll(runs).toBeUndefined();

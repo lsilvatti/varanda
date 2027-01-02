@@ -9,6 +9,7 @@ export const defaultSettings: Settings = {
   temperatureUnit: "celsius",
   sizeUnit: "automatic",
   statusShownAs: "text",
+  hidesEditingButton: false,
   openNetworks: [],
   trustedProxies: [],
   customJavaScript: [],

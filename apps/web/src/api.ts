@@ -5,8 +5,13 @@ import {
   type CustomCode,
   type CustomIntegration,
   citiesSchema,
+  type EditingPasswordRequest,
+  type LoginRequest as EditingRequest,
   type ErrorCode,
   type Export,
+  editingHeader,
+  editingStateSchema,
+  editingTokenSchema,
   errorResponseSchema,
   type Identity,
   type IntegrationDraftTestRequest,
@@ -25,7 +30,6 @@ import {
   type Language,
   type LoginRequest,
   maximumImageBytes,
-  type Page,
   type PageRequest,
   pageSchema,
   type ServerTestRequest,
@@ -40,11 +44,11 @@ import {
   type ThemeChoice,
   type ThemeFile,
   type ThemeRequest,
-  visitorPageSchema,
   visitSchema,
   weatherSchema,
 } from "@varanda/contract";
 import { z } from "zod";
+import { editingToken } from "./editing.ts";
 
 export class ApiError extends Error {
   readonly code: ErrorCode;
@@ -69,12 +73,16 @@ async function send<Schema extends z.ZodType>(
 }
 
 async function request(method: Method, path: string, body?: unknown) {
+  const token = editingToken();
   const response = await fetch(path, {
     method,
-    ...(body !== undefined && {
-      headers: { "Content-Type": body instanceof File ? body.type : "application/json" },
-      body: body instanceof File ? body : JSON.stringify(body),
-    }),
+    headers: {
+      ...(token && { [editingHeader]: token }),
+      ...(body !== undefined && {
+        "Content-Type": body instanceof File ? body.type : "application/json",
+      }),
+    },
+    ...(body !== undefined && { body: body instanceof File ? body : JSON.stringify(body) }),
   });
   if (!response.ok) {
     const failure = errorResponseSchema.safeParse(await response.json().catch(() => undefined));
@@ -91,9 +99,14 @@ export const setUp = (body: SetupRequest) => send("POST", "/api/setup", accessSc
 export const logIn = (body: LoginRequest) => send("POST", "/api/session", accessSchema, body);
 export const logOut = () => send("DELETE", "/api/session", accessSchema);
 
-/** The server decides which of the two it is. */
-export const fetchPage = () =>
-  send("GET", "/api/page", z.union([pageSchema, visitorPageSchema])) satisfies Promise<Page>;
+export const unlockEditing = (body: EditingRequest) =>
+  send("POST", "/api/editing", editingTokenSchema, body);
+export const lockEditing = () => send("DELETE", "/api/editing", z.object({}));
+export const fetchEditingState = () => send("GET", "/api/editing", editingStateSchema);
+export const changeEditingPassword = (body: EditingPasswordRequest) =>
+  send("PUT", "/api/editing/password", editingTokenSchema, body);
+
+export const fetchPage = () => send("GET", "/api/page", pageSchema);
 export const savePage = (body: PageRequest) => send("PUT", "/api/page", pageSchema, body);
 
 export const fetchStatuses = () => send("GET", "/api/statuses", statusesSchema);

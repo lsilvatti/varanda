@@ -29,7 +29,7 @@ Each fact has one home within its audience. Link to it instead of repeating it w
 | Creating custom Integrations, testing expressions or sharing files   | `docs/wiki/custom-integrations.md` |
 | Setting up Glances or configuring Server Figures                     | `docs/wiki/servers.md`             |
 | Configuring the Header, weather, Identity, Themes or Surfaces        | `docs/wiki/header-and-themes.md`   |
-| Open Networks, Visitors, HTTPS or reverse proxies                    | `docs/wiki/access-and-proxies.md`  |
+| Editing Password, Open Networks, HTTPS or reverse proxies            | `docs/wiki/access-and-proxies.md`  |
 | Configuration Export/Import, Theme Files or Integration Files        | `docs/wiki/backups.md`             |
 | Public `--varanda-*` variables, `varanda-*` classes or Custom Code   | `docs/wiki/customization.md`       |
 | How the system works internally, its invariants, and why             | `docs/dev/architecture.md`         |

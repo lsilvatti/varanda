@@ -46,7 +46,7 @@ docker compose logs varanda
 > [!TIP]
 > The Setup Code lives only in memory and changes every time the container restarts. Always copy the latest code printed in the log.
 
-Once you create your password, everything else is configured directly in the browser through **Menu → Edit page** and **Menu → Settings**.
+Once you create your password, everything else is configured directly in the browser. Press the gear in the bottom right corner and type the password again to open the menu, with **Edit page** and **Settings**. See [Editing Password](./access-and-proxies.md#editing-password).
 
 ## Environment variables
 
@@ -59,14 +59,14 @@ Varanda keeps all product settings inside its database so there are no configura
 
 ## Working without internet access
 
-Varanda works completely offline. The container connects to the internet **only** for two optional features, always over HTTPS from the server (never directly from a Visitor's browser):
+Varanda works completely offline. The container connects to the internet **only** for two optional features, always over HTTPS from the server (never directly from your browser):
 
 - **Service icons (`cdn.jsdelivr.net`)**: contacted only while editing the Page to download the [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) catalog (cached for a week) and any icon you pick. Every chosen icon is saved inside Varanda's database, so existing icons keep working offline, and you can always upload your own PNG, JPEG, WebP or SVG files instead.
 - **Weather (`api.open-meteo.com` and `geocoding-api.open-meteo.com`)**: off until you enable the Weather part of the Header and choose a city. Once configured, Varanda refreshes the forecast at most every 15 minutes—and only while someone has the Page open. If internet access drops, the last forecast remains visible for 2 hours before showing a dash.
 
 ## Resetting a forgotten password
 
-If you lose the Administrator password, run the reset command inside the container. It prompts for a new password and immediately logs out every active session:
+If you lose the Administrator password, run the reset command inside the container. It prompts for a new password used for the login and for editing, and immediately logs out every active session:
 
 ```sh
 docker compose exec varanda node apps/server/src/reset-password.ts
@@ -108,4 +108,4 @@ Varanda writes structured JSON logs (one object per line) to standard output (`d
 ## Next steps
 
 - Arrange your first Groups and Services in **[Editing Your Page and Blocks](./page-and-blocks.md)**.
-- Add HTTPS and password-free home viewing in **[Access Without Login and Reverse Proxies](./access-and-proxies.md)**.
+- Add HTTPS and password-free access at home in **[Access, Editing Password and Reverse Proxies](./access-and-proxies.md)**.

@@ -2,10 +2,10 @@ import { defaultHeader } from "@varanda/contract";
 import { expect, test } from "vitest";
 import { completeHeader } from "./complete-header.ts";
 
-test("a Header saved before there was weather keeps its order and look", () => {
+test("a Header saved with the menu and without weather keeps its order and look", () => {
   const { weather: _weather, ...older } = defaultHeader;
-  const parts = older.parts
-    .filter(({ kind }) => kind !== "weather")
+  const menu = { kind: "menu" as const, isShown: true, surface: {} };
+  const parts = [...older.parts.filter(({ kind }) => kind !== "weather"), menu]
     .map((part) => ({ ...part, isShown: true }))
     .toReversed();
 
@@ -14,12 +14,11 @@ test("a Header saved before there was weather keeps its order and look", () => {
   expect(completed.weather).toEqual(defaultHeader.weather);
   expect(completed.staysAtTop).toBe(false);
   expect(completed.parts.map(({ kind, isShown }) => [kind, isShown])).toEqual([
-    ["weather", false],
-    ["menu", true],
     ["clock", true],
     ["search", true],
     ["shortcuts", true],
     ["brand", true],
+    ["weather", false],
   ]);
 });
 

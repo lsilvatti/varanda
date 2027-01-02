@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { editingHeaders, logIn } from "./administrator.ts";
 import { openSection } from "./settings.ts";
 import { serveIcons, test } from "./test.ts";
 
@@ -51,8 +51,7 @@ test("Service panel explains a refused Integration key before Test is pressed", 
   let before: unknown;
   try {
     await page.goto("/");
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await logIn(page);
     await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
 
     before = await (await page.request.get("/api/page")).json();
@@ -91,6 +90,7 @@ test("Service panel explains a refused Integration key before Test is pressed", 
       ],
     };
     const saved = await page.request.put("/api/page", {
+      headers: await editingHeaders(page),
       data: {
         before,
         after: {
@@ -134,7 +134,10 @@ test("Service panel explains a refused Integration key before Test is pressed", 
   } finally {
     if (before) {
       const current = await (await page.request.get("/api/page")).json();
-      await page.request.put("/api/page", { data: { before: current, after: before } });
+      await page.request.put("/api/page", {
+        headers: await editingHeaders(page),
+        data: { before: current, after: before },
+      });
     }
     standIn.stop();
   }
@@ -155,8 +158,7 @@ test("an Integration is written from pasted JSON, tried for real and saved witho
   let savedId = "";
   try {
     await page.goto("/");
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await logIn(page);
     await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
     await page.goto("/settings");
     await openSection(page, "Integrations");
@@ -292,7 +294,10 @@ test("an Integration is written from pasted JSON, tried for real and saved witho
     await page.keyboard.press("Escape");
     await expect(again).toHaveCount(0);
   } finally {
-    if (savedId) await page.request.delete(`/api/integrations/${savedId}`);
+    if (savedId)
+      await page.request.delete(`/api/integrations/${savedId}`, {
+        headers: await editingHeaders(page),
+      });
     service.closeAllConnections();
     service.close();
   }
@@ -304,8 +309,7 @@ test("Integration import refusal, import success and duplicate messages stay in 
   const createdIds: string[] = [];
   try {
     await page.goto("/");
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await logIn(page);
     await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
 
     const validFile = {
@@ -391,7 +395,7 @@ test("Integration import refusal, import success and duplicate messages stay in 
     if (duplicate) createdIds.push(duplicate.id);
   } finally {
     for (const id of createdIds) {
-      await page.request.delete(`/api/integrations/${id}`);
+      await page.request.delete(`/api/integrations/${id}`, { headers: await editingHeaders(page) });
     }
   }
 });
@@ -400,8 +404,7 @@ test("Import review dialog keeps a failed import error visible above the fold", 
   page,
 }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
 
   // Matches Jellyfin's Integration File so the review dialog body overflows and scrolls.
@@ -518,8 +521,7 @@ test("keyboard focus returns to the trigger after closing Integration dialogs", 
 
   try {
     await page.goto("/");
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await logIn(page);
     await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
     await page.goto("/settings");
     await openSection(page, "Integrations");
@@ -591,7 +593,7 @@ test("keyboard focus returns to the trigger after closing Integration dialogs", 
     }
   } finally {
     for (const id of createdIds) {
-      await page.request.delete(`/api/integrations/${id}`);
+      await page.request.delete(`/api/integrations/${id}`, { headers: await editingHeaders(page) });
     }
   }
 });
@@ -605,8 +607,7 @@ test("Add Block searches the Integration catalog, tests in step 2, and opens the
   let before: unknown;
   try {
     await page.goto("/");
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await logIn(page);
     await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
     before = await (await page.request.get("/api/page")).json();
 
@@ -656,7 +657,10 @@ test("Add Block searches the Integration catalog, tests in step 2, and opens the
   } finally {
     if (before) {
       const current = await (await page.request.get("/api/page")).json();
-      await page.request.put("/api/page", { data: { before: current, after: before } });
+      await page.request.put("/api/page", {
+        headers: await editingHeaders(page),
+        data: { before: current, after: before },
+      });
     }
     standIn.stop();
   }

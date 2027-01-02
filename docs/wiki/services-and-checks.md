@@ -59,7 +59,7 @@ Checks and Integration requests leave from **inside the Varanda container**, whe
 Use the optional **Check Address** field whenever Varanda must reach a Service at a different URL than the link you click in your browser:
 
 - **Public link, private check**: set **Link** to `https://jellyfin.example.com` (what your browser opens) and **Check Address** to `http://192.168.1.20:8096` or `http://jellyfin:8096` on a shared Docker network.
-- **Privacy**: Check Addresses are never written to container logs and are stripped from the data sent to [Visitors on Open Networks](./access-and-proxies.md).
+- **Privacy**: Check Addresses are never written to container logs.
 
 ## Self-signed certificates
 

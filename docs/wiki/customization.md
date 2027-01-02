@@ -12,10 +12,10 @@ Start with a [Theme](./header-and-themes.md), which covers colors, background, S
 | Login and setup | Yes | No         |
 | Settings        | No  | No         |
 
-If your code hides or breaks the page, open `/settings` directly and correct it there. Neither that address nor any below it uses custom code, not even while asking for the password.
+If your code hides or breaks the page, open `/settings` directly and correct it there. Neither that address nor any below it uses custom code, not even while asking for the passwords.
 
-- The CSS can be seen by anyone who reaches the login screen, so keep secrets out of it. It applies to Visitors too.
-- The JavaScript runs only while you are logged in. Visitors neither run nor receive it.
+- The CSS can be seen by anyone who reaches the login screen, so keep secrets out of it.
+- The JavaScript runs on the Page for whoever is logged in, and for everyone on an [Open Network](./access-and-proxies.md).
 - The JavaScript can do anything you can do in Varanda while logged in. Use only code you trust.
 
 ## How the CSS is organized
@@ -67,36 +67,37 @@ Pieces share the same global names, as scripts of any page do. Two of them canno
 
 ## Variables
 
-| Variable                   | Controls                                                                         |
-| -------------------------- | -------------------------------------------------------------------------------- |
-| `--varanda-background`     | Color behind everything                                                          |
-| `--varanda-wallpaper`      | What covers that color, written like the CSS `background` property               |
-| `--varanda-wallpaper-blur` | Blur of the wallpaper, in `px`                                                   |
-| `--varanda-primary`        | Main actions, and the bars of a server's figures                                 |
-| `--varanda-on-primary`     | Text on the primary color                                                        |
-| `--varanda-accent`         | Initials of Services, and the menu item under the pointer                        |
-| `--varanda-on-accent`      | Text on the accent color                                                         |
-| `--varanda-panel`          | Panels, Services and most buttons                                                |
-| `--varanda-field`          | Inside of form fields                                                            |
-| `--varanda-ink`            | Text                                                                             |
-| `--varanda-muted`          | Less important text                                                              |
-| `--varanda-line`           | Dividing lines                                                                   |
-| `--varanda-control`        | Borders of fields and buttons                                                    |
-| `--varanda-error`          | Error messages, and the bar of what is almost full                               |
-| `--varanda-offline`        | Services and servers that are offline, and the button that confirms a deletion   |
-| `--varanda-on-offline`     | Text on the offline color                                                        |
-| `--varanda-online`         | The dot of a Service that is online                                              |
-| `--varanda-font`           | Font of the whole page                                                           |
-| `--varanda-width`          | Greatest width of the content, which follows the page width chosen in the editor |
-| `--varanda-gap`            | Space between panels                                                             |
-| `--varanda-service-row`    | Least height of a row in the matrix of a Group. A Banner takes 1 to 4            |
-| `--varanda-bar-height`     | Height of the top: name, search and menu button                                  |
-| `--varanda-panel-radius`   | Corners of panels, Services, dialogs and the menu                                |
-| `--varanda-control-height` | Height of buttons and fields                                                     |
-| `--varanda-control-radius` | Corners of buttons, fields and names of Groups                                   |
-| `--varanda-motion-quick`   | Time of small answers, such as a button changing color                           |
-| `--varanda-motion-normal`  | Time of what opens, closes or changes place                                      |
-| `--varanda-motion-slow`    | Time of a Status changing color and of the bars of a server                      |
+| Variable                   | Controls                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| `--varanda-background`     | Color behind everything                                                            |
+| `--varanda-wallpaper`      | What covers that color, written like the CSS `background` property                 |
+| `--varanda-wallpaper-blur` | Blur of the wallpaper, in `px`                                                     |
+| `--varanda-primary`        | Main actions, and the bars of a server's figures                                   |
+| `--varanda-on-primary`     | Text on the primary color                                                          |
+| `--varanda-accent`         | Initials of Services, and the menu item under the pointer                          |
+| `--varanda-on-accent`      | Text on the accent color                                                           |
+| `--varanda-panel`          | Panels, Services and most buttons                                                  |
+| `--varanda-field`          | Inside of form fields                                                              |
+| `--varanda-ink`            | Text                                                                               |
+| `--varanda-muted`          | Less important text                                                                |
+| `--varanda-line`           | Dividing lines                                                                     |
+| `--varanda-control`        | Borders of fields and buttons                                                      |
+| `--varanda-error`          | Error messages, and the bar of what is almost full                                 |
+| `--varanda-offline`        | Services and servers that are offline, and the button that confirms a deletion     |
+| `--varanda-on-offline`     | Text on the offline color                                                          |
+| `--varanda-online`         | The dot of a Service that is online                                                |
+| `--varanda-font`           | Font of the whole page                                                             |
+| `--varanda-width`          | Greatest width of the content, which follows the page width chosen in the editor   |
+| `--varanda-gap`            | Space between panels                                                               |
+| `--varanda-service-row`    | Least height of a row in the matrix of a Group. A Banner takes 1 to 4              |
+| `--varanda-bar-height`     | Height of the top: name, search and the other parts                                |
+| `--varanda-panel-radius`   | Corners of panels, Services, dialogs and the menu                                  |
+| `--varanda-control-height` | Height of buttons and fields                                                       |
+| `--varanda-control-radius` | Corners of buttons, fields and names of Groups                                     |
+| `--varanda-menu-room`      | Space beside the content, or below it on a narrow window, kept for the menu button |
+| `--varanda-motion-quick`   | Time of small answers, such as a button changing color                             |
+| `--varanda-motion-normal`  | Time of what opens, closes or changes place                                        |
+| `--varanda-motion-slow`    | Time of a Status changing color and of the bars of a server                        |
 
 The Theme sets the colors, except the offline ones, and the wallpaper. The others are the same in every Theme.
 
@@ -143,10 +144,11 @@ The last three take a time in `ms` or `s`, and `0s` turns that motion off. They 
 | `varanda-weather-source`           | Where the forecast comes from                                                                         |                                                                                     |
 | `varanda-shortcuts`                | The Shortcuts                                                                                         |                                                                                     |
 | `varanda-shortcut`                 | One of them                                                                                           | `data-name`, `data-status`                                                          |
-| `varanda-menu-button`              | Button that opens the menu                                                                            |                                                                                     |
+| `varanda-menu-place`               | Corner of the window kept for the menu button, and a strip at the bottom on a narrow one              |                                                                                     |
+| `varanda-menu-backdrop`            | What hides the Blocks that scroll behind that strip                                                   |                                                                                     |
+| `varanda-menu-button`              | The gear, which asks for the Editing Password and then opens the menu                                 | `data-locked`, `data-hidden`                                                        |
 | `varanda-menu`                     | Menu                                                                                                  |                                                                                     |
 | `varanda-menu-item`                | One line of the menu                                                                                  |                                                                                     |
-| `varanda-login-link`               | What a Visitor finds in place of the menu                                                             |                                                                                     |
 | `varanda-content`                  | Everything below the top                                                                              |                                                                                     |
 | `varanda-groups`                   | All the Blocks                                                                                        |                                                                                     |
 | `varanda-block`                    | One Block, which is a Group or a server                                                               | `data-id`, `data-name`, `data-columns`, `data-collapsed`                            |
@@ -242,7 +244,7 @@ The last three take a time in `ms` or `s`, and `0s` turns that motion off. They 
 | `varanda-settings-scope`           | Settings: scope pill explaining when an interval runs                                                 |                                                                                     |
 | `varanda-settings-badge`           | Settings: pill beside a section title indicating immediate saving                                     |                                                                                     |
 | `varanda-settings-presets`         | Settings: quick interval preset buttons inside a monitoring card                                      |                                                                                     |
-| `varanda-settings-callout`         | Settings: highlighted connection-status card in Access without login                                  |                                                                                     |
+| `varanda-settings-callout`         | Settings: highlighted connection-status card in Access and editing                                    |                                                                                     |
 | `varanda-settings-callout-body`    | Settings: icon and text column inside that status card                                                |                                                                                     |
 | `varanda-settings-notice`          | Settings: banner pointing to unsaved sections in Export and Import                                    |                                                                                     |
 | `varanda-settings-empty`           | Settings: dashed empty-state box inside a section                                                     |                                                                                     |

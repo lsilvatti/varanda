@@ -1,12 +1,11 @@
 import { expect, type Page } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { logIn } from "./administrator.ts";
 import { test } from "./test.ts";
 
 /** In the editor, with a new Group whose panel is closed. Nothing is saved. */
 async function editNewGroup(page: Page, name: string) {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Edit page" }).click();
   await page.getByRole("button", { name: "Add Block" }).click();

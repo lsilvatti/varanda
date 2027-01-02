@@ -5,6 +5,7 @@ import { RefusedError } from "../../errors.ts";
 
 const statuses: Record<ErrorCode, number> = {
   "already-set-up": 409,
+  "editing-locked": 403,
   "export-not-accepted": 400,
   "export-too-new": 400,
   "icons-unreachable": 502,

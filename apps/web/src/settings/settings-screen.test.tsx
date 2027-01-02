@@ -69,6 +69,7 @@ const savedSettings: Settings = {
   temperatureUnit: "celsius",
   sizeUnit: "automatic",
   statusShownAs: "text",
+  hidesEditingButton: false,
   openNetworks: [],
   trustedProxies: [],
   customJavaScript: [],
@@ -237,7 +238,7 @@ async function showSettings(
   page: Page = { width: "normal", header: defaultHeader, blocks: [] },
 ) {
   const read = (): Record<string, unknown> => ({
-    "/api/access": { state: "administrator" },
+    "/api/access": { state: "administrator", canLogOut: true },
     "/api/page": page,
     "/api/settings": server ? server.settings() : savedSettings,
     "/api/appearance": server ? server.appearance() : appearance,
@@ -375,9 +376,9 @@ test("a failure at the first request leaves everything to be saved again", async
 
   fireEvent.click(save);
 
-  const alert = await refusalIn("Access without login");
+  const alert = await refusalIn("Access and editing");
   expect(alert.textContent).toBe(
-    "Could not save: Access without login. Only private networks can be opened, such as 192.168.1.0/24. Still to be saved: General, Page, Theme, and Custom code.",
+    "Could not save: Access and editing. Only private networks can be opened, such as 192.168.1.0/24. Still to be saved: General, Page, Theme, and Custom code.",
   );
   expect(document.activeElement).toBe(alert);
   expect(screen.getAllByRole("alert")).toEqual([alert]);
@@ -557,18 +558,18 @@ test("shows one section at a time, each at its own address", async () => {
     "Page",
     "Theme",
     "Integrations",
-    "Access without login",
+    "Access and editing",
     "Custom code",
     "Export and Import",
   ]);
   expect(openRegions()).toEqual(["General"]);
   expect(address()).toBe("/settings");
 
-  openSection("Access without login");
+  openSection("Access and editing");
 
-  expect(openRegions()).toEqual(["Access without login"]);
+  expect(openRegions()).toEqual(["Access and editing"]);
   expect(address()).toBe("/settings/access");
-  expect(menuLink("Access without login").getAttribute("aria-current")).toBe("page");
+  expect(menuLink("Access and editing").getAttribute("aria-current")).toBe("page");
   expect(menuLink("General").getAttribute("aria-current")).toBeNull();
 });
 
@@ -603,7 +604,7 @@ test("moving between sections never asks and loses nothing, and leaving still as
     "/settings",
   ]);
   type("Home");
-  openSection("Access without login");
+  openSection("Access and editing");
   fireEvent.change(screen.getByLabelText("New network"), { target: { value: "10.0" } });
   openSection("Export and Import");
   openSection("General");
@@ -633,14 +634,14 @@ test("on narrow screens, shows the list of sections or one of them", async () =>
   expect(screen.getByRole("link", { name: "Back to the page" })).toBeTruthy();
   expect(screen.queryByRole("link", { current: "page" })).toBeNull();
 
-  openSection("Access without login");
+  openSection("Access and editing");
 
   expect(address()).toBe("/settings/access");
   expect(sectionMenu()).toBeNull();
-  expect(openRegions()).toEqual(["Access without login"]);
-  expect(topTitle().textContent).toBe("Access without login");
+  expect(openRegions()).toEqual(["Access and editing"]);
+  expect(topTitle().textContent).toBe("Access and editing");
   expect(document.activeElement).toBe(
-    screen.getByRole("heading", { name: "Access without login", level: 3 }),
+    screen.getByRole("heading", { name: "Access and editing", level: 3 }),
   );
   expect(screen.queryByRole("link", { name: "Back to the page" })).toBeNull();
 });
@@ -700,7 +701,7 @@ test("on narrow screens, a refusal opens its section from the list", async () =>
   fireEvent.change(screen.getByLabelText("New network"), { target: { value: "10.0.0.0/8" } });
 
   fireEvent.click(save);
-  const alert = await refusalIn("Access without login");
+  const alert = await refusalIn("Access and editing");
   expect(document.activeElement).toBe(alert);
 
   // Going back to the list is not undone, although the refusal is still there.
@@ -766,7 +767,7 @@ test("the menu marks the sections with unsaved changes", async () => {
     "General (not saved)",
     "Page (not saved)",
     "Theme (not saved)",
-    "Access without login (not saved)",
+    "Access and editing (not saved)",
     "Custom code (not saved)",
   ]);
 
@@ -804,7 +805,7 @@ test("Save opens the section of the first invalid field before the browser looks
   type("Varanda");
   openSection("Export and Import");
   save.click();
-  expect(openRegions()).toEqual(["Access without login"]);
+  expect(openRegions()).toEqual(["Access and editing"]);
   expect(address()).toBe("/settings/access");
   expect(screen.getByText("I use a reverse proxy").closest("details")?.open).toBe(true);
 });
@@ -829,7 +830,7 @@ test("a refusal waits for an open window, which would vanish with its section", 
 
   act(() => screen.getByRole<HTMLDialogElement>("dialog", { name: "CSS" }).close());
 
-  const alert = section("Access without login").getByRole("alert");
+  const alert = section("Access and editing").getByRole("alert");
   expect(document.activeElement).toBe(alert);
 });
 
@@ -959,7 +960,7 @@ test("labels optional fields and shows the check interval range", async () => {
 test("a network left in its field is unsaved, and Save adds it to the list", async () => {
   const server = createServer();
   const { save, discard } = await showSettings(server);
-  openSection("Access without login");
+  openSection("Access and editing");
   const field = screen.getByLabelText<HTMLInputElement>("New network");
   fireEvent.change(field, { target: { value: "10.0.0.5" } });
   expect(discard()).toBeTruthy();
@@ -974,7 +975,7 @@ test("a network left in its field is unsaved, and Save adds it to the list", asy
 
 test("Discard empties the field of a network too", async () => {
   await showSettings();
-  openSection("Access without login");
+  openSection("Access and editing");
   const field = screen.getByLabelText<HTMLInputElement>("New network");
   fireEvent.change(field, { target: { value: "home" } });
   fireEvent.click(screen.getByRole("button", { name: "Add network" }));

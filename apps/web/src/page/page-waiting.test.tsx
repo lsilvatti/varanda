@@ -1,7 +1,7 @@
 import "../i18n.ts";
 import { focusManager, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { type Access, defaultHeader, type Page } from "@varanda/contract";
+import { defaultHeader, type Page } from "@varanda/contract";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, expect, test, vi } from "vitest";
@@ -33,17 +33,13 @@ const page: Page = {
   blocks: [{ ...newGroup(), name: "Media", services: [service] }],
 };
 
-function show(
-  state: Access["state"],
-  shown = page,
-  whenListed = () => new Promise<Response>(() => {}),
-) {
+function show(shown = page, whenListed = () => new Promise<Response>(() => {})) {
   const fetch = vi.fn((path: string) =>
     path === "/api/integrations" ? whenListed() : new Promise<Response>(() => {}),
   );
   vi.stubGlobal("fetch", fetch);
   const client = createQueryClient();
-  client.setQueryData(["access"], { state });
+  client.setQueryData(["access"], { state: "administrator", canLogOut: true });
   client.setQueryData(["page"], shown);
   const router = createMemoryRouter([{ path: "*", element: <PageScreen /> }]);
   render(
@@ -55,16 +51,14 @@ function show(
 }
 
 test("waits to know how large the Banners are, so that none moves afterwards", () => {
-  show("administrator");
+  show();
 
   expect(screen.queryByRole("link", { name: "Sonarr" })).toBeNull();
   expect(screen.getByText("Loading…")).toBeTruthy();
 });
 
 test("shows the Page at the first sign that the Integrations cannot be listed", async () => {
-  show("administrator", page, async () =>
-    Response.json({ error: "internal-error" }, { status: 500 }),
-  );
+  show(page, async () => Response.json({ error: "internal-error" }, { status: 500 }));
 
   const link = await screen.findByRole("link", { name: "Sonarr" });
   expect(link.closest<HTMLElement>(".varanda-service")?.dataset.size).toBe("medium");
@@ -72,23 +66,12 @@ test("shows the Page at the first sign that the Integrations cannot be listed", 
 
 test("does not ask for the Integrations when nothing depends on them", () => {
   const plain = { ...service, integration: null };
-  const asked = show("administrator", {
+  const asked = show({
     ...page,
     blocks: [{ ...newGroup(), name: "Media", services: [plain] }],
   });
 
   expect(screen.getByRole("link", { name: "Sonarr" })).toBeTruthy();
-  expect(asked()).toBe(0);
-});
-
-test("a Visitor uses the sizes received, without asking for the Integrations", () => {
-  const asked = show("visitor", {
-    ...page,
-    blocks: [{ ...newGroup(), name: "Media", services: [{ ...service, size: "large" }] }],
-  });
-
-  const link = screen.getByRole("link", { name: "Sonarr" });
-  expect(link.closest<HTMLElement>(".varanda-service")?.dataset.size).toBe("large");
   expect(asked()).toBe(0);
 });
 
@@ -101,7 +84,7 @@ test.each([
     vi.useFakeTimers();
     try {
       let isHanging = false;
-      const asked = show("administrator", page, () =>
+      const asked = show(page, () =>
         isHanging
           ? new Promise<Response>(() => {})
           : Promise.resolve(Response.json({ error }, { status })),

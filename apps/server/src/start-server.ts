@@ -13,6 +13,7 @@ import { scryptPasswords } from "./adapters/scrypt-passwords.ts";
 import { createSessionLogins } from "./adapters/session-logins.ts";
 import { openSqliteStorage } from "./adapters/sqlite/storage.ts";
 import { type Auth, createAuth } from "./auth/auth.ts";
+import { createEditing, type Editing } from "./auth/editing.ts";
 import { createSetupCode } from "./auth/setup-code.ts";
 import { readConfig } from "./config.ts";
 import { createConfigurations } from "./configuration/configuration.ts";
@@ -34,9 +35,15 @@ type Options = {
   host?: string;
   /** Lets development replace how access is decided. */
   adaptAuth?: (auth: Auth) => Auth;
+  /** The same for editing. */
+  adaptEditing?: (editing: Editing) => Editing;
 };
 
-export async function startServer({ host, adaptAuth = (auth) => auth }: Options = {}) {
+export async function startServer({
+  host,
+  adaptAuth = (auth) => auth,
+  adaptEditing = (editing) => editing,
+}: Options = {}) {
   const logger = pino();
   const config = readConfig(process.env);
   const storage = openSqliteStorage(config.dataDirectory);
@@ -44,6 +51,7 @@ export async function startServer({ host, adaptAuth = (auth) => auth }: Options 
   // Created anew on every start and never stored: only someone who can read the log knows it.
   const setupCode = createSetupCode();
   const auth = adaptAuth(createAuth({ ...storage, passwords: scryptPasswords, clock, setupCode }));
+  const editing = adaptEditing(createEditing({ ...storage, passwords: scryptPasswords, clock }));
   const isSetUp = await auth.isSetUp();
 
   const reportCheckFailure = (err: unknown) => logger.error({ err }, "Checking Services failed");
@@ -95,6 +103,7 @@ export async function startServer({ host, adaptAuth = (auth) => auth }: Options 
   const app = createApp({
     ...storage,
     auth,
+    editing,
     visits: createVisits({ ...storage, readGateways }),
     pages,
     settingsStore,

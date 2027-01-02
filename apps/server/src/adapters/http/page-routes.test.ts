@@ -141,7 +141,6 @@ test.each([
 
 const { parts } = defaultHeader;
 test.each([
-  ["without a menu", parts.map((part) => ({ ...part, isShown: part.kind !== "menu" }))],
   ["with a part missing", parts.slice(1)],
   ["with the same part twice", [...parts.slice(1), ...parts.slice(-1)]],
 ])("refuses a Header %s", async (_, parts) => {

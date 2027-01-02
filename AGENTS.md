@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Varanda is a self-hosted homepage for homelabs. Login, Open Networks, Groups, Services (Tiles and sized Banners), their icons, Checks, ready-made and custom Integrations, Servers (Glances), Blocks, the Header, search, the weather, Themes and Surfaces, Custom Code, Settings, Export and Import, Theme Files and Integration Files all work. `docs/dev/architecture.md` records how they work and what remains out of scope.
+Varanda is a self-hosted homepage for homelabs. Login, the Editing Password, Open Networks, Groups, Services (Tiles and sized Banners), their icons, Checks, ready-made and custom Integrations, Servers (Glances), Blocks, the Header, search, the weather, Themes and Surfaces, Custom Code, Settings, Export and Import, Theme Files and Integration Files all work. `docs/dev/architecture.md` records how they work and what remains out of scope.
 
 ## Where to look
 
@@ -25,10 +25,9 @@ Varanda is a self-hosted homepage for homelabs. Login, Open Networks, Groups, Se
 - Style with the colors named in `apps/web/src/main.css`, never with fixed ones, and follow "Interface" and "Themes" in `docs/dev/architecture.md`. Ask the maintainer before changing the visual direction.
 - Build screens from `apps/web/src/components` and `apps/web/src/shell`, imported through their `index.ts`. See `docs/dev/components.md`.
 - Give each new part of the page a `varanda-` class, keep all CSS inside a layer, and list the class in `docs/wiki/customization.md`. See ADR 0007.
-- Register new API routes below `requireAdministrator` in `apps/server/src/adapters/http/app.ts`, so they require login. State the reason in the code when one is intentionally public.
-- Treat the service URLs Varanda checks as private: keep them out of logs and error responses sent to Visitors.
+- Register new API routes below `requireAdministrator` in `apps/server/src/adapters/http/app.ts`, so they require login outside the Open Networks, and below `requireEditing`, so they also take the Editing Password. Only what the Page needs in order to be seen is listed there as readable without it. State the reason in the code when one is intentionally public.
+- Treat the service URLs Varanda checks as private: keep them out of logs and the answers of routes that need no login.
 - Whatever is added to the Configuration needs a new format of the Export. See "Adding to the server" in `docs/dev/development.md`.
-- A Visitor receives only what `visitors/visitor-view.ts` builds. When a Block, the Header or the Settings gain a private value, empty it there and in `visitorPageSchema`.
 
 ## Gotchas
 

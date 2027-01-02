@@ -156,7 +156,8 @@ describe("protection by default", () => {
     const loggedOut = await request(context.app).get("/api/unknown").expect(401);
     expect(loggedOut.body).toEqual({ error: "not-logged-in" });
 
-    await request(context.app).get("/api/unknown").set("Cookie", cookie).expect(404);
+    // And so does the Editing Password.
+    await request(context.app).get("/api/unknown").set("Cookie", cookie).expect(403);
   });
 
   test("refuses the body types that other sites can send without permission", async () => {

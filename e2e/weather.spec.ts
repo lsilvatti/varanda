@@ -1,13 +1,12 @@
 import { expect } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { editingHeaders, logIn } from "./administrator.ts";
 import { openSection } from "./settings.ts";
 import { serveWeather, test } from "./test.ts";
 
 test("the Header shows the weather of a city, in the chosen unit", async ({ page }) => {
   await serveWeather(page, 27);
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await expect(page.getByRole("searchbox")).toBeVisible();
   const before = await (await page.request.get("/api/page")).json();
   const settings = await (await page.request.get("/api/settings")).json();
@@ -50,7 +49,10 @@ test("the Header shows the weather of a city, in the chosen unit", async ({ page
   await expect(details).toContainText("No forecast at the moment.");
 
   const after = await (await page.request.get("/api/page")).json();
-  const restored = await page.request.put("/api/page", { data: { before: after, after: before } });
+  const restored = await page.request.put("/api/page", {
+    headers: await editingHeaders(page),
+    data: { before: after, after: before },
+  });
   expect(restored.ok()).toBe(true);
-  await page.request.put("/api/settings", { data: settings });
+  await page.request.put("/api/settings", { headers: await editingHeaders(page), data: settings });
 });

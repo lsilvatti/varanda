@@ -43,7 +43,7 @@ const samplePage: Page = {
 function showEditor() {
   vi.stubGlobal("fetch", (path: string) =>
     path === "/api/access"
-      ? Promise.resolve(Response.json({ state: "administrator" }))
+      ? Promise.resolve(Response.json({ state: "administrator", canLogOut: true }))
       : new Promise<Response>(() => {}),
   );
   const element = <EditorScreen page={samplePage} />;

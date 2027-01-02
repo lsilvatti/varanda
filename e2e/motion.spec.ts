@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { editingHeaders, logIn } from "./administrator.ts";
 import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
 
@@ -28,8 +28,7 @@ const service = (name: string) => ({
  */
 async function openPageWith(page: Page, names: string[]) {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
   const before = await (await page.request.get("/api/page")).json();
   const blocks = names.map((name) => ({
@@ -44,6 +43,7 @@ async function openPageWith(page: Page, names: string[]) {
     services: [service(`${name} service`)],
   }));
   const saved = await page.request.put("/api/page", {
+    headers: await editingHeaders(page),
     data: { before, after: { ...before, blocks: [...blocks, ...before.blocks] } },
   });
   expect(saved.ok()).toBe(true);
@@ -52,6 +52,7 @@ async function openPageWith(page: Page, names: string[]) {
   return async () => {
     const current = await (await page.request.get("/api/page")).json();
     const restored = await page.request.put("/api/page", {
+      headers: await editingHeaders(page),
       data: { before: current, after: before },
     });
     expect(restored.ok(), await restored.text()).toBe(true);
@@ -217,7 +218,10 @@ test("one screen fades into the next, and one Theme into another", async ({ page
   await page.getByRole("link", { name: "Back to the page" }).click();
   await expect(page.locator('[data-screen="page"]')).toBeVisible();
   expect(await crossfades()).toBe(3);
-  const restored = await page.request.put("/api/theme-choice", { data: choice });
+  const restored = await page.request.put("/api/theme-choice", {
+    headers: await editingHeaders(page),
+    data: choice,
+  });
   expect(restored.ok()).toBe(true);
   await restore();
 });

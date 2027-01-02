@@ -245,6 +245,7 @@ test("custom CSS is public and custom JavaScript is not", async () => {
     temperatureUnit: "celsius",
     sizeUnit: "automatic",
     statusShownAs: "text",
+    hidesEditingButton: false,
     openNetworks: [],
     trustedProxies: [],
     customJavaScript,

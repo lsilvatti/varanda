@@ -3,6 +3,7 @@ import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
 import type { AppearanceStore, ImageStore } from "../../appearance/ports.ts";
 import type { Auth } from "../../auth/auth.ts";
+import type { Editing } from "../../auth/editing.ts";
 import type { Configurations } from "../../configuration/configuration.ts";
 import { RefusedError } from "../../errors.ts";
 import type { Icons } from "../../icons/icons.ts";
@@ -22,6 +23,7 @@ import {
 } from "./appearance-routes.ts";
 import { createAuthRoutes, requireAdministrator } from "./auth-routes.ts";
 import { createConfigurationRoutes, importPath } from "./configuration-routes.ts";
+import { createEditingRoutes, createUnlockRoutes, requireEditing } from "./editing-routes.ts";
 import { handleError } from "./errors.ts";
 import { createIconRoutes } from "./icon-routes.ts";
 import {
@@ -33,11 +35,11 @@ import { createPageRoutes } from "./page-routes.ts";
 import { createServerRoutes } from "./server-routes.ts";
 import { createSettingsRoutes } from "./settings-routes.ts";
 import { createStatusRoutes } from "./status-routes.ts";
-import { createVisitorRoutes } from "./visitor-routes.ts";
 import { createWeatherRoutes } from "./weather-routes.ts";
 
 type Dependencies = {
   auth: Auth;
+  editing: Editing;
   visits: Visits;
   pages: PageStore;
   settingsStore: SettingsStore;
@@ -58,8 +60,18 @@ type Dependencies = {
 };
 
 export function createApp(dependencies: Dependencies) {
-  const { auth, visits, pages, settingsStore, appearances, images, icons, monitor, servers } =
-    dependencies;
+  const {
+    auth,
+    editing,
+    visits,
+    pages,
+    settingsStore,
+    appearances,
+    images,
+    icons,
+    monitor,
+    servers,
+  } = dependencies;
   const { configurations, weather, checkHealth, webDirectory, logger } = dependencies;
   const app = express();
   app.disable("x-powered-by");
@@ -82,9 +94,12 @@ export function createApp(dependencies: Dependencies) {
     response.json({ status: "ok" });
   });
 
-  // Asks search engines to leave Varanda out, when it can be reached from the internet.
   app.use((_request, response, next) => {
+    // Asks search engines to leave Varanda out, when it can be reached from the internet.
     response.set("X-Robots-Tag", "noindex");
+    // On an Open Network there is no cookie to keep back, so another site could show Varanda inside
+    // it and lead someone to press what they do not see.
+    response.set("Content-Security-Policy", "frame-ancestors 'self'");
     next();
   });
 
@@ -92,11 +107,13 @@ export function createApp(dependencies: Dependencies) {
   app.use("/api", createAuthRoutes(auth, visits));
   app.use("/api", createPublicAppearanceRoutes(appearances, images));
 
-  // Public only on the Open Networks. From anywhere else, login is required below.
-  app.use("/api", createVisitorRoutes(dependencies));
+  // Every API route registered below this line requires login, except on the Open Networks.
+  app.use("/api", requireAdministrator(auth, visits));
+  app.use("/api", createUnlockRoutes(editing, visits));
 
-  // Every API route registered below this line requires login.
-  app.use("/api", requireAdministrator(auth));
+  // And, below this one, the Editing Password too, for all that is not about seeing the Page.
+  app.use("/api", requireEditing(editing));
+  app.use("/api", createEditingRoutes(editing, visits));
   app.use("/api", createPageRoutes(pages, images));
   app.use("/api", createSettingsRoutes(settingsStore, visits));
   app.use("/api", createAppearanceRoutes(appearances, images));

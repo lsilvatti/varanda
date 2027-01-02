@@ -94,7 +94,7 @@ export function createVisits({ settingsStore, readGateways }: Dependencies) {
   };
 }
 
-/** An open range of the internet would be a public Page, which Varanda does not offer. */
+/** An open range of the internet would let strangers change everything. */
 export function requirePrivateNetworks({ openNetworks, trustedProxies }: Settings) {
   if (![...openNetworks, ...trustedProxies].every(isPrivate)) {
     throw new RefusedError("network-not-private");

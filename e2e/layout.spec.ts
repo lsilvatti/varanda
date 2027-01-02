@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, type Page } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { editingHeaders, logIn } from "./administrator.ts";
 import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
 
@@ -36,12 +36,10 @@ for (const [device, viewport] of [
   test(`nothing jumps from one screen to the next on a ${device}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/");
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await logIn(page);
     await expect(page.locator(".varanda-service").first()).toBeVisible();
     const onPage = await frame(page);
-    expect(onPage.brand.height).toBe(onPage.menu.height);
-    expect(onPage.bar.height).toBe(onPage.menu.height);
+    expect(onPage.bar.height).toBe(onPage.brand.height);
 
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Edit page" }).click();
@@ -144,8 +142,7 @@ test("Banners with an Integration keep icon, name and figures at the top beside 
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await logIn(page);
     await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
 
     before = await (await page.request.get("/api/page")).json();
@@ -222,6 +219,7 @@ test("Banners with an Integration keep icon, name and figures at the top beside 
       ],
     };
     const saved = await page.request.put("/api/page", {
+      headers: await editingHeaders(page),
       data: {
         before,
         after: {
@@ -293,7 +291,10 @@ test("Banners with an Integration keep icon, name and figures at the top beside 
   } finally {
     if (before) {
       const current = await (await page.request.get("/api/page")).json();
-      await page.request.put("/api/page", { data: { before: current, after: before } });
+      await page.request.put("/api/page", {
+        headers: await editingHeaders(page),
+        data: { before: current, after: before },
+      });
     }
     standIn.stop();
   }
@@ -303,8 +304,7 @@ test("in the editor, Banner names stay readable at 200% text on narrow screens",
   page,
 }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
 
   const before = await (await page.request.get("/api/page")).json();
@@ -336,6 +336,7 @@ test("in the editor, Banner names stay readable at 200% text on narrow screens",
     ],
   };
   const saved = await page.request.put("/api/page", {
+    headers: await editingHeaders(page),
     data: { before, after: { ...before, blocks: [...before.blocks, group] } },
   });
   expect(saved.ok()).toBe(true);
@@ -395,14 +396,16 @@ test("in the editor, Banner names stay readable at 200% text on narrow screens",
     }
   } finally {
     const current = await (await page.request.get("/api/page")).json();
-    await page.request.put("/api/page", { data: { before: current, after: before } });
+    await page.request.put("/api/page", {
+      headers: await editingHeaders(page),
+      data: { before: current, after: before },
+    });
   }
 });
 
 test("the editor's title bar stays readable and in sight at 200% text", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Edit page" }).click();
   await expect(page.getByRole("heading", { name: "Editing the page" })).toBeVisible();
@@ -467,8 +470,7 @@ test("the name and the menu scroll away where large text gives the title bar its
   page,
 }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Edit page" }).click();
   await expect(page.getByRole("heading", { name: "Editing the page" })).toBeVisible();
@@ -498,8 +500,7 @@ test("the name and the menu scroll away where large text gives the title bar its
 
 test("the editor's tools stay inside the screen at 200% text on tablets", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Edit page" }).click();
   await expect(page.getByRole("heading", { name: "Editing the page" })).toBeVisible();
@@ -536,12 +537,11 @@ test("the editor's tools stay inside the screen at 200% text on tablets", async 
 
 test("the Header of the Page stays inside the screen at 200% text on tablets", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
 
   const before = await (await page.request.get("/api/page")).json();
-  const partKinds = ["brand", "search", "clock", "menu"];
+  const partKinds = ["brand", "search", "clock"];
   const withClock = structuredClone(before);
   for (const part of withClock.header.parts) part.isShown = partKinds.includes(part.kind);
 
@@ -577,14 +577,17 @@ test("the Header of the Page stays inside the screen at 200% text on tablets", a
     }
   };
 
-  await expectInside(["brand", "search", "menu"], "usual Header");
+  await expectInside(["brand", "search"], "usual Header");
   await page.evaluate(() => {
     const name = document.querySelector(".varanda-brand-name");
     if (name) name.textContent = "The home lab of the whole family";
   });
-  await expectInside(["brand", "search", "menu"], "long name");
+  await expectInside(["brand", "search"], "long name");
 
-  const saved = await page.request.put("/api/page", { data: { before, after: withClock } });
+  const saved = await page.request.put("/api/page", {
+    headers: await editingHeaders(page),
+    data: { before, after: withClock },
+  });
   expect(saved.ok()).toBe(true);
   try {
     await page.reload();
@@ -592,6 +595,9 @@ test("the Header of the Page stays inside the screen at 200% text on tablets", a
     await expectInside(partKinds, "with the clock");
   } finally {
     const current = await (await page.request.get("/api/page")).json();
-    await page.request.put("/api/page", { data: { before: current, after: before } });
+    await page.request.put("/api/page", {
+      headers: await editingHeaders(page),
+      data: { before: current, after: before },
+    });
   }
 });

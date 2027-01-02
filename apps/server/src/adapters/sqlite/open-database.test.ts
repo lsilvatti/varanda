@@ -13,7 +13,7 @@ import { usualFigureChoices } from "@varanda/contract";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { migrationsDirectory, openDatabase } from "./open-database.ts";
-import { administrator, server } from "./schema.ts";
+import { administrator, server, settings } from "./schema.ts";
 
 let directory: string;
 let dataDirectory: string;
@@ -97,6 +97,28 @@ test("refuses a second Administrator", () => {
       .run(),
   ).toThrow();
   database.$client.close();
+});
+
+test("networks that could only look do not get to see what is private", () => {
+  const before = openDatabase({
+    dataDirectory,
+    migrations: migrationsBefore("0037_close_open_networks"),
+  });
+  before
+    .insert(settings)
+    .values({
+      checkIntervalInSeconds: 60,
+      openNetworks: ["192.168.1.0/24"],
+      trustedProxies: ["172.18.0.3"],
+    })
+    .run();
+  before.$client.close();
+
+  const after = openDatabase({ dataDirectory });
+  const saved = after.select().from(settings).get();
+  after.$client.close();
+
+  expect(saved).toMatchObject({ openNetworks: [], trustedProxies: ["172.18.0.3"] });
 });
 
 test("a server keeps showing what it did before its figures had choices of their own", () => {

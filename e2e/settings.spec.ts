@@ -1,12 +1,11 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { logIn } from "./administrator.ts";
 import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
 
 test("the Administrator changes the settings", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
 
@@ -29,8 +28,7 @@ test("the Administrator changes the settings", async ({ page }) => {
 
 test("the chosen language replaces the browser's, also before login", async ({ page }) => {
   await page.goto("/settings");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await openSection(page, "General");
   await page.getByLabel("Language").selectOption("Português");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -40,8 +38,7 @@ test("the chosen language replaces the browser's, also before login", async ({ p
   await page.context().clearCookies();
   await page.evaluate(() => localStorage.clear());
   await page.goto("/settings/general");
-  await page.getByLabel("Senha").fill(password);
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await logIn(page, "pt");
   await page.getByLabel("Idioma").selectOption("O mesmo do navegador");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
@@ -49,8 +46,7 @@ test("the chosen language replaces the browser's, also before login", async ({ p
 
 test("asks before leaving the settings with changes that were not saved", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   const name = page.getByLabel("Installation name");
@@ -95,9 +91,8 @@ test("asks before leaving the settings with changes that were not saved", async 
 
 test("networks are pasted, typed and removed, and only Save keeps them", async ({ page }) => {
   await page.goto("/settings");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
-  await openSection(page, "Access without login");
+  await logIn(page);
+  await openSection(page, "Access and editing");
   await page.getByText("I use a reverse proxy").click();
   const field = page.getByLabel("New proxy");
   const proxies = page.getByRole("list", { name: "Trusted proxies" }).getByRole("listitem");
@@ -170,15 +165,14 @@ async function isBelowTheTop(page: Page, element: Locator) {
 
 test("Save leads to the first invalid field, out from under the top", async ({ page }) => {
   await page.goto("/settings");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   const name = page.getByLabel("Installation name");
   const networks = page.getByLabel("New network");
   const save = page.getByRole("button", { name: "Save", exact: true });
 
   await expect(save).toBeDisabled();
   await name.fill("   ");
-  await openSection(page, "Access without login");
+  await openSection(page, "Access and editing");
   await networks.fill("home");
   await openSection(page, "Theme");
   await page.mouse.wheel(0, 5000);
@@ -199,8 +193,7 @@ test("when Save fails halfway, leads to the section that failed and keeps the re
   page,
 }) => {
   await page.goto("/settings");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   const name = page.getByLabel("Installation name");
   const interval = page.getByLabel("Seconds between Checks");
   const save = page.getByRole("button", { name: "Save", exact: true });
@@ -242,8 +235,7 @@ test("when Save fails halfway, leads to the section that failed and keeps the re
 test("Discard brings the saved values back, also on the narrowest phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/settings");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await openSection(page, "General");
   const name = page.getByLabel("Installation name");
   await expect(name).toHaveValue("Varanda");
@@ -278,8 +270,7 @@ test("on narrow phones, titles stay whole in Portuguese and focused fields clear
   const page = await context.newPage();
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/settings/general");
-  await page.getByLabel("Senha").fill(password);
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await logIn(page, "pt");
   const name = page.getByLabel("Nome da instalação");
   await expect(name).toHaveValue("Varanda");
 
@@ -325,8 +316,7 @@ test("on narrow phones, titles stay whole in Portuguese and focused fields clear
 test("on wide screens, the menu stays in sight beside the section it opens", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   const name = page.getByLabel("Installation name");
@@ -413,8 +403,7 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await logIn(page);
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Settings" }).click();
     const nav = page.getByRole("navigation", { name: "Sections" });
@@ -486,8 +475,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
   }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/settings/general");
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await logIn(page);
     const name = page.getByLabel("Installation name");
     const unsaved = page.getByText("Unsaved changes", { exact: true });
     const isWithinTheWindow = () =>
@@ -498,7 +486,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
 
     for (const section of [
       "Page",
-      "Access without login",
+      "Access and editing",
       "Theme",
       "Integrations",
       "Custom code",
@@ -527,8 +515,7 @@ test("a window narrowed while a field has the focus keeps both, without an addre
   page,
 }) => {
   await page.goto("/settings");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   const name = page.getByLabel("Installation name");
   await name.fill("Chang");
 
@@ -549,8 +536,7 @@ test("on narrow screens, going back closes a window before it leaves the section
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/settings");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await openSection(page, "Custom code");
   await page.getByRole("button", { name: "Add CSS" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -568,8 +554,7 @@ test("keeps heading hierarchy, choice option height and Create a Theme layout ac
   page,
 }) => {
   await page.goto("/settings");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await expect(page.getByLabel("Installation name")).toHaveValue("Varanda");
 
   for (const viewport of [
@@ -645,8 +630,7 @@ test("fields, Theme cards and adding a network follow the width of the section",
 }) => {
   // With its own address, the section stays open however narrow the window gets.
   await page.goto("/settings/general");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   const fields = page
     .getByRole("region", { name: "General" })
     .locator(".varanda-settings-pair")
@@ -669,8 +653,8 @@ test("fields, Theme cards and adding a network follow the width of the section",
     [390, 1, 1, false],
     [768, 2, 2, true],
     [1024, 2, 2, true],
-    // A common laptop, which keeps the four Theme cards on a line.
-    [1280, 2, 4, true],
+    // A common laptop, where the menu button takes the room of the fourth Theme card.
+    [1280, 2, 3, true],
     [1440, 2, 4, true],
   ] as const) {
     await page.setViewportSize({ width, height: 800 });
@@ -683,7 +667,7 @@ test("fields, Theme cards and adding a network follow the width of the section",
     await openSection(page, "Theme");
     await expect.poll(() => onFirstLine(cards), `cards at ${width} px`).toBe(cardsPerLine);
 
-    await openSection(page, "Access without login");
+    await openSection(page, "Access and editing");
     const field = await boxOf(network);
     const button = await boxOf(add);
     if (isBeside) {

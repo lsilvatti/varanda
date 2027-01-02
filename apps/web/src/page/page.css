@@ -1439,7 +1439,8 @@
       );
       inset: var(--top) 1rem auto auto;
       width: 21rem;
-      max-height: calc(100dvh - var(--top) - 1rem);
+      /* Ends above the menu button. */
+      max-height: calc(100dvh - var(--top) - var(--varanda-menu-room));
       border-radius: var(--varanda-panel-radius);
 
       &[data-side="left"] {
@@ -1464,7 +1465,8 @@
   /* Says what was deleted, with the way back. At the bottom, so that Save stays in sight. */
   .varanda-deleted {
     position: fixed;
-    inset: auto 1rem 1rem;
+    /* Above the menu button, or beside it where there is room. */
+    inset: auto 1rem var(--varanda-menu-room);
     z-index: 25;
     display: flex;
     align-items: center;
@@ -1478,6 +1480,11 @@
     background-color: var(--varanda-panel);
     box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2);
 
+    @media (width >= 79rem) {
+      inset: auto var(--varanda-menu-room) 1rem;
+      max-width: calc(100% - var(--varanda-menu-room) * 2);
+    }
+
     /* Always on the page, and hidden from sight while it has nothing to say. */
     &:not(.sr-only) {
       animation: varanda-enter var(--varanda-motion-normal) ease-out;
@@ -1490,7 +1497,7 @@
 
   /* So that what is at the end can still be scrolled above it. */
   .varanda-content:has(.varanda-deleted button) {
-    padding-bottom: 6rem;
+    padding-bottom: 9rem;
   }
 
   /* Out of the way of the panel: above it on a phone, and on the other side on a larger screen. */
@@ -1500,6 +1507,9 @@
     }
     @media (width >= 40rem) {
       max-width: calc(100% - 24rem);
+    }
+    @media (width >= 79rem) {
+      max-width: calc(100% - 23rem - var(--varanda-menu-room));
     }
   }
   .varanda-content:has(.varanda-editor-panel[data-side="right"]) .varanda-deleted {

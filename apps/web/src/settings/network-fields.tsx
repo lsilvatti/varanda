@@ -17,8 +17,8 @@ type Props = Omit<ComponentProps<typeof Panel>, "onChange"> & {
   onChange: (values: Partial<Lists>) => void;
 };
 
-/** From where the Page opens without a login. */
-export function NetworkFields({ failure, draft, saved, onChange, ...props }: Props) {
+/** From where nobody has to log in, and after them whatever else is about access. */
+export function NetworkFields({ failure, draft, saved, onChange, children, ...props }: Props) {
   const { t } = useTranslation();
   const visit = useQuery({ queryKey: visitQueryKey, queryFn: fetchVisit }).data;
   const proxiesDisclosure = useRef<HTMLDetailsElement>(null);
@@ -70,6 +70,7 @@ export function NetworkFields({ failure, draft, saved, onChange, ...props }: Pro
           onInvalid={openProxies}
         />
       </Disclosure>
+      {children}
     </Panel>
   );
 }

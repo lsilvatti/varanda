@@ -2,7 +2,7 @@ import type { HeaderPartKind, Page } from "@varanda/contract";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Bar, Plate } from "../components/index.ts";
-import { Brand, HeaderFrame, MenuButton } from "../shell/index.ts";
+import { Brand, HeaderFrame } from "../shell/index.ts";
 import { WeatherNow } from "../weather/weather.tsx";
 import { Clock } from "./clock.tsx";
 import { SearchBox } from "./search-box.tsx";
@@ -33,7 +33,6 @@ export function HeaderPreview({ page, selected, onSelect }: Props) {
     ) : (
       <Bar className="px-4 text-muted">{t("weather.noCity")}</Bar>
     ),
-    menu: <MenuButton />,
   };
   return (
     <section aria-label={t("header.preview")} className="varanda-header-preview">

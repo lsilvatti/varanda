@@ -1,14 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { editingHeaders, logIn } from "./administrator.ts";
 import { test } from "./test.ts";
 
 test("a Block the Administrator lets collapse stays collapsed in this browser", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
   const before = await (await page.request.get("/api/page")).json();
   const service = {
@@ -38,7 +37,10 @@ test("a Block the Administrator lets collapse stays collapsed in this browser", 
     services: [service],
   };
   const after = { ...before, blocks: [...before.blocks, attic] };
-  await page.request.put("/api/page", { data: { before, after } });
+  await page.request.put("/api/page", {
+    headers: await editingHeaders(page),
+    data: { before, after },
+  });
   await page.reload();
 
   const group = page.getByRole("region", { name: "Attic" });
@@ -83,6 +85,9 @@ test("a Block the Administrator lets collapse stays collapsed in this browser", 
   await expect(toggle).toBeFocused();
 
   const saved = await (await page.request.get("/api/page")).json();
-  const restored = await page.request.put("/api/page", { data: { before: saved, after: before } });
+  const restored = await page.request.put("/api/page", {
+    headers: await editingHeaders(page),
+    data: { before: saved, after: before },
+  });
   expect(restored.ok()).toBe(true);
 });

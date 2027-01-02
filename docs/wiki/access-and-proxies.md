@@ -1,14 +1,34 @@
-# Access Without Login and Reverse Proxies
+# Access, Editing Password and Reverse Proxies
 
-By default, Varanda is completely private: every visit requires the Administrator password. When you list trusted private networks under **Menu → Settings → Access without login** (`/settings/access`), people on those **Open Networks** can view the Page immediately as read-only **Visitors**, while internet traffic and any edit everywhere still require your password.
+Two questions are apart in Varanda: who can **see** the page, and who can **change** it.
 
-## What Visitors can and cannot see
+- **Seeing** requires login, except on the private networks you list as **Open Networks**. Whatever comes from the internet always requires login.
+- **Changing** anything, and opening the Settings, asks for the **Editing Password** everywhere, even if you have just logged in or are on an Open Network.
 
-Someone opening Varanda from an Open Network without logging in is a **Visitor**:
+## Editing Password
 
-- **Can do**: view the Page, click Service and Server links, use the Search box, check the Weather forecast of your chosen city, collapse Blocks locally in their own browser, and see live Service Status, Server Figures and Banner Integration figures.
-- **Cannot do**: enter Edit mode, open Settings, or trigger arbitrary external lookups.
-- **Never sent to a Visitor's browser**: internal **Check Addresses**, Glances URLs/usernames/passwords, Integration API keys/logins/extra fields, detailed Integration failure diagnostics, hidden Server Figures/disks/adapters, and your Custom JavaScript. In place of the Menu button, Visitors see a **Log in** link.
+A gear stands in the bottom right corner of the page. Press it, type the Editing Password, and it becomes the menu, with **Edit page**, **Settings** and **Log out**. Editing stays unlocked until you close that tab or press **Log out**, which brings the locked gear back and keeps the page in sight.
+
+Under **Menu → Settings → Access and editing** (`/settings/access`):
+
+- **Change editing password**: at first it is the password of the login. To choose another, type the current one and the new one twice. Changing it locks editing in every other browser. You can go back to the password of the login in the same window.
+- **Hide the editing button**: the locked gear becomes invisible until the mouse is over it, or the keyboard reaches it. On touch screens it stays in sight. This only hides the button: the password is what protects.
+- **End the login in this browser**: also asks for the password to see the page again. It does not appear on Open Networks, where there is no login to end.
+
+If you forget the Editing Password, [reset the password](./getting-started.md#resetting-a-forgotten-password): the new one is used for both.
+
+## What an Open Network allows
+
+> [!WARNING]
+> Everyone on an Open Network sees the whole page without a password. That includes, for those who know where to look, the addresses of your Servers and Services and your custom JavaScript. List only networks where you trust every person and every device, and leave guest Wi-Fi and smart-home networks out.
+
+- Passwords and keys already stored for Servers and Integrations are never shown again, not even there.
+- Changing anything still takes the Editing Password.
+- Away from those networks, the login is still needed, so keep its password.
+
+### Updating from a version with read-only visitors
+
+Older versions hid those private details from people on an Open Network. Since they no longer do, **updating empties the list of networks**, and everyone has to log in until you add the networks again. Trusted proxies are kept. Files exported by those versions also bring no Open Networks.
 
 ## Enabling HTTPS
 
@@ -18,7 +38,7 @@ Make sure your reverse proxy forwards `X-Forwarded-Proto: https` (Nginx Proxy Ma
 
 ## Listing Open Networks
 
-Open **Menu → Settings → Access without login**. At the top of the section, a live status card tells you the exact address Varanda currently sees you at, explains whether login would be required from that connection, and offers a one-click button to allow your current network.
+Open **Menu → Settings → Access and editing**. At the top of the section, a live status card tells you the exact address Varanda currently sees you at, explains whether login would be required from that connection, and offers a one-click button to allow your current network.
 
 | Network                              | Typical CIDR range to add                                                      |
 | ------------------------------------ | ------------------------------------------------------------------------------ |
@@ -32,7 +52,7 @@ Remember to press **Save** in the top bar after adding networks or proxies. Only
 
 When connecting **directly** to Varanda (without a listed reverse proxy), open it by its IP address, by a single-word hostname without dots (such as `http://varanda:3000`), or by a local domain ending in `.local`, `.lan`, `.home`, `.internal`, `.home.arpa`, or `.ts.net`.
 
-Direct requests using any other public domain name always require login—preventing an external website from pointing a DNS record at your home LAN IP and reading your Page from your browser.
+Direct requests using any other public domain name always require login—preventing an external website from pointing a DNS record at your home LAN IP and reading your Varanda through your browser.
 
 ### Docker gateway NAT ("hidden by gateway")
 
@@ -48,15 +68,19 @@ A common homelab setup exposes Varanda to the internet through **Cloudflare** an
 1. **Internet access (works immediately)**: point a Cloudflare DNS record at Nginx Proxy Manager, and point an NPM Proxy Host at Varanda (`http://<varanda-host>:3000`). Traffic arriving through Cloudflare (or Tailscale Funnel) carries tunnel headers that Varanda always detects—so **visits through Cloudflare always require your password**, no matter what is in your Open Networks list.
 2. **Skip login at home with the same domain**:
    - Configure **split DNS** on your local DNS server (such as Pi-hole, AdGuard Home, or Unbound) so your domain resolves directly to Nginx Proxy Manager's **internal LAN IP** while you are at home (bypassing Cloudflare locally).
-   - In **Settings → Access without login**, check **I use a reverse proxy** and add Nginx Proxy Manager's IP address (give its container a fixed IP if it shares a Docker network with Varanda) under **Trusted proxies**, alongside your home subnet under **Networks without login**.
+   - In **Settings → Access and editing**, check **I use a reverse proxy** and add Nginx Proxy Manager's IP address (give its container a fixed IP if it shares a Docker network with Varanda) under **Trusted proxies**, alongside your home subnet under **Networks without login**.
 
 > [!WARNING]
 > - **Keep port `3000` closed on your router**: only your reverse proxy should ever be reachable from the internet.
-> - **Every proxy inside an Open Network must forward `X-Forwarded-For`**: Nginx Proxy Manager, Caddy and Traefik send it by default. If you write a plain Nginx configuration by hand inside an allowed network without `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`, Varanda sees every visitor's IP as the Nginx machine itself and opens the Page to everyone that Nginx instance serves.
+> - **Every proxy inside an Open Network must forward `X-Forwarded-For`**: Nginx Proxy Manager, Caddy and Traefik send it by default. If you write a plain Nginx configuration by hand inside an allowed network without `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`, Varanda sees everyone as the Nginx machine itself, and everyone that Nginx instance serves gets in without login.
+
+## Showing Varanda inside another site
+
+Browsers refuse to show Varanda in a frame (`<iframe>`) of another site. Without a login to protect it, such a site could lead you to press buttons you do not see.
 
 ## Login rate limiting
 
-To keep internet bots from locking you out at home, Varanda counts failed login attempts separately:
+To keep internet bots from locking you out at home, Varanda counts failed attempts separately, for the login and for the Editing Password:
 
 - **Private networks**: 10 attempts per minute **per device**.
-- **The internet**: 10 attempts per minute **shared across all internet visitors**. If someone is guessing passwords through Cloudflare, internet logins may pause for a minute while existing sessions—and logins from your LAN or Tailscale—continue working normally.
+- **The internet**: 10 attempts per minute **shared by the whole internet**. If someone is guessing passwords through Cloudflare, internet logins may pause for a minute while existing sessions—and logins from your LAN or Tailscale—continue working normally.

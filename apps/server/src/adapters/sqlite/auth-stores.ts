@@ -13,7 +13,14 @@ export function createAdministratorStore(database: AppDatabase): AdministratorSt
       return insert.run().changes === 1;
     },
     async replacePasswordHash(passwordHash) {
-      return database.update(administrator).set({ passwordHash }).run().changes === 1;
+      const values = { passwordHash, editingPasswordHash: null };
+      return database.update(administrator).set(values).run().changes === 1;
+    },
+    async findEditingPasswordHash() {
+      return database.select().from(administrator).get()?.editingPasswordHash ?? undefined;
+    },
+    async replaceEditingPasswordHash(editingPasswordHash) {
+      database.update(administrator).set({ editingPasswordHash }).run();
     },
   };
 }

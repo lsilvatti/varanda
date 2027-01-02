@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { logIn } from "./administrator.ts";
 import { test } from "./test.ts";
 
 const picture = (color: string) => ({
@@ -16,8 +16,7 @@ test("the Administrator gives the installation its own name, logo and favicon", 
   const icon = page.locator('link[rel="icon"]');
   const logo = page.locator("img.varanda-brand-icon");
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
 
@@ -79,8 +78,7 @@ test("the Administrator gives the installation its own name, logo and favicon", 
   await expect(logo).toHaveJSProperty("naturalWidth", 9);
   await expect(logo).toHaveAttribute("src", logoUrl);
 
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByLabel("Installation name").fill("Varanda");

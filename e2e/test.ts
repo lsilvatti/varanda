@@ -1,4 +1,5 @@
 import { test as base, type Page } from "@playwright/test";
+import { editingHeaders } from "./administrator.ts";
 
 const drawing = (color: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="${color}"/></svg>`;
@@ -29,7 +30,7 @@ export async function serveIcons(page: Page, collection: Record<string, string[]
     const imageIds: string[] = [];
     for (const color of collection[request.postDataJSON().name] ?? []) {
       const response = await page.request.post("/api/images", {
-        headers: { "Content-Type": "image/svg+xml" },
+        headers: { "Content-Type": "image/svg+xml", ...(await editingHeaders(page)) },
         data: drawing(color),
       });
       imageIds.push((await response.json()).id);

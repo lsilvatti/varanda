@@ -11,7 +11,7 @@ pnpm dev
 
 Open http://localhost:5173. Vite serves the web app and forwards `/api` to the server on port 3000. Development data is stored in `apps/server/data`.
 
-In development the page opens without a Setup Code or password, so that screens are quick to reach. For that reason this server only answers your own machine. Logging out leads to the login screen, or to what a Visitor sees when `127.0.0.0/8` is an Open Network, and any password logs in again. To work on setup or login itself, run `pnpm dev:login` instead and copy the Setup Code from the server output on the first visit.
+In development the page opens without a Setup Code or password, so that screens are quick to reach. For that reason this server only answers your own machine. Logging out leads to the login screen, and any password logs in again. The gear asks for the Editing Password as usual, and any password unlocks it too. To work on setup or login itself, run `pnpm dev:login` instead and copy the Setup Code from the server output on the first visit.
 
 The bypass lives in `apps/server/src/dev.ts`, an entry point of its own. Keep it out of the environment variables and Settings, so that no installation can be opened by mistake.
 
@@ -59,11 +59,11 @@ Stop it with `docker stop varanda-browser`. See [Testing](testing.md) for end-to
 ## Adding to the server
 
 - **A core module**: declare what it needs in its own `ports.ts`, and add its folder to the `noRestrictedImports` override in `biome.json`. Without that, nothing stops it from importing an adapter. Biome applies `noRestrictedImports` to `.test.ts` files inside that folder too: keep pure rule and schema tests next to the module, and put tests that exercise an adapter or the JMESPath worker under `apps/server/src/adapters/`.
-- **A route**: define its payloads in `packages/contract`, and register it below `requireAdministrator` in `adapters/http/app.ts`. If the Page needs it in order to be seen, Visitors need an answer of their own in `visitor-routes.ts`, without anything private.
-- **A private value on the Page**: empty it in `visitorPageSchema` and in `visitors/visitor-view.ts`, or Visitors receive it. A password or key must also be left out of an Export and an Import, in `configuration/configuration.ts`. For the key and the login of an Integration, `mapSecrets` in the contract reaches all of them.
+- **A route**: define its payloads in `packages/contract`, and register it below `requireAdministrator` in `adapters/http/app.ts`. It then requires login everywhere except on the Open Networks, and the Editing Password everywhere. When the Page needs it in order to be seen, add it to `readablePaths` in `editing-routes.ts`. In tests, `app` takes whoever sends the cookie of `logIn()` as unlocked, and `lockedApp` does not.
+- **A password or key**: it must be left out of an Export and an Import, in `configuration/configuration.ts`. For the key and the login of an Integration, `mapSecrets` in the contract reaches all of them.
 - **A login with a session**: only for a program without a key, because it is code for one kind of Service (see [ADR 0009](adr/0009-integrations-are-data-not-code.md)). Add its name to `sessionLogins` in the contract, how it talks to `adapters/session-logins.ts`, and its help to `integration.passwordHelp` in both languages. Try it with the real program, also with a token that ended and with one signed with other keys, and list what it answers in `refusals` or, when it says the same of other trouble, in `possibleRefusals`.
 - **Anything in the Configuration**: Exports made before must still be accepted, and those made after must be refused by older versions.
-  1. Raise `exportFormat` in `packages/contract` (currently `9`), once for each release.
+  1. Raise `exportFormat` in `packages/contract` (currently `10`), once for each release.
   2. In `parseExport` (`upgradeExport`), accept the older formats and fill in what they lack, before validating the file.
   3. Add an `export-format-<n>.json` next to `configuration-routes.test.ts`, and keep the older ones, unchanged, in the test.
 - **Anything in an Integration definition**: it travels in Integration Files too. Raise `integrationFormat` (currently `1`), accept the older ones in `parseIntegrationFile`, and add an `integration-file-format-<n>.json` next to `integration-file-routes.test.ts`, keeping the older ones in the test.

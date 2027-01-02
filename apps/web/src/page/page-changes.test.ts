@@ -53,7 +53,7 @@ test("a part of the Header is changed and moved without affecting the others", (
   const shown = withHeaderPartChanged(empty, "clock", { isShown: true });
   const moved = withHeaderPartMoved(shown, "clock", 0);
 
-  expect(kinds(moved)).toEqual(["clock", "brand", "shortcuts", "search", "weather", "menu"]);
+  expect(kinds(moved)).toEqual(["clock", "brand", "shortcuts", "search", "weather"]);
   expect(moved.header.parts[0]?.isShown).toBe(true);
   expect(moved.header.parts.slice(1)).toEqual(
     empty.header.parts.filter(({ kind }) => kind !== "clock"),
@@ -61,7 +61,7 @@ test("a part of the Header is changed and moved without affecting the others", (
 });
 
 test("a part of the Header does not move past its ends", () => {
-  expect(withHeaderPartMoved(empty, "menu", 5)).toBe(empty);
+  expect(withHeaderPartMoved(empty, "weather", 5)).toBe(empty);
   expect(withHeaderPartMoved(empty, "brand", -1)).toBe(empty);
   expect(withHeaderPartMoved(empty, "brand", 0)).toBe(empty);
 });

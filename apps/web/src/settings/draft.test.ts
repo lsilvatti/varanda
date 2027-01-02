@@ -38,6 +38,7 @@ const settings: Settings = {
   temperatureUnit: "celsius",
   sizeUnit: "automatic",
   statusShownAs: "text",
+  hidesEditingButton: false,
   openNetworks: ["192.168.1.0/24"],
   trustedProxies: [],
   customJavaScript: [],

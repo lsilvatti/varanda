@@ -15,6 +15,30 @@
     "password": "Senha",
     "submit": "Entrar"
   },
+  "editing": {
+    "password": "Senha de edição",
+    "help": "É a senha do login, a não ser que você tenha escolhido outra para editar. A edição fica liberada até fechar esta página.",
+    "unlockTitle": "Liberar edição",
+    "unlock": "Liberar",
+    "heading": "Edição",
+    "isOfLogin": "Editar e abrir estas configurações pede a mesma senha do login.",
+    "isOwn": "Editar e abrir estas configurações pede uma senha própria.",
+    "change": "Trocar senha de edição",
+    "changed": "Senha de edição trocada.",
+    "changeHelp": "A troca vale na hora e bloqueia a edição nos outros navegadores.",
+    "current": "Senha de edição atual",
+    "currentHelp": "Por enquanto é a senha do login.",
+    "useLogin": "Voltar a usar a senha do login",
+    "new": "Nova senha de edição",
+    "repeat": "Repita a nova senha",
+    "different": "As duas senhas são diferentes.",
+    "hidesButton": "Ocultar o botão de edição",
+    "hidesButtonHelp": "A engrenagem no canto só aparece com o mouse em cima dela, ou quando o teclado chega nela. Em telas de toque ela continua à vista.",
+    "loginHeading": "Login",
+    "endLogin": "Encerrar o login neste navegador",
+    "endLoginHelp": "Sair pelo menu só bloqueia a edição. Isto também passa a pedir a senha para ver a página.",
+    "endLoginUnsaved": "Salve ou descarte as mudanças primeiro."
+  },
   "page": {
     "deleted": "Excluído: {{name}}",
     "moved": "{{name}} agora está na posição {{place}}.",
@@ -58,14 +82,12 @@
       "shortcuts": "Atalhos",
       "search": "Busca",
       "clock": "Relógio e data",
-      "weather": "Tempo",
-      "menu": "Menu"
+      "weather": "Tempo"
     },
     "editPart": "Editar {{name}}",
     "allParts": "Voltar ao cabeçalho",
     "isShown": "Mostrar na página",
     "orderHelp": "Arraste uma peça pelos pontos, ou selecione os pontos e use as setas do teclado. Os dois botões de seta de cada peça também a movem.",
-    "menuHelp": "O menu não pode ser escondido, porque é ele que leva até aqui e às configurações.",
     "brandHelp": "Troque o logo e o nome em <settings>Configurações</settings>.",
     "noShortcutServices": "Ainda não há serviços nesta página.",
     "shortcutsHelp": "Os serviços escolhidos aqui continuam também nos seus grupos.",
@@ -599,16 +621,16 @@
     "replaceImage": "Trocar imagem"
   },
   "networks": {
-    "title": "Acesso sem login",
-    "help": "Quem está nestas redes vê a página sem a senha. Mudar qualquer coisa sempre pede a senha, e tudo o que vem da internet também.",
+    "title": "Acesso e edição",
+    "help": "Destas redes a Varanda abre sem login, e quem está nelas vê a página inteira, inclusive os endereços dos seus servidores. Editar e abrir estas configurações pede a senha de edição também ali. O que vem da internet sempre pede login.",
     "seenAt": "A Varanda vê você em {{address}}.",
     "verdicts": {
-      "open": "Daqui a página abre sem login.",
-      "not-listed": "Daqui a página pede login, porque a rede não está na lista.",
-      "unknown-proxy": "Daqui a página pede login, porque você passou por um proxy que não está na lista.",
-      "from-internet": "Daqui a página pede login, porque você veio pela internet.",
-      "hidden-by-gateway": "Daqui a página pede login: este é o endereço do gateway, que esconde quem está atrás dele.",
-      "unknown-name": "Daqui a página pede login, por causa do nome na barra de endereço. Use o endereço IP ou um nome que termine em .local, .lan ou .home.arpa."
+      "open": "Daqui a Varanda abre sem login.",
+      "not-listed": "Daqui a Varanda pede login, porque a rede não está na lista.",
+      "unknown-proxy": "Daqui a Varanda pede login, porque você passou por um proxy que não está na lista.",
+      "from-internet": "Daqui a Varanda pede login, porque você veio pela internet.",
+      "hidden-by-gateway": "Daqui a Varanda pede login: este é o endereço do gateway, que esconde quem está atrás dele.",
+      "unknown-name": "Daqui a Varanda pede login, por causa do nome na barra de endereço. Use o endereço IP ou um nome que termine em .local, .lan ou .home.arpa."
     },
     "add": "Liberar {{suggestion}}",
     "addProxy": "Confiar no proxy {{suggestion}}",
@@ -619,7 +641,7 @@
     "appliesOnceSaved": "Vale ao salvar",
     "usesProxy": "Uso um proxy reverso",
     "proxies": "Proxies confiáveis",
-    "proxiesHelp": "Só é preciso quando um proxy, como o Nginx, também abre a página: adicione o endereço dele. Um proxy dentro de uma rede liberada precisa dizer em nome de quem pede, ou abre a página para todos que ele atende.",
+    "proxiesHelp": "Só é preciso quando você também abre a Varanda por um proxy, como o Nginx: adicione o endereço dele. Um proxy dentro de uma rede liberada precisa dizer em nome de quem pede, ou todos que ele atende entram sem login.",
     "newNetwork": "Nova rede",
     "addNetwork": "Adicionar rede",
     "newProxy": "Novo proxy",
@@ -1069,7 +1091,7 @@
     "withoutKey": "Será preciso digitar de novo a chave ou o login da integração de: {{services}}.",
     "javaScript": "Este arquivo tem JavaScript, que roda com o seu login. Importe só se confiar na origem dele.",
     "takesNetworks": "Usar as redes do arquivo",
-    "networksHelp": "Desmarcado, o acesso sem login fica como está agora.",
+    "networksHelp": "Essas redes veem e mudam tudo sem login. Desmarcado, o acesso sem login fica como está agora.",
     "exportCurrent": "Exportar a configuração atual antes",
     "exported": "Configuração atual exportada.",
     "replace": "Substituir tudo"
@@ -1080,6 +1102,7 @@
   },
   "errors": {
     "already-set-up": "Esta instalação já foi configurada. Recarregue a página para entrar.",
+    "editing-locked": "A edição está bloqueada. Digite a senha de edição e tente de novo.",
     "export-not-accepted": "Este arquivo não é uma exportação completa da Varanda, ou foi danificado. Nada foi alterado.",
     "export-too-new": "Este arquivo é de uma versão mais nova da Varanda. Atualize esta primeiro. Nada foi alterado.",
     "icons-unreachable": "Não foi possível acessar a coleção de ícones. Verifique se o servidor tem acesso à internet, ou use uma imagem sua.",

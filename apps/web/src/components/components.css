@@ -556,6 +556,11 @@
     @container (width >= 35rem) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+    @container (width >= 48rem) {
+      &[data-count="4"] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
     /* The least that leaves four cards of a Theme room for their buttons, with some to spare. */
     @container (width >= 57rem) {
       &[data-count="3"] {

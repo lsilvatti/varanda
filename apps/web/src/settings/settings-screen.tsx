@@ -72,6 +72,7 @@ import {
   waitingSections,
   withoutTheme,
 } from "./draft.ts";
+import { EditingFields } from "./editing-fields.tsx";
 import { ExportPanel } from "./export-panel.tsx";
 import { ImageField, useImageUrl } from "./image-field.tsx";
 import { IntegrationFields, servicesUsingIntegrations } from "./integration-fields.tsx";
@@ -608,7 +609,13 @@ function SettingsForm({ settings, appearance }: FormProps) {
               draft={draft}
               saved={saved}
               onChange={update}
-            />
+            >
+              <EditingFields
+                hidesButton={draft.hidesEditingButton}
+                onHidesButtonChange={(hidesEditingButton) => update({ hidesEditingButton })}
+                hasUnsavedChanges={isChanged}
+              />
+            </NetworkFields>
             <Panel {...attributesOf("theme")} description={t("theme.description")} data-wide="true">
               {failureIn("theme")}
               <ThemeFields

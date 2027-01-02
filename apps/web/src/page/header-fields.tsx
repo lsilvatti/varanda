@@ -70,7 +70,6 @@ export function HeaderFields(props: HeaderProps) {
                 label={name}
                 className="flex-1"
                 checked={isShown}
-                disabled={kind === "menu"}
                 onChange={({ target: { checked } }) => {
                   onChangePart(kind, { isShown: checked }, "isShown");
                   // It shows nothing until there is a city.
@@ -95,7 +94,6 @@ export function HeaderFields(props: HeaderProps) {
         })}
       </ItemList>
       <HelpText id={helpId}>{t("header.orderHelp")}</HelpText>
-      <HelpText>{t("header.menuHelp")}</HelpText>
       <div>
         <CheckboxField
           label={t("header.staysAtTop")}
@@ -182,13 +180,11 @@ export function HeaderPartFields(props: PartProps) {
         <Icon name="back" />
         {t("header.allParts")}
       </Button>
-      {kind !== "menu" && (
-        <CheckboxField
-          label={t("header.isShown")}
-          checked={isShown}
-          onChange={(event) => onChange({ isShown: event.target.checked }, "isShown")}
-        />
-      )}
+      <CheckboxField
+        label={t("header.isShown")}
+        checked={isShown}
+        onChange={(event) => onChange({ isShown: event.target.checked }, "isShown")}
+      />
       {kind === "brand" && (
         <HelpText>
           <Trans

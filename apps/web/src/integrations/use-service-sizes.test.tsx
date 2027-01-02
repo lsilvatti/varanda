@@ -1,11 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
-import type { Access, IntegrationReport } from "@varanda/contract";
+import type { IntegrationReport } from "@varanda/contract";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { newService } from "../page/page-changes.ts";
 import { createQueryClient } from "../query-client.ts";
 import { integrationReportQueryKey } from "./use-integration-report.ts";
+import { integrationsQueryKey } from "./use-integrations.ts";
 import { useServiceSizes } from "./use-service-sizes.ts";
 
 beforeEach(() => {
@@ -37,10 +38,12 @@ const reportWith = (titles: string[] | null): IntegrationReport => ({
   failure: null,
 });
 
-/** As a Visitor, whose Page already says that this Banner follows its list. */
-function open(shown = service, state: Access["state"] = "visitor") {
+/** With an Integration known to have a list, which its Banner follows. */
+function open(shown = service) {
   const client = createQueryClient();
-  client.setQueryData(["access"], { state });
+  client.setQueryData(integrationsQueryKey, {
+    integrations: [{ id: "sonarr", definition: { figures: [], list: {} } }],
+  });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );

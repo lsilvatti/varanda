@@ -15,6 +15,30 @@
     "password": "Password",
     "submit": "Log in"
   },
+  "editing": {
+    "password": "Editing password",
+    "help": "It is the password of the login, unless you chose another one for editing. Editing stays unlocked until this page is closed.",
+    "unlockTitle": "Unlock editing",
+    "unlock": "Unlock",
+    "heading": "Editing",
+    "isOfLogin": "Editing and these Settings ask for the same password as the login.",
+    "isOwn": "Editing and these Settings ask for a password of their own.",
+    "change": "Change editing password",
+    "changed": "Editing password changed.",
+    "changeHelp": "Changes at once, and locks editing in every other browser.",
+    "current": "Current editing password",
+    "currentHelp": "For now it is the password of the login.",
+    "useLogin": "Use the password of the login again",
+    "new": "New editing password",
+    "repeat": "Repeat the new password",
+    "different": "The two passwords are different.",
+    "hidesButton": "Hide the editing button",
+    "hidesButtonHelp": "The gear in the corner appears only when the pointer is over it, or when the keyboard reaches it. On touch screens it stays in sight.",
+    "loginHeading": "Login",
+    "endLogin": "End the login in this browser",
+    "endLoginHelp": "Logging out in the menu only locks editing. This also asks for the password to see the page.",
+    "endLoginUnsaved": "Save or discard the changes first."
+  },
   "page": {
     "deleted": "Deleted {{name}}",
     "moved": "{{name}} is now at position {{place}}.",
@@ -58,14 +82,12 @@
       "shortcuts": "Shortcuts",
       "search": "Search",
       "clock": "Clock and date",
-      "weather": "Weather",
-      "menu": "Menu"
+      "weather": "Weather"
     },
     "editPart": "Edit {{name}}",
     "allParts": "All Header parts",
     "isShown": "Show on the page",
     "orderHelp": "Drag a part by its dots, or select the dots and use the arrow keys. The two arrow buttons of each part move it too.",
-    "menuHelp": "The menu cannot be hidden, because it leads back here and to the Settings.",
     "brandHelp": "Change the logo and the name in <settings>Settings</settings>.",
     "noShortcutServices": "There are no Services on this page yet.",
     "shortcutsHelp": "The Services chosen here also stay in their Groups.",
@@ -599,16 +621,16 @@
     "replaceImage": "Replace image"
   },
   "networks": {
-    "title": "Access without login",
-    "help": "People on these networks see the page without the password. Changing anything always requires it, and so does everything that comes from the internet.",
+    "title": "Access and editing",
+    "help": "From these networks Varanda opens without login, and everyone there sees the whole page, including the addresses of your servers. Editing and these Settings ask for the Editing Password there too. Whatever comes from the internet always requires login.",
     "seenAt": "Varanda sees you at {{address}}.",
     "verdicts": {
-      "open": "From here the page opens without login.",
-      "not-listed": "From here the page requires login, because the network is not on the list.",
-      "unknown-proxy": "From here the page requires login, because you came through a proxy that is not on the list.",
-      "from-internet": "From here the page requires login, because you came through the internet.",
-      "hidden-by-gateway": "From here the page requires login: this is the address of the gateway, which hides who is behind it.",
-      "unknown-name": "From here the page requires login, because of the name in the address bar. Use the IP address or a name that ends in .local, .lan or .home.arpa."
+      "open": "From here Varanda opens without login.",
+      "not-listed": "From here Varanda requires login, because the network is not on the list.",
+      "unknown-proxy": "From here Varanda requires login, because you came through a proxy that is not on the list.",
+      "from-internet": "From here Varanda requires login, because you came through the internet.",
+      "hidden-by-gateway": "From here Varanda requires login: this is the address of the gateway, which hides who is behind it.",
+      "unknown-name": "From here Varanda requires login, because of the name in the address bar. Use the IP address or a name that ends in .local, .lan or .home.arpa."
     },
     "add": "Allow {{suggestion}}",
     "addProxy": "Trust the proxy {{suggestion}}",
@@ -619,7 +641,7 @@
     "appliesOnceSaved": "Applies once saved",
     "usesProxy": "I use a reverse proxy",
     "proxies": "Trusted proxies",
-    "proxiesHelp": "Needed only when a proxy, such as Nginx, opens the page too: add its address. A proxy inside an allowed network must say on whose behalf it asks, or it opens the page to everyone it serves.",
+    "proxiesHelp": "Needed only when you also open Varanda through a proxy, such as Nginx: add its address. A proxy inside an allowed network must say on whose behalf it asks, or everyone it serves gets in without login.",
     "newNetwork": "New network",
     "addNetwork": "Add network",
     "newProxy": "New proxy",
@@ -1069,7 +1091,7 @@
     "withoutKey": "The Integration key or login has to be typed again for: {{services}}.",
     "javaScript": "This file has JavaScript that runs while you are logged in. Import it only if you trust where it came from.",
     "takesNetworks": "Use the networks in the file",
-    "networksHelp": "Unchecked, access without login stays as it is now.",
+    "networksHelp": "These networks see and change everything without login. Unchecked, access without login stays as it is now.",
     "exportCurrent": "Export current configuration first",
     "exported": "Current configuration exported.",
     "replace": "Replace everything"
@@ -1080,6 +1102,7 @@
   },
   "errors": {
     "already-set-up": "This installation is already set up. Reload the page to log in.",
+    "editing-locked": "Editing is locked. Enter the editing password and try again.",
     "export-not-accepted": "This file is not a complete Varanda export, or it was damaged. Nothing was changed.",
     "export-too-new": "This file comes from a newer version of Varanda. Update this one first. Nothing was changed.",
     "icons-unreachable": "The collection of icons could not be reached. Check that the server has internet access, or use your own image.",

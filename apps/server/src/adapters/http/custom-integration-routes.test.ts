@@ -383,15 +383,12 @@ test("a pasted answer may have the 10 MB of a real one, and no more", async () =
 
 test("everything about custom Integrations is closed to people who are not logged in", async () => {
   const { id } = await create();
-  const { body: page } = await send("get", "/settings");
-  await send("put", "/settings", { ...page, openNetworks: ["127.0.0.0/8"] }).expect(200);
-  const visitor = request(context.app);
+  const stranger = request(context.app);
 
-  await visitor.get("/api/page").expect(200);
-  await visitor.post("/api/integrations").send(definition).expect(401);
-  await visitor.put(`/api/integrations/${id}`).send(definition).expect(401);
-  await visitor.post(`/api/integrations/${id}/duplicate`).send({}).expect(401);
-  await visitor.delete(`/api/integrations/${id}`).expect(401);
-  await visitor.post("/api/integration-draft-tests").send(liveTest).expect(401);
-  await visitor.post("/api/integration-example-tests").send({ answers: {} }).expect(401);
+  await stranger.post("/api/integrations").send(definition).expect(401);
+  await stranger.put(`/api/integrations/${id}`).send(definition).expect(401);
+  await stranger.post(`/api/integrations/${id}/duplicate`).send({}).expect(401);
+  await stranger.delete(`/api/integrations/${id}`).expect(401);
+  await stranger.post("/api/integration-draft-tests").send(liveTest).expect(401);
+  await stranger.post("/api/integration-example-tests").send({ answers: {} }).expect(401);
 });

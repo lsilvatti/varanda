@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type Appearance, appearanceSchema, defaultIdentity } from "@varanda/contract";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
-import { useIsVisitor } from "../access.ts";
 import { fetchAppearance } from "../api.ts";
 import { acceptsCustomCss, applyCustomCss } from "../custom-code/custom-css.ts";
+import { useIsUnlocked } from "../editing.ts";
 import { recall, remember } from "../storage.ts";
 import { applyIdentity } from "./apply-identity.ts";
 import { applyTheme } from "./apply-theme.ts";
@@ -55,9 +55,9 @@ export function useMinute() {
 /** Keeps the document in the current look, also when the time of day changes the Theme. */
 export function useAppliedAppearance() {
   const { pathname, state } = useLocation();
-  // As the Page screen decides it. A Visitor may still have the editor in the history.
-  const isVisitor = useIsVisitor();
-  const isEditing = pathname === "/" && Boolean(state?.isEditing) && !isVisitor;
+  // As the Page screen decides it.
+  const isUnlocked = useIsUnlocked();
+  const isEditing = pathname === "/" && Boolean(state?.isEditing) && isUnlocked;
   const { data: appearance } = useAppearance();
   const now = useMinute();
   const isOpen = useRef(false);

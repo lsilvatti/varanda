@@ -46,6 +46,8 @@
     --varanda-panel-radius: 1.25rem;
     --varanda-control-height: 2.75rem;
     --varanda-control-radius: 0.75rem;
+    /* Kept free for the button of the menu, in the corner of the window. */
+    --varanda-menu-room: 4.5rem;
 
     --varanda-motion-quick: 100ms;
     --varanda-motion-normal: 200ms;
@@ -80,6 +82,8 @@
     scrollbar-color: var(--varanda-control) transparent;
     /* Room for the top, so that what receives the focus does not end up behind it. */
     scroll-padding-top: calc(var(--varanda-bar-height) * 2 + 5rem);
+    /* And for the strip with the menu button. */
+    scroll-padding-bottom: 5rem;
   }
 
   h1,
@@ -93,7 +97,8 @@
 
   /* A layer of its own instead of a fixed background, which phones do not support well. */
   body::before,
-  .varanda-header-backdrop::before {
+  .varanda-header-backdrop::before,
+  .varanda-menu-backdrop::before {
     content: "";
     position: fixed;
     /* Reaches past the edges, which a blur would otherwise make transparent. */

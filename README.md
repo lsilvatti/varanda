@@ -9,7 +9,7 @@ _Varanda_ is Portuguese for _porch_: a calm, welcoming place at the entrance of 
 ## Why Varanda
 
 - **Configured 100% in the browser**: edit your page right where you view it. Drag and resize sections on a 12-column grid, see every color and layout change live, and undo or redo any step (`Ctrl+Z`).
-- **Private by default, effortless at home**: locked behind your password everywhere on the internet, while opening automatically in read-only mode on the home Wi-Fi or Tailscale networks you allow (**Open Networks**).
+- **Private by default, effortless at home**: locked behind your password everywhere on the internet, while needing no login to see it on the home Wi-Fi or Tailscale networks you choose (**Open Networks**). Editing always asks for a password.
 - **Live figures without third-party plugins**: comes with **16 ready-made Service Integrations** and a built-in visual Integration editor so you can pull numbers and lists from any JSON API safely—without running arbitrary plugin code or giving Varanda access to your Docker socket.
 - **Works offline & backs up in one file**: runs in a single container (`amd64` and `arm64`). Chosen icons and wallpapers live inside your installation, and one portable **Export** file backs up everything.
 
@@ -64,7 +64,7 @@ Open `http://localhost:3000` in your browser. On your first visit, Varanda asks 
 docker compose logs varanda
 ```
 
-From there, open **Menu → Edit page** to build your homepage, or **Menu → Settings** to configure themes, integrations, networks and backups.
+From there, press the gear in the corner, type the password, and open **Menu → Edit page** to build your homepage, or **Menu → Settings** to configure themes, integrations, networks and backups.
 
 ---
 
@@ -80,7 +80,7 @@ Complete guides for installing, configuring and personalizing Varanda live in [`
 - **[Creating & Sharing Custom Integrations](docs/wiki/custom-integrations.md)**
 - **[Monitoring Servers with Glances](docs/wiki/servers.md)**
 - **[Header, Weather, Identity, Themes & Surfaces](docs/wiki/header-and-themes.md)**
-- **[Access Without Login (Open Networks) & Reverse Proxies](docs/wiki/access-and-proxies.md)**
+- **[Access, Editing Password & Reverse Proxies](docs/wiki/access-and-proxies.md)**
 - **[Backups, Export & Import](docs/wiki/backups.md)**
 - **[Custom CSS & JavaScript Reference](docs/wiki/customization.md)**
 

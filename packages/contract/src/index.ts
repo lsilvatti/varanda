@@ -7,7 +7,6 @@ import {
   serviceIntegrationSchema,
   storedIntegrationSchema,
   usualIntegrationIntervalInSeconds,
-  visitorIntegrationSchema,
 } from "./integrations.ts";
 import { serviceSizes } from "./service-size.ts";
 
@@ -22,10 +21,13 @@ export const newPasswordSchema = z.string().min(minimumPasswordLength).max(128);
 
 export const accessSchema = z.object({
   /**
-   * "needs-setup" until the Administrator password has been created. Without a login, someone is a
-   * "visitor" on an Open Network, and only "logged-out" anywhere else.
+   * "needs-setup" until the Administrator password has been created. Then whoever logged in is the
+   * "administrator", and so is everyone on an Open Network. Anyone else is "logged-out". Changing
+   * anything asks for the Editing Password besides.
    */
-  state: z.enum(["needs-setup", "logged-out", "visitor", "administrator"]),
+  state: z.enum(["needs-setup", "logged-out", "administrator"]),
+  /** Not on an Open Network, where nobody needs the login. */
+  canLogOut: z.boolean(),
 });
 
 export const setupRequestSchema = z.object({
@@ -35,6 +37,25 @@ export const setupRequestSchema = z.object({
 
 export const loginRequestSchema = z.object({
   password: z.string().min(1).max(128),
+});
+
+/** Carries the token that shows that the Editing Password was given. */
+export const editingHeader = "x-varanda-editing";
+
+export const editingRequestSchema = loginRequestSchema;
+
+export const editingTokenSchema = z.object({ token: z.string() });
+
+export const editingStateSchema = z.object({
+  /** False while the Editing Password is the one of the login. */
+  hasOwnPassword: z.boolean(),
+});
+
+export const editingPasswordRequestSchema = z.object({
+  /** The Editing Password until now, which is that of the login until there is another. */
+  currentPassword: loginRequestSchema.shape.password,
+  /** Null to use the one of the login again. */
+  newPassword: newPasswordSchema.nullable(),
 });
 
 const idSchema = z.uuid();
@@ -129,14 +150,7 @@ export const groupSchema = z.object({
   services: z.array(serviceSchema),
 });
 
-export const headerPartKinds = [
-  "brand",
-  "shortcuts",
-  "search",
-  "clock",
-  "weather",
-  "menu",
-] as const;
+export const headerPartKinds = ["brand", "shortcuts", "search", "clock", "weather"] as const;
 
 const latitudeSchema = z.number().min(-90).max(90);
 const longitudeSchema = z.number().min(-180).max(180);
@@ -173,12 +187,7 @@ export const headerSchema = z.object({
     showsCityName: z.boolean(),
   }),
   /** All of them, in the order they are shown. Those that are hidden keep their place and look. */
-  parts: z
-    .array(headerPartSchema)
-    .length(headerPartKinds.length)
-    .refine(areOfDifferentKinds)
-    // Nothing else leads to the editor and the Settings.
-    .refine((parts) => parts.some(({ kind, isShown }) => kind === "menu" && isShown)),
+  parts: z.array(headerPartSchema).length(headerPartKinds.length).refine(areOfDifferentKinds),
 });
 
 /** How much of a large screen Varanda takes. */
@@ -313,52 +322,6 @@ export const defaultHeader: Header = {
   })),
 };
 
-/**
- * The Page as a Visitor receives it, with nothing in place of what stays private. Whatever is private in a new field of the Page must be emptied here too.
- */
-export const visitorPageSchema = z.object({
-  width: pageWidthSchema,
-  header: headerSchema,
-  blocks: z.array(
-    z.discriminatedUnion("kind", [
-      groupSchema.extend({
-        services: z.array(
-          serviceSchema
-            .extend({
-              checkAddress: z.null(),
-              acceptsInvalidCertificate: z.literal(false),
-              integration: visitorIntegrationSchema.nullable(),
-            })
-            // Decided by the server, as a Visitor does not receive what it depends on. Only a Banner
-            // that follows its list is left without one.
-            .refine(({ shownAs, size, integration }) =>
-              shownAs === "tile" ? size === null : size !== null || integration !== null,
-            ),
-        ),
-      }),
-      serverSchema.extend({
-        address: z.literal(""),
-        username: z.literal(""),
-        password: z.object({ kind: z.literal("none") }),
-        acceptsInvalidCertificate: z.literal(false),
-        // Only those that are shown, so that nothing tells which others there are.
-        figureChoices: z
-          .array(
-            figureChoiceSchema.refine(
-              // The name of a disk or an adapter is already applied to the figures they receive.
-              ({ kind, isShown, label }) =>
-                isShown && ((kind !== "disks" && kind !== "adapters") || label === ""),
-            ),
-          )
-          .refine(areOfDifferentKinds),
-        // Already applied too.
-        disks: z.tuple([]),
-        adapters: z.tuple([]),
-      }),
-    ]),
-  ),
-});
-
 /** The Page as it was when editing began tells whether it changed elsewhere in the meantime. */
 export const pageRequestSchema = z.object({ before: pageSchema, after: pageSchema });
 
@@ -377,11 +340,10 @@ export const statusesSchema = z.object({
 
 const usageSchema = z.number().min(0);
 const temperatureSchema = z.number().nullable();
-/** In bytes. Null for a Visitor when the Administrator hides it. */
-const speedSchema = z.number().min(0).nullable();
+/** In bytes. */
+const speedSchema = z.number().min(0);
 
-/** Null for a Visitor when the Administrator hides it. */
-const amountSchema = z.object({ usedBytes: z.number(), totalBytes: z.number() }).nullable();
+const amountSchema = z.object({ usedBytes: z.number(), totalBytes: z.number() });
 
 /** Of one server, now. What it does not say is null or missing. */
 export const figuresSchema = z.object({
@@ -586,7 +548,9 @@ export const settingsSchema = z.object({
   sizeUnit: z.enum(sizeUnits),
   /** On every Service of the Page. */
   statusShownAs: z.enum(statusStyles),
-  /** From where Visitors see the Page without logging in. */
+  /** Whether the button that leads to editing is out of sight until the pointer is over it. */
+  hidesEditingButton: z.boolean(),
+  /** From where nobody needs to log in. Editing asks for its password there too. */
   openNetworks: networksSchema,
   /** Those that may tell on behalf of whom they ask. Anyone else who does so has to log in. */
   trustedProxies: networksSchema,
@@ -722,7 +686,7 @@ export const iconRequestSchema = z.object({ name: z.string().min(1).max(200) });
 export const storedIconSchema = z.object({ imageIds: z.array(idSchema).min(1).max(2) });
 
 /** Raise it whenever the Configuration changes. See docs/dev/development.md. */
-export const exportFormat = 9;
+export const exportFormat = 10;
 export const maximumExportBytes = 200 * 1024 * 1024;
 
 /** The whole Configuration in one file, without any password or key. */
@@ -785,7 +749,32 @@ function upgradeExport(file: unknown, format: number | undefined): unknown {
   // Format 7 added the Integrations of the Administrator.
   const owned = format < 7 ? { ...loggedIn, integrations: [] } : loggedIn;
   const networked = format < 8 ? withoutAdapters(owned) : owned;
-  return { ...withoutDots(withoutSizes(networked)), format: exportFormat };
+  const sized = format < 9 ? withoutDots(withoutSizes(networked)) : networked;
+  return { ...withEditingButton(withoutOpenNetworks(sized)), format: exportFormat };
+}
+
+/** Format 10 took the menu out of the Header. The button in its place is in sight at first. */
+function withEditingButton(file: Record<string, unknown>) {
+  const { page, settings } = file;
+  if (!isRecord(page) || !isRecord(page.header) || !isRecord(settings)) return file;
+  const { header } = page;
+  const parts = Array.isArray(header.parts)
+    ? header.parts.filter((part) => !isRecord(part) || part.kind !== "menu")
+    : header.parts;
+  return {
+    ...file,
+    page: { ...page, header: { ...header, parts } },
+    settings: { ...settings, hidesEditingButton: false },
+  };
+}
+
+/**
+ * Until format 10 an Open Network could only look, without seeing what is private. Now it spares the
+ * whole login, so a file from before opens none.
+ */
+function withoutOpenNetworks(file: Record<string, unknown>) {
+  const settings = isRecord(file.settings) ? file.settings : null;
+  return settings ? { ...file, settings: { ...settings, openNetworks: [] } } : file;
 }
 
 /** Format 9 also added how the Status is shown, which was in words until then. */
@@ -1013,6 +1002,7 @@ export const visitSchema = z.object({
 export const errorResponseSchema = z.object({
   error: z.enum([
     "already-set-up",
+    "editing-locked",
     "export-not-accepted",
     "export-too-new",
     "icons-unreachable",
@@ -1044,10 +1034,12 @@ export const errorResponseSchema = z.object({
 });
 
 export type Visit = z.infer<typeof visitSchema>;
-export type VisitorPage = z.infer<typeof visitorPageSchema>;
 export type Access = z.infer<typeof accessSchema>;
 export type SetupRequest = z.infer<typeof setupRequestSchema>;
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
+export type EditingToken = z.infer<typeof editingTokenSchema>;
+export type EditingState = z.infer<typeof editingStateSchema>;
+export type EditingPasswordRequest = z.infer<typeof editingPasswordRequestSchema>;
 export type Icon = z.infer<typeof iconSchema>;
 export type IconSearch = z.infer<typeof iconSearchSchema>;
 export type Service = z.infer<typeof serviceSchema>;

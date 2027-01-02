@@ -253,6 +253,20 @@
       "when": 1798838795034,
       "tag": "0035_status_dot",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1798861302610,
+      "tag": "0036_editing_password",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1798861526841,
+      "tag": "0037_close_open_networks",
+      "breakpoints": true
     }
   ]
 }

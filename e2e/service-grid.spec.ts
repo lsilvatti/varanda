@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { editingHeaders, logIn } from "./administrator.ts";
 import { test } from "./test.ts";
 
 const row = (title: string) => ({ title, detail: "downloading", progressPercent: 30 });
@@ -64,8 +64,7 @@ async function withServices(
 ) {
   await page.route(/\/api\/services\/[^/]+\/figures/, (route) => route.fulfill({ json: report }));
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
   const before = await readPage(page);
   const group = {
@@ -81,7 +80,10 @@ async function withServices(
     ...values,
   };
   const after = { ...before, width: "full", blocks: [group, ...before.blocks] };
-  const saved = await page.request.put("/api/page", { data: { before, after } });
+  const saved = await page.request.put("/api/page", {
+    headers: await editingHeaders(page),
+    data: { before, after },
+  });
   expect(saved.ok()).toBe(true);
   try {
     await page.reload();
@@ -90,6 +92,7 @@ async function withServices(
   } finally {
     const current = await readPage(page);
     const restored = await page.request.put("/api/page", {
+      headers: await editingHeaders(page),
       data: { before: current, after: before },
     });
     expect(restored.ok()).toBe(true);
@@ -392,7 +395,10 @@ test("the Status as a dot is by the icon of a Tile, and across from it on a Bann
       expect(await problems(page)).toEqual([]);
     } finally {
       const settings = await (await page.request.get("/api/settings")).json();
-      await page.request.put("/api/settings", { data: { ...settings, statusShownAs: "text" } });
+      await page.request.put("/api/settings", {
+        headers: await editingHeaders(page),
+        data: { ...settings, statusShownAs: "text" },
+      });
     }
   });
 });

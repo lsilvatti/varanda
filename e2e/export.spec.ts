@@ -1,6 +1,6 @@
 import { text } from "node:stream/consumers";
 import { expect } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { logIn } from "./administrator.ts";
 import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
 
@@ -8,8 +8,7 @@ test("an Export brings everything back, and may leave the networks as they are",
   page,
 }) => {
   await page.goto("/settings");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await openSection(page, "Export and Import");
   const choose = async (name: string, content: string) => {
     const chooser = page.waitForEvent("filechooser");

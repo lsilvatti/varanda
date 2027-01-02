@@ -2,9 +2,9 @@ import { defaultHeader, groupsOf, type Page } from "@varanda/contract";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
-import { useIsVisitor } from "../access.ts";
 import { Actions, Button, Panel, Plate } from "../components/index.ts";
 import { CustomJavaScript } from "../custom-code/custom-javascript.tsx";
+import { askToUnlock, useIsUnlocked } from "../editing.ts";
 import { useIntegrations } from "../integrations/use-integrations.ts";
 import { useServiceSizes } from "../integrations/use-service-sizes.ts";
 import { useSettings } from "../settings/use-settings.ts";
@@ -22,10 +22,10 @@ export function PageScreen() {
   // In the history, so that the browser's back button leaves the editor and the menu can open it.
   const { isEditing = false, adding } = useLocation().state ?? {};
   const page = usePage().data;
-  const isVisitor = useIsVisitor();
+  const isUnlocked = useIsUnlocked();
 
-  // It stays in the history when a session ends.
-  if (isEditing && page && !isVisitor) return <EditorScreen page={page} adding={adding} />;
+  // It stays in the history when editing is locked again.
+  if (isEditing && page && isUnlocked) return <EditorScreen page={page} adding={adding} />;
   return <SearchablePage page={page} />;
 }
 
@@ -103,11 +103,13 @@ function SearchablePage({ page }: { page: Page | undefined }) {
 function Invitation({ page }: { page: Page }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const isVisitor = useIsVisitor();
-  if (isVisitor) return <Panel>{t("page.empty")}</Panel>;
 
-  const add = (adding: FirstStep) =>
-    navigate("/", { state: { isEditing: true, adding }, viewTransition: true });
+  const isUnlocked = useIsUnlocked();
+  function add(adding: FirstStep) {
+    const open = () => navigate("/", { state: { isEditing: true, adding }, viewTransition: true });
+    if (isUnlocked) open();
+    else askToUnlock(open);
+  }
   // Empty Groups are not shown, so a Page without anything to show can still have Blocks.
   const hasNoBlocks = page.blocks.length === 0;
   return (

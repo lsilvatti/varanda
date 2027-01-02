@@ -1,13 +1,12 @@
 import { expect, type Locator } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { editingHeaders, logIn } from "./administrator.ts";
 import { colorText } from "./colors.ts";
 import { openSection } from "./settings.ts";
 import { serveIcons, test } from "./test.ts";
 
 test("the Administrator starts an empty page with a Server", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await expect(page.getByText("Add Groups with your Services, or Servers")).toBeVisible();
   await expect(page.getByRole("button", { name: "Add the first Group" })).toBeVisible();
   const before = await (await page.request.get("/api/page")).json();
@@ -23,15 +22,17 @@ test("the Administrator starts an empty page with a Server", async ({ page }) =>
 
   // The next test starts from an empty Page.
   const after = await (await page.request.get("/api/page")).json();
-  const restored = await page.request.put("/api/page", { data: { before: after, after: before } });
+  const restored = await page.request.put("/api/page", {
+    headers: await editingHeaders(page),
+    data: { before: after, after: before },
+  });
   expect(restored.ok()).toBe(true);
 });
 
 test("the Administrator builds the page and opens Services from it", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL("/login");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await expect(page).toHaveURL("/");
 
   await page.getByRole("button", { name: "Add the first Group" }).click();
@@ -201,8 +202,7 @@ test("the Administrator builds the page and opens Services from it", async ({ pa
 test("edits can be canceled, and the page can be made wider", async ({ page }) => {
   await page.setViewportSize({ width: 2560, height: 900 });
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   const names = page.getByRole("listitem").getByRole("link");
   await expect(names).toHaveText(["Jellyfin", "Plex"]);
   const edit = async () => {
@@ -236,8 +236,7 @@ test("edits can be canceled, and the page can be made wider", async ({ page }) =
 
 test("Groups and Services can look different from the Theme", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Edit page" }).click();
   const panel = page.locator(".varanda-editor-panel");
@@ -277,8 +276,7 @@ test("Groups and Services can look different from the Theme", async ({ page }) =
 
 test("Services open in a new tab when the Administrator prefers it", async ({ page }) => {
   await page.goto("/settings");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await openSection(page, "Page");
   await page.getByLabel("Open Services in a new tab").check();
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -303,8 +301,6 @@ test("on a 320px phone, every editor toolbar action is visible and clickable in 
     [
       "en-US",
       {
-        password: "Password",
-        logIn: "Log in",
         menu: "Menu",
         editPage: "Edit page",
         editing: "Editing the page",
@@ -321,8 +317,6 @@ test("on a 320px phone, every editor toolbar action is visible and clickable in 
     [
       "pt-BR",
       {
-        password: "Senha",
-        logIn: "Entrar",
         menu: "Menu",
         editPage: "Editar página",
         editing: "Editando a página",
@@ -342,8 +336,7 @@ test("on a 320px phone, every editor toolbar action is visible and clickable in 
     try {
       await page.setViewportSize({ width: 320, height: 568 });
       await page.goto("/");
-      await page.getByLabel(labels.password).fill(password);
-      await page.getByRole("button", { name: labels.logIn }).click();
+      await logIn(page, locale === "pt-BR" ? "pt" : "en");
       await page.getByRole("button", { name: labels.menu }).click();
       await page.getByRole("link", { name: labels.editPage }).click();
 
@@ -405,8 +398,7 @@ test("in the editor, the Tile grip stays clear of the icon and touch targets are
   await serveIcons(page, { plex: ["#e5a00d"], "plex-alt": ["#282a2d"] });
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
 
   // Outside the editor, the Tile keeps its normal padding and has no drag grip.
   const tile = page.locator('[data-name="Plex"]');

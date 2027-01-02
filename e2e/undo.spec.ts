@@ -1,13 +1,12 @@
 import { expect } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { logIn } from "./administrator.ts";
 import { colorText } from "./colors.ts";
 import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
 
 test("undoing in a search box leaves the Page alone", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Edit page" }).click();
   const panel = page.locator(".varanda-editor-panel");
@@ -57,8 +56,7 @@ test("undoing in a search box leaves the Page alone", async ({ page }) => {
 
 test("the City search has its own undo too", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Edit page" }).click();
   const panel = page.locator(".varanda-editor-panel");
@@ -81,8 +79,7 @@ test("the Theme editor undoes a pull at a slider, a field and an image, but not 
   page,
 }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   await openSection(page, "Theme");

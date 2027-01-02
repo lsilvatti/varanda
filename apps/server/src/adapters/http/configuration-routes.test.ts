@@ -26,10 +26,11 @@ const format5 = readFormat(5);
 const format6 = readFormat(6);
 const format7 = readFormat(7);
 const format8 = readFormat(8);
-const example: Export = readFormat(9);
+const format9 = readFormat(9);
+const example: Export = readFormat(10);
 
 type OlderFile = Omit<Export, "page" | "settings" | "integrations"> & {
-  page: { blocks: { services?: object[] }[] };
+  page: { header: { parts: { kind: string }[] }; blocks: { services?: object[] }[] };
   settings: object;
 };
 
@@ -52,11 +53,22 @@ const withSizes = <Block extends { services?: object[] }>(block: Block) =>
   block.services
     ? { ...block, services: block.services.map((service) => ({ ...service, size: null })) }
     : block;
+/** Format 10 took it out. */
+const withoutMenu = <Older extends Pick<OlderFile["page"], "header">>(page: Older) => ({
+  ...page,
+  header: { ...page.header, parts: page.header.parts.filter(({ kind }) => kind !== "menu") },
+});
 const upgraded = (file: Export) => ({
   ...file,
   format: exportFormat,
-  page: { ...file.page, blocks: file.page.blocks.map(withAdapters).map(withSizes) },
-  settings: { ...file.settings, sizeUnit: "automatic", statusShownAs: "text" },
+  page: { ...withoutMenu(file.page), blocks: file.page.blocks.map(withAdapters).map(withSizes) },
+  settings: {
+    ...file.settings,
+    openNetworks: [],
+    hidesEditingButton: false,
+    sizeUnit: "automatic",
+    statusShownAs: "text",
+  },
   images: expect.any(Array),
 });
 
@@ -64,7 +76,7 @@ const upgraded = (file: Export) => ({
 const withIntegrations = <File extends OlderFile>(file: File) => ({
   ...file,
   page: {
-    ...file.page,
+    ...withoutMenu(file.page),
     blocks: file.page.blocks.map((block) =>
       block.services
         ? {
@@ -80,6 +92,8 @@ const withIntegrations = <File extends OlderFile>(file: File) => ({
   },
   settings: {
     ...file.settings,
+    openNetworks: [],
+    hidesEditingButton: false,
     integrationIntervalInSeconds: 30,
     sizeUnit: "automatic",
     statusShownAs: "text",
@@ -223,9 +237,18 @@ test("an Export of format 8 still imports, and Varanda chooses the sizes of its 
   await importFile(format8).expect(200, { integrations: 2 });
 
   expect((await readExport()).page).toEqual({
-    ...format8.page,
+    ...withoutMenu(format8.page),
     blocks: format8.page.blocks.map(withSizes),
   });
+});
+
+test("an Export of format 9 still imports, without the menu and with no Open Network", async () => {
+  await importFile(format9).expect(200, { integrations: 2 });
+
+  const { page, settings } = await readExport();
+  expect(format9.page.header.parts.map(({ kind }: { kind: string }) => kind)).toContain("menu");
+  expect(page).toEqual(withoutMenu(format9.page));
+  expect(settings).toEqual({ ...format9.settings, openNetworks: [], hidesEditingButton: false });
 });
 
 test("the Administrator's own Integrations come back with the Services that use them", async () => {
@@ -407,13 +430,14 @@ test("an Import may be larger than other requests, and copies the database first
   expect(context.backups()).toHaveLength(1);
 });
 
-test("exporting and importing require login, also on an Open Network", async () => {
+test("exporting and importing ask for the Editing Password, also on an Open Network", async () => {
+  await request(context.app).get("/api/export").expect(401);
   await importFile({
     ...example,
     settings: { ...example.settings, openNetworks: ["127.0.0.0/8"], trustedProxies: [] },
   }).expect(200);
 
   await request(context.app).get("/api/page").expect(200);
-  await request(context.app).get("/api/export").expect(401);
-  await request(context.app).post("/api/import").send(example).expect(401);
+  await request(context.app).get("/api/export").expect(403, { error: "editing-locked" });
+  await request(context.app).post("/api/import").send(example).expect(403);
 });

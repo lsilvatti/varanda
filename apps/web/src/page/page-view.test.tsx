@@ -51,6 +51,7 @@ const baseSettings: Settings = {
   temperatureUnit: "celsius",
   sizeUnit: "automatic",
   statusShownAs: "text",
+  hidesEditingButton: false,
   openNetworks: [],
   trustedProxies: [],
 };

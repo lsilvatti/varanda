@@ -106,7 +106,8 @@ const basePage: Page = {
 
 function showEditor(page = basePage) {
   vi.stubGlobal("fetch", (path: string) => {
-    if (path === "/api/access") return Promise.resolve(Response.json({ state: "administrator" }));
+    if (path === "/api/access")
+      return Promise.resolve(Response.json({ state: "administrator", canLogOut: true }));
     if (path === "/api/integrations") {
       return Promise.resolve(Response.json({ integrations: catalogIntegrations }));
     }

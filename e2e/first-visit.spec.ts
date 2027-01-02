@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect } from "@playwright/test";
 import { serverLogPath } from "../playwright.config.ts";
-import { password } from "./administrator.ts";
+import { logInOnly, password, unlockEditing } from "./administrator.ts";
+import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
 
 test.describe("in a Portuguese browser", () => {
@@ -14,7 +15,7 @@ test.describe("in a Portuguese browser", () => {
   });
 });
 
-test("the Administrator sets Varanda up, logs out and logs back in", async ({ page }) => {
+test("the Administrator sets Varanda up, ends the login and logs back in", async ({ page }) => {
   const setupCode = /Setup Code: ([\w-]+)/.exec(readFileSync(serverLogPath, "utf8"))?.[1] ?? "";
   const emptyPage = page.getByText("This page is empty");
 
@@ -24,10 +25,15 @@ test("the Administrator sets Varanda up, logs out and logs back in", async ({ pa
   await page.getByRole("button", { name: "Create password" }).click();
   await expect(emptyPage).toBeVisible();
 
+  await unlockEditing(page);
   await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("button", { name: "Log out" }).click();
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await openSection(page, "Access and editing");
+  await page.getByRole("button", { name: "End the login in this browser" }).click();
+  await logInOnly(page);
+  // The address stayed, and the Settings ask for the password once more.
+  await expect(page.getByLabel("Editing password")).toBeVisible();
+  await page.goto("/");
   await expect(emptyPage).toBeVisible();
 
   await page.reload();

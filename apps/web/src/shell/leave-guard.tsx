@@ -16,7 +16,7 @@ const openWindow = () => [...document.querySelectorAll<HTMLDialogElement>("dialo
 export function LeaveGuard({ isChanged, staysAt }: Props) {
   const blocker = useBlocker(({ nextLocation, historyAction }) => {
     if (staysAt?.(nextLocation.pathname)) return historyAction === "POP" && Boolean(openWindow());
-    // Logging out has already asked.
+    // Locking editing has already asked.
     return isChanged && !nextLocation.state?.hasLoggedOut;
   });
 

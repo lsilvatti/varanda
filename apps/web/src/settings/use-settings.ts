@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { refreshAccess } from "../access.ts";
 import { fetchSettings, saveSettings } from "../api.ts";
 
 const queryKey = ["settings"];
@@ -13,6 +14,8 @@ export function useSettingsChange() {
     onSuccess: (saved) => {
       queryClient.setQueryData(queryKey, saved);
       queryClient.invalidateQueries({ queryKey: visitQueryKey });
+      // The Open Networks decide whether this browser still needs a login.
+      refreshAccess(queryClient);
     },
   });
 }

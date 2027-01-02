@@ -17,7 +17,7 @@ try {
       fail(`The password must have between ${minimumPasswordLength} and 128 characters.`);
     } else {
       await resetPassword({ ...storage, passwords: scryptPasswords }, password.data);
-      console.log("Password changed. Every session was logged out.");
+      console.log("Password changed, for the login and for editing. Every session was logged out.");
     }
   }
 } finally {

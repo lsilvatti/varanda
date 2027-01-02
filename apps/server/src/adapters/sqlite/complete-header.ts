@@ -1,15 +1,16 @@
-import { defaultHeader, type Header } from "@varanda/contract";
+import { defaultHeader, type Header, type HeaderPart } from "@varanda/contract";
 
-/** Adds what did not exist yet when the Header was saved. New parts start hidden, beside the menu. */
-export function completeHeader(saved: Partial<Header> | null | undefined): Header {
+type SavedHeader = Partial<Omit<Header, "parts">> & { parts?: (HeaderPart | SavedMenu)[] };
+/** Was a part of the Header, before it became a button of its own. */
+type SavedMenu = Omit<HeaderPart, "kind"> & { kind: "menu" };
+
+const isPart = (part: HeaderPart | SavedMenu): part is HeaderPart => part.kind !== "menu";
+
+/** Adds what did not exist yet when the Header was saved. New parts start hidden, at the end. */
+export function completeHeader(saved: SavedHeader | null | undefined): Header {
   const { parts = [], ...values } = saved ?? {};
   const missing = defaultHeader.parts.filter(
     (part) => !parts.some(({ kind }) => kind === part.kind),
   );
-  const menu = parts.findIndex(({ kind }) => kind === "menu");
-  return {
-    ...defaultHeader,
-    ...values,
-    parts: menu < 0 ? defaultHeader.parts : parts.toSpliced(menu, 0, ...missing),
-  };
+  return { ...defaultHeader, ...values, parts: [...parts.filter(isPart), ...missing] };
 }

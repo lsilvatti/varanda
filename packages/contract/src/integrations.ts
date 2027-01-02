@@ -402,25 +402,6 @@ export const hasSecret = ({
 }: Pick<ServiceIntegration, "key" | "credentials">): boolean =>
   [key, ...Object.values(credentials)].some(({ kind }) => kind !== "none");
 
-const nothingPrivate: {
-  key: { kind: "none" };
-  credentials: Record<string, never>;
-  extraFields: Record<string, never>;
-  hiddenFigures: [];
-  hidesList: false;
-} = {
-  key: { kind: "none" },
-  credentials: {},
-  extraFields: {},
-  hiddenFigures: [],
-  hidesList: false,
-};
-
-/** Which one it is tells the browser that there is something to ask for. The rest is left out. */
-export const visitorIntegrationSchema = serviceIntegrationSchema
-  .pick({ integrationId: true })
-  .transform(({ integrationId }) => ({ integrationId, ...nothingPrivate }));
-
 /** Below the least, a homelab would be asked all the time. */
 export const minimumIntegrationIntervalInSeconds = 10;
 export const usualIntegrationIntervalInSeconds = 30;
@@ -481,7 +462,7 @@ const listResultSchema = z.object({
   remainingCount: z.int().min(0),
 });
 
-/** Of one Service, now. It describes itself, so that a Visitor never needs the definition. */
+/** Of one Service, now. It describes itself, so that nobody needs the definition to show it. */
 export const integrationReportSchema = z.object({
   /** Those that are shown, in order. Without a current value, it is null. */
   figures: z
@@ -494,7 +475,6 @@ export const integrationReportSchema = z.object({
     .max(maximumIntegrationFigures),
   /** Null when there is none, when it is hidden and when it could not be read. */
   list: listResultSchema.nullable(),
-  /** Always null for a Visitor, even when it failed. */
   failure: failureSchema.nullable(),
 });
 
@@ -547,4 +527,3 @@ export type IntegrationFailure = (typeof integrationFailures)[number];
 export type IntegrationReport = z.infer<typeof integrationReportSchema>;
 export type IntegrationTest = z.infer<typeof integrationTestSchema>;
 export type ServiceIntegration = z.infer<typeof serviceIntegrationSchema>;
-export type VisitorIntegration = z.infer<typeof visitorIntegrationSchema>;

@@ -21,13 +21,13 @@ Tests exist to catch broken behavior. Each one should fail for a reason a user o
 
 ## Shared setup
 
-- `createTestApp` in `apps/server/src/test-app.ts` builds the whole server on a temporary database, with a clock the test moves, Checks that always succeed, and a Glances and a Portainer that answer only to the password or key `"secret"`. Every login with a session is refused. Its `logIn` returns the Administrator's cookie.
+- `createTestApp` in `apps/server/src/test-app.ts` builds the whole server on a temporary database, with a clock the test moves, Checks that always succeed, and a Glances and a Portainer that answer only to the password or key `"secret"`. Every login with a session is refused. Its `logIn` returns the Administrator's cookie, and `app` takes whoever sends it as having given the Editing Password. `lockedApp` does not.
 - `createSelfSignedCertificate` in `apps/server/src/adapters/test-certificate.ts` is for a stand-in that answers over HTTPS. It needs `openssl`.
 - End-to-end tests import `test` from `e2e/test.ts`, which answers in place of the collection of icons and of the weather, so that none depends on the internet. `serveIcons` puts icons in it, and `serveWeather` changes the forecast.
 - End-to-end tests ask for reduced motion in `playwright.config.ts`, so that positions and colors can be measured at once. `e2e/motion.spec.ts` is the exception, and tests the motion itself.
 - `e2e/glances.ts` starts a small stand-in for Glances, whose answers the test changes.
 - `openSection` in `e2e/settings.ts` opens a section of the Settings at any width.
-- End-to-end tests share one installation, which can be set up only once. `first-visit.spec.ts` does that and always runs first. Every other test logs in with the password in `e2e/administrator.ts`.
+- End-to-end tests share one installation, which can be set up only once. `first-visit.spec.ts` does that and always runs first. Every other test uses `logIn` from `e2e/administrator.ts`, which also unlocks editing, and sends `editingHeaders` with the changes it requests by itself.
 
 ## End-to-end pitfalls
 

@@ -62,9 +62,10 @@ Every screen is made of the same pieces, so that the look stays consistent and o
 | ---------------------- | ----------- | ----------- | ----------- |
 | Below 35rem            | One         | One         | One         |
 | From 35rem             | Two         | Two         | Two         |
+| From 48rem             | Two         | Two         | Three       |
 | From 57rem             | Two         | Three       | Four        |
 
-The Settings declare theirs on the column beside the menu, which holds every section. Anything else that changes with the width of a section asks the same container, as `NetworkList` does to put its button below the field or beside it. Four in a line start at 57rem because a card of a Theme needs 12.5rem for its four buttons. A wider step would leave a laptop 1280 pixels wide with two cards in a line.
+The Settings declare theirs on the column beside the menu, which holds every section. Anything else that changes with the width of a section asks the same container, as `NetworkList` does to put its button below the field or beside it. Four in a line start at 57rem because a card of a Theme needs 12.5rem for its four buttons. On a laptop 1280 pixels wide the room kept for the menu button leaves less than that, so three stand in a line there.
 
 A layout that follows the window keeps Tailwind classes of its own, such as the preview beside the fields of the Theme dialog, whose width comes from the window.
 
@@ -105,13 +106,15 @@ An action that saves several sections, one request after the other, passes `unsa
 
 ## The frame and 200% text zoom
 
-`Screen` gives the Page, the editor and the Settings the same frame, with everything at the top as tall as `--varanda-bar-height`. Its `top` is one of two things: `parts`, which the Page passes and which go where the Administrator put them, or a `bar`, which always stands between the name and the menu, so that Save never moves. Both take the look of the Header. On a phone, a screen with a `bar` lets the name and the menu scroll away while the bar stays at the top, and `TitleBar` moves its `note` or `tools` to a strip below the title and main action on narrow screens so that long titles and actions stay whole. A title with a `note` may take two lines there, which fit in the height of the bar. `e2e/layout.spec.ts` compares the positions between screens, on a computer and on a phone, with real scrollbars.
+`Screen` gives the Page, the editor and the Settings the same frame, with everything at the top as tall as `--varanda-bar-height`. Its `top` is one of two things: `parts`, which the Page passes and which go where the Administrator put them, or a `bar`, which always stands after the name, so that Save never moves. Both take the look of the Header. On a phone, a screen with a `bar` lets the name scroll away while the bar stays at the top, and `TitleBar` moves its `note` or `tools` to a strip below the title and main action on narrow screens so that long titles and actions stay whole. A title with a `note` may take two lines there, which fit in the height of the bar. `e2e/layout.spec.ts` compares the positions between screens, on a computer and on a phone, with real scrollbars.
 
 A new part of the Header needs its kind in `headerPartKinds`, its content in `page-screen.tsx` and `header-preview.tsx`, its name in both languages, and a migration that adds it to the saved Header, which must list every part.
 
+`Screen` also places the menu button. `--varanda-menu-room` is the space kept for it: beside the content from 79rem, taken from the content only when the window leaves none, and a strip at the bottom below that, so that it never costs the 12 columns of the Page. Anything fixed to the bottom of the window must leave it free, as the panel of the editor and "Deleted" do.
+
 - Its greatest width is `--varanda-width`, which follows the page width chosen in the editor. A layout inside it must therefore ask how wide its container is (`@container`), not the window.
 - **`@media` and `@container` disagree at 200% text zoom**: when font size is scaled on `html`, `rem` in `@media` stays at the browser's initial size, whereas `rem` in `@container` follows `html`. At `640px` and `200%`, `@media (width >= 40rem)` still matches the wide layout. Use a container query for anything that depends on room for text.
-- **Paired `33rem` / `38rem` header threshold in `shell.css`**: `.varanda-header-inner` is the container `varanda-header`; below `33rem` (which leaves room for a visible scrollbar at `640px` and `100%` text), `TitleBar` drops to a line below the name and the menu. Because the sticky `.varanda-header` cannot query a container inside itself, its `top` compares `100vw` against `38rem` (`33rem` plus `2.5rem` of side padding on each side). Change the threshold and that padding together, and test scroll behavior by stretching `.varanda-screen` rather than `body`.
+- **Paired `33rem` / `38rem` header threshold in `shell.css`**: `.varanda-header-inner` is the container `varanda-header`; below `33rem` (which leaves room for a visible scrollbar at `640px` and `100%` text), `TitleBar` drops to a line below the name. Because the sticky `.varanda-header` cannot query a container inside itself, its `top` compares `100vw` against `38rem` (`33rem` plus `2.5rem` of side padding on each side). Change the threshold and that padding together, and test scroll behavior by stretching `.varanda-screen` rather than `body`.
 - The window is what scrolls, on every screen, and the room for its scrollbar is always reserved. Otherwise a long screen would stand further left than a short one.
 - While the top stays in sight, `varanda-header-backdrop` draws the wallpaper again behind it, so the content fades away there instead of meeting a band.
 - Nothing announces a wait that is over at once: `LoadingText` appears only after a moment.

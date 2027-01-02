@@ -28,6 +28,8 @@ export const administrator = sqliteTable(
   {
     id: integer().primaryKey().default(1),
     passwordHash: text("password_hash").notNull(),
+    /** Null while editing asks for the same one. */
+    editingPasswordHash: text("editing_password_hash"),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   },
   (table) => [check("administrator_is_single", sql`${table.id} = 1`)],
@@ -176,6 +178,9 @@ export const settings = sqliteTable(
       .notNull()
       .default([]),
     opensInNewTab: integer("opens_in_new_tab", { mode: "boolean" }).notNull().default(false),
+    hidesEditingButton: integer("hides_editing_button", { mode: "boolean" })
+      .notNull()
+      .default(false),
   },
   (table) => [check("settings_are_single", sql`${table.id} = 1`)],
 );

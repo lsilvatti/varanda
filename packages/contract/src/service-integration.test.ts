@@ -1,6 +1,5 @@
 import { expect, test } from "vitest";
 import {
-  defaultHeader,
   hasSecret,
   integrationFailures,
   integrationIntervalChoices,
@@ -14,7 +13,6 @@ import {
   serviceSchema,
   settingsSchema,
   usualIntegrationIntervalInSeconds,
-  visitorPageSchema,
 } from "./index.ts";
 
 const integration: ServiceIntegration = {
@@ -110,43 +108,6 @@ test.each<[string, object, boolean]>([
   expect(isAcceptedWith(values)).toBe(expected);
 });
 
-test("a Visitor learns which Integration a Service has, and nothing private about it", () => {
-  const pageWith = (integration: unknown) => ({
-    width: "normal",
-    header: defaultHeader,
-    blocks: [
-      {
-        kind: "group",
-        id: "3f2b8c1e-5d4a-4f6b-8a7c-000000000001",
-        name: "Containers",
-        columns: 4,
-        isCollapsible: false,
-        background: null,
-        hasNameBackground: true,
-        serviceSurface: {},
-        services: [{ ...service, size: "medium", integration }],
-      },
-    ],
-  });
-  const seenWith = (integration: unknown) => {
-    const [block] = visitorPageSchema.parse(pageWith(integration)).blocks;
-    return block?.kind === "group" ? block.services[0]?.integration : undefined;
-  };
-
-  const seen = seenWith({ ...integration, failure: "wrong-key" });
-
-  expect(seen).toEqual({
-    integrationId: "portainer",
-    key: { kind: "none" },
-    credentials: {},
-    extraFields: {},
-    hiddenFigures: [],
-    hidesList: false,
-  });
-  expect(JSON.stringify(visitorPageSchema.parse(pageWith(integration)))).not.toContain("private");
-  expect(seenWith(null)).toBeNull();
-});
-
 test("the Settings say how often Integrations are asked, never more than every 10 seconds", () => {
   const settings = {
     customJavaScript: [],
@@ -156,6 +117,7 @@ test("the Settings say how often Integrations are asked, never more than every 1
     temperatureUnit: "celsius",
     sizeUnit: "automatic",
     statusShownAs: "text",
+    hidesEditingButton: false,
     openNetworks: [],
     trustedProxies: [],
   };

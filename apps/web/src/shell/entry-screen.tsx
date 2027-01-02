@@ -4,7 +4,7 @@ import { Brand } from "./brand.tsx";
 
 type Props = {
   /** Tells the screens apart in custom CSS. */
-  name: "loading" | "login" | "setup";
+  name: "loading" | "login" | "setup" | "unlock";
   children: ReactNode;
 };
 

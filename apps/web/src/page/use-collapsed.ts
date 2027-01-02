@@ -5,7 +5,7 @@ import { recall, remember } from "../storage.ts";
 const storageKey = "varanda-collapsed-blocks";
 const collapsedSchema = z.array(z.string());
 
-/** Which Blocks are collapsed. Kept by the browser, because a Visitor collapses them too. */
+/** Which Blocks are collapsed. Kept by the browser, so that nobody changes the Page of someone else. */
 export function useCollapsed() {
   const [collapsedIds, setCollapsedIds] = useState(() => recall(storageKey, collapsedSchema) ?? []);
   return {

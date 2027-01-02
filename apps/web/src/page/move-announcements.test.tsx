@@ -22,7 +22,7 @@ const samplePage: Page = { width: "normal", header: defaultHeader, blocks: [] };
 
 function showEditor(page: Page = samplePage) {
   const read: Record<string, unknown> = {
-    "/api/access": { state: "administrator" },
+    "/api/access": { state: "administrator", canLogOut: true },
     "/api/page": page,
     "/api/statuses": {},
   };

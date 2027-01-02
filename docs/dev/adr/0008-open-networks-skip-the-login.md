@@ -1,5 +1,7 @@
 # Open Networks skip the login
 
+Partly superseded by [ADR 0010](0010-no-read-only-access.md): nobody is a read-only Visitor any more, and [ADR 0011](0011-editing-asks-for-a-password-everywhere.md) says what changing something takes. How an address is judged still holds.
+
 The Administrator wants the Page to open at home and on Tailscale without a password, while Varanda is also reachable from the internet through Cloudflare and Nginx Proxy Manager. Viewing therefore requires login, except from the networks the Administrator lists. Changing anything requires login everywhere. There is still one Administrator with a password, and multiple users and SSO stay out of scope.
 
 [ADR 0002](0002-viewing-requires-login-by-default.md) rejected deciding by address, because behind a proxy every request can appear to come from inside. That danger is real, so an address only opens the Page when nothing contradicts it, and any doubt leads to the login.

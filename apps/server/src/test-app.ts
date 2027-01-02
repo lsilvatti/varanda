@@ -1,12 +1,15 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { editingHeader } from "@varanda/contract";
+import express from "express";
 import { pino } from "pino";
 import { createExpressions } from "./adapters/expressions.ts";
 import { createApp } from "./adapters/http/app.ts";
 import { cookieName } from "./adapters/http/auth-routes.ts";
 import { openSqliteStorage } from "./adapters/sqlite/storage.ts";
 import { createAuth, resetPassword } from "./auth/auth.ts";
+import { createEditing } from "./auth/editing.ts";
 import type { Passwords } from "./auth/ports.ts";
 import { createConfigurations } from "./configuration/configuration.ts";
 import { createIcons } from "./icons/icons.ts";
@@ -137,28 +140,42 @@ export function createTestApp() {
   const weather = createWeather({ ...dependencies, weatherSource: fakeWeatherSource });
   const setupCode = "ABCD-EFGH-JKMN";
   const auth = createAuth({ ...dependencies, setupCode });
+  const editing = createEditing(dependencies);
   const visits = createVisits({ ...storage, readGateways: async () => [] });
   const monitor = createMonitor({
     ...dependencies,
     runCheck: async () => ({ isReachable: true, latencyInMilliseconds: 12 }),
   });
 
+  const app = createApp({
+    ...storage,
+    auth,
+    editing,
+    visits,
+    configurations: createConfigurations(dependencies),
+    icons,
+    monitor,
+    servers,
+    integrations,
+    customIntegrations: createCustomIntegrations(storage),
+    integrationDrafts: createIntegrationDrafts(asking),
+    weather,
+    webDirectory,
+    logger,
+  });
+  const unlockedBy = new Map<string, string>();
+  const unlockingApp = express();
+  unlockingApp.use((request, _response, next) => {
+    const token = unlockedBy.get(request.get("Cookie") ?? "");
+    if (token) request.headers[editingHeader] ??= token;
+    next();
+  }, app);
+
   return {
-    app: createApp({
-      ...storage,
-      auth,
-      visits,
-      configurations: createConfigurations(dependencies),
-      icons,
-      monitor,
-      servers,
-      integrations,
-      customIntegrations: createCustomIntegrations(storage),
-      integrationDrafts: createIntegrationDrafts(asking),
-      weather,
-      webDirectory,
-      logger,
-    }),
+    /** Takes whoever sends the cookie of `logIn` as having given the Editing Password too. */
+    app: unlockingApp,
+    /** Exactly as it is, where editing starts locked for everyone. */
+    lockedApp: app,
     monitor,
     storage,
     setupCode,
@@ -174,7 +191,10 @@ export function createTestApp() {
     resetPassword: (password: string) => resetPassword(dependencies, password),
     /** Sets the installation up and returns the Administrator's cookie. */
     async logIn() {
-      return `${cookieName}=${await auth.setUp({ setupCode, password: "any password" })}`;
+      const password = "any password";
+      const cookie = `${cookieName}=${await auth.setUp({ setupCode, password })}`;
+      unlockedBy.set(cookie, await editing.unlock(password, "test"));
+      return cookie;
     },
     dispose() {
       storage.close();

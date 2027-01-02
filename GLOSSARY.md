@@ -12,13 +12,13 @@ _Avoid_: Porch, veranda, dashboard
 The single person who owns a Varanda installation and may change its Configuration.
 _Avoid_: User, owner, account
 
-**Visitor**:
-Anyone viewing the Page without being logged in, which only works on an Open Network. Visitors can only look.
-_Avoid_: Guest, anonymous user
-
 **Open Network**:
-A network, such as the one at home, from which the Page can be seen without logging in. The Administrator lists them.
+A network, such as the one at home, from which Varanda needs no login: everyone on it sees the whole Page. Changing anything takes the Editing Password there too. The Administrator lists them.
 _Avoid_: Trusted network, whitelist, LAN
+
+**Editing Password**:
+What unlocks editing and the Settings for as long as the page stays open, wherever it is opened from. It is the password of the login until the Administrator chooses another.
+_Avoid_: PIN, admin password, second factor
 
 **Page**:
 The arrangement of the Header, Groups, Services and Servers that people see when they open Varanda. An installation has one.
@@ -45,7 +45,7 @@ What a Server or a Service says about itself in numbers, such as how much of its
 _Avoid_: Metrics, statistics, stats
 
 **Header**:
-The top of the Page. Its parts are the logo and name, Shortcuts, search, clock, weather and menu, and the Administrator decides which are shown, in which order and how they look.
+The top of the Page. Its parts are the logo and name, Shortcuts, search, clock and weather, and the Administrator decides which are shown, in which order and how they look.
 _Avoid_: Toolbar, navbar, top bar
 
 **Shortcut**:

@@ -1,6 +1,6 @@
 import { text } from "node:stream/consumers";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { logIn } from "./administrator.ts";
 import { colorText } from "./colors.ts";
 import { openSection } from "./settings.ts";
 import { test } from "./test.ts";
@@ -20,8 +20,7 @@ async function save(page: Page) {
 test("the Administrator chooses and creates Themes", async ({ page, browser }) => {
   const document = page.locator("html");
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   await openSection(page, "Theme");
@@ -120,8 +119,7 @@ test("the Administrator chooses and creates Themes", async ({ page, browser }) =
   await expect(page.getByLabel("Password")).toBeVisible();
   await expect(document).toHaveCSS("--varanda-primary", "#00aaff");
 
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   await openSection(page, "Theme");
@@ -137,8 +135,7 @@ test("the Theme changes at the times the Administrator sets", async ({ page }) =
   const document = page.locator("html");
   await page.clock.setFixedTime("2030-01-01T12:30:00Z");
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   await openSection(page, "Theme");
@@ -219,8 +216,7 @@ test("the Theme dialog keeps its preview and actions in sight on phone and deskt
   page,
 }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   await openSection(page, "Theme");
@@ -479,8 +475,7 @@ test("custom CSS wins without !important, on the whole page or on one part", asy
 
 test("a changed Theme is not lost without asking", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   await openSection(page, "Theme");
@@ -527,8 +522,7 @@ test("a changed Theme is not lost without asking", async ({ page }) => {
 
 test("a duplicated Theme keeps the image after the original is deleted", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   await openSection(page, "Theme");
@@ -566,8 +560,7 @@ test("a duplicated Theme keeps the image after the original is deleted", async (
 test("a new Theme is saved and used at once, leaving other changes unsaved", async ({ page }) => {
   const document = page.locator("html");
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Settings" }).click();
   const name = page.getByLabel("Installation name");
@@ -604,8 +597,7 @@ test("a new Theme is saved and used at once, leaving other changes unsaved", asy
 
 test("a Theme leaves in a file with its image, and comes back as another one", async ({ page }) => {
   await page.goto("/settings/themes");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   const dialog = page.getByRole("dialog", { name: "Create a Theme" });
   await page.getByRole("button", { name: "Create a Theme" }).click();
   await dialog.getByLabel("Theme name").fill("Shared");

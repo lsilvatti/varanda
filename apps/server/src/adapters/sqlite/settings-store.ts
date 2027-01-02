@@ -28,6 +28,7 @@ export function readSettings(transaction: Transaction): Settings | undefined {
       temperatureUnit: settings.temperatureUnit,
       sizeUnit: settings.sizeUnit,
       statusShownAs: settings.statusShownAs,
+      hidesEditingButton: settings.hidesEditingButton,
       openNetworks: settings.openNetworks,
       trustedProxies: settings.trustedProxies,
     })

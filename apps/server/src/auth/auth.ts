@@ -30,9 +30,10 @@ export function createAuth(dependencies: Dependencies) {
     isSetUp,
     isAdministrator,
 
-    async getAccess(token: string | undefined): Promise<Access> {
-      if (!(await isSetUp())) return { state: "needs-setup" };
-      return { state: (await isAdministrator(token)) ? "administrator" : "logged-out" };
+    /** What the login alone says, without the Open Networks. */
+    async getState(token: string | undefined): Promise<Access["state"]> {
+      if (!(await isSetUp())) return "needs-setup";
+      return (await isAdministrator(token)) ? "administrator" : "logged-out";
     },
 
     /** Creates the Administrator and returns the token of their first session. */
@@ -69,7 +70,7 @@ export function createAuth(dependencies: Dependencies) {
 
 type ResetDependencies = Pick<Dependencies, "administrators" | "sessionStore" | "passwords">;
 
-/** Also ends every session. Returns false when there is no Administrator. */
+/** Also ends every session, and makes it the Editing Password again. Returns false when there is no Administrator. */
 export async function resetPassword(dependencies: ResetDependencies, password: string) {
   const { administrators, sessionStore, passwords } = dependencies;
   const isReplaced = await administrators.replacePasswordHash(await passwords.hash(password));

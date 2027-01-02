@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { editingHeaders, logIn } from "./administrator.ts";
 import { startGlances } from "./glances.ts";
 import { test } from "./test.ts";
 
@@ -8,8 +8,7 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
   test.setTimeout(40_000);
   const glances = await startGlances();
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Edit page" }).click();
   await page.getByRole("button", { name: "Add Block" }).click();
@@ -102,7 +101,10 @@ test("a Server shows its figures, and says when it stops answering", async ({ pa
 
   // Sizes and speeds change together with the unit chosen in the Settings.
   const settings = await (await page.request.get("/api/settings")).json();
-  const headers = { origin: new URL(page.url()).origin };
+  const headers = {
+    origin: new URL(page.url()).origin,
+    ...(await editingHeaders(page)),
+  };
   const saveUnit = (sizeUnit: string) =>
     page.request.put("/api/settings", { headers, data: { ...settings, sizeUnit } });
   expect((await saveUnit("binary")).ok()).toBe(true);
@@ -123,8 +125,7 @@ test("Server ring figures stay readable at 200% text on narrow screens", async (
   const glances = await startGlances();
   try {
     await page.goto("/");
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await logIn(page);
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Edit page" }).click();
     await page.getByRole("button", { name: "Add Block" }).click();
@@ -274,8 +275,7 @@ test("long disk paths wrap inside the Server editor panel without widening it", 
   });
   try {
     await page.goto("/");
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await logIn(page);
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Edit page" }).click();
     await page.getByRole("button", { name: "Add Block" }).click();
@@ -370,8 +370,7 @@ test("figure row buttons stay inside the Server panel at 320px with 200% text", 
   const glances = await startGlances();
   try {
     await page.goto("/");
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await logIn(page);
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Edit page" }).click();
     await page.getByRole("button", { name: "Add Block" }).click();
@@ -500,8 +499,7 @@ test("the figures of a Server line up, with a model or without one", async ({ pa
   const glances = await startGlances();
   try {
     await page.goto("/");
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await logIn(page);
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Edit page" }).click();
     await page.getByRole("button", { name: "Add Block" }).click();

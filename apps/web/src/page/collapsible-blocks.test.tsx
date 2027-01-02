@@ -23,7 +23,7 @@ const online: ServerReport = {
   offlineSince: null,
   figures: {
     processor: null,
-    memory: { usedPercent: 50, amount: null },
+    memory: { usedPercent: 50, amount: { usedBytes: 4, totalBytes: 8 } },
     gpus: [],
     disks: [],
     adapters: [],

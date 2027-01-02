@@ -55,7 +55,7 @@ Every item that can be reordered supports three ways to move, keeping visual, ke
 For dense Pages with many Groups or Servers, check **Can be collapsed** in a Block's panel:
 
 - An arrow appears on the Block's heading row on the Page, and clicking anywhere on that heading slides the Block closed or open (except on a Server's optional heading link).
-- **Per-browser memory**: whether a Block is collapsed is remembered locally in each browser—never in the server Configuration—so Visitors and family members can collapse sections on their own devices without affecting anyone else.
+- **Per-browser memory**: whether a Block is collapsed is remembered locally in each browser—never in the server Configuration—so family members can collapse sections on their own devices without affecting anyone else.
 - **Offline alerts stay visible**: when a collapsed Block contains an offline Service (or an offline Server), its heading still displays an offline warning badge so problems never hide out of sight.
 - **Search and Editor**: typing in the Page search box temporarily expands all Blocks so matching Services are always visible, and the Page Editor always keeps Blocks open for editing.
 

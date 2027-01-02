@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { logIn } from "./administrator.ts";
 import { colorText } from "./colors.ts";
 import { serveIcons, test } from "./test.ts";
 
@@ -9,8 +9,7 @@ const black = "#000000";
 test("a Service shows an icon in place of its letter", async ({ page }) => {
   await serveIcons(page, { vault: [white, black], "vault-web": ["#336699"] });
   await page.goto("/");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logIn(page);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Edit page" }).click();
   const catalog = page.getByRole("dialog");

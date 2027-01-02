@@ -9,10 +9,10 @@
       top: 0;
 
       /*
-       * On a phone, the name and the menu scroll away while the title bar stays at the top,
-       * leaving more of the screen for what is below. Focusing or opening the menu brings it back.
+       * On a phone, the name scrolls away while the title bar stays at the top,
+       * leaving more of the screen for what is below.
        */
-      &:has([data-part="title"]):not(:has([data-part="menu"]:focus-within)) {
+      &:has([data-part="title"]):not(:has([data-part="brand"]:focus-within)) {
         --tucked: calc((var(--varanda-bar-height) + 1.5rem) * -1);
         /*
          * Also on a tablet with large text, where the title bar has a line of its own. No query can
@@ -51,6 +51,20 @@
 
     @media (width >= 40rem) {
       padding-inline: 2.5rem;
+    }
+    /*
+     * Room for the menu button beside the content, at any width of the page. Taken from the content
+     * only when the window leaves none, and on both sides, so that everything stays centered. Starts
+     * where the 12 columns still fit beside it, with a scrollbar.
+     */
+    @media (width >= 79rem) {
+      padding-inline: clamp(
+        2.5rem,
+        var(--varanda-menu-room) -
+        (100vw - var(--varanda-width)) /
+        2,
+        var(--varanda-menu-room)
+      );
     }
   }
 
@@ -165,9 +179,6 @@
       border-color: color-mix(in srgb, var(--surface-ink, transparent) 60%, transparent);
     }
 
-    &[data-part="menu"] {
-      width: var(--varanda-bar-height);
-    }
     &[data-part="brand"] {
       /* Shortens the name before anything else goes to another line. */
       flex: 1 1 0;
@@ -282,10 +293,6 @@
       }
       & .varanda-weather-now {
         gap: 0.375rem;
-      }
-      & .varanda-login-link {
-        padding-inline: 0.25rem;
-        font-size: 0.875rem;
       }
       & .varanda-weather-icon {
         width: 1.5rem;
@@ -466,10 +473,14 @@
     display: flex;
     flex-direction: column;
     gap: var(--varanda-gap);
-    padding-block: 1.5rem 3rem;
+    /* At the end, room for the strip with the menu button. */
+    padding-block: 1.5rem calc(var(--varanda-menu-room) + 1rem);
 
     @media (width >= 40rem) {
-      padding-block: 2.25rem 3rem;
+      padding-top: 2.25rem;
+    }
+    @media (width >= 79rem) {
+      padding-bottom: 3rem;
     }
   }
 
@@ -496,35 +507,90 @@
     }
   }
 
-  .varanda-menu-button.varanda-button,
-  .varanda-login-link.varanda-button {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    border: 0;
-    border-radius: inherit;
+  /*
+   * Where the menu button stands while everything else scrolls. Beside the content on a wide window,
+   * and below it on a narrow one, where a strip with the wallpaper keeps the Blocks from passing
+   * behind the button.
+   */
+  .varanda-menu-place {
+    position: fixed;
+    inset: auto 0 0 auto;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: var(--varanda-menu-room);
+    --size: 3.25rem;
+    padding-inline: calc((var(--varanda-menu-room) - var(--size)) / 2);
+    pointer-events: none;
+
+    @media (width < 79rem) {
+      left: 0;
+      height: calc(var(--varanda-menu-room) - 0.5rem);
+    }
   }
 
-  .varanda-menu-button {
+  .varanda-menu-backdrop {
+    position: absolute;
+    inset: -0.5rem 0 0;
+    z-index: -1;
+    background-color: var(--varanda-background);
+    mask-image: linear-gradient(transparent, black 0.5rem);
+
+    @media (width >= 79rem) {
+      display: none;
+    }
+  }
+
+  .varanda-menu-button.varanda-button {
     anchor-name: --menu-button;
-  }
+    width: var(--size);
+    height: var(--size);
+    border: 1px solid var(--varanda-control);
+    border-radius: 50%;
+    background-color: var(--varanda-panel);
+    color: var(--varanda-ink);
+    box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.3);
+    pointer-events: auto;
+    transition:
+      --tint var(--varanda-motion-quick) ease-out,
+      opacity var(--varanda-motion-slow) ease-in-out;
 
-  .varanda-login-link {
-    white-space: nowrap;
-  }
+    & .varanda-icon {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
 
-  [data-part="menu"]:has(.varanda-login-link) {
-    width: auto;
-    min-width: 3.25rem;
+    /* Nothing but the gear, until the Editing Password is given. */
+    &[data-locked] {
+      border-color: transparent;
+      background: none;
+      box-shadow: none;
+      opacity: 0.5;
+
+      /* Keeps the drawing visible on any wallpaper. */
+      & .varanda-icon {
+        filter: drop-shadow(0 0 0.125rem var(--varanda-panel));
+      }
+    }
+    /* Without a pointer that hovers, nothing would bring it back. */
+    &[data-hidden] {
+      @media (hover: hover) {
+        opacity: 0;
+      }
+    }
+    &:is(:hover, :focus-visible) {
+      opacity: 1;
+    }
   }
 
   /*
-   * What a button in the Header opens. It leaves faster than it comes, and lets a press through as
+   * What the menu button and the weather open. It leaves faster than it comes, and lets a press through as
    * soon as it is closed.
    */
   :is(.varanda-menu, .varanda-weather-details) {
     opacity: 0;
-    translate: 0 -0.25rem;
+    translate: 0 var(--from, -0.25rem);
     pointer-events: none;
     transition:
       opacity var(--varanda-motion-quick) ease-in,
@@ -541,15 +607,17 @@
 
       @starting-style {
         opacity: 0;
-        translate: 0 -0.25rem;
+        translate: 0 var(--from, -0.25rem);
       }
     }
   }
 
   .varanda-menu {
+    --from: 0.25rem;
     position: fixed;
-    inset: 5.5rem 1rem auto auto;
+    inset: auto 1rem var(--varanda-menu-room) auto;
     width: 15rem;
+    max-height: calc(100dvh - var(--varanda-menu-room) - 1rem);
     padding-block: 0.375rem;
     border: 1px solid var(--varanda-line);
     border-radius: var(--varanda-panel-radius);
@@ -560,9 +628,7 @@
     /* Browsers without anchors keep the fixed corner above. */
     @supports (anchor-name: --a) {
       position-anchor: --menu-button;
-      inset: calc(anchor(bottom) + 0.5rem) anchor(right) auto auto;
-      /* When the menu stands on the left, it opens to the right. */
-      position-try-fallbacks: flip-inline;
+      inset: auto anchor(right) calc(anchor(top) + 0.5rem) auto;
     }
   }
 

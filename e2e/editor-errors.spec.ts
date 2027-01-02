@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { password } from "./administrator.ts";
+import { logIn } from "./administrator.ts";
 import { test } from "./test.ts";
 
 test.use({ locale: "pt-BR" });
@@ -8,8 +8,7 @@ test("the editor says what is missing in its own words, without getting in the w
   page,
 }) => {
   await page.goto("/");
-  await page.getByLabel("Senha").fill(password);
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await logIn(page, "pt");
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Editar página" }).click();
   const panel = page.locator(".varanda-editor-panel");

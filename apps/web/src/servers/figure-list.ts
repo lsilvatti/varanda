@@ -134,8 +134,7 @@ function figuresOf(choice: FigureChoice, figures: Figures, choices: Choices): Fi
       const own = choices.adapters.find(({ id }) => id === adapter.id);
       if (own && !own.isShown) return [];
       return directions.flatMap(({ direction, speed }) =>
-        // Null for a Visitor, who does not know that it was hidden.
-        hiddenDetails.includes(direction) || adapter[speed] === null
+        hiddenDetails.includes(direction)
           ? []
           : {
               ...common,
