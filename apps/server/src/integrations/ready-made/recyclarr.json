@@ -1,0 +1,64 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "Recyclarr",
+  "key": {
+    "kind": "header",
+    "name": "Authorization",
+    "pattern": "Bearer {key}"
+  },
+  "extraFields": [],
+  "routes": [
+    {
+      "name": "instances",
+      "path": "/api/v1/instances"
+    },
+    {
+      "name": "jobs",
+      "path": "/api/v1/sync/jobs"
+    }
+  ],
+  "figures": [
+    {
+      "id": "instances",
+      "description": {
+        "en": "Instances",
+        "pt": "Instâncias"
+      },
+      "expression": "length(instances.instances)",
+      "unit": "number"
+    },
+    {
+      "id": "last-status",
+      "description": {
+        "en": "Last sync",
+        "pt": "Último sync"
+      },
+      "expression": "jobs.jobs[?result] | [-1].result || '–'",
+      "unit": "text"
+    },
+    {
+      "id": "errors",
+      "description": {
+        "en": "Errors",
+        "pt": "Erros"
+      },
+      "expression": "sum(map(&max([lastSync.outcomeCounts.error || `0`, lastSync.status == 'failed' && `1` || `0`]), instances.instances))",
+      "unit": "number"
+    },
+    {
+      "id": "warnings",
+      "description": {
+        "en": "Warnings",
+        "pt": "Avisos"
+      },
+      "expression": "sum(instances.instances[].lastSync.outcomeCounts.warning)",
+      "unit": "number"
+    }
+  ],
+  "list": {
+    "rows": "[instances.instances[?status == 'leftOut' || contains(['failed', 'partial'], lastSync.status)], instances.instances[?status != 'leftOut' && !contains(['failed', 'partial'], lastSync.status)]][]",
+    "title": "name",
+    "detail": "status == 'leftOut' && 'left out' || lastSync.status"
+  }
+}

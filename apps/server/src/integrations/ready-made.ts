@@ -42,6 +42,7 @@ export const readyMadeIntegrations: readonly ReadyMadeIntegration[] = [
   loadBuiltIn("prowlarr", "3.2.1", "downloads"),
   loadBuiltIn("qbittorrent", "5.2.0", "downloads"),
   loadBuiltIn("radarr", "7.1.2", "downloads"),
+  loadBuiltIn("recyclarr", "9.4.0", "downloads"),
   loadBuiltIn("romm", "5.5.2", "media"),
   loadBuiltIn("seerr", "3.5.2", "media"),
   loadBuiltIn("sonarr", "4.0.20", "downloads"),

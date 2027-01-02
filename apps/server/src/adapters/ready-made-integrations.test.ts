@@ -505,6 +505,61 @@ test("Nginx Proxy Manager reads host counts, certificate count and sorted proxy 
   });
 });
 
+test("Recyclarr reads the last finished sync and lists the instances that need attention first", async () => {
+  expect(await evaluate("recyclarr")).toEqual({
+    isSuccessful: true,
+    figures: [
+      {
+        id: "instances",
+        description: { en: "Instances", pt: "Instâncias" },
+        unit: "number",
+        value: 5,
+      },
+      {
+        id: "last-status",
+        description: { en: "Last sync", pt: "Último sync" },
+        unit: "text",
+        value: "partial",
+      },
+      { id: "errors", description: { en: "Errors", pt: "Erros" }, unit: "number", value: 3 },
+      { id: "warnings", description: { en: "Warnings", pt: "Avisos" }, unit: "number", value: 4 },
+    ],
+    list: {
+      rows: [
+        { title: "anime", detail: "left out", progressPercent: null },
+        { title: "movies-4k", detail: "partial", progressPercent: null },
+        { title: "series", detail: "failed", progressPercent: null },
+        { title: "movies", detail: "succeeded", progressPercent: null },
+        { title: "new-series", detail: null, progressPercent: null },
+      ],
+      remainingCount: 0,
+    },
+  });
+});
+
+test("Recyclarr counts an instance that a failure stopped as an error, although it reports none", async () => {
+  const lastSync = { status: "failed", outcomeCounts: { error: 0, warning: 0, info: 0 } };
+  expect(
+    await evaluate("recyclarr", {
+      instances: JSON.stringify({ instances: [{ name: "movies", status: "valid", lastSync }] }),
+      jobs: JSON.stringify({ jobs: [{ status: "Failed", result: "failed" }] }),
+    }),
+  ).toMatchObject({ figures: [{ value: 1 }, { value: "failed" }, { value: 1 }, { value: 0 }] });
+});
+
+test("Recyclarr shows its instances before the first sync", async () => {
+  expect(
+    await evaluate("recyclarr", {
+      instances: JSON.stringify({ instances: [{ name: "movies", status: "valid", errors: [] }] }),
+      jobs: JSON.stringify({ jobs: [] }),
+    }),
+  ).toMatchObject({
+    isSuccessful: true,
+    figures: [{ value: 1 }, { value: "–" }, { value: 0 }, { value: 0 }],
+    list: { rows: [{ title: "movies", detail: null }], remainingCount: 0 },
+  });
+});
+
 test("RomM reads library totals and platforms sorted by game count", async () => {
   expect(await evaluate("romm")).toEqual({
     isSuccessful: true,
@@ -540,7 +595,7 @@ test("RomM reads library totals and platforms sorted by game count", async () =>
 test.each<{
   id: string;
   answers: Answers;
-  expected: { figures: { value: number }[]; list: { rows: []; remainingCount: 0 } | null };
+  expected: { figures: { value: number | string }[]; list: { rows: []; remainingCount: 0 } | null };
 }>([
   {
     id: "qbittorrent",
@@ -711,6 +766,17 @@ test.each<{
     },
     expected: {
       figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      list: { rows: [], remainingCount: 0 },
+    },
+  },
+  {
+    id: "recyclarr",
+    answers: {
+      instances: JSON.stringify({ instances: [] }),
+      jobs: JSON.stringify({ jobs: [] }),
+    },
+    expected: {
+      figures: [{ value: 0 }, { value: "–" }, { value: 0 }, { value: 0 }],
       list: { rows: [], remainingCount: 0 },
     },
   },

@@ -1,0 +1,114 @@
+{
+  "jobs": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "status": "Succeeded",
+      "trigger": "Manual",
+      "createdAt": "2026-01-11T00:00:00+00:00",
+      "result": "succeeded",
+      "preview": false,
+      "instanceResults": [
+        {
+          "name": "movies",
+          "result": "succeeded",
+          "outcomeCounts": {
+            "error": 0,
+            "warning": 0,
+            "info": 0
+          }
+        },
+        {
+          "name": "movies-4k",
+          "result": "succeeded",
+          "outcomeCounts": {
+            "error": 0,
+            "warning": 0,
+            "info": 0
+          }
+        },
+        {
+          "name": "series",
+          "result": "succeeded",
+          "outcomeCounts": {
+            "error": 0,
+            "warning": 0,
+            "info": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "status": "Skipped",
+      "trigger": "Scheduled",
+      "createdAt": "2026-01-12T00:00:00+00:00",
+      "preview": false,
+      "instanceResults": [
+        {
+          "name": "movies"
+        },
+        {
+          "name": "movies-4k"
+        },
+        {
+          "name": "series"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "status": "Partial",
+      "trigger": "Scheduled",
+      "createdAt": "2026-01-13T00:00:00+00:00",
+      "result": "partial",
+      "preview": false,
+      "instanceResults": [
+        {
+          "name": "movies",
+          "result": "succeeded",
+          "outcomeCounts": {
+            "error": 0,
+            "warning": 1,
+            "info": 2
+          }
+        },
+        {
+          "name": "movies-4k",
+          "result": "partial",
+          "outcomeCounts": {
+            "error": 2,
+            "warning": 3,
+            "info": 0
+          }
+        },
+        {
+          "name": "series",
+          "result": "failed",
+          "outcomeCounts": {
+            "error": 0,
+            "warning": 0,
+            "info": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "status": "Running",
+      "trigger": "Manual",
+      "createdAt": "2026-01-14T00:00:00+00:00",
+      "preview": false,
+      "instanceResults": [
+        {
+          "name": "movies"
+        },
+        {
+          "name": "movies-4k"
+        },
+        {
+          "name": "series"
+        }
+      ]
+    }
+  ]
+}

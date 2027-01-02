@@ -144,6 +144,13 @@ test("maps built-in and custom entries to built-in line icons", () => {
       integration: sampleIntegrations[3] as Integration,
     }),
   ).toBe("puzzle");
+  expect(
+    catalogIconOf({
+      id: "recyclarr",
+      kind: "integration",
+      integration: makeIntegration("recyclarr", "Recyclarr", { category: "downloads" }),
+    }),
+  ).toBe("settings");
 });
 
 test("resolves Dashboard Icon lookup queries for applications and omits structural entries", () => {

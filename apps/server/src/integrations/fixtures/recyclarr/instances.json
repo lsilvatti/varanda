@@ -1,0 +1,92 @@
+{
+  "instances": [
+    {
+      "name": "anime",
+      "service": "sonarr",
+      "source": "yaml",
+      "file": "recyclarr.yml",
+      "enabled": true,
+      "status": "leftOut",
+      "errors": [
+        {
+          "code": "valueRequired",
+          "detail": "base_url is required",
+          "field": "baseUrl"
+        }
+      ]
+    },
+    {
+      "name": "movies",
+      "service": "radarr",
+      "source": "yaml",
+      "baseUrl": "http://radarr.example.test:7878",
+      "file": "recyclarr.yml",
+      "enabled": true,
+      "status": "valid",
+      "errors": [],
+      "lastSync": {
+        "jobId": "00000000-0000-4000-8000-000000000003",
+        "finishedAt": "2026-01-13T00:00:09+00:00",
+        "status": "succeeded",
+        "serviceVersion": "6.0.4.10291",
+        "outcomeCounts": {
+          "error": 0,
+          "warning": 1,
+          "info": 2
+        }
+      }
+    },
+    {
+      "name": "movies-4k",
+      "service": "radarr",
+      "source": "yaml",
+      "baseUrl": "http://radarr.example.test:7879",
+      "file": "recyclarr.yml",
+      "enabled": true,
+      "status": "valid",
+      "errors": [],
+      "lastSync": {
+        "jobId": "00000000-0000-4000-8000-000000000003",
+        "finishedAt": "2026-01-13T00:00:09+00:00",
+        "status": "partial",
+        "serviceVersion": "6.0.4.10291",
+        "outcomeCounts": {
+          "error": 2,
+          "warning": 3,
+          "info": 0
+        }
+      }
+    },
+    {
+      "name": "new-series",
+      "service": "sonarr",
+      "source": "yaml",
+      "baseUrl": "http://sonarr.example.test:8990",
+      "file": "recyclarr.yml",
+      "enabled": false,
+      "status": "valid",
+      "errors": []
+    },
+    {
+      "name": "series",
+      "service": "sonarr",
+      "source": "yaml",
+      "baseUrl": "http://sonarr.example.test:8989",
+      "file": "recyclarr.yml",
+      "enabled": true,
+      "status": "valid",
+      "errors": [],
+      "lastSync": {
+        "jobId": "00000000-0000-4000-8000-000000000003",
+        "finishedAt": "2026-01-13T00:00:09+00:00",
+        "status": "failed",
+        "failure": "serviceUnavailable",
+        "outcomeCounts": {
+          "error": 0,
+          "warning": 0,
+          "info": 0
+        }
+      }
+    }
+  ]
+}

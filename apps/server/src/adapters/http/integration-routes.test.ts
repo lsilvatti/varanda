@@ -108,6 +108,7 @@ test("lists the ready-made Integrations, with everything there is to read before
     "prowlarr",
     "qbittorrent",
     "radarr",
+    "recyclarr",
     "romm",
     "seerr",
     "sonarr",
