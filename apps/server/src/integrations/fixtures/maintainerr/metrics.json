@@ -1,0 +1,100 @@
+{
+  "generatedAt": "2026-01-15T12:00:00.000Z",
+  "totals": {
+    "freeSpace": 0,
+    "totalSpace": 0,
+    "usedSpace": 0,
+    "mountCount": 0,
+    "accurateMountCount": 0,
+    "accurateTotalSpace": false
+  },
+  "mounts": [],
+  "instances": [],
+  "mediaServer": {
+    "configured": false,
+    "serverType": null,
+    "serverName": null,
+    "reachable": false,
+    "error": null,
+    "libraries": [],
+    "totalItemCount": 0
+  },
+  "collectionSummary": {
+    "reclaimableCount": 5,
+    "activeSizeBytes": 393526378496,
+    "reclaimableSizedCount": 4,
+    "inactiveCount": 1,
+    "totalCollectionCount": 7,
+    "movieSizeBytes": 115964116992,
+    "showSizeBytes": 257698037760,
+    "seasonSizeBytes": 0,
+    "episodeSizeBytes": 19864223744,
+    "reclaimableMovieCount": 3,
+    "reclaimableShowCount": 1,
+    "reclaimableSeasonCount": 0,
+    "reclaimableEpisodeCount": 1,
+    "reclaimableUsingFallback": true
+  },
+  "topCollections": [
+    {
+      "id": 3,
+      "title": "Ended shows",
+      "type": "show",
+      "mediaCount": 2,
+      "totalSizeBytes": 257698037760,
+      "isActive": true
+    },
+    {
+      "id": 1,
+      "title": "Unwatched movies",
+      "type": "movie",
+      "mediaCount": 3,
+      "totalSizeBytes": 103079215104,
+      "isActive": true
+    },
+    {
+      "id": 6,
+      "title": "Paused rule",
+      "type": "movie",
+      "mediaCount": 1,
+      "totalSizeBytes": 64424509440,
+      "isActive": false
+    },
+    {
+      "id": 2,
+      "title": "Watched episodes",
+      "type": "episode",
+      "mediaCount": 2,
+      "totalSizeBytes": 19864223744,
+      "isActive": true
+    },
+    {
+      "id": 7,
+      "title": "Leaving soon",
+      "type": "movie",
+      "mediaCount": 1,
+      "totalSizeBytes": 12884901888,
+      "isActive": true
+    },
+    {
+      "id": 4,
+      "title": "Old seasons",
+      "type": "season",
+      "mediaCount": 1,
+      "totalSizeBytes": 536870912,
+      "isActive": true
+    }
+  ],
+  "cleanupTotals": {
+    "itemsHandled": 389,
+    "moviesHandled": 56,
+    "showsHandled": 6,
+    "seasonsHandled": 9,
+    "episodesHandled": 318,
+    "bytesHandled": 1567663063040,
+    "movieBytesHandled": 676457349120,
+    "showBytesHandled": 322122547200,
+    "seasonBytesHandled": 128849018880,
+    "episodeBytesHandled": 440234147840
+  }
+}

@@ -391,6 +391,43 @@ test("Cleanuparr reads v2 stats and recent struck download items", async () => {
   });
 });
 
+test("Maintainerr reads what it handled, the reclaimable space and its largest active collections", async () => {
+  expect(await evaluate("maintainerr")).toEqual({
+    isSuccessful: true,
+    figures: [
+      {
+        id: "items",
+        description: { en: "Items handled", pt: "Itens gerenciados" },
+        unit: "number",
+        value: 389,
+      },
+      { id: "movies", description: { en: "Movies", pt: "Filmes" }, unit: "number", value: 56 },
+      {
+        id: "episodes",
+        description: { en: "Episodes", pt: "Episódios" },
+        unit: "number",
+        value: 318,
+      },
+      {
+        id: "reclaimable",
+        description: { en: "Reclaimable", pt: "Recuperável" },
+        unit: "bytes",
+        value: 393_526_378_496,
+      },
+    ],
+    list: {
+      rows: [
+        { title: "Ended shows", detail: "2 · 240 GB", progressPercent: null },
+        { title: "Unwatched movies", detail: "3 · 96 GB", progressPercent: null },
+        { title: "Watched episodes", detail: "2 · 19 GB", progressPercent: null },
+        { title: "Leaving soon", detail: "1 · 12 GB", progressPercent: null },
+        { title: "Old seasons", detail: "1 · 512 MB", progressPercent: null },
+      ],
+      remainingCount: 0,
+    },
+  });
+});
+
 test("Pi-hole reads DNS query summary, blocklist size and top blocked domains", async () => {
   expect(await evaluate("pi-hole")).toEqual({
     isSuccessful: true,
@@ -631,6 +668,20 @@ test.each<{
         cleaned: { total: 0, byReason: {} },
       }),
       strikes: JSON.stringify({ items: [], page: 1, pageSize: 5, totalCount: 0, totalPages: 0 }),
+    },
+    expected: {
+      figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      list: { rows: [], remainingCount: 0 },
+    },
+  },
+  {
+    id: "maintainerr",
+    answers: {
+      metrics: JSON.stringify({
+        collectionSummary: { reclaimableCount: 0, activeSizeBytes: 0, totalCollectionCount: 0 },
+        topCollections: [],
+        cleanupTotals: { itemsHandled: 0, moviesHandled: 0, episodesHandled: 0 },
+      }),
     },
     expected: {
       figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],

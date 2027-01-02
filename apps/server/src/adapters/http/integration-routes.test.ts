@@ -101,6 +101,7 @@ test("lists the ready-made Integrations, with everything there is to read before
     "beszel",
     "cleanuparr",
     "jellyfin",
+    "maintainerr",
     "nginx-proxy-manager",
     "pi-hole",
     "portainer",

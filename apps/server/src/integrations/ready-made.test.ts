@@ -28,6 +28,7 @@ test("registers every ready-made JSON definition file with unique ids", () => {
     "beszel",
     "cleanuparr",
     "jellyfin",
+    "maintainerr",
     "nginx-proxy-manager",
     "pi-hole",
     "portainer",

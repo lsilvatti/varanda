@@ -1,0 +1,58 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "Maintainerr",
+  "key": {
+    "kind": "none"
+  },
+  "extraFields": [],
+  "routes": [
+    {
+      "name": "metrics",
+      "path": "/api/storage-metrics"
+    }
+  ],
+  "figures": [
+    {
+      "id": "items",
+      "description": {
+        "en": "Items handled",
+        "pt": "Itens gerenciados"
+      },
+      "expression": "metrics.cleanupTotals.itemsHandled",
+      "unit": "number"
+    },
+    {
+      "id": "movies",
+      "description": {
+        "en": "Movies",
+        "pt": "Filmes"
+      },
+      "expression": "metrics.cleanupTotals.moviesHandled",
+      "unit": "number"
+    },
+    {
+      "id": "episodes",
+      "description": {
+        "en": "Episodes",
+        "pt": "Episódios"
+      },
+      "expression": "metrics.cleanupTotals.episodesHandled",
+      "unit": "number"
+    },
+    {
+      "id": "reclaimable",
+      "description": {
+        "en": "Reclaimable",
+        "pt": "Recuperável"
+      },
+      "expression": "metrics.collectionSummary.activeSizeBytes",
+      "unit": "bytes"
+    }
+  ],
+  "list": {
+    "rows": "metrics.topCollections[?isActive]",
+    "title": "title",
+    "detail": "join(' · ', [to_string(mediaCount), totalSizeBytes >= `1073741824` && join(' ', [to_string(floor(totalSizeBytes / `1073741824` + `0.5`)), 'GB']) || join(' ', [to_string(floor(totalSizeBytes / `1048576` + `0.5`)), 'MB'])])"
+  }
+}

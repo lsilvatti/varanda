@@ -35,6 +35,7 @@ export const readyMadeIntegrations: readonly ReadyMadeIntegration[] = [
   loadBuiltIn("beszel", "0.22.0", "network"),
   loadBuiltIn("cleanuparr", "2.11.5", "downloads"),
   loadBuiltIn("jellyfin", "10.10.0", "media"),
+  loadBuiltIn("maintainerr", "3.36.0", "downloads"),
   loadBuiltIn("nginx-proxy-manager", "2.17.1", "network"),
   loadBuiltIn("pi-hole", "6.7", "network"),
   loadBuiltIn("portainer", "2.21.0", "network"),

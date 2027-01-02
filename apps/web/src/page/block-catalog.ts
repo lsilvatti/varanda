@@ -33,6 +33,7 @@ const builtInIcons: Record<string, IconName> = {
   beszel: "server",
   cleanuparr: "spark",
   jellyfin: "play",
+  maintainerr: "trash",
   "nginx-proxy-manager": "globe",
   "pi-hole": "shield",
   portainer: "box",
