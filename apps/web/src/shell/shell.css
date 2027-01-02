@@ -319,6 +319,11 @@
   .varanda-header-part[data-part="title"] .varanda-bar {
     height: auto;
 
+    /* Nothing stands after the main action, so it gets the space that the title has. */
+    @container (width >= 32rem) {
+      padding-right: 1rem;
+    }
+
     & > .varanda-title {
       margin-right: auto;
       min-width: 0;
