@@ -1,0 +1,64 @@
+{
+  "integrationFormat": 1,
+  "origin": "builtin",
+  "name": "Beszel",
+  "key": {
+    "kind": "header",
+    "name": "Authorization",
+    "pattern": "{key}"
+  },
+  "extraFields": [],
+  "routes": [
+    {
+      "name": "systems",
+      "path": "/api/collections/systems/records?sort=status,name&perPage=1000&fields=name,status,info"
+    },
+    {
+      "name": "alerts",
+      "path": "/api/collections/alerts/records?filter=(triggered=true)&perPage=1&fields=id"
+    }
+  ],
+  "figures": [
+    {
+      "id": "systems",
+      "description": {
+        "en": "Systems",
+        "pt": "Sistemas"
+      },
+      "expression": "systems.totalItems",
+      "unit": "number"
+    },
+    {
+      "id": "online",
+      "description": {
+        "en": "Online",
+        "pt": "Online"
+      },
+      "expression": "length(systems.items[?status == 'up'])",
+      "unit": "number"
+    },
+    {
+      "id": "offline",
+      "description": {
+        "en": "Offline",
+        "pt": "Offline"
+      },
+      "expression": "length(systems.items[?status != 'up'])",
+      "unit": "number"
+    },
+    {
+      "id": "alerts",
+      "description": {
+        "en": "Active alerts",
+        "pt": "Alertas ativos"
+      },
+      "expression": "alerts.totalItems",
+      "unit": "number"
+    }
+  ],
+  "list": {
+    "rows": "systems.items",
+    "title": "name",
+    "detail": "status == 'up' && info.cpu != null && info.mp != null && join('', ['CPU ', to_string(floor(info.cpu + `0.5`)), '% · RAM ', to_string(floor(info.mp + `0.5`)), '%']) || status"
+  }
+}

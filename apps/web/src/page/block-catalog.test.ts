@@ -125,6 +125,13 @@ test("maps built-in and custom entries to built-in line icons", () => {
   ).toBe("play");
   expect(
     catalogIconOf({
+      id: "beszel",
+      kind: "integration",
+      integration: makeIntegration("beszel", "Beszel", { category: "network" }),
+    }),
+  ).toBe("server");
+  expect(
+    catalogIconOf({
       id: "custom-ha",
       kind: "integration",
       integration: sampleIntegrations[3] as Integration,

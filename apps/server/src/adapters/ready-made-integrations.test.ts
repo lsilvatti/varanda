@@ -287,6 +287,53 @@ test("Bazarr reads missing subtitle counts, health badges and combined wanted li
   });
 });
 
+test("Beszel counts systems and triggered alerts, and lists the offline systems first", async () => {
+  expect(await evaluate("beszel")).toEqual({
+    isSuccessful: true,
+    figures: [
+      { id: "systems", description: { en: "Systems", pt: "Sistemas" }, unit: "number", value: 6 },
+      { id: "online", description: { en: "Online", pt: "Online" }, unit: "number", value: 3 },
+      { id: "offline", description: { en: "Offline", pt: "Offline" }, unit: "number", value: 3 },
+      {
+        id: "alerts",
+        description: { en: "Active alerts", pt: "Alertas ativos" },
+        unit: "number",
+        value: 2,
+      },
+    ],
+    list: {
+      rows: [
+        { title: "backup", detail: "down", progressPercent: null },
+        { title: "media-server", detail: "paused", progressPercent: null },
+        { title: "workshop", detail: "pending", progressPercent: null },
+        { title: "gateway", detail: "CPU 3% · RAM 17%", progressPercent: null },
+        { title: "hypervisor", detail: "CPU 46% · RAM 82%", progressPercent: null },
+      ],
+      remainingCount: 1,
+    },
+  });
+});
+
+test("Beszel shows the status of a system that has no usage to show", async () => {
+  const systems = [
+    { name: "no-info", status: "down", info: null },
+    { name: "empty-info", status: "pending", info: {} },
+    { name: "old-info", status: "paused", info: { cpu: 90, mp: 80 } },
+    { name: "up-empty-info", status: "up", info: {} },
+    { name: "up-no-memory", status: "up", info: { cpu: 5 } },
+    { name: "up-idle", status: "up", info: { cpu: 0, mp: 0 } },
+  ];
+  const detailsOf = async (items: typeof systems) => {
+    const result = await evaluate("beszel", {
+      systems: JSON.stringify({ items, totalItems: items.length }),
+      alerts: JSON.stringify({ items: [], totalItems: 0 }),
+    });
+    return result.isSuccessful && result.list?.rows.map(({ detail }) => detail);
+  };
+  expect(await detailsOf(systems.slice(0, 3))).toEqual(["down", "pending", "paused"]);
+  expect(await detailsOf(systems.slice(3))).toEqual(["up", "up", "CPU 0% · RAM 0%"]);
+});
+
 test("Seerr reads request and open issue counts without a list", async () => {
   expect(await evaluate("seerr")).toEqual({
     isSuccessful: true,
@@ -529,6 +576,17 @@ test.each<{
       badges: JSON.stringify({ episodes: 0, movies: 0, providers: 0, status: 0 }),
       episodes: JSON.stringify({ data: [], total: 0 }),
       movies: JSON.stringify({ data: [], total: 0 }),
+    },
+    expected: {
+      figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],
+      list: { rows: [], remainingCount: 0 },
+    },
+  },
+  {
+    id: "beszel",
+    answers: {
+      systems: JSON.stringify({ page: 1, perPage: 1000, totalItems: 0, totalPages: 0, items: [] }),
+      alerts: JSON.stringify({ page: 1, perPage: 1, totalItems: 0, totalPages: 0, items: [] }),
     },
     expected: {
       figures: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }],

@@ -151,7 +151,7 @@ test("fails when a fixture is missing or expression evaluation fails", async () 
   expect(mismatchedOutput.errors.join("\n")).toMatch(/answer-changed/i);
 });
 
-test("validates all 12 checked-in ready-made Integrations", async () => {
+test("validates all checked-in ready-made Integrations", async () => {
   const report = await validateReadyMadeIntegrations({ readAnswers: passingReadAnswers });
   expect(report.ok).toBe(true);
   expect(report.results).toHaveLength(readyMadeIntegrations.length);

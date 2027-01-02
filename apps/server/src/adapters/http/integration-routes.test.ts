@@ -98,6 +98,7 @@ test("lists the ready-made Integrations, with everything there is to read before
   expect(integrationsSchema.parse(body)).toEqual(body);
   expect(body.integrations.map(({ id }: { id: string }) => id)).toEqual([
     "bazarr",
+    "beszel",
     "cleanuparr",
     "jellyfin",
     "nginx-proxy-manager",

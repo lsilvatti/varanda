@@ -32,6 +32,7 @@ function loadBuiltIn(
 /** Definitions that come with Varanda, in the order they appear in the picker. */
 export const readyMadeIntegrations: readonly ReadyMadeIntegration[] = [
   loadBuiltIn("bazarr", "1.6.3", "downloads"),
+  loadBuiltIn("beszel", "0.22.0", "network"),
   loadBuiltIn("cleanuparr", "2.11.5", "downloads"),
   loadBuiltIn("jellyfin", "10.10.0", "media"),
   loadBuiltIn("nginx-proxy-manager", "2.17.1", "network"),

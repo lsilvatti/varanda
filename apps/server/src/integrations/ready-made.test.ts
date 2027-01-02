@@ -25,6 +25,7 @@ test("registers every ready-made JSON definition file with unique ids", () => {
   expect([...ids].sort()).toEqual(files);
   expect(ids).toEqual([
     "bazarr",
+    "beszel",
     "cleanuparr",
     "jellyfin",
     "nginx-proxy-manager",

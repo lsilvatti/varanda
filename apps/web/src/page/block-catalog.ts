@@ -30,6 +30,7 @@ export const newGroupChoice = "__new__";
 
 const builtInIcons: Record<string, IconName> = {
   bazarr: "subtitles",
+  beszel: "server",
   cleanuparr: "spark",
   jellyfin: "play",
   "nginx-proxy-manager": "globe",
