@@ -25,8 +25,9 @@ export const ConfirmDialog = ({
   <Dialog
     title={title}
     onClose={(value) => (value === "confirm" ? onConfirm : onCancel)()}
-    // Otherwise, one opened by Escape takes the dialog below with it at the next Escape.
-    onDismiss={(dialog) => dialog.close()}
+    // Otherwise, one opened by Escape takes the dialog below with it at the next Escape. At once,
+    // because browsers tell of a closed dialog only later, and until then it could not be asked again.
+    onDismiss={onCancel}
   >
     {children && <div className="mb-5 flex flex-col gap-3">{children}</div>}
     <form method="dialog">
