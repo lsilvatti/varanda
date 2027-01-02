@@ -26,3 +26,4 @@ Tests exist to catch broken behavior. Each one should fail for a reason a user o
 - `e2e/glances.ts` starts a small stand-in for Glances, whose answers the test changes.
 - `openSection` in `e2e/settings.ts` opens a section of the Settings at any width.
 - End-to-end tests share one installation, which can be set up only once. `first-visit.spec.ts` does that and always runs first. Every other test logs in with the password in `e2e/administrator.ts`.
+- An end-to-end test that changes the Page over the API adds its Blocks to the ones already there, puts the Page back at the end and checks that the answer was successful. Saving a Page without a Block deletes the images, passwords and keys of that Block, so the earlier Page is then refused.

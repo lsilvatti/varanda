@@ -49,7 +49,13 @@ type Service = ReturnType<typeof service>;
 
 const readPage = async (page: Page) => (await page.request.get("/api/page")).json();
 
-/** A Page with only this Group, until the test ends. */
+/** The Group of `withServices`, as the Page also has what other tests left in it. */
+const matrix = (page: Page) => page.getByRole("region", { name: "Matrix" });
+
+/**
+ * Puts this Group first on the Page, until the test ends. The other Blocks stay, because taking
+ * them away would delete their images, passwords and keys, and the Page could not be put back.
+ */
 async function withServices(
   page: Page,
   services: Service[],
@@ -74,16 +80,19 @@ async function withServices(
     services,
     ...values,
   };
-  const after = { ...before, width: "full", blocks: [group] };
+  const after = { ...before, width: "full", blocks: [group, ...before.blocks] };
   const saved = await page.request.put("/api/page", { data: { before, after } });
   expect(saved.ok()).toBe(true);
   try {
     await page.reload();
-    await expect(page.locator(".varanda-service")).toHaveCount(services.length);
+    await expect(matrix(page).locator(".varanda-service")).toHaveCount(services.length);
     await run();
   } finally {
     const current = await readPage(page);
-    await page.request.put("/api/page", { data: { before: current, after: before } });
+    const restored = await page.request.put("/api/page", {
+      data: { before: current, after: before },
+    });
+    expect(restored.ok()).toBe(true);
   }
 }
 
@@ -94,7 +103,7 @@ const boxOf = async (page: Page, name: string) => {
   if (!box) throw new Error(`${name} is not shown`);
   return box;
 };
-const names = (page: Page) => page.locator(".varanda-service-name").allTextContents();
+const names = (page: Page) => matrix(page).locator(".varanda-service-name").allTextContents();
 
 async function edit(page: Page) {
   await page.getByRole("button", { name: "Menu" }).click();
@@ -104,8 +113,8 @@ async function edit(page: Page) {
 
 /** What is over another Service, cut, or wider than the window. */
 const problems = (page: Page) =>
-  page.evaluate(() => {
-    const all = [...document.querySelectorAll<HTMLElement>(".varanda-service")].map((element) => ({
+  matrix(page).evaluate((group) => {
+    const all = [...group.querySelectorAll<HTMLElement>(".varanda-service")].map((element) => ({
       element,
       name: element.dataset.name,
       box: element.getBoundingClientRect(),
@@ -338,7 +347,7 @@ test("the Status as a dot is by the icon of a Tile, and across from it on a Bann
 
   await withServices(page, services, async () => {
     await expect(serviceIn(page, "Banner").getByText("Online, 7 ms")).toBeVisible();
-    await expect(page.locator(".varanda-service-dot")).toHaveCount(0);
+    await expect(matrix(page).locator(".varanda-service-dot")).toHaveCount(0);
 
     await page.goto("/settings/page");
     await page.getByRole("radio", { name: "Dot" }).check({ force: true });
@@ -379,7 +388,7 @@ test("the Status as a dot is by the icon of a Tile, and across from it on a Bann
       expect(ends[1]?.right).toBe(ends[0]?.right);
       await page.setViewportSize({ width: 1700, height: 900 });
       await edit(page);
-      await expect(page.locator(".varanda-service-dot")).toHaveCount(services.length);
+      await expect(matrix(page).locator(".varanda-service-dot")).toHaveCount(services.length);
       expect(await problems(page)).toEqual([]);
     } finally {
       const settings = await (await page.request.get("/api/settings")).json();
