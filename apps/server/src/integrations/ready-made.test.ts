@@ -33,6 +33,7 @@ test("registers every ready-made JSON definition file with unique ids", () => {
     "prowlarr",
     "qbittorrent",
     "radarr",
+    "recyclarr",
     "romm",
     "seerr",
     "sonarr",

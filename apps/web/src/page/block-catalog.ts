@@ -38,6 +38,7 @@ const builtInIcons: Record<string, IconName> = {
   prowlarr: "radar",
   qbittorrent: "download",
   radarr: "film",
+  recyclarr: "settings",
   romm: "gamepad",
   seerr: "spark",
   sonarr: "tv",
