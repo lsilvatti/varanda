@@ -32,7 +32,7 @@
 
       & > .varanda-side-menu {
         /* Where it already stands before the page scrolls, below the top. */
-        --side-menu-top: calc(var(--varanda-bar-height) + 3.75rem);
+        --side-menu-top: calc(var(--varanda-bar-height) + 3.75rem + var(--header-extra, 0rem));
 
         position: sticky;
         top: var(--side-menu-top);
@@ -41,7 +41,7 @@
       }
       /* An error makes the top taller, by about three lines of text in a panel. */
       .varanda-screen:has(> .varanda-header .varanda-error) & > .varanda-side-menu {
-        --side-menu-top: calc(var(--varanda-bar-height) + 11.75rem);
+        --side-menu-top: calc(var(--varanda-bar-height) + 11.75rem + var(--header-extra, 0rem));
       }
     }
   }

@@ -8,6 +8,7 @@ import { useIsUnlocked } from "../editing.ts";
 import { recall, remember } from "../storage.ts";
 import { applyIdentity } from "./apply-identity.ts";
 import { applyTheme } from "./apply-theme.ts";
+import { builtInThemes } from "./built-in-themes.ts";
 import { changeTheme } from "./change-theme.ts";
 import { symbolPatternOf } from "./cobogo-block.ts";
 import { currentTheme, resolveTheme } from "./current-theme.ts";
@@ -36,10 +37,10 @@ export const useIdentity = () =>
 export function useCurrentTheme() {
   const appearance = useAppearance().data ?? remembered;
   const now = useMinute();
-  const { look, palette } = appearance
+  const { id, look, palette } = appearance
     ? currentTheme(appearance, now)
     : resolveTheme("morning", []);
-  return { look, palette: palette ?? createPalette(look) };
+  return { look, palette: palette ?? createPalette(look), isBuiltIn: id in builtInThemes };
 }
 
 /** The current time, renewed as each minute begins. */

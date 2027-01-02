@@ -51,7 +51,13 @@ test("the Administrator arranges the Header and gives it a look", async ({ page 
   await page.getByRole("button", { name: "Redo" }).click();
 
   await panel.getByText("Header background").click();
-  await panel.getByLabel("Background behind the whole Header").check();
+  // The Themes that come with Varanda have it from the start, as a panel.
+  const background = panel.getByLabel("Background behind the whole Header");
+  await expect(background).toBeChecked();
+  await expect(panel.getByRole("radio", { name: "Panel", exact: true }).first()).toBeChecked();
+  await background.uncheck();
+  await expect(preview.locator(".varanda-header-background")).toHaveCount(0);
+  await background.check();
   await panel.getByRole("radio", { name: "Edge to edge" }).check();
   await panel.getByLabel("Stick to top while scrolling").uncheck();
 

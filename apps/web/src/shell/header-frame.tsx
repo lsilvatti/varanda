@@ -13,7 +13,7 @@ type Props = {
 /** The row of parts at the top, on the background the Header has, if any. */
 export function HeaderFrame({ header, parts, children }: Props) {
   const surfaces = useSurfaces().ofHeader(header);
-  const shape = header.background?.shape;
+  const { shape } = surfaces;
   const background = surfaces.background && (
     <div
       aria-hidden="true"

@@ -177,8 +177,14 @@ const headerPartSchema = z.object({
 export const headerSchema = z.object({
   /** While the Page scrolls. In the editor and the Settings it always does, for their Save. */
   staysAtTop: z.boolean(),
-  /** Null when its parts stand directly on the wallpaper. A band reaches both edges of the window. */
-  background: z.object({ shape: z.enum(["panel", "band"]), surface: surfaceSchema }).nullable(),
+  /**
+   * Null when its parts stand directly on the wallpaper, and absent until the Administrator chooses,
+   * which leaves it to the Theme. A band reaches both edges of the window.
+   */
+  background: z
+    .object({ shape: z.enum(["panel", "band"]), surface: surfaceSchema })
+    .nullable()
+    .optional(),
   /** For all of its parts, unless one has its own. */
   partSurface: surfaceSchema,
   /** Nothing is requested until there is a city. */
@@ -312,7 +318,6 @@ export const groupsOf = ({ blocks }: Page) => blocks.filter((block) => block.kin
 
 export const defaultHeader: Header = {
   staysAtTop: true,
-  background: null,
   partSurface: {},
   weather: { city: null, showsCityName: true },
   parts: headerPartKinds.map((kind) => ({

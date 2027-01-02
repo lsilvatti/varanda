@@ -2,6 +2,7 @@ import type { Group, Header, Server, Service, Surface } from "@varanda/contract"
 import type { CSSProperties } from "react";
 import { textOn } from "../theme/color.ts";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
+import { headerLook } from "./header-look.ts";
 import {
   iconBackgroundOn,
   inkOn,
@@ -12,7 +13,8 @@ import {
 
 /** Paints the Header, Groups, Servers and Services in the current Theme, each with what was chosen for it. */
 export function useSurfaces() {
-  const { look, palette } = useCurrentTheme();
+  const theme = useCurrentTheme();
+  const { look, palette } = theme;
   const { headerSurface, groupSurface, serviceSurface, serverSurface } = look;
   const inkOnBackground = (base: Surface, background: Surface | null) =>
     inkOn(resolveSurface(base, background ?? { opacityInPercent: 0 }), palette);
@@ -49,16 +51,16 @@ export function useSurfaces() {
       const surface = resolveSurface(serverSurface, own);
       return { ...surfaceVariables(surface, palette), ...meterVariables(surface, palette) };
     },
-    ofHeader: ({ background, partSurface, parts }: Header) => {
+    ofHeader: (header: Header) => {
+      const { background, partLevels } = headerLook(theme, header);
       const base = inkOnBackground(headerSurface, background?.surface ?? null).behind;
       /** Also for what is not a part of the Page's own, which has only the look of them all. */
-      const surfaceOf = (kind: string) =>
-        resolveSurface(
-          headerSurface,
-          partSurface,
-          parts.find((part) => part.kind === kind)?.surface ?? {},
-        );
+      const surfaceOf = (kind: string) => {
+        const own = header.parts.find((part) => part.kind === kind)?.surface;
+        return resolveSurface(...partLevels(kind, own), own ?? {});
+      };
       return {
+        shape: background?.shape,
         background:
           background &&
           surfaceVariables(resolveSurface(headerSurface, background.surface), palette),

@@ -23,7 +23,7 @@ Em **Menu → Editar página**, aperte **Cabeçalho** na barra do topo (ou cliqu
 | **Tempo**          | Oculto  | Ícone, temperatura e, se quiser, o nome da cidade; ao clicar, abre a sensação térmica, a chance de chuva e a previsão de 5 dias com máxima e mínima.                                                                                                                                            |
 
 - **Fixar no topo ao rolar**: mantém o Cabeçalho no lugar ao rolar Páginas longas (pode ser desligado na Página; o editor e as Configurações sempre mantêm a barra à vista, para o **Salvar** nunca ficar fora de alcance).
-- **Fundo do cabeçalho**: deixe desligado para cada peça ficar sobre a própria Aparência, direto no papel de parede, ou ligue como um **Painel** da largura do conteúdo ou uma faixa **De ponta a ponta**.
+- **Fundo do cabeçalho**: já vem ligado nos Temas prontos, como um **Painel** opaco da largura do conteúdo, em que só a busca tem preenchimento próprio. Escolha **De ponta a ponta** para uma faixa que atravessa a janela, ou desligue para cada peça ficar sobre a própria Aparência, direto no papel de parede. Nos Temas criados por você, começa desligado. Uma Página salva por uma versão anterior mantém o Cabeçalho que tinha.
 
 ### Configurando o Tempo
 

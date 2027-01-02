@@ -18,6 +18,7 @@ import {
   ItemList,
 } from "../components/index.ts";
 import { addressOf } from "../settings-address.ts";
+import { headerLook } from "../surface/header-look.ts";
 import { initialBackground, usualRadiusInPixels } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { useCurrentTheme } from "../theme/use-appearance.ts";
@@ -39,9 +40,16 @@ type HeaderProps = {
 
 export function HeaderFields(props: HeaderProps) {
   const { header, onChange, onChangePart, onDragPart, onMovePart, onSelectPart } = props;
-  const { background } = header;
   const { t } = useTranslation();
-  const { look, palette } = useCurrentTheme();
+  const theme = useCurrentTheme();
+  const { look, palette } = theme;
+  const { background } = headerLook(theme, header);
+  const ofParts = headerLook(theme, { ...header, partSurface: {} }).partLevels;
+  // What the Theme already has is left to it, also when turned off and on again.
+  const usual = headerLook(theme, { ...header, background: undefined }).background;
+  const backgroundWhenOn = usual
+    ? undefined
+    : { shape: "panel" as const, surface: initialBackground };
   const { draggedKey, handleOf } = useReorder(onDragPart, onMovePart);
   const helpId = useId();
   return (
@@ -104,18 +112,14 @@ export function HeaderFields(props: HeaderProps) {
       </div>
       <Disclosure
         label={t("header.background")}
-        mark={background !== null ? t("server.customized") : undefined}
+        mark={header.background ? t("server.customized") : undefined}
       >
         <CheckboxField
           label={t("header.hasBackground")}
           checked={background !== null}
           onChange={(event) =>
             onChange(
-              {
-                background: event.target.checked
-                  ? { shape: "panel", surface: initialBackground }
-                  : null,
-              },
+              { background: event.target.checked ? backgroundWhenOn : null },
               "hasBackground",
             )
           }
@@ -150,7 +154,7 @@ export function HeaderFields(props: HeaderProps) {
       >
         <SurfaceFields
           surface={header.partSurface}
-          inherited={[look.headerSurface]}
+          inherited={ofParts(undefined, header.partSurface)}
           palette={palette}
           usualRadius={usualRadiusInPixels.headerPart}
           onChange={(partSurface, field) => onChange({ partSurface }, `parts ${field}`)}
@@ -172,7 +176,8 @@ type PartProps = {
 export function HeaderPartFields(props: PartProps) {
   const { page, part, onChange, onChangeWeather, onChooseShortcut, onBack } = props;
   const { t } = useTranslation();
-  const { look, palette } = useCurrentTheme();
+  const theme = useCurrentTheme();
+  const { palette } = theme;
   const { kind, isShown, surface } = part;
   return (
     <>
@@ -201,7 +206,7 @@ export function HeaderPartFields(props: PartProps) {
       )}
       <SurfaceFields
         surface={surface}
-        inherited={[look.headerSurface, page.header.partSurface]}
+        inherited={headerLook(theme, page.header).partLevels(kind, surface)}
         palette={palette}
         usualRadius={usualRadiusInPixels.headerPart}
         onChange={(surface, field) => onChange({ surface }, `surface ${field}`)}

@@ -23,7 +23,7 @@ In **Menu → Edit page**, press **Header** in the top bar (or click any part of
 | **Weather**        | Hidden             | Current icon, temperature and optional city name; clicking opens apparent temperature, rain probability, and a 5-day high/low forecast.                                                                                                                                                    |
 
 - **Stick to top while scrolling**: keeps the Header anchored while scrolling long Pages (can be turned off for the Page; the editor and Settings always keep their top bar in sight so **Save** is never out of reach).
-- **Header background**: leave off so each part stands on its own Surface over the wallpaper, or turn on as a content-width **Panel** or an **Edge to edge** band.
+- **Header background**: on from the start with the built-in Themes, as an opaque content-width **Panel** on which only the search has a fill of its own. Choose **Edge to edge** for a band across the window, or turn it off so each part stands on its own Surface over the wallpaper. With your own Themes it starts off. A Page saved by an earlier version keeps the Header it had.
 
 ### Setting up Weather
 
