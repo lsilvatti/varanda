@@ -12,7 +12,7 @@ Comece por um [Tema](./header-and-themes.md), que cobre cores, fundo, Aparência
 | Login e configuração inicial | Sim | Não        |
 | Configurações                | Não | Não        |
 
-Se o seu código esconder ou quebrar a página, abra `/settings` direto e corrija ali. Nem esse endereço nem os abaixo dele usam código personalizado, nem mesmo ao pedir a senha.
+Se o seu código esconder ou quebrar a página, abra `/settings` direto e corrija ali. Nem esse endereço nem os abaixo dele usam código personalizado, nem mesmo ao pedir as senhas.
 
 - O CSS pode ser visto por quem chega à tela de login, então não coloque segredos nele.
 - O JavaScript roda na Página para quem está logado, e para todos em uma [Rede sem login](./access-and-proxies.md).
