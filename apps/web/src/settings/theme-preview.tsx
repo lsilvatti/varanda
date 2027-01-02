@@ -1,6 +1,7 @@
 import { type CSSProperties, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChoiceField, classes } from "../components/index.ts";
+import { CobogoBlock } from "../shell/index.ts";
 import {
   initialBackground,
   inkOn,
@@ -8,6 +9,7 @@ import {
   resolveSurface,
   surfaceVariables,
 } from "../surface/surface.ts";
+import { symbolPatternOf } from "../theme/cobogo-block.ts";
 import { contrast } from "../theme/color.ts";
 import { createPalette, type Look, type Palette } from "../theme/palette.ts";
 import { themeVariables } from "../theme/variables.ts";
@@ -132,7 +134,7 @@ export function ThemePreview(props: Props) {
         <span className={`relative flex-col gap-3 ${expanded ? "flex" : "hidden sm:flex"}`}>
           <span className="flex items-center justify-between gap-3">
             <span {...headerPart("gap-2 font-bold text-sm")}>
-              <span className="size-5 flex-none rounded-md bg-primary" />
+              <CobogoBlock pattern={symbolPatternOf(look)} className="size-5 flex-none" />
               <span>Varanda</span>
             </span>
             <span {...headerPart("text-xs")}>

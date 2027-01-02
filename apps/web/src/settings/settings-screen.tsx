@@ -53,12 +53,12 @@ import {
   settingsAddress,
 } from "../settings-address.ts";
 import {
-  CobogoBlock,
   ErrorMessage,
   LeaveGuard,
   QueryStatus,
   Screen,
   TitleBar,
+  VarandaSymbol,
 } from "../shell/index.ts";
 import { resolveTheme } from "../theme/current-theme.ts";
 import { useAppearance, useAppearanceChange } from "../theme/use-appearance.ts";
@@ -445,7 +445,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
                       help={t("identity.logoHelp")}
                       optional
                       image={draft.logo}
-                      fallback={<CobogoBlock className="size-12 flex-none" />}
+                      fallback={<VarandaSymbol className="size-12 flex-none" />}
                       onChange={(logo) => update({ logo })}
                     />
                   </div>
@@ -459,7 +459,7 @@ function SettingsForm({ settings, appearance }: FormProps) {
                         logoUrl ? (
                           <img src={logoUrl} alt="" className="size-12 flex-none object-contain" />
                         ) : (
-                          <CobogoBlock className="size-12 flex-none" />
+                          <VarandaSymbol className="size-12 flex-none" />
                         )
                       }
                       onChange={(favicon) => update({ favicon })}

@@ -92,9 +92,7 @@ export function writeAppearance(transaction: Transaction, appearance: Appearance
   for (const { id, background, ...details } of themes) {
     const backgroundOptions =
       background.kind === "cobogo"
-        ? background.openingColors
-          ? { openingColors: background.openingColors }
-          : null
+        ? { openingColors: background.openingColors, pattern: background.pattern }
         : background.kind === "gradient"
           ? {
               style: background.style,

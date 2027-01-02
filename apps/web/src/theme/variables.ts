@@ -51,7 +51,7 @@ function overlayImage(overlay: ImageBackground["overlay"]) {
   return `linear-gradient(${withOpacity(overlay.color, overlay.opacityInPercent)} 0 0), `;
 }
 
-function wallpaper({ background }: Look, palette: Palette) {
+function wallpaper({ background, scheme }: Look, palette: Palette) {
   if (background.kind === "color") return "none";
   if (background.kind === "gradient") {
     return gradientImage(background);
@@ -60,5 +60,7 @@ function wallpaper({ background }: Look, palette: Palette) {
     const image = `url("${background.url}") ${imagePlacement[background.fill]}`;
     return overlayImage(background.overlay) + image;
   }
-  return `url("${cobogoWallUrl(palette)}") repeat-x top left / auto max(100lvh, 40rem)`;
+  const wall = cobogoWallUrl(palette, { pattern: background.pattern, scheme });
+  // From the middle, so that both sides of the window cut the wall alike.
+  return `url("${wall}") repeat-x top center / auto max(100lvh, 40rem)`;
 }

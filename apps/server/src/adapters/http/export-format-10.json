@@ -358,7 +358,8 @@
         "background": {
           "kind": "cobogo",
           "color": "#efdfbf",
-          "openingColors": ["#a5d5ee", "#7cc4bb", "#dfc698"]
+          "openingColors": ["#a5d5ee", "#7cc4bb", "#dfc698"],
+          "pattern": "arabela"
         },
         "blurInPixels": 0,
         "headerSurface": {},

@@ -558,6 +558,30 @@ export const settingsSchema = z.object({
 
 export const builtInThemeIds = ["morning", "afternoon-light", "afternoon-dark", "night"] as const;
 
+/** The blocks a cobogó wall can be built of. */
+export const cobogoPatterns = [
+  "flower",
+  "leaves",
+  "arabela",
+  "four-points",
+  "arabic",
+  "catanella",
+  "chinese-parquet",
+  "woven",
+  "sixteen-holes",
+  "munich",
+  "florence",
+  "berlin",
+  "copenhagen",
+  "palm-springs",
+  "orleans",
+  "las-vegas",
+  "arizona",
+  "california",
+] as const;
+export type CobogoPattern = (typeof cobogoPatterns)[number];
+export const defaultCobogoPattern: CobogoPattern = "flower";
+
 export const gradientStyles = ["linear", "radial"] as const;
 export const imageFillModes = ["cover", "contain", "stretch", "repeat", "center"] as const;
 export const maximumOverlayOpacityInPercent = 80;
@@ -571,6 +595,8 @@ const imagelessBackgroundSchemas = [
     color: colorSchema,
     /** Top, middle and bottom colors of the openings. Calculated from the Theme when omitted. */
     openingColors: z.tuple([colorSchema, colorSchema, colorSchema]).optional(),
+    /** The default one when omitted. */
+    pattern: z.enum(cobogoPatterns).optional(),
   }),
   z.object({ kind: z.literal("color"), color: colorSchema }),
   z.object({
@@ -741,7 +767,8 @@ export const importResultSchema = z.object({
 /** Fills in what did not exist yet. What was already wrong stays so, and is then refused. */
 function upgradeExport(file: unknown, format: number | undefined): unknown {
   if (!isRecord(file) || format === undefined || format < 1 || format >= exportFormat) return file;
-  // Format 3 added the overlay of an image, and a Theme without one is complete.
+  // Format 3 added the overlay of an image, and format 10 the pattern of a cobogó wall. A Theme
+  // without them is complete.
   const themed = format === 1 ? withElementSurfaces(file) : file;
   const chosen = format < 4 ? withFixedBlocks(withServerChoices(themed)) : themed;
   const integrated = format < 5 ? withoutIntegrations(chosen) : chosen;
@@ -939,7 +966,7 @@ function withoutCredentials(file: Record<string, unknown>) {
 }
 
 /** Raise it whenever a Theme changes. See docs/dev/development.md. */
-export const themeFileFormat = 1;
+export const themeFileFormat = 2;
 /** Room for the largest image, which base64 makes a third longer, and for the rest of the Theme. */
 export const maximumThemeFileBytes = 14 * 1024 * 1024;
 
@@ -971,7 +998,10 @@ export function parseThemeFile(
 ): { content: ThemeFile } | { refusal: "theme-file-too-new" | "theme-file-not-accepted" } {
   const { data } = z.object({ themeFormat: z.int() }).safeParse(file);
   if (data && data.themeFormat > themeFileFormat) return { refusal: "theme-file-too-new" };
-  const parsed = themeFileSchema.safeParse(file);
+  // Format 2 added the pattern of a cobogó wall, and a Theme without one is complete.
+  const upgraded =
+    isRecord(file) && data?.themeFormat === 1 ? { ...file, themeFormat: themeFileFormat } : file;
+  const parsed = themeFileSchema.safeParse(upgraded);
   return parsed.success ? { content: parsed.data } : { refusal: "theme-file-not-accepted" };
 }
 

@@ -13,8 +13,9 @@ import { createTestApp } from "../../test-app.ts";
 
 const readJson = (name: string) =>
   JSON.parse(readFileSync(join(import.meta.dirname, name), "utf8"));
-/** People have files like this one. If it is refused, theirs are too. */
-const example: ThemeFile = readJson("theme-file-format-1.json");
+/** People have files like these. If one is refused, theirs are too. */
+const format1 = readJson("theme-file-format-1.json");
+const example: ThemeFile = readJson("theme-file-format-2.json");
 const { theme } = example;
 
 let context: ReturnType<typeof createTestApp>;
@@ -47,13 +48,22 @@ test("a Theme file brings back the Theme and its image, and nothing else", async
   expect(exported.headers["content-disposition"]).toContain("attachment");
 });
 
+test("a file of the first format is still accepted", async () => {
+  await importTheme(format1).expect(201);
+  const [added] = (await getAppearance()).themes;
+
+  const exported = await send("get", `/themes/${added?.id}/export`).expect(200);
+
+  expect(exported.body).toEqual({ ...format1, themeFormat: 2 });
+});
+
 test("a Theme without an image can be exported and imported", async () => {
-  const plain = { ...theme, background: { kind: "color", color: "#001122" } };
+  const plain = { ...theme, background: { kind: "cobogo", color: "#001122", pattern: "woven" } };
   const { themes }: Appearance = (await send("post", "/themes", plain).expect(201)).body;
 
   const exported = await send("get", `/themes/${themes[0]?.id}/export`).expect(200);
 
-  expect(exported.body).toEqual({ themeFormat: 1, theme: plain });
+  expect(exported.body).toEqual({ themeFormat: 2, theme: plain });
   await importTheme(exported.body).expect(201);
   expect((await getAppearance()).themes[1]).toMatchObject(plain);
 });
@@ -83,7 +93,7 @@ test("a wrong or too new file is refused whole", async () => {
   const tooLarge = Buffer.alloc(maximumImageBytes + 1).toString("base64");
 
   const refused: [object, string][] = [
-    [{ themeFormat: 2, theme: "unknown" }, "theme-file-too-new"],
+    [{ themeFormat: 3, theme: "unknown" }, "theme-file-too-new"],
     [configuration, "theme-file-not-accepted"],
     [{ name: "another program" }, "theme-file-not-accepted"],
     [{ ...example, theme: { ...theme, primaryColor: "red;}" } }, "theme-file-not-accepted"],

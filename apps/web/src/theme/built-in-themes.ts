@@ -143,13 +143,15 @@ const counterparts: Record<BuiltInThemeId, BuiltInThemeId> = {
 
 /**
  * A wall taken from a built-in Theme of the other color mode becomes the one of the chosen mode.
- * Any other background is returned as it is.
+ * It keeps its pattern, which goes with either mode. Any other background is returned as it is.
  */
 export function wallFor(background: Look["background"], scheme: Look["scheme"]) {
-  const written = JSON.stringify(background);
+  if (background.kind !== "cobogo") return background;
+  const { pattern, ...wall } = background;
+  const written = JSON.stringify(wall);
   const id = builtInThemeIds.find(
     (id) => JSON.stringify(builtInThemes[id].look.background) === written,
   );
   if (!id || builtInThemes[id].look.scheme === scheme) return background;
-  return builtInThemes[counterparts[id]].look.background;
+  return { ...builtInThemes[counterparts[id]].look.background, ...(pattern && { pattern }) };
 }

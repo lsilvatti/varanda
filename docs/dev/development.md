@@ -67,7 +67,7 @@ Stop it with `docker stop varanda-browser`. See [Testing](testing.md) for end-to
   2. In `parseExport` (`upgradeExport`), accept the older formats and fill in what they lack, before validating the file.
   3. Add an `export-format-<n>.json` next to `configuration-routes.test.ts`, and keep the older ones, unchanged, in the test.
 - **Anything in an Integration definition**: it travels in Integration Files too. Raise `integrationFormat` (currently `1`), accept the older ones in `parseIntegrationFile`, and add an `integration-file-format-<n>.json` next to `integration-file-routes.test.ts`, keeping the older ones in the test.
-- **Anything in a Theme**: besides the above, Theme Files have a format of their own. Raise `themeFileFormat` (currently `1`), accept the older ones in `parseThemeFile`, and add a `theme-file-format-<n>.json` next to `theme-file-routes.test.ts`, keeping the older ones in the test.
+- **Anything in a Theme**: besides the above, Theme Files have a format of their own. Raise `themeFileFormat` (currently `2`), accept the older ones in `parseThemeFile`, and add a `theme-file-format-<n>.json` next to `theme-file-routes.test.ts`, keeping the older ones in the test.
 - **A refusal**: add its code to `errorResponseSchema`. The type checker then asks for its HTTP status, but not for its text, so add it under `errors` in `en.json`. A text missing only from `pt.json` is caught.
 
 ## Adding to the web app

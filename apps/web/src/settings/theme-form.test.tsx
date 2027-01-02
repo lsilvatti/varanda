@@ -197,6 +197,38 @@ test("customizes cobogó wall and opening colors and can reset openings to Theme
   expect(screen.queryByRole("button", { name: "Match the Theme colors" })).toBeNull();
 });
 
+test("builds the wall of the chosen cobogó pattern, and shows it on the symbol", async () => {
+  const request = vi.fn().mockResolvedValue({ themes: [] } as unknown as Appearance);
+  renderForm({ request });
+  fireEvent.change(screen.getByLabelText("Theme name"), { target: { value: "Porch" } });
+  openTab("Background");
+  expect(screen.getByLabelText<HTMLInputElement>("Flower").checked).toBe(true);
+
+  choose("Pattern", "Arabela");
+  // The pattern stays when the colors of the openings go back to those of the Theme.
+  fireEvent.change(colorText("Top"), { target: { value: "#11aaee" } });
+  fireEvent.click(screen.getByRole("button", { name: "Match the Theme colors" }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Save Theme" }));
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+  expect(request.mock.calls[0]?.[0].background).toMatchObject({
+    kind: "cobogo",
+    pattern: "arabela",
+  });
+});
+
+test("a chosen pattern leaves an unchanged wall following the color mode", () => {
+  renderForm();
+  openTab("Background");
+  choose("Pattern", "Woven");
+  openTab("Palette");
+  choose("Color mode", "Dark");
+  openTab("Background");
+
+  expect(colorText("Wall color").value).toBe("#111c33");
+  expect(screen.getByLabelText<HTMLInputElement>("Woven").checked).toBe(true);
+});
+
 test("configures linear and radial gradients with two to four colors", async () => {
   const request = vi.fn().mockResolvedValue({ themes: [] } as unknown as Appearance);
   renderForm({ request });

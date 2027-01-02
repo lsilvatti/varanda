@@ -9,6 +9,7 @@ import { recall, remember } from "../storage.ts";
 import { applyIdentity } from "./apply-identity.ts";
 import { applyTheme } from "./apply-theme.ts";
 import { changeTheme } from "./change-theme.ts";
+import { symbolPatternOf } from "./cobogo-block.ts";
 import { currentTheme, resolveTheme } from "./current-theme.ts";
 import { createPalette } from "./palette.ts";
 
@@ -69,7 +70,7 @@ export function useAppliedAppearance() {
     if (isOpen.current) changeTheme(theme);
     else applyTheme(theme);
     isOpen.current = true;
-    applyIdentity(appearance.identity, { pathname, isEditing });
+    applyIdentity(appearance.identity, { pathname, isEditing }, symbolPatternOf(theme.look));
     remember(storageKey, appearance);
   }, [appearance, now, pathname, isEditing]);
 
@@ -85,8 +86,13 @@ const remembered = recall(storageKey, appearanceSchema);
 
 /** Shows the last known look before the server answers, instead of flashing another one. */
 export function applyRememberedAppearance() {
-  applyTheme(remembered ? currentTheme(remembered, new Date()) : resolveTheme("morning", []));
+  const theme = remembered ? currentTheme(remembered, new Date()) : resolveTheme("morning", []);
+  applyTheme(theme);
   if (!remembered) return;
-  applyIdentity(remembered.identity, { pathname: window.location.pathname });
+  applyIdentity(
+    remembered.identity,
+    { pathname: window.location.pathname },
+    symbolPatternOf(theme.look),
+  );
   if (acceptsCustomCss(window.location.pathname)) applyCustomCss(remembered.customCss);
 }

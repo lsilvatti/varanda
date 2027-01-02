@@ -473,6 +473,48 @@ test("custom CSS wins without !important, on the whole page or on one part", asy
   await expect(page.getByRole("button", { name: "Log in" })).toHaveCSS("border-radius", "0px");
 });
 
+test("the cobogó patterns scroll in a box of their own, with the chosen one in sight", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await logIn(page);
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await openSection(page, "Theme");
+  await page.getByRole("button", { name: "Create a Theme" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create a Theme" });
+  await dialog.getByRole("tab", { name: "Background" }).click();
+  const patterns = dialog.getByRole("group", { name: "Pattern" }).locator(".varanda-choice");
+  const option = (name: string) => patterns.locator("label", { hasText: name });
+
+  // Ends wide, because on a phone the dialog itself also scrolls.
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    // Two whole rows and the beginning of the third.
+    await expect
+      .poll(() =>
+        patterns.evaluate((box) => {
+          const bottom = box.getBoundingClientRect().top + box.clientHeight;
+          const rows = [...box.querySelectorAll("label")].map((label) =>
+            label.getBoundingClientRect(),
+          );
+          const whole = rows.filter((row) => row.bottom <= bottom);
+          const cut = rows.filter((row) => row.top < bottom && row.bottom > bottom);
+          const count = (some: DOMRect[]) => new Set(some.map(({ top }) => Math.round(top))).size;
+          return [count(whole), count(cut)];
+        }),
+      )
+      .toEqual([2, 1]);
+  }
+
+  await option("California").click();
+  await dialog.getByRole("tab", { name: "Palette" }).click();
+  await dialog.getByRole("tab", { name: "Background" }).click();
+  await expect(option("California")).toBeInViewport({ ratio: 1 });
+  await dialog.getByRole("button", { name: "Undo" }).click();
+  await expect(option("Flower")).toBeInViewport({ ratio: 1 });
+});
+
 test("a changed Theme is not lost without asking", async ({ page }) => {
   await page.goto("/");
   await logIn(page);

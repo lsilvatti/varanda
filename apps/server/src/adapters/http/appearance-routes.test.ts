@@ -117,6 +117,7 @@ test("remembers each kind of background", async () => {
     kind: "cobogo",
     color: "#1b2838",
     openingColors: ["#66c0f4", "#2a475e", "#171a21"],
+    pattern: "leaves",
   };
   const gradient = {
     kind: "gradient",
@@ -168,6 +169,10 @@ test("refuses what does not exist or is not valid", async () => {
       color: "#112233",
       openingColors: ["#445566", "#778899"],
     },
+  }).expect(400);
+  await send("post", "/themes", {
+    ...ocean,
+    background: { kind: "cobogo", color: "#112233", pattern: "unknown" },
   }).expect(400);
   const imageId = await uploadImage();
   for (const overlay of [

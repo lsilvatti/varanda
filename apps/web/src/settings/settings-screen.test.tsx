@@ -1092,7 +1092,7 @@ test("Save & use now is not offered when editing a Theme", async () => {
 });
 
 const themeFile = {
-  themeFormat: 1,
+  themeFormat: 2,
   theme: { name: "Ocean", ...builtInThemes.night.look },
 };
 
@@ -1126,7 +1126,7 @@ test("importing a Theme adds it, without choosing it or losing other changes", a
 
 test.each([
   ["wrong", "{ broken", /^This file is not a complete Varanda Theme/],
-  ["too new", '{ "themeFormat": 2 }', /^This Theme comes from a newer version of Varanda/],
+  ["too new", '{ "themeFormat": 3 }', /^This Theme comes from a newer version of Varanda/],
   ["too large", " ".repeat(maximumThemeFileBytes + 1), /^This file is too large/],
 ])("a %s Theme file is refused before it is sent", async (_problem, content, message) => {
   const server = createServer();

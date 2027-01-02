@@ -1,6 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import {
   type Appearance,
+  type CobogoPattern,
+  cobogoPatterns,
+  defaultCobogoPattern,
   imageFillModes,
   imageTypes,
   maximumImageBytes,
@@ -26,11 +29,12 @@ import {
   Tabs,
 } from "../components/index.ts";
 import { startHistory } from "../history.ts";
-import { ErrorMessage, HistoryButtons } from "../shell/index.ts";
+import { CobogoBlock, ErrorMessage, HistoryButtons } from "../shell/index.ts";
 import { usualRadiusInPixels } from "../surface/surface.ts";
 import { SurfaceFields } from "../surface/surface-fields.tsx";
 import { ThemeColorField } from "../surface/theme-color-field.tsx";
 import { builtInThemes, wallFor } from "../theme/built-in-themes.ts";
+import { symbolPatternOf } from "../theme/cobogo-block.ts";
 import { createPalette, type Look } from "../theme/palette.ts";
 import { useAppearanceChange } from "../theme/use-appearance.ts";
 import { settlingWith, useHistory } from "../use-history.ts";
@@ -295,6 +299,24 @@ export function ThemeForm({
     update({ background: { kind, color: baseColor } });
   }
 
+  // The default one is left out, so that going back to it is no change. Nor does a pattern keep an
+  // unchanged wall from following the color mode, because it says nothing about colors.
+  function changePattern(pattern: CobogoPattern) {
+    if (background.kind !== "cobogo") return;
+    const { pattern: _pattern, ...wall } = background;
+    const next = pattern === defaultCobogoPattern ? wall : { ...wall, pattern };
+    change({
+      look: { ...look, background: next },
+      defaultBackground: background === defaultBackground ? next : defaultBackground,
+    });
+  }
+
+  function resetOpenings() {
+    if (background.kind !== "cobogo") return;
+    const { openingColors: _openingColors, ...wall } = background;
+    update({ background: wall });
+  }
+
   function updateCobogoOpening(band: 0 | 1 | 2, color: string) {
     if (background.kind !== "cobogo") return;
     const current: [string, string, string] = background.openingColors ?? [
@@ -431,6 +453,26 @@ export function ThemeForm({
                       />
                       {background.kind === "cobogo" && (
                         <>
+                          <ChoiceField
+                            label={t("theme.cobogoPattern")}
+                            help={t("theme.cobogoPatternHelp")}
+                            options={cobogoPatterns.map((value) => ({
+                              value,
+                              label: t(`theme.cobogoPatterns.${value}`),
+                              picture: (
+                                <CobogoBlock
+                                  pattern={value}
+                                  className="size-12 flex-none"
+                                  colors={{
+                                    block: background.color,
+                                    openings: palette.openings[0][0],
+                                  }}
+                                />
+                              ),
+                            }))}
+                            value={symbolPatternOf(look)}
+                            onChange={changePattern}
+                          />
                           <ThemeColorField
                             palette={palette}
                             label={t("theme.cobogoWallColor")}
@@ -465,11 +507,7 @@ export function ThemeForm({
                               <Button
                                 variant="quiet"
                                 className="self-start px-0"
-                                onClick={() =>
-                                  update({
-                                    background: { kind: "cobogo", color: background.color },
-                                  })
-                                }
+                                onClick={resetOpenings}
                               >
                                 {t("theme.resetOpenings")}
                               </Button>

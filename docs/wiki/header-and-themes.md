@@ -8,7 +8,7 @@ Open **Menu → Settings → General** (`/settings/general`) to personalize how 
 
 - **Installation name**: replaces _"Varanda"_ in the Header, login screen and page title (up to 40 characters).
 - **Language**: follows each visitor's browser language by default (**Same as the browser**), or pins the entire installation—login screen included—to **English** or **Português**.
-- **Logo and Favicon**: upload custom PNG, JPEG, WebP or SVG images (up to `10 MB`). Without a separate Favicon, browser tabs automatically reuse your Logo.
+- **Logo and Favicon**: upload custom PNG, JPEG, WebP or SVG images (up to `10 MB`). Without a separate Favicon, browser tabs automatically reuse your Logo. Without a Logo, Varanda's symbol appears in both, in the cobogó pattern of the current Theme.
 
 ## The Header
 
@@ -53,7 +53,7 @@ Below the theme selector, press **Create a Theme** (or **Duplicate** on any buil
 
 - **Palette tab**: pick **Light** or **Dark** color mode, **Primary** and **Accent** colors, and inspect the automatically calculated panel/text palette and **WCAG AA contrast checks**.
 - **Background tab**:
-  - **Cobogó wall**: customize the wall color and optional top, middle and bottom opening colors.
+  - **Cobogó wall**: choose the **Pattern** of the blocks (_Flower_, _Leaves_, _Arabela_, _Four points_, _Arabic_, _Catanella_, _Chinese parquet_, _Woven_, _Sixteen holes_, _Munich_, _Florence_, _Berlin_, _Copenhagen_, _Palm Springs_, _Orleans_, _Las Vegas_, _Arizona_ or _California_), and customize the wall color and optional top, middle and bottom opening colors.
   - **Plain color** or **Gradient** (linear with angle presets or radial, 2 to 4 colors with one-click reorder and reverse).
   - **Image**: upload a wallpaper up to `10 MB`, choose its fill mode (_Cover_, _Contain_, _Stretch_, _Repeat_, or _Center_), and optionally enable **Dim the image** (an adjustable color overlay up to `80%` opacity so text stays legible over busy photos) plus **Background blur** (`0–40 px`).
 - **Surfaces tab**: style the **Header**, **Groups**, **Services** and **Servers** independently, with one-click **Apply to all Surfaces** or **Copy from…** helpers.

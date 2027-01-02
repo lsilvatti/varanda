@@ -8,7 +8,7 @@ Abra **Menu → Configurações → Geral** (`/settings/general`) para personali
 
 - **Nome da instalação**: substitui _"Varanda"_ no Cabeçalho, na tela de login e no título da página (até 40 caracteres).
 - **Idioma**: por padrão segue o idioma do navegador de cada visitante (**O mesmo do navegador**), ou fixa a instalação inteira, login incluído, em **English** ou **Português**.
-- **Logo e Favicon**: envie imagens PNG, JPEG, WebP ou SVG (de até `10 MB`). Sem um Favicon separado, as abas do navegador usam o Logo.
+- **Logo e Favicon**: envie imagens PNG, JPEG, WebP ou SVG (de até `10 MB`). Sem um Favicon separado, as abas do navegador usam o Logo. Sem um Logo, o símbolo da Varanda aparece nos dois, no padrão de cobogó do Tema atual.
 
 ## O Cabeçalho
 
@@ -53,7 +53,7 @@ Abaixo do seletor de temas, aperte **Criar um tema** (ou **Duplicar** em qualque
 
 - **Aba Paleta**: escolha o modo **Claro** ou **Escuro**, a **Cor primária** e a **Cor de acento**, e confira a paleta de painel e texto calculada automaticamente, com **verificação de contraste WCAG AA**.
 - **Aba Fundo**:
-  - **Cobogó**: personalize a cor da parede e, se quiser, as cores das aberturas superior, do meio e inferior.
+  - **Cobogó**: escolha o **Padrão** dos blocos (_Flor_, _Folhas_, _Arabela_, _Quatro pontas_, _Árabe_, _Catanella_, _Taco chinês_, _Trançado_, _Dezesseis furos_, _Munique_, _Florença_, _Berlim_, _Copenhague_, _Palm Springs_, _Orleans_, _Las Vegas_, _Arizona_ ou _California_) e personalize a cor da parede e, se quiser, as cores das aberturas superior, do meio e inferior.
   - **Cor lisa** ou **Degradê** (linear com ângulos comuns, ou radial, de 2 a 4 cores, com reordenar e inverter em um clique).
   - **Imagem**: envie um papel de parede de até `10 MB`, escolha o preenchimento (_Preencher_, _Conter_, _Esticar_, _Repetir_ ou _Centralizar_) e, se quiser, ligue **Escurecer a imagem** (uma camada de cor com até `80%` de opacidade, para o texto continuar legível sobre fotos cheias de detalhes) e o **Desfoque do fundo** (`0–40 px`).
 - **Aba Aparência**: estilize **Cabeçalho**, **Grupos**, **Serviços** e **Servidores** separadamente, com os atalhos **Aplicar a todas as partes** e **Copiar de…**.
